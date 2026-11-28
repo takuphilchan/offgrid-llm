@@ -30,6 +30,18 @@ default and leave signed/notarized qualification incomplete.
 
 ## Capabilities
 
+### Portable starter-kit extension (authorized 2026-11-25)
+
+The user approved running the complete Windows kit directly from USB with chat
+history and settings on that USB, plus an optional verified copy onto a PC.
+Extend the existing kit builder and desktop lifecycle: a top-level launcher,
+prearranged model packages, portable defaults, isolated owned service, portable
+preferences, and a native Install on this PC action. Preserve normal installed
+desktop behavior and the existing two distribution-kit copies until a replacement
+master passes testing. No public release, commit, or installed-user upgrade is
+part of this extension. Initial acceptance is offline chat/speech using bundled
+files, persistence after reopen/relocation, and an independently usable PC copy.
+
 ### New Capabilities
 
 - `distribution-readiness`: complete runtime discovery, first-response readiness, artifact trust and installed build identity.
@@ -39,5 +51,37 @@ default and leave signed/notarized qualification incomplete.
 - `installer-entrypoint-compatibility`: all maintained installer paths verify payloads before use and preserve running work.
 
 ## Impact
+
+### Starter-kit responsiveness corrections (authorized 2026-11-26)
+
+Optimize the shared conversation path for resource-constrained CPUs, without a
+single-machine preset. Measure cold startup, prompt processing, first visible
+answer and completion separately; target under three seconds for warm short
+conversation turns and retain measured misses. Correct Auto voice capture and
+recovery and discovery of the bundled matching vision projectors. Preserve
+conversation/tool authority, model quality choices, personal data and the current
+immutable kit master. These corrections do not authorize a public release.
+
+The user's first-reply correction also requires evaluating the reusable default
+chat prefix during startup, rather than stopping preparation after model loading.
+Use bounded prefix prefill, shared instructions and schemas, then measure a previously
+unseen first message and update the connected kit with data preservation.
+
+The user then selected a branded startup window that remains until the selected
+model is prepared, with an explicit option to open the workspace meanwhile.
+Connect the existing native/service and renderer preparation surfaces, improve
+animation and messaging, preserve accessible recovery and avoid artificial delays.
+
+The subsequent Surface Pro 6 report authorizes a deeper USB workflow correction:
+reuse healthy preparation across navigation, align CLI chat/agent discovery with
+desktop model capabilities, stabilize streamed-to-saved reply presentation, fix
+Auto voice handoffs and repeated speech-runtime work, and include a verified
+multilingual embedding model for offline Knowledge. Audit the catalogue badge,
+chat, voice and navigation layouts at constrained window sizes and text scales.
+Keep the current model quality choices unless a measured, documented comparison
+justifies a change. Verify actual repeated workflows, timing stages and failure
+recovery rather than accepting fixture success as a performance result. Update
+the connected kit only after checks and preserve its clean recipient layout and
+workspace. A stronger development host does not qualify the user's Surface.
 
 Installers, release packaging/helpers, runtime discovery, first-run UI/API, setup documentation and isolated installation tests. Continue the completed installer-script-reliability work without rewriting its evidence. Preserve unrelated UI work and installed user state.

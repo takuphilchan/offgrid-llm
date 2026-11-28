@@ -10,6 +10,11 @@ The [offline starter-kit correction record](evidence/offline-kit-corrections-202
 covers speech adapters, safe USB imports and verified kit assembly, separating
 automated results from the remaining language, clean-machine and physical-drive checks.
 
+The [starter responsiveness record](evidence/starter-responsiveness-2026-11-26.md)
+tracks chat/navigation, CLI, Auto voice, image-projector and multilingual Knowledge
+corrections, the v6 USB readback and measured delays. Voice responsiveness remains
+below the requested standard; physical Surface qualification remains open.
+
 The [workspace completion audit](evidence/workspace-completion-audit-2026-11-01.md)
 records the latest presentation follow-up, v0.4.23 candidate and downloaded-package
 checks, retained failures, and the remaining human/native qualification gates.
