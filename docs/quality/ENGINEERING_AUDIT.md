@@ -52,4 +52,3 @@ These are implementation references, not a single formal industry standard or pr
 - [Playwright MCP](https://github.com/microsoft/playwright-mcp): reference for structured browser tooling and browser connection choices; preserve OffGrid's separate authority boundaries.
 - [Browser Use](https://github.com/browser-use/browser-use): browser agent reference; compare useful task completion and discovery against real fixtures, not its marketing claims.
 - [LangGraph](https://github.com/langchain-ai/langgraph): durable agent execution reference; improve OffGrid's existing checkpoint/receipt implementation rather than creating a competing executor.
-- [Nativ](https://github.com/Neywa-Labs/nativ): Mac-focused local AI product reference. Test its workflows and hardware requirements directly before comparative quality claims.
