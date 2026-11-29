@@ -102,8 +102,20 @@ jobs:
           npm --prefix apps/web ci
           npm --prefix apps/web run build
           (cd apps/web && npx playwright install --with-deps chromium)
-          go build -o build/document-contract/offgrid ./cmd/offgrid
+          version=$(node -p "require('./apps/desktop/package.json').version")
+          go build -ldflags "-X main.Version=v$version" -o build/document-contract/offgrid ./cmd/offgrid
           node scripts/test/test-web-workspace.mjs build/document-contract/offgrid tests/knowledge-partial.spec.ts tests/knowledge-recovery.spec.ts --workers=1
+      - name: Share the tested Linux service, document workers and renderer
+        if: runner.os == 'Linux'
+        run: |
+          tar czf "$RUNNER_TEMP/web-integration.tgz" apps/web/dist build/document-contract/offgrid build/document-contract/offgrid-document-worker build/document-contract/offgrid-ocr-worker
+      - if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-integration-runtime
+          path: ${{ runner.temp }}/web-integration.tgz
+          compression-level: 0
+          retention-days: 1
 
   document-container:
     name: Offline packaged PDF and OCR corpus
@@ -192,8 +204,6 @@ jobs:
     name: Go, contract, UI, and desktop
     needs: document-ocr-runtime
     runs-on: ubuntu-latest
-    # Hosted browser runs exceed 30 minutes; leave room for the desktop checks
-    # that follow without changing test-level deadlines.
     timeout-minutes: 75
     steps:
       - name: Check out repository
@@ -267,7 +277,8 @@ jobs:
           bash scripts/maintenance/test-executor-install.sh
           node --test scripts/maintenance/desktop-installers.test.mjs
 
-      - name: Enable and verify native process ownership prerequisites
+      - &process-ownership
+        name: Enable and verify native process ownership prerequisites
         shell: bash
         run: |
           # Ubuntu's hosted-runner AppArmor policy otherwise denies the user
@@ -323,38 +334,9 @@ jobs:
           go -C runtimes/pdfium build -mod=readonly -trimpath -o ../../build/linux/offgrid-document-worker .
           go -C runtimes/ocr/worker build -mod=readonly -trimpath -o ../../../build/linux/offgrid-ocr-worker .
 
-      - name: Run browser integration tests
-        id: browser-tests
-        # Collect independent desktop/native results in the same run. The final
-        # required step below still fails this job for every non-success outcome.
-        continue-on-error: true
-        shell: bash
-        run: |
-          mkdir -p /tmp/offgrid-ci/models /tmp/offgrid-ci/data
-          OFFGRID_HOST=127.0.0.1 \
-          OFFGRID_PORT=11611 \
-          OFFGRID_MODELS_DIR=/tmp/offgrid-ci/models \
-          OFFGRID_DATA_DIR=/tmp/offgrid-ci/data \
-          OFFGRID_UI_DIR="$PWD/apps/web/dist" \
-          ./build/linux/offgrid serve >/tmp/offgrid-ci/server.log 2>&1 &
-          server_pid=$!
-          trap 'kill -TERM "$server_pid" 2>/dev/null || true' EXIT
-          for attempt in {1..60}; do
-            if curl --fail --silent http://127.0.0.1:11611/health >/dev/null; then
-              break
-            fi
-            if [[ "$attempt" == 60 ]]; then
-              cat /tmp/offgrid-ci/server.log
-              exit 1
-            fi
-            sleep 1
-          done
-          cd apps/web
-          npx playwright install --with-deps chromium
-          OFFGRID_E2E_URL=http://127.0.0.1:11611 npm run test:e2e -- --reporter=line,github
-
       - name: Test real-service speech acquisition and restart recovery
         run: |
+          (cd apps/web && npx playwright install --with-deps chromium)
           go build -tags modeltestfixtures -o build/linux/offgrid-model-fixtures ./cmd/offgrid
           node scripts/test/test-web-workspace.mjs build/linux/offgrid-model-fixtures --model-fixtures model-acquisition.spec.ts --workers=1
           node scripts/test/test-web-workspace.mjs build/linux/offgrid-model-fixtures --model-fixtures model-restart.spec.ts --workers=1
@@ -363,18 +345,6 @@ jobs:
         run: |
           go test -c -o build/agent-session-input.test ./cmd/offgrid
           python3 scripts/test/test-agent-session-pty.py build/agent-session-input.test
-
-      - name: Preserve failed browser diagnostics
-        if: always() && steps.browser-tests.outcome == 'failure'
-        uses: actions/upload-artifact@v7
-        with:
-          name: browser-failure-diagnostics
-          # This service uses isolated CI data, never a user's workspace.
-          path: |
-            apps/web/test-results/
-            /tmp/offgrid-ci/server.log
-          if-no-files-found: warn
-          retention-days: 7
 
       - name: Validate Electron package
         working-directory: apps/desktop
@@ -430,15 +400,43 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      - name: Require browser integration success
-        if: always()
-        env:
-          BROWSER_TEST_OUTCOME: ${{ steps.browser-tests.outcome }}
+  browser:
+    name: Browser integration (${{ matrix.shard }}/4)
+    needs: document-parser
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - uses: actions/download-artifact@v7
+        with:
+          name: web-integration-runtime
+          path: ${{ runner.temp }}
+      - *process-ownership
+      - name: Test the built workspace with an isolated service
         run: |
-          if [ "$BROWSER_TEST_OUTCOME" != success ]; then
-            echo "::error::Browser integration outcome: $BROWSER_TEST_OUTCOME"
-            exit 1
-          fi
+          tar xzf "$RUNNER_TEMP/web-integration.tgz"
+          npm --prefix apps/web ci
+          (cd apps/web && npx playwright install --with-deps chromium)
+          node scripts/test/test-web-workspace.mjs build/document-contract/offgrid --shard=${{ matrix.shard }}/4 --reporter=line,github
+      - name: Preserve failed browser diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-failure-diagnostics-${{ matrix.shard }}
+          path: |
+            apps/web/test-results/
+            /tmp/offgrid-web-qualification-*/service.log
+          if-no-files-found: warn
+          retention-days: 7
 
   native-contracts:
     name: Native client and storage (${{ matrix.os }})
