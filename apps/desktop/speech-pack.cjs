@@ -5,6 +5,7 @@ const { createHash } = require('node:crypto');
 const { execFile } = require('node:child_process');
 const lock = require('../../runtimes/speech/engine.lock.json');
 const languageCache = require('../../runtimes/speech/whisper-language-cache.cjs');
+const windowsPowerShellEnv = require('../../scripts/release/windows-powershell-env.cjs');
 const repo = path.resolve(__dirname, '../..');
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const run = (file, args, options = {}) => new Promise((resolve, reject) => execFile(file, args, { windowsHide: true, timeout: 600000, maxBuffer: 16 * 1024 * 1024, ...options }, (err, stdout, stderr) => err ? reject(Error(`${file} failed: ${stderr || err.message}`)) : resolve(stdout)));
@@ -140,7 +141,11 @@ async function prepare(context) {
   await fs.cp(path.join(repo, 'runtimes/speech/licenses'), path.join(staged, 'licenses'), { recursive: true });
   await fs.copyFile(path.join(stable, 'LICENSE'), path.join(staged, 'licenses/whisper.txt'));
   await fs.copyFile(path.join(repo, 'runtimes/speech/NOTICE.txt'), path.join(staged, 'NOTICE.txt'));
-  if(platform==='win32')await run('powershell.exe',['-NoProfile','-ExecutionPolicy','Bypass','-File',path.join(repo,'scripts/release/prepare-windows-speech.ps1'),'-BundleDirectory',staged,'-CMakeCache',path.join(build,'CMakeCache.txt')]);
+  if (platform === 'win32') {
+    await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File',
+      path.join(repo, 'scripts/release/prepare-windows-speech.ps1'), '-BundleDirectory', staged,
+      '-CMakeCache', path.join(build, 'CMakeCache.txt')], { env: windowsPowerShellEnv() });
+  }
   // Help probes run with a system-only PATH, not developer-installed libraries.
   const env = { ...process.env, PATH: platform === 'win32' ? path.join(process.env.SystemRoot, 'System32') : '/usr/bin:/bin' };
   for (const [adapter, program] of [['whisper', 'whisper-cli'], ...(expected.piperBundled ? [['piper', 'piper']] : [])]) await run(path.join(staged, adapter, program + expected.suffix), ['--help'], { env, cwd: work, timeout: 15000 });

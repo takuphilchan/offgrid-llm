@@ -11,7 +11,8 @@ async function fixture(t,suffix){const root=await mkdtemp(join(tmpdir(),'offgrid
 test('Windows trust requires a valid signature and the configured publisher',async t=>{
  const file=await fixture(t,'exe');
  for(const [status,signer,expected,trusted] of [['Valid',thumbprint,thumbprint,true],['NotSigned',null,thumbprint,false],['HashMismatch',thumbprint,thumbprint,false],['Valid','B'.repeat(40),thumbprint,false],['Valid',thumbprint,'',false]]){
-  const result=await verifyArtifact(file,{platform:'windows',host:'win32',env:{OFFGRID_WINDOWS_SIGNER_THUMBPRINT:expected},run:(program,args,env)=>{
+  const result=await verifyArtifact(file,{platform:'windows',host:'win32',env:{PSModulePath:'PowerShell 7 modules',OFFGRID_WINDOWS_SIGNER_THUMBPRINT:expected},run:(program,args,env)=>{
+   assert.equal(env.PSModulePath,undefined);
    assert.equal(program,'powershell.exe');assert.ok(args.includes('-NonInteractive'));assert.equal(env.OFFGRID_TRUST_ARTIFACT,file);
    assert.ok(!args.join(' ').includes(file),'Artifact path is passed as data, not PowerShell code');
    return {status:0,stdout:JSON.stringify({status,thumbprint:signer})};

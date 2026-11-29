@@ -7,6 +7,7 @@ import {tmpdir} from 'node:os';
 import {join, resolve, basename} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawnSync} from 'node:child_process';
+import windowsPowerShellEnv from './windows-powershell-env.cjs';
 
 const nativeRun=(program,args,env)=>spawnSync(program,args,{encoding:'utf8',windowsHide:true,timeout:120000,env});
 const digest=async file=>{const hash=createHash('sha256');for await(const data of createReadStream(file))hash.update(data);return hash.digest('hex');};
@@ -21,7 +22,7 @@ export async function verifyArtifact(file,{platform,host=process.platform,env=pr
     if(host!=='win32')throw Error('Authenticode verification requires Windows');
     if(!/\.exe$/i.test(file))throw Error('Expected a Windows executable artifact');
     const result=run('powershell.exe',['-NoProfile','-NonInteractive','-Command',
-      "$ErrorActionPreference='Stop'; $s=Get-AuthenticodeSignature -LiteralPath $env:OFFGRID_TRUST_ARTIFACT; [pscustomobject]@{status=$s.Status.ToString(); subject=$s.SignerCertificate.Subject; thumbprint=$s.SignerCertificate.Thumbprint} | ConvertTo-Json -Compress"],{...env,OFFGRID_TRUST_ARTIFACT:file});
+      "$ErrorActionPreference='Stop'; $s=Get-AuthenticodeSignature -LiteralPath $env:OFFGRID_TRUST_ARTIFACT; [pscustomobject]@{status=$s.Status.ToString(); subject=$s.SignerCertificate.Subject; thumbprint=$s.SignerCertificate.Thumbprint} | ConvertTo-Json -Compress"],{...windowsPowerShellEnv(env),OFFGRID_TRUST_ARTIFACT:file});
     if(!succeeded(result))throw Error('Authenticode inspection failed');
     const signature=JSON.parse(result.stdout.trim().replace(/^\uFEFF/,''));
     report.signature=signature;
