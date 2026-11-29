@@ -21,7 +21,7 @@ const version = JSON.parse(await readFile(join(root, 'apps/desktop/package.json'
 const uiBuild = createHash('sha256').update((await readFile(join(ui, 'index.html'), 'utf8')).replace(/\r\n/g, '\n')).digest('hex');
 // Windows runner TEMP may use an 8.3 alias; PowerShell expands it on entry.
 // Compare the same canonical directory identity after Agent exits.
-const evidence = realpathSync.native(await mkdtemp(join(tmpdir(), 'offgrid-desktop-theme-')));
+const evidence = realpathSync.native(await mkdtemp(join(tmpdir(), 'offgrid-desktop-terminal-')));
 await writeFile(join(evidence, 'desktop-presentation.json'), JSON.stringify({locale:'en',theme:'dark'}));
 const savedSessions=new Map();let submittedTurns=0;
 const server = createServer(async (request, response) => {
@@ -75,7 +75,7 @@ let app;
 // Some OS-owned UI blocks Electron's protocol rather than rejecting a call.
 // Bound the harness itself and stop only the isolated process it launched.
 const deadline = setTimeout(() => {
-  console.error('Packaged theme check exceeded its three-minute deadline');
+  console.error('Packaged terminal check exceeded its three-minute deadline');
   const child=app?.process();
   if(child && child.exitCode===null){
     try{if(process.platform==='win32')execFileSync('taskkill.exe',['/PID',String(child.pid),'/T','/F'],{windowsHide:true,stdio:'ignore'});else child.kill('SIGKILL');}catch{}
@@ -95,7 +95,7 @@ async function capture(page,file) {
   await writeFile(file,Buffer.from(png,'base64'));
 }
 async function launch() {
-  console.log('Launching isolated packaged theme check');
+  console.log('Launching isolated packaged terminal check');
   app = await electron.launch({executablePath:binary,env,timeout:30000});
   app.context().setDefaultTimeout(15000);
   app.context().setDefaultNavigationTimeout(15000);
@@ -111,7 +111,7 @@ async function launch() {
   await expect.poll(()=>page.evaluate(()=>innerWidth)).toBeGreaterThan(1023);
   await dismissWorkspaceSetup(page,'packaged-theme-fixture');
 
-  console.log('Packaged theme fixture connected');
+  console.log('Packaged terminal fixture connected');
   return page;
 }
 
@@ -187,6 +187,7 @@ try {
  await expect.poll(()=>page.evaluate(()=>document.documentElement.hasAttribute('data-native-terminal-visible'))).toBe(true);
  await page.getByRole('link',{name:'Settings',exact:true}).click();
  await expect.poll(()=>page.evaluate(()=>document.documentElement.hasAttribute('data-native-terminal-visible'))).toBe(false);
+ await expect(page).toHaveURL(/#\/settings\/terminal$/);
  await expect(page.locator('.settings-navigation').getByRole('button',{name:'Terminal',exact:true})).toHaveAttribute('aria-current','page');
  await page.getByRole('link',{name:'Chat',exact:true}).click();
  await page.getByRole('button',{name:'Open terminal',exact:true}).click();
@@ -275,14 +276,33 @@ try {
  await expect.poll(currentPrompt).toMatch(/^PS .*>$/);
  // Copy while a command is busy must not cancel it. No selection must retain
  // the normal interrupt path. All commands run in the disposable fixture folder.
- const copyCommand="[Console]::WriteLine(('COPY_'+'RUNNING')); Start-Sleep -Seconds 3; [Console]::WriteLine(('COPY_'+'SURVIVED'))";
+ const copyGate=join(evidence,'allow-copy-command-to-finish');
+ const copyCommand=`[Console]::WriteLine(('COPY_'+'RUNNING')); while (!(Test-Path -LiteralPath '${copyGate.replaceAll("'","''")}')) { Start-Sleep -Milliseconds 100 }; [Console]::WriteLine(('COPY_'+'SURVIVED'))`;
  await input.pressSequentially(copyCommand);
  await expect.poll(()=>terminal.evaluate(command=>{const b=tabs.get(current).term.buffer.active,end=b.baseY+b.cursorY;return Array.from({length:4},(_,i)=>b.getLine(Math.max(0,end-3+i))?.translateToString(true)||'').join('');},copyCommand),{timeout:15000}).toContain(copyCommand);
  await input.press('Enter');
  await expect(terminal.locator('.pane:not([hidden]) .xterm-accessibility-tree')).toContainText('COPY_RUNNING');
- await terminal.evaluate(()=>tabs.get(current).search.findPrevious('COPY_RUNNING'));
- await input.press('Control+C');
+ // Select the real output with the pointer, as a user copying a busy command
+ // would. The search field has its own keyboard focus and input handling.
+ const line=await terminal.evaluate(()=>{
+   const {pane,term}=tabs.get(current),buffer=term.buffer.active;
+   const screen=pane.querySelector('.xterm-screen').getBoundingClientRect();
+   const cellWidth=screen.width/term.cols,cellHeight=screen.height/term.rows;
+   for(let row=0;row<term.rows;row++){
+     if(buffer.getLine(buffer.viewportY+row)?.translateToString(true)==='COPY_RUNNING'){
+       return {rows:term.rows,x:screen.left+cellWidth*.2,end:screen.left+cellWidth*('COPY_RUNNING'.length+.2),y:screen.top+(row+.5)*cellHeight};
+     }
+   }
+   throw Error('COPY_RUNNING was not visible in the terminal viewport');
+ });
+ await terminal.mouse.move(line.x,line.y);await terminal.mouse.down();
+ await terminal.mouse.move(line.end,line.y,{steps:5});await terminal.mouse.up();
+ await expect.poll(()=>terminal.evaluate(()=>tabs.get(current).term.getSelection())).toBe('COPY_RUNNING');
+ await expect(input).toBeFocused();
+ await terminal.keyboard.press('Control+c');
  await expect.poll(()=>app.evaluate(()=>global.__terminalCopy.at(-1))).toBe('COPY_RUNNING');
+ assert.equal(await terminal.evaluate(()=>tabs.get(current).term.rows),line.rows,'Copying must retain terminal geometry');
+ await writeFile(copyGate,'release');
  await expect(terminal.locator('.pane:not([hidden]) .xterm-accessibility-tree')).toContainText('COPY_SURVIVED');
  await expect.poll(currentPrompt).toMatch(/^PS .*>$/);
  await terminal.evaluate(()=>tabs.get(current).term.clearSelection());
@@ -492,4 +512,8 @@ try {
  await app.close();app=undefined;
  assert.equal(execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',`if(Get-Process -Id ${quitPID} -ErrorAction SilentlyContinue){'alive'}else{'gone'}`],{encoding:'utf8',windowsHide:true}).trim(),'gone');
  console.log(JSON.stringify({passed:true,evidence,reloadChild:true,search:true,copy:true,paste:true,agentPaste:true,oscClipboardBlocked:true,cliInteractive:true,agentClear:true,agentDraft:true,cursorPreserved:true,mainWorkspace:true,zoom200:true,tabs:true,unicode:true,hiddenRetained:true,closeChild:true,quitChild:true,serviceIdentity:true}));
+}catch(error){
+ const terminal=app?.context().pages().find(page=>page.url().endsWith('/terminal.html'));
+ if(terminal)await capture(terminal,join(evidence,'terminal-at-failure.png')).catch(()=>{});
+ throw error;
 }finally{await app?.close();server.close();clearTimeout(deadline);}

@@ -20,7 +20,14 @@ function RailLink({ item, label, active, compact, onActivate }: { item: Page | '
     onPointerLeave={dismiss} onBlur={dismiss}
     onFocus={event => { if (compact && event.currentTarget.matches(':focus-visible')) setVisible(true); }}
     onKeyDown={event => { if (event.key === 'Escape' && visible) { dismiss(); if (!document.querySelector(':popover-open')) event.stopPropagation(); } }}
-    onClick={() => { dismiss(); onActivate(); }}>
+    onClick={event => {
+      // The desktop capture handler already dismisses the terminal. Revealing
+      // the active workspace should retain its current conversation or section.
+      if (active && document.documentElement.hasAttribute('data-native-terminal-visible')
+        && event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) event.preventDefault();
+      dismiss();
+      onActivate();
+    }}>
     <Icon name={item} size={18} /><span>{label}</span>
   </a>;
 }
