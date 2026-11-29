@@ -1,28 +1,28 @@
 # OffGrid workspace tour
 
-This tour follows the v0.4.33 interface captured on **25 November 2026**.
+This tour follows the v0.5.0 interface captured on **29 November 2026**.
 The screenshots use isolated sample conversations, documents, models, and agent
 profiles. They show the real UI, with fixture responses rather than live model
-inference. The terminal captures run the actual packaged v0.4.33 CLI.
+inference. The terminal captures run the 0.5.0 CLI in PowerShell.
 Your installed release and connected service may expose different capabilities.
 See [image provenance](../images/README.md) for versions, scope, and regeneration.
 
 ## Find your work
 
-Startup pairs the compact OffGrid mark with one loading status. The mark gently
-fades without changing shape or position. The same entrance stays visible while
-the initial model list, conversation history and selected conversation are restored.
+Startup shows the current preparation stage while OffGrid connects to the
+service and restores the workspace. On a prepared USB, you can play
+tic-tac-toe while the selected model warms up or open the workspace to write.
 Connection failures keep the same visual identity with a reason and Retry; a
 stalled application offers reload. There is no rotating greeting or seconds counter.
 Appearance's Reduce motion setting and the system accessibility preference disable
 the animation. Technical service details remain available in desktop recovery.
 Background refreshes and running tasks do not reopen the startup screen.
 
-The destination rail opens Chat, Library, Activity, and Models. The adjacent
+The destination rail opens Chat, Agents, Library, Activity, and Models. The adjacent
 sidebar shows recent conversations in Chat and searchable categories in Settings.
 Collapse it when you need more space; narrow windows use a navigation drawer.
-Settings is at the foot of the rail. Agents are available through **Settings →
-Models & responses → Agents**, alongside model management and response preferences.
+Settings is at the foot of the rail. Open **Agents** directly to choose a
+profile, manage tools, or check an external agent.
 
 Start in Chat for a request. Use an agent profile when the work needs its configured
 instructions and tools. Activity shows saved work, approvals, results, and recovery.
@@ -51,6 +51,10 @@ setup in the writing area.
 While a response arrives, scroll up to read earlier work without being pulled
 back to the latest text. Return to the bottom or use **Latest** to follow again.
 Progress and **Stop** remain available while work is running.
+
+Hover over a message you sent, or focus its actions with the keyboard, to
+copy it or edit and resend it. Sent files stay attached to the original
+message. The composer clears them for the next turn.
 
 **Settings → Models & responses → Response display** offers **As it is generated**
 and **When complete**. The preference is saved for the local account and connection.
@@ -161,8 +165,8 @@ starting it again.
 
 ![Model discovery with category selection and three sample catalog entries](../images/models-discover.png)
 
-Choose **Review download**, inspect the package, license, and requirements, then
-start the download. Review alone does not download anything. **Installed** brings
+Choose **Review download** to inspect the package, license, and space
+requirements. Choose **Download** to start the transfer. **Installed** brings
 you back to models already on the connected service. If you arrived from a missing
 model in Chat or Agents, **Return to your draft** restores that flow without sending
 it. See [model discovery and recovery](model-discovery.md).
@@ -300,16 +304,15 @@ keeps its draft and terminal sessions open.
 Closing a terminal tab stops its owned processes; leaving an Agent session with
 `/exit` returns to its shell.
 
-![Packaged preview terminal running offgrid --help in the isolated Demo drive](../images/desktop-terminal.png)
+![PowerShell running offgrid --help from the 0.5.0 CLI](../images/desktop-terminal.png)
 
 **Commands** shows captured output and shell-reported completion for the selected
 command. This helps inspection; a successful shell exit is not independent proof
 of a command's effects.
 
-![Command context with actual CLI help output and shell-reported exit 0](../images/terminal-command-context.png)
+![Command context showing three workshop files and a question ready to open in Chat](../images/terminal-command-context.png)
 
-These images use `0.4.31-preview.20261115174855379.g9adc304f`. The temporary `Demo:`
-PowerShell drive points at an isolated folder. See [desktop terminal](../setup/desktop-terminal.md)
+The temporary `Demo:` PowerShell drive points at an isolated folder. See [desktop terminal](../setup/desktop-terminal.md)
 for local permissions, shortcuts, display preferences, and platform availability.
 
 ## Animated overview

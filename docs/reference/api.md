@@ -1634,6 +1634,10 @@ attention counts exclude these records; `counts.archived` reports them separatel
 Archive and restore are owner-scoped and idempotent. Active workers, active children
 and pending approvals block archival. Archival does not resolve unknown effects,
 grant permission to delete protected records, or permit execution while archived.
+When a chat attachment is unavailable, its owner can still organize the retained
+Activity entry. The response then contains only the run and task IDs, status and
+archive timestamp. Reading or exporting the saved reply still requires access
+to its sources.
 
 Submit with an installed model ID and a caller-generated request ID:
 
@@ -1795,6 +1799,12 @@ speech packages alongside the legacy fields. Each profile provides `id`,
 These are service runtime capabilities, not client microphone permission or
 qualification. Streaming capabilities from a model manifest are not advertised
 as implemented by these file/chunk endpoints.
+
+When audio status advertises `transcription_preparation`, Talk can call
+`POST /v1/audio/transcriptions/prepare?model=<id@revision>` for its selected
+installed Whisper package. This chat-authorized request starts local preparation
+during capture and returns 204. It takes no audio and spends no generation
+budget. Actual transcription establishes whether the worker can recognize speech.
 
 `POST /v1/audio/transcriptions` accepts multipart `file`, optional `model`,
 `language`, and `response_format`. The request body is limited to 25 MiB.

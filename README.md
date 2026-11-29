@@ -1,56 +1,32 @@
 # OffGrid
 
-OffGrid is a local-first AI workspace for conversations, agent tasks, and work
-with your files. Use the desktop app, its quick window, the CLI, or the HTTP API.
-It runs GGUF models through `llama-server` and keeps models, conversations,
-knowledge indexes, users, and run history on storage you control.
+OffGrid brings local models, documents, and agent tools into one workspace.
+Chat with your files on your own computer, open a quick window from another
+app, or use the same service from the terminal. A prepared Windows starter USB
+can carry the application, models, conversations, and settings together.
+
+[Download v0.5.0](https://github.com/takuphilchan/offgrid-llm/releases/tag/v0.5.0) · [Quickstart](docs/setup/quickstart.md) · [Interface tour](docs/guides/interface-tour.md) · [Release notes](docs/releases/release-notes-v0.5.0.md)
 
 ![OffGrid Chat in light mode, showing a project task, agent status, work inspection and a concise result](docs/images/agent-workspace-light.png)
 
-*Chat with a purpose: a demonstration task with sample file and command receipts.*
-
-[Download OffGrid v0.4.33 (unsigned)](https://github.com/takuphilchan/offgrid-llm/releases/tag/v0.4.33) ·
-[Quickstart](docs/setup/quickstart.md) · [Interface tour](docs/guides/interface-tour.md)
-
-**Interface captures:** the images below show the v0.4.33 renderer captured
-on 25 November 2026. Conversations and
-library entries are demonstration data. [Capture details](docs/images/README.md).
-
-The project is being hardened from a prototype into a dependable local tool.
-Core paths are tested; optional subsystems are exposed according to their
-actual readiness rather than being presented as universally available.
-
-Development is tracked against the [production-readiness gates](docs/quality/production-readiness.md).
-See [client contracts](docs/advanced/client-contracts.md) for the new CLI error
-behavior, desktop compatibility checks, and their current coverage limits.
-
-New here? Start with the [quickstart](docs/setup/quickstart.md), choose an
-[installation](docs/setup/installation.md), or browse the
-[documentation index](docs/README.md). Practical guides cover
-[computer tasks](docs/guides/computer-tasks.md) and [MCP connections](docs/guides/mcp.md).
-For dictation and spoken answers, see [voice setup and troubleshooting](docs/guides/voice.md),
-including which speech models need separately installed runtimes.
-
-For development changes, see [Contributing](CONTRIBUTING.md) and the
-[OpenSpec workflow](openspec/README.md).
-For help and responsible disclosure, see [Support](SUPPORT.md) and
-[Security](SECURITY.md).
+*A sample agent task with a file summary and command results in Chat. [About the screenshots](docs/images/README.md).*
 
 ## Desktop download
 
-The current GitHub Latest download for Windows, macOS and Linux is
-[OffGrid v0.4.33 (unsigned)](https://github.com/takuphilchan/offgrid-llm/releases/tag/v0.4.33).
-Windows packages are unsigned; macOS apps are not Developer ID signed or
-notarized. Checksums verify downloaded bytes, not publisher trust. Read the
-release's OS trust guidance before installing.
-[All published versions](https://github.com/takuphilchan/offgrid-llm/releases)
-remain available. The images use isolated demonstration data, not a personal
-workspace.
-Windows users should choose the **setup.exe** download. See the
-[platform and architecture guide](docs/setup/installation.md#download-and-verify-a-release)
-for the matching package and checksum instructions. Desktop includes the local
-service; Docker and WSL are optional. The integrated terminal is currently
-available on Windows x64.
+Choose the **setup.exe** installer for Windows x64, the ZIP for your Mac's
+processor, or the Debian package or AppImage for Linux x64. Version 0.5.0 uses
+the unsigned preview channel. Windows may display an unknown-publisher prompt.
+The macOS packages lack Developer ID signing and notarization. Verify your file
+against the SHA-256 list on the release page. [Installation and verification](docs/setup/installation.md#download-and-verify-a-release)
+
+### Start from a prepared USB
+
+Open **Start OffGrid.exe** from the drive on a compatible Windows x64 PC. The
+launcher opens the workspace and prepares the selected model. You can open the
+workspace early and write while it loads. Chats and portable preferences travel
+with the drive. To work from internal storage, choose **File → Install on this
+PC**, then open the launcher in the verified copy. Each copy saves subsequent
+work to its own workspace. [Starter kit contents and hardware requirements](docs/development/offline-starter-kits.md)
 
 ## See the workspace
 
@@ -101,7 +77,7 @@ agent profile.
 
 Run commands in a terminal tab alongside your saved work.
 
-![OffGrid v0.4.33 terminal displaying actual packaged CLI help in an isolated Demo drive](docs/images/desktop-terminal.png)
+![OffGrid 0.5.0 CLI help running in PowerShell on the disposable Demo drive](docs/images/desktop-terminal.png)
 
 ### Speak naturally
 
@@ -147,8 +123,8 @@ separately from document and speech capabilities.
 The [illustrated tour](docs/guides/interface-tour.md) explains the current
 navigation, document reader, model setup, agents, voice, and settings. These are
 real renderer captures with isolated sample data. The terminal runs the actual
-packaged v0.4.33 CLI; the GIF is a screenshot slideshow, not an inference-speed
-demonstration. [Provenance and regeneration](docs/images/README.md).
+0.5.0 CLI. The four-frame GIF shows the interface at a reading pace.
+[Capture details and regeneration](docs/images/README.md).
 
 ## Community
 
@@ -159,10 +135,10 @@ should still be reported through [GitHub Issues](https://github.com/takuphilchan
 
 ## Run with Docker
 
-Use the versioned stable image for a repeatable installation:
+Pin the release version for a repeatable installation.
 
 ```bash
-docker pull takuphilchan/offgrid-llm:0.4.33
+docker pull takuphilchan/offgrid-llm:0.5.0
 
 docker run -d \
   --name offgrid \
@@ -173,7 +149,7 @@ docker run -d \
   -p 127.0.0.1:11611:11611 \
   -v offgrid-models:/var/lib/offgrid/models \
   -v offgrid-data:/var/lib/offgrid/data \
-  takuphilchan/offgrid-llm:0.4.33
+  takuphilchan/offgrid-llm:0.5.0
 ```
 
 Open <http://127.0.0.1:11611/ui/>. The named volumes survive container
@@ -189,13 +165,9 @@ docker exec -it offgrid offgrid download phi-3.5-mini-instruct
 docker logs -f offgrid
 ```
 
-Container releases publish full semantic versions, `sha-*` tags,
-provenance, SBOMs, and AMD64/ARM64 CPU manifests. GitHub Latest promotion does
-not move Docker aliases: use the explicit `0.4.33` and `0.4.33-gpu` tags for this
-release; `latest` and `latest-gpu` still point to the previous images. The NVIDIA
-image supports Linux AMD64. The `edge` tag is for development, not a stable
-upgrade channel. See [Docker deployment](docs/setup/docker.md) and the
-[v0.4.33 release notes](docs/releases/release-notes-v0.4.33.md).
+Use `0.5.0` for AMD64/ARM64 CPU or `0.5.0-gpu` for NVIDIA on Linux AMD64.
+The unsigned preview workflow publishes versioned tags and leaves stable
+aliases at their previous versions. [Docker deployment](docs/setup/docker.md)
 
 ## Build and run from source
 

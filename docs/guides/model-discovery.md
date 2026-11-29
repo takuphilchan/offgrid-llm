@@ -15,6 +15,11 @@ estimates, and runtime admission still checks actual capacity.
 
 ## Language and embedding models
 
+**Installed** lists models you can use offline. The Hugging Face mark identifies
+the repository search. A Qwen family mark on an installed GGUF comes from the
+model header. An enrolled endpoint shows its engine when available. Administrators
+can expand **Inference endpoints** to review access or check a connection.
+
 If you arrived from a missing-model action in Chat or Agents, the development UI
 offers **Return to your draft**. Setup refreshes model readiness but never sends
 your text or downloads a model without your action. The return reference is

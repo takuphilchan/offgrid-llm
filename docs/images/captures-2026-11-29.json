@@ -1,0 +1,137 @@
+{
+  "captured": "2026-11-29",
+  "source_tag": "v0.5.0",
+  "desktop_version": "0.5.0",
+  "desktop_ui_build_id": "e367978436b4b7ed74b77cc1b9ce7a441ecc571a2c18e29c4019e3b5a01f4730",
+  "sample_data": true,
+  "model_inference": false,
+  "real_microphone": false,
+  "files": [
+    {
+      "file": "chat-workspace.png",
+      "width": 2880,
+      "height": 1800,
+      "bytes": 168780,
+      "sha256": "1c136e677a75a58cec22fe9409a8e8174d717a2c2624dce169430aba14497e57"
+    },
+    {
+      "file": "chat-dark.png",
+      "width": 2880,
+      "height": 1800,
+      "bytes": 177900,
+      "sha256": "2a1341a7d0b67f6e84490990e0eb7aeddd86d25cccf2d64149d6cf0b42084255"
+    },
+    {
+      "file": "models-installed.png",
+      "width": 2880,
+      "height": 1800,
+      "bytes": 149226,
+      "sha256": "8324f87217c9a7010bff1cb71692cec558593b5e689cf25d8fd21545c55b09db"
+    },
+    {
+      "file": "models-discover.png",
+      "width": 2880,
+      "height": 1800,
+      "bytes": 183012,
+      "sha256": "b368ead870ffe6feab6556c7f5628ccd1c5b732d61c7c5ca8ae270b70a33291f"
+    },
+    {
+      "file": "knowledge-library.png",
+      "width": 2880,
+      "height": 1800,
+      "bytes": 125889,
+      "sha256": "ebdc74a4c534be8e6911bbbbba6dd9927c96219a37c4ea41c95a66b01ee06304"
+    },
+    {
+      "file": "agent-profiles.png",
+      "width": 2880,
+      "height": 1800,
+      "bytes": 178809,
+      "sha256": "3b9bfbd4f1f7756f8da9d76badc0528a70a821679d44d36ff6d095dc555646a5"
+    },
+    {
+      "file": "desktop-terminal.png",
+      "width": 2198,
+      "height": 1216,
+      "bytes": 136536,
+      "sha256": "30c3653c0f6da87c1b5a2f95c04e14daed76fe1d6679abfe557dd866d2ec96de"
+    },
+    {
+      "file": "terminal-command-context.png",
+      "width": 1322,
+      "height": 1220,
+      "bytes": 90866,
+      "sha256": "aef242706cc652cbb9acd1abbd2710e4289284463862f25aa26413fd4afb8d6d"
+    },
+    {
+      "file": "document-reader.png",
+      "width": 2880,
+      "height": 1800,
+      "bytes": 326382,
+      "sha256": "11cdb0f163d08b2f8b2172e0203756189c8e7ce9def34953e67aed58ba84bccc"
+    },
+    {
+      "file": "settings-appearance.png",
+      "width": 2880,
+      "height": 1800,
+      "bytes": 143681,
+      "sha256": "c6a631707d19c269755f2c3fe2d026668fe5282aff956a8f3fcec205072898b0"
+    },
+    {
+      "file": "settings-responses.png",
+      "width": 2880,
+      "height": 1800,
+      "bytes": 139101,
+      "sha256": "8dc817035f9350b867e56d2a436989d104dc4b39f0da3efac71d81cf422ab289"
+    },
+    {
+      "file": "workspace-tour.gif",
+      "width": 1440,
+      "height": 900,
+      "bytes": 150529,
+      "sha256": "a721d968cc3a7e3c5ae82ef8fb98e4991fe4a7b7eab19ad99b894b71061689bf"
+    },
+    {
+      "file": "terminal-welcome.png",
+      "width": 1106,
+      "height": 676,
+      "bytes": 42172,
+      "sha256": "0f7c260031052ae18144180578c5466433ee127c80b29b5708c6ce7babdf1acf"
+    },
+    {
+      "file": "agent-workspace-light.png",
+      "width": 2880,
+      "height": 1800,
+      "bytes": 204989,
+      "sha256": "ba04f8e014a922113ce35f90dbf3433887f2396bff3f7fe7984cbd4fd008636e"
+    },
+    {
+      "file": "voice-listening-light.png",
+      "width": 2880,
+      "height": 1800,
+      "bytes": 86175,
+      "sha256": "71bb41bc5eded10d25d126f1ce8a83d13f5a07531df2db768087640aef59b3af"
+    },
+    {
+      "file": "voice-listening-dark.png",
+      "width": 2880,
+      "height": 1800,
+      "bytes": 90623,
+      "sha256": "bea6ca2ae7988716f7725b5f67d09cb95c7c37242e8385e2b3da3f349fe80ab0"
+    },
+    {
+      "file": "quick-access-input.png",
+      "width": 1440,
+      "height": 328,
+      "bytes": 17688,
+      "sha256": "7e342053e4ed36302ea9b8b6d4d44a10154197e161a22b5cb1faedc87455773c"
+    },
+    {
+      "file": "quick-access-reply.png",
+      "width": 1440,
+      "height": 1080,
+      "bytes": 74535,
+      "sha256": "4c7548cb494386ffc213daf4bb8efe5519cb3a08932bfd040c6a066d141cccfc"
+    }
+  ]
+}

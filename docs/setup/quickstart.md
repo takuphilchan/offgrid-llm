@@ -4,6 +4,11 @@ This guide takes you from installation to a first local answer. Download and sta
 
 ## Choose one installation
 
+If you received a prepared Windows starter drive, open **Start OffGrid.exe**
+from the USB and wait for your selected model. You can go straight to the
+first question with the included model. Use **File → Install on this PC** if
+you want an independent copy on internal storage. [Starter kit guide](../development/offline-starter-kits.md)
+
 For a personal computer, use the desktop package from the [release page](https://github.com/takuphilchan/offgrid-llm/releases). Choose your OS and architecture, and verify the checksum. See [installation](installation.md) for package types and verification commands.
 
 Docker users should follow the [Docker quickstart](docker.md#quick-start). Developers should follow [building from source](../advanced/BUILDING.md). A packaged desktop app does not require you to install Go, Node.js, or Docker.

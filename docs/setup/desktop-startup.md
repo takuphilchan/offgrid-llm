@@ -34,6 +34,40 @@ for what has actually been built and tested.
 
 ## Opening a workspace
 
+On a local desktop connection, Chat prepares the selected installed GGUF model
+when the service advertises `selected-model-preparation-v1`. The startup screen stays visible through **Preparing your model**, then fades into
+the ready workspace. You can play **tic-tac-toe** while you wait. Tap a square to place X and the laptop replies with O. The board stays in place as startup progresses. The workspace opens automatically when your model is ready, even mid-game.
+
+**Open workspace while preparing** lets you enter early,
+type a draft and navigate while preparation continues. Sending a new message and
+starting Talk become available when preparation settles. A failure offers
+**Retry preparation** or **Open workspace**; the workspace also offers retry or
+model selection and preserves the draft. Preparation belongs to the connected
+workspace: leaving Chat and returning keeps the same pending or ready request.
+Changing the selected model, signing out, or changing workspace cancels the old
+request. The service reuses its startup-prefix receipt only for the same healthy
+model process generation and foreground policy. The entrance does not return after you
+have entered the workspace.
+
+The native connection screen and workspace entrance share the OFFGRID mark,
+typography and spacing. A thin animated line indicates ongoing work without
+claiming a percentage. After a longer wait, the message explains that larger
+models and USB drives can take longer. Model preparation never becomes a
+connection-retry prompt merely because it is slow. System and app reduced-motion
+preferences disable both the animation and the reveal transition.
+
+This preparation uses the usual memory limits and shared model scheduler. It
+does not download missing files, load every model, generate a hidden conversation,
+or preload speech models. Startup from a USB can still take tens of seconds.
+Supporting runtimes also evaluate the standard foreground chat instructions and
+tool descriptions into the model cache with at most one discarded probe token. Preparation
+waits for this step, so the first ordinary message can reuse that work. It does
+not precompute an answer. Custom profile instructions, long history, attachments
+or another request replacing the cache can require more prompt processing; every
+answer still needs generation. Browser clients and older services retain
+on-demand loading. The preparation API reports `prefix_prepared` separately from
+model loading.
+
 The desktop opens a lightweight, monochrome window before checking the service.
 It leads with the actual connection state and any needed recovery action.
 **Technical details** contains the desktop version, detected service version,

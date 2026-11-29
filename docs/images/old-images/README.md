@@ -3,6 +3,11 @@
 Keep these images for historical reference; use the current
 [interface tour](../../guides/interface-tour.md) for product images.
 
+## Replaced on 29 November 2026
+
+[The 0.4.33 archive](pre-2026-11-29/) contains the eighteen previous images
+and their original [SHA-256 manifest](pre-2026-11-29/checksums.json).
+
 ## Replaced on 25 November 2026
 
 [pre-2026-11-25](pre-2026-11-25/) preserves all eighteen November 16 assets.

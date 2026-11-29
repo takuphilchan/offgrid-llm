@@ -8,6 +8,8 @@ Start here to install OffGrid, finish a task, or maintain an existing workspace.
 | --- | --- |
 | See the current interface and where to find controls | [Workspace tour](guides/interface-tour.md), with [dated preview screenshots](images/README.md) |
 | Install and ask my first question | [Quickstart](setup/quickstart.md) |
+| Start from a prepared Windows USB or copy the kit to a PC | [Starter kits](development/offline-starter-kits.md) |
+| Read what changed in 0.5.0 | [Release notes](releases/release-notes-v0.5.0.md) |
 | Choose desktop, CLI, or Docker | [Installation](setup/installation.md) |
 | Use my existing workspace after updating desktop | [Desktop startup and recovery](setup/desktop-startup.md) |
 | Update a container without losing data | [Docker upgrades](setup/docker.md#upgrade-an-existing-workspace) |

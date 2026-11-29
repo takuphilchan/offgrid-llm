@@ -1,5 +1,5 @@
 // Hidden native terminal capture with a disposable profile and local API fixtures.
-// Runs only the packaged CLI's read-only --help command, never model inference.
+// Capture CLI help and a directory listing in a disposable demonstration folder.
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
@@ -9,14 +9,17 @@ import {resolve, join, dirname, extname, sep} from 'node:path';
 import {createRequire} from 'node:module';
 
 const root = resolve(import.meta.dirname, '../..');
-assert.ok(process.argv[2], 'Pass the packaged desktop executable');
-const binary = resolve(process.argv[2]), dist = join(dirname(binary), 'resources/ui');
+assert.ok(process.argv[2], 'Pass the packaged desktop executable or --source');
+const source = process.argv[2] === '--source';
+const desktop = join(root, 'apps/desktop');
+const binary = source ? createRequire(join(desktop, 'package.json'))('electron') : resolve(process.argv[2]);
+const dist = source ? join(root, 'apps/web/dist') : join(dirname(binary), 'resources/ui');
 const load = createRequire(join(root, 'apps/web/package.json'));
 const {_electron: electron, expect} = load('@playwright/test');
 const {fingerprintUI} = load(join(root, 'apps/desktop/compatibility.cjs'));
 const hash = fingerprintUI(await readFile(join(dist, 'index.html')));
 let metadata;
-try { metadata = await readFile(join(dirname(binary), '../candidate.json'), 'utf8'); }
+try { metadata = await readFile(source ? join(desktop,'package.json') : join(dirname(binary), '../candidate.json'), 'utf8'); }
 catch (error) {
   if (error.code !== 'ENOENT') throw error;
   metadata = await readFile(join(dirname(binary), '../preview.json'), 'utf8');
@@ -26,6 +29,9 @@ const version = packageInfo.version;
 const profile = await mkdtemp(join(tmpdir(), 'offgrid-documentation-'));
 const folder = join(profile, 'OffGrid Demo'), output = join(root, 'build/documentation-captures');
 await mkdir(folder); await mkdir(output, {recursive: true});
+for (const name of ['agenda.md', 'facilitator-notes.md', 'workshop-checklist.md']) {
+  await writeFile(join(folder, name), '# Workshop\n');
+}
 await writeFile(join(profile, 'desktop-presentation.json'), JSON.stringify({locale: 'en', theme: 'dark'}));
 const identity = {product: 'offgrid', version, api_version: 2, workspace_id: 'documentation-terminal',
   ui_build_id: hash, desktop_bridge: {status: 'ready', schema_version: 1, protocol: 1, ui_build_id: hash},
@@ -60,7 +66,9 @@ const env = {...process.env, OFFGRID_DESKTOP_HOME: profile, OFFGRID_DESKTOP_TEST
 delete env.ELECTRON_RUN_AS_NODE;
 let app;
 try {
-  app = await electron.launch({executablePath: binary, args: [], cwd: dirname(binary), env, timeout: 30000});
+  const args = ['--force-device-scale-factor=2'];
+  if (source) args.push(desktop);
+  app = await electron.launch({executablePath: binary, args, cwd: source ? desktop : dirname(binary), env, timeout: 30000});
   app.context().setDefaultTimeout(20000);
   const page = await app.firstWindow(); await page.waitForURL(/\/ui\//);
   assert.equal(await app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows()[0].isVisible()), false);
@@ -86,16 +94,8 @@ try {
   await expect.poll(() => app.context().pages().some(p => p.url().endsWith('/terminal.html'))).toBe(true);
   const terminal = app.context().pages().find(p => p.url().endsWith('/terminal.html'));
   await expect(terminal.locator('#start')).toBeEnabled();
-  // The initial native theme arrives asynchronously. Capture its settled surface,
-  // not the short transition from the browser's default button color.
-  await expect.poll(() => terminal.locator('#start').evaluate(el => {
-    const style = getComputedStyle(el), probe = document.createElement('span');
-    probe.style.color = style.getPropertyValue('--canvas').trim() || style.getPropertyValue('--bg').trim();
-    document.body.append(probe);
-    const ready = style.backgroundColor === getComputedStyle(probe).color;
-    probe.remove(); return ready;
-  })).toBe(true);
-  await capture('terminal-welcome.png');
+  await expect(terminal.locator('html')).toHaveAttribute('data-theme','dark');
+  await capture('terminal-welcome.png', '.terminal-welcome', 36);
   await terminal.locator('#start').evaluate(button => button.click());
   await expect(terminal.locator('.pane:not([hidden]) .xterm-accessibility-tree')).toContainText('PS ');
   // Use the terminal's ordinary trusted IPC input path; no OS input or focus.
@@ -108,28 +108,44 @@ try {
   await send('offgrid --help\r');
   await expect(terminal.locator('.pane:not([hidden]) .xterm-accessibility-tree')).toContainText(`OffGrid ${version}`);
   await expect.poll(() => terminal.evaluate(() => tabs.get(current).commands.commands.at(-1)?.finished)).toBe(true);
-  async function capture(name) {
+  async function capture(name, selector, margin = 0) {
     await terminal.evaluate(() => document.fonts.ready);
+    const clip = selector && await terminal.locator(selector).evaluate((element, pad) => {
+      const bounds = element.getBoundingClientRect();
+      const x = Math.max(0, Math.floor(bounds.left) - pad);
+      const y = Math.max(0, Math.floor(bounds.top) - pad);
+      return { x, y, width: Math.min(innerWidth, Math.ceil(bounds.right) + pad) - x,
+        height: Math.min(innerHeight, Math.ceil(bounds.bottom) + pad) - y };
+    }, margin);
     // Warm hidden compositor frames, then retain its settled native capture.
     for (let frame = 0; frame < 2; frame++) {
-      const png = await app.evaluate(async ({webContents}, url) => {
+      const png = await app.evaluate(async ({webContents}, {url, clip}) => {
         const view = webContents.getAllWebContents().find(view => view.getURL() === url);
         view.setBackgroundThrottling(false);
-        return (await view.capturePage(undefined, {stayHidden: true, stayAwake: true})).toPNG().toString('base64');
-      }, terminal.url());
+        const capture = await view.capturePage(clip || undefined, {stayHidden: true, stayAwake: true});
+        return capture.toPNG({scaleFactor: Math.max(...capture.getScaleFactors())}).toString('base64');
+      }, {url: terminal.url(), clip});
       if (frame) await writeFile(join(output, name), Buffer.from(png, 'base64'));
     }
   }
   await capture('desktop-terminal.png');
+  await send('Get-ChildItem -Name\r');
+  await expect.poll(() => terminal.evaluate(() => {
+    const last = tabs.get(current).commands.commands.at(-1);
+    return last?.finished && last.command.trim();
+  })).toBe('Get-ChildItem -Name');
   await app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows()[0].setContentSize(1440, 940));
   await expect.poll(() => terminal.evaluate(() => innerHeight)).toBeGreaterThan(800);
   await terminal.locator('#commands').evaluate(button => button.click());
   await expect(terminal.locator('#context-state')).toContainText('exit 0');
-  await capture('terminal-command-context.png');
+  await expect(terminal.locator('#context-output')).toHaveValue(/facilitator-notes\.md/);
+  await terminal.locator('#context-question').fill('Which file should I open to prepare the workshop?');
+  await expect(terminal.locator('#context-share')).toBeEnabled();
+  await capture('terminal-command-context.png', '#terminal-commands', 10);
   assert.deepEqual(writes, [], 'Documentation capture must not submit service work');
   assert.equal(await app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows()[0].isVisible()), false);
   await writeFile(join(output, 'desktop-provenance.json'), JSON.stringify({version, ui_build_id: hash,
-    profile, hidden: true, command: 'offgrid --help', service: 'local HTTP fixture', modelInference: false}, null, 2));
+    profile, hidden: true, commands: ['offgrid --help','Get-ChildItem -Name'], service: 'local HTTP fixture', modelInference: false}, null, 2));
   console.log(JSON.stringify({status: 'captured', version, output}));
 } finally {
   if (app) await app.close();

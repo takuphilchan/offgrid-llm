@@ -15,7 +15,31 @@
 - [ ] 9.32 Exercise image recovery with a text model, with and without an installed compatible model. Keep attachments and prompt, and verify one real local image completion.
 - [ ] 9.33 Verify Settings hierarchy and control layout across sections. Exercise first-send continuity and user-message copy, cancel and edit/resend without replacing the original turn or an unrelated composer draft.
 - [ ] 9.34 Exercise accessible Library file selection and drop, setup with staged files, current collection and workspace defaults, explicit audience confirmation, and opening retained documents.
+- [ ] 9.35 Reorganize secondary controls in Library, Models, Chat and agent views. Verify direct file selection in Installed and independent document format and scan settings in the Library. Verify desktop, narrow layout, keyboard access and read-only records.
+- [ ] 9.36 Verify Library imports across refreshes, file drops on a populated list, offline setup with an existing search model, explicit audience review, indexing and reopening sources using a disposable workspace.
 
+- [x] 9.37 Verify create, choose, import, move and reload across a private collection and Workspace from an empty Library. Constrain questions from a selected collection to its indexed documents.
+- [ ] 9.38 Exercise configurable chat instructions and sampling, a short affirmative follow-up through the actual model, and unchanged agent profiles. Check model picker states and hover feedback in both themes.
+
+- [x] 9.39 Verify the same Installed, Discover and Hub search structure across language, embedding and both speech categories. Check import review, counts, category switching, light and dark appearance and narrow layouts.
+
+- [x] 9.40 Verify the centered icon-only Auto Voice stop control throughout recording, transcription and playback in both themes. Check keyboard operation, short windows and recovery if the microphone disconnects.
+
+- [x] 9.41 Check the selected chat model against the live resident-model inventory after a switch, and verify indicator spacing with long names in English and Arabic.
+- [x] 9.42 Keep New chat on its own navigation row, verify stationary actions while history scrolls, and check keyboard and touch access to the compact and expanded layouts. Keep the agent, folder and task mode together in the composer and allow detaching the agent from a draft.
+- [x] 9.43 Verify keyboard navigation from Quick actions into a new draft, the selected-document handoff from Library, and the installed Windows renderer and desktop presentation assets.
+- [x] 9.44 Open a short Chat welcome screen with recent conversations. Verify its starting position, keyboard access to actions, and the absence of a pane-sized focus ring. Exercise keyboard scrolling in a transcript, document and image focus, high-contrast focus, and the rounded navigation drawer below the native title bar in both reading directions.
+- [x] 9.45 Fit the welcome screen to the room above the composer. Verify that three recent chats fit without scrolling at 768 × 526 and that shortcuts stay accessible in a shorter window. Exercise the shared startup game, visible loading status, reduced motion and recovery across the connection and model-preparation screens.
+
+- [x] 9.46 Exercise the empty Library, real document ingestion and collection reassignment. Check the floating Talk window's native drag region and Stop button.
+- [x] 9.47 Exercise reversible catalogue reviews, disk-space gating and focus return. Run native CLI Chat through model preparation, live output and a follow-up in ConPTY.
+- [x] 9.48 Stage optional Hermes and OpenClaw Windows packs, configure test profiles and verify real local model replies using the shipped interpreters.
+- [x] 9.49 Exercise the agent directory, profile selection, draft protection, direct Chat handoff and the Settings destinations in compact and wide windows. Verify Help and the native caption controls.
+- [x] 9.50 Verify the first-party CLI uses its prepared context on the first visible response and preserves turn history. Record timings from the installed PC separately from the USB qualification.
+- [x] 9.51 Exercise custom Chat instructions on successive real-model turns with and without a profile, removable agent and folder context, and an offline size estimate for a pinned text model. Check review dismissal, focus return and available-space reporting.
+- [x] 9.52 Reproduce archiving work from a deleted chat using a copy of the installed workspace. Verify archive and restore, transactional rollback, access to shared storage, and that bulk retry continues the reviewed selection. Exercise the desktop navigation toggle across destinations and the compact drawer with keyboard and touch-size checks.
+- [x] 9.53 Verify the first native window while service discovery is pending, a late startup snapshot, manual dictation with a silent device in both composers, and archive and restore over HTTP for retained tasks with deleted attachments.
+- [x] 9.54 Check that Download accepts the first click during the free-space check, queues one transfer on success, and cancels that request if the review closes or the drive is full. Verify the service rejects an actual shortfall and installs both weights and projector through its download handler.
 - [ ] 9.29 Review the local workspace revision before USB promotion. Exercise desktop and compact history, offline provider identity, deferred endpoint controls, Talk interruption and reduced motion. Compare transcription and end-of-speech to audible reply against the same saved recording and models. Record hardware, failures and remaining qualification gaps.
 
 - [x] 9.30 Qualify the local Library, source reader, Settings and sidebar revision. Exercise an individual document handoff and a revoked source, compact category navigation, Settings search without unrelated service reads, and consistent modal and menu behavior across the renderer, terminal and isolated desktop prompts. Verify shared page gutters, primary and secondary action alignment at compact RTL width, and enabled and hover label contrast across the shipped palettes. Keep physical promotion under recipient review.
@@ -110,6 +134,8 @@ remain unperformed. See `docs/quality/evidence/starter-responsiveness-2026-11-26
 - [ ] 5.3 Audit all acceptance scenarios and cross-platform qualification against actual evidence; keep remaining external gates explicitly incomplete.
 
 ## 6. Authorized commit and release
+
+- [x] Refresh the 0.5.0 downloads, USB instructions, release notes and all 18 interface assets. Reproduce the renderer and native terminal captures in isolated workspaces, check their hashes, and preserve the 0.4.33 captures.
 
 - [x] 6.1 Review the final source changes and release identity, prepare accurate release notes, and create focused commits after the installed upgrade is verified; preserve unrelated work and record validation.
 - [x] 6.2 Push the reviewed release source, require passing CI for its exact revision, publish through the maintained release workflow with actual trust checks, and verify the public assets, checksums and release identity. Release run 43181581522 passed; all 17 public asset byte digests and 16 manifest entries passed independent verification. The user subsequently authorized GitHub Latest promotion and the clean title, preserving unsigned disclosures and Docker aliases.

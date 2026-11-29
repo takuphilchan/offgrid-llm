@@ -10,8 +10,21 @@ const { PNG } = load('pngjs');
 const output = resolve(root, 'build/documentation-captures');
 const gif = GIFEncoder();
 for (const name of ['chat-dark', 'models-discover', 'knowledge-library', 'agent-profiles']) {
-  const { data, width, height } = PNG.sync.read(readFileSync(resolve(output, `${name}.png`)));
-  if (width !== 1440 || height !== 900) throw new Error(`Unexpected capture dimensions: ${name}`);
+  const source = PNG.sync.read(readFileSync(resolve(output, `${name}.png`)));
+  const width = 1440, height = 900, scale = source.width / width;
+  if (![1, 2].includes(scale) || source.height !== height * scale) throw new Error(`Unexpected capture dimensions: ${name}`);
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      for (let channel = 0; channel < 4; channel++) {
+        let sum = 0;
+        for (let dy = 0; dy < scale; dy++) for (let dx = 0; dx < scale; dx++) {
+          sum += source.data[((y * scale + dy) * source.width + x * scale + dx) * 4 + channel];
+        }
+        data[(y * width + x) * 4 + channel] = sum / (scale * scale);
+      }
+    }
+  }
   const palette = quantize(data, 256);
   gif.writeFrame(applyPalette(data, palette), width, height, { palette, delay: 4000, repeat: 0 });
 }

@@ -12,10 +12,28 @@ send automatically. **Speak responses** and a link to Voice settings are in
 the composer's Response settings. Model and voice selection live in
 **Settings → Voice**. Changing settings does not start capture or playback.
 
-During recording, the orb and waveform respond to microphone levels. A separate
-settling indicator means transcription is running, not that the microphone is
-still listening. Reduced-motion settings use a static indicator with text status.
+In Talk, the orb responds to the microphone while you speak. The status below
+it tells you when OffGrid is listening, transcribing, or speaking. With reduced
+motion enabled, the orb stays still and the same status remains visible.
 Cancel discards the recording or pending transcription and preserves typed text.
+
+Automatic recognition uses Whisper's language detection when no language is
+specified; it does not force English. Auto Talk stops with recoverable feedback
+if audio frames cease or a short transcription exceeds its interactive deadline.
+Stop Talk remains available. Qualified bundled runtimes can retain one small
+Whisper worker and one Piper worker under verified package leases between turns.
+Whisper keeps model weights but creates fresh recognition state per recording;
+browser PCM recordings travel over private pipes without USB temporary files.
+Piper uses its persistent JSON input protocol and removes temporary WAV output
+from a private host temporary directory after each request. Chats and settings
+still belong to the portable workspace. Workers release after 30 seconds idle,
+on memory pressure, replacement, cancellation, or service shutdown. Whisper
+weights larger than 512 MiB and older runtimes retain the existing one-shot CLI
+path. Explicit model selections still select only the requested package.
+
+CPU recognition and cold model loading can take longer than a short text reply.
+See [starter responsiveness evidence](../quality/evidence/starter-responsiveness-2026-11-26.md)
+for measured workloads and remaining limitations.
 
 ## Before you start
 
@@ -151,7 +169,7 @@ answer is being prepared. During playback, automatic interruption requires the
 device to report applied echo cancellation (`true` or `all`). OffGrid requests
 all-output cancellation when the device advertises it; noise suppression is an
 independent setting and is not required. If echo cancellation is unavailable,
-Talk explains the limitation and offers **Speak again**. These settings do not
+Talk shows a hint to tap the microphone to interrupt playback. These settings do not
 establish acoustic accuracy on every microphone or speaker.
 
 Automatic Talk uses the responsive voice indicator and a single status instead
@@ -163,7 +181,7 @@ Silence or an empty recognition result keeps Talk open and starts a fresh
 listening cycle after a short delay. It does not send an empty message or replay
 the recording. Ordinary dictation still reports when no speech was detected.
 
-Choose **Speak again** to interrupt playback and return to listening.
+Tap the microphone (**Talk now**) to interrupt playback and return to listening. The chat bubble opens the transcript.
 **Stop Talk** ends the voice session; if a Chat turn is in progress, it also
 requests cancellation. Typing in the composer or switching the Chat model ends
 Talk without discarding your draft. A failed or uncertain turn pauses the loop

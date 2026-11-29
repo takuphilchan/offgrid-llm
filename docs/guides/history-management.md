@@ -4,8 +4,8 @@ Web and desktop share these controls. Deletion always requires confirmation and
 applies to the listed items captured when the confirmation opens, not new items
 created in another tab afterwards. Nothing is deleted just by opening the dialog.
 
-Chat keeps conversation history in the shared sidebar; Activity lists saved agent
-work. Both group bulk actions under **Manage history** beside history search.
+Chat keeps conversation history in the shared sidebar. Activity opens on **All work**
+and lists saved work and chat turns. History search limits which entries a bulk action reviews.
 Individual rows have a labelled action menu containing Delete. Empty histories
 show a next-step message without disabled bulk controls; a failed read still
 offers Retry. Manage history explains protected task states; these restrictions
@@ -36,12 +36,15 @@ recreate a deleted turn. Older clients may not expose these retention choices.
 
 ## Agent tasks
 
-- Search all loaded task history by prompt or run ID; **Show more** reveals older
-  tasks beyond the initial twenty. This is client-side browsing, not a claim of
-  server-side paginated storage.
-- **Delete task** removes an eligible run. **Clear removable tasks** removes the
-  deletable runs matching the current search, including those beyond Show more.
-- Completed, failed or cancelled runs owned by the current actor are eligible.
+- Search by title and use **Show more** to load the next page. **Archive finished work**
+  previews the matching finished entries across all pages. After confirmation,
+  they move to **Archived**, where each entry has a **Restore to Activity** action.
+  Chat keeps the conversation and its replies. You can also archive or restore
+  an Activity entry after deleting its original chat.
+- **Delete task** removes an eligible independent run. **Review removable history**
+  lists eligible runs matching the filter and search. It appears under **Manage history**
+  when the toolbar already offers archiving.
+- Completed, failed or cancelled independent runs owned by the current actor are eligible for deletion.
   Interrupted records with **no checkpoint and no pending approval** can also be
   deleted: they have no recovery path. Unowned legacy records remain removable
   only by the local administrator, not the first signed-in user.
@@ -53,8 +56,9 @@ recreate a deleted turn. Older clients may not expose these retention choices.
 - Removing a selected run clears its result and saved selection. It does not clear
   an independent Chat draft. Removed runs also disappear from Activity after reload.
 
-Bulk operations report partial failure honestly and keep only failed items in
-the dialog for retry. Successful items are not sent again. Normal ownership and
+If the service goes offline, the bulk action pauses at the first unavailable
+request. Retrying processes the remaining selection, including the interrupted
+entry. Completed entries stay archived or deleted. Normal ownership and
 administrator-only agent permissions still apply; these controls grant no access.
 
 ## Retention and recovery boundaries

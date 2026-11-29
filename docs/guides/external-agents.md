@@ -11,11 +11,13 @@ Run managed install commands on the host where the external agent should
 live, even when OffGrid itself runs in Docker. If the CLI is only built locally,
 use `./bin/offgrid` (or `.\bin\offgrid.exe` in PowerShell) in place of `offgrid`.
 
-Windows and WSL have separate agent installations. Run `offgrid hermes status`
-or `offgrid openclaw status` in the same environment as that agent. Status names
-the host environment and reports a missing runtime before dependent provider and
-connection checks. A running OffGrid service does not mean the external agent is
-installed on that host. Setup does not bypass model/context requirements.
+On Windows, extract the optional native agent pack into `agent-runtimes` beside
+`offgrid.exe`. The pack includes its interpreter. From PowerShell or the OffGrid
+terminal, run `offgrid hermes install` or `offgrid openclaw install` to review
+and activate the provider. Run the corresponding `status` and `test` commands
+to check the selected model. Existing standalone installations are also supported.
+The portable terminal uses the kit's model directory, service port, and per-host
+provider settings. [Starter kit layout](../development/offline-starter-kits.md)
 
 ## Check readiness
 
@@ -450,10 +452,12 @@ base URL.
 
 ## API
 
-- `POST /v1/inference/prepare` prepares an explicitly selected installed GGUF chat
-  model with chat permission and normal memory/admission checks; no generation,
-  default selection change or workflow qualification. Native provider preparation
-  is not yet supported by this endpoint.
+- `POST /v1/inference/prepare` loads a selected local GGUF through the normal chat
+  permission and memory checks. When the service advertises
+  `agent-prefix-preparation-v1`, an optional `agent` with `id` and `revision`
+  prepares that accessible profile's initial instructions and tool schemas.
+  Set `request_workspace` when the terminal supports asking for local workspace
+  access. The actual turn still checks permissions and ranks tools for its input.
 - `GET /v1/integrations` lists plugins and readiness.
 - `GET /v1/integrations/{id}/setup` returns install, environment,
   configuration, verification, and warning data.

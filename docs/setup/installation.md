@@ -18,14 +18,11 @@ Check memory, storage, CPU instructions, and model requirements before downloadi
 
 Use the [official releases](https://github.com/takuphilchan/offgrid-llm/releases). Download the package and `checksums-vX.Y.Z.sha256` from the same release. Do not mix packages from different revisions to resolve a compatibility warning.
 
-The newest published version is [OffGrid v0.4.33](https://github.com/takuphilchan/offgrid-llm/releases/tag/v0.4.33).
-GitHub's **Latest** badge and `/releases/latest` also select 0.4.33. It remains
-unsigned despite its placement as the latest regular release; Windows
-installers have no verified publisher signature and macOS apps are not
-Developer ID signed or notarized. Checksums verify file integrity, not publisher
-trust. Read the release notes and OS trust guidance before installing.
-A Git tag alone does not mean installable packages were published: 0.4.29 was
-superseded by 0.4.30 after its release build failed.
+Use the [0.5.0 release page](https://github.com/takuphilchan/offgrid-llm/releases/tag/v0.5.0)
+for this version. The unsigned preview channel provides Windows installers
+without a publisher signature and macOS apps without Developer ID signing or
+notarization. Verify the checksum and review your operating system's trust
+prompt before running the package.
 
 | Platform | Desktop package |
 | --- | --- |
