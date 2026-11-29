@@ -358,9 +358,6 @@ jobs:
           npm test
           npx electron-builder --dir --linux
 
-      - name: Check terminal display preferences and search
-        run: node scripts/test/test-terminal-display.mjs
-
       - name: Test real Linux AT-SPI controls in an isolated desktop
         env:
           OFFGRID_NATIVE_ISOLATED_DESKTOP: '1'
@@ -397,6 +394,35 @@ jobs:
             /tmp/offgrid-desktop-startup-*/
             /tmp/offgrid-packaged-browser-*/
             /tmp/offgrid-desktop-theme-*/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  terminal-renderer:
+    name: Terminal display, search and navigation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            apps/web/package-lock.json
+            apps/desktop/package-lock.json
+      - name: Install Chromium and the bundled terminal renderer
+        run: |
+          npm --prefix apps/web ci
+          npm --prefix apps/desktop ci --omit=dev --ignore-scripts
+          (cd apps/web && npx playwright install --with-deps chromium)
+      - name: Check terminal display preferences and search
+        run: node scripts/test/test-terminal-display.mjs
+      - name: Preserve failed terminal screenshots
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: terminal-renderer-diagnostics
+          path: /tmp/offgrid-terminal-display-*/*.png
           if-no-files-found: ignore
           retention-days: 7
 

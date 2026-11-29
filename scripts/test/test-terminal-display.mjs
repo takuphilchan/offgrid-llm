@@ -17,12 +17,33 @@ const errors=[];page.on('pageerror',error=>errors.push(error.message));
 const evidence=await mkdtemp(join(tmpdir(),'offgrid-terminal-display-'));
 await page.addInitScript(()=>{
  window.fixtureCalls=[];let sequence=0,callback=()=>{};
- window.terminalDesktop={onEvent(fn){callback=fn;window.fixtureEvent=fn;},async request(value){fixtureCalls.push(value);switch(value.action){case 'share':if(window.fixtureShareMode==='delay')return new Promise((resolve,reject)=>{window.finishShare=resolve;window.failShare=reject;});return {};case 'handshake':return {generation:'fixture',available:true,presentation:{visible:true,theme:'light'}};case 'create':return {id:String(++sequence),title:'OffGrid CLI',cwd:'C:\\fixture',state:'running'};case 'attach':setTimeout(()=>callback({type:'data',id:value.id,sequence:1,text:'OffGrid terminal fixture\r\nPS C:\\fixture> '}),0);return {};default:return {};}}};
+ window.terminalDesktop={
+  onEvent(fn){callback=fn;window.fixtureEvent=fn;},
+  async request(value){
+   fixtureCalls.push(value);
+   switch(value.action){
+    case 'share':
+     if(window.fixtureShareMode==='delay')return new Promise((resolve,reject)=>{window.finishShare=resolve;window.failShare=reject;});
+     return {};
+    case 'handshake':return {generation:'fixture',available:true,presentation:{visible:true,theme:'light'}};
+    case 'create':return {id:String(++sequence),title:'OffGrid CLI',cwd:'C:\\fixture',state:'running'};
+    case 'attach':
+     setTimeout(()=>callback({type:'data',id:value.id,sequence:1,text:'OffGrid terminal fixture\r\nPS C:\\fixture> '}),0);
+     return {};
+    case 'hide':
+     callback({type:'visibility',visible:false});
+     callback({type:'layout',visible:false});
+     return {visible:false};
+    default:return {};
+   }
+  }
+ };
 });
 try{
  await page.goto(`http://127.0.0.1:${server.address().port}/terminal.html`);
  await page.locator('#start').click();
  await expect.poll(()=>page.evaluate(()=>tabs.size)).toBe(1);
+ await expect.poll(()=>page.evaluate(()=>tabs.get(current).term.buffer.active.getLine(0)?.translateToString())).toContain('OffGrid terminal fixture');
  await expect(page.locator('#commands')).toBeHidden();
  await page.evaluate(()=>tabs.get(current).term.select(0,0,7));
  await expect(page.getByRole('button',{name:'Ask about selection',exact:true})).toBeVisible();
@@ -46,7 +67,7 @@ try{
  await page.getByLabel('Scrollback',{exact:true}).selectOption('10000');
  await page.getByLabel('Scrollback',{exact:true}).focus();
  await page.evaluate(()=>{fixtureEvent({type:'visibility',visible:false});fixtureEvent({type:'visibility',visible:true});fixtureEvent({type:'layout'});});
- await page.waitForTimeout(50);
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(resolve)));
  await expect(page.getByLabel('Scrollback',{exact:true})).toBeFocused();
  assert.deepEqual(await page.evaluate(()=>{const t=[...tabs.values()][0].term;return [t.options.fontSize,t.options.lineHeight,t.options.cursorStyle,t.options.scrollback,t.options.disableStdin];}),[18,1.6,'bar',10000,true]);
  assert.equal(await page.evaluate(()=>fixtureCalls.filter(c=>c.action==='input').length),0);
@@ -300,9 +321,21 @@ try{
   await expect(page.locator('#hide')).toHaveAccessibleName(terminalCopy.text(locale,'Back to workspace'));
  }
  const beforeReturn=await page.evaluate(()=>({calls:fixtureCalls.length,ids:[...tabs.keys()],selected:current}));
+ // A frame that fits the visible terminal can legitimately reach the PTY
+ // before Back is clicked. Exercise that ordering on every run.
+ await page.setViewportSize({width:780,height:520});
+ await expect.poll(()=>page.evaluate(start=>fixtureCalls.slice(start).some(call=>call.action==='resize'&&call.id===current),beforeReturn.calls)).toBe(true);
  await page.locator('#chat').click();
- const afterReturn=await page.evaluate(start=>({actions:fixtureCalls.slice(start).map(call=>call.action),ids:[...tabs.keys()],selected:current}),beforeReturn.calls);
- assert.deepEqual(afterReturn,{actions:['hide'],ids:beforeReturn.ids,selected:beforeReturn.selected});
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(resolve)));
+ const afterReturn=await page.evaluate(start=>({calls:fixtureCalls.slice(start),ids:[...tabs.keys()],selected:current,inputDisabled:tabs.get(current).term.options.disableStdin}),beforeReturn.calls);
+ assert.equal(afterReturn.calls.at(-1)?.action,'hide');
+ for(const call of afterReturn.calls.slice(0,-1)){
+  assert.equal(call.action,'resize');
+  assert.equal(call.id,beforeReturn.selected);
+ }
+ assert.deepEqual(afterReturn.ids,beforeReturn.ids);
+ assert.equal(afterReturn.selected,beforeReturn.selected);
+ assert.equal(afterReturn.inputDisabled,true);
  assert.deepEqual(errors,[]);
  console.log(JSON.stringify({passed:true,evidence,checks:['existing/new tabs','no settings keystrokes to PTY','focus restoration','persistence/reload','reset','reduced motion','forced colors','narrow dialog','command output snapshot','edited context sharing','search counts and empty-query decoration cleanup','running command completion','private edits retained on shell events','failed handoff retention','duplicate handoff guard','late acknowledgement isolation','empty command output'],nativePTY:false}));
 }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
