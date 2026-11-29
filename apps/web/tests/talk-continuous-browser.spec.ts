@@ -386,6 +386,7 @@ test('empty recognition and discarded continuous utterances re-arm without sendi
 
 test('a hung short Auto transcription releases capture and cannot submit a late result', async ({page}) => {
   const fixture = await continuousFixture(page);
+  const permissions=await page.evaluate(()=>(window as any).mic.permissions);
   await page.clock.install();
   await page.evaluate(() => {(window as any).syntheticCapture.gain.gain.value=.15;});
   await expect(page.locator('[data-capture-phase=recording]')).toBeVisible();
@@ -399,7 +400,8 @@ test('a hung short Auto transcription releases capture and cannot submit a late 
   await page.clock.fastForward(90_000);
   await expect(page.locator('.talk-surface-error')).toBeVisible();
   await expect(page.getByRole('button',{name:'Stop Talk',exact:true})).toBeEnabled();
-  await expect.poll(()=>page.evaluate(()=>(window as any).mic.stops)).toBe(1);
+  await expect.poll(()=>page.evaluate(()=>(window as any).syntheticCapture.track.readyState)).toBe('ended');
+  expect(await page.evaluate(()=>(window as any).mic.permissions)).toBe(permissions);
   await page.evaluate(()=>(window as any).mic.pending[0].finish('Late recognition must not send.'));
   expect(fixture.submissions()).toHaveLength(0);
   await page.getByRole('button',{name:'Stop Talk',exact:true}).click();

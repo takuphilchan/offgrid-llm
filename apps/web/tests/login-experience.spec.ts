@@ -51,7 +51,8 @@ for(const address of ['https://user:secret@workspace.example.test:9443/private?t
 for(const locale of ['en','fr','de','es','ar','sw','sn','nd','zu'] as const) for(const theme of ['light','dark']) test(`login remains readable and operable at 320px: ${locale} ${theme}`,async({page},info)=>{
   await loginFixture(page,locale,theme);await page.setViewportSize({width:320,height:480});
   await page.goto('/ui/#/chat');
-  await expect(page.getByRole('heading',{level:1})).toBeVisible();
+  await expect(page.locator('.login-card').getByRole('heading',{level:1})).toBeVisible();
+  await expect(page.getByRole('heading',{level:1})).toHaveCount(1);
   await expect(page.locator('.login-card')).toContainText(loginContext[locale].account);
   const show=page.getByRole('button',{name:loginContext[locale].show,exact:true});
   await show.focus();await page.keyboard.press('Space');

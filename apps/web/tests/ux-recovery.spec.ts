@@ -34,8 +34,12 @@ test('a failed external download remains discoverable and resumes its exact sour
   if(path==='/v1/models/download/progress')return{'external.gguf':{file_name:'external.gguf',model_id:'external',repository:'fixture/repo',source_file:'nested/model.gguf',quantization:'Q4_K_M',status,bytes_done:500,bytes_total:1000,percent:50,speed:0,started_at:1,error:status==='failed'?'Network disconnected':''}};
   if(path==='/v1/models/download'){expect(route.request().postDataJSON()).toMatchObject({model_id:'external',repository:'fixture/repo',file_name:'nested/model.gguf'});submissions++;status='downloading';return{success:true,file_name:'external.gguf'};}
  });
- await page.goto('/ui/#/models');const card=page.locator('.catalog-card').filter({has:page.getByText('external.gguf',{exact:true})});await expect(card).toContainText('50.0%');status='failed';
- await expect(card.getByRole('button',{name:'Resume',exact:true})).toBeVisible();await page.reload();await card.getByRole('button',{name:'Resume',exact:true}).click();await expect.poll(()=>submissions).toBe(1);
+ await page.goto('/ui/#/models');
+ const card=page.getByRole('article').filter({has:page.getByTitle('external.gguf',{exact:true})});
+ await expect(card.getByRole('progressbar')).toHaveAttribute('aria-valuenow','50');status='failed';
+ await expect(card.getByRole('button',{name:'Resume',exact:true})).toBeVisible();await page.reload();
+ await expect(page.locator('.model-transfers')).toHaveAttribute('open','');
+ await card.getByRole('button',{name:'Resume',exact:true}).click();await expect.poll(()=>submissions).toBe(1);
 });
 
 test('knowledge activation survives leaving its setup page',async({page})=>{
@@ -46,9 +50,9 @@ test('knowledge activation survives leaving its setup page',async({page})=>{
   if(path==='/v1/models/download'){expect(route.request().postDataJSON().enable_knowledge).toBe(true);submitted=true;return{success:true,file_name:'bge-m3.gguf'};}
   if(path==='/v1/models/download/progress')return submitted?{'bge-m3.gguf':{file_name:'bge-m3.gguf',enable_knowledge:true,status:complete?'complete':'downloading',bytes_done:100,bytes_total:1000,percent:10,speed:0,started_at:1}}:{};
  });
- await page.goto('/ui/#/knowledge');await page.getByRole('button',{name:'Install and enable'}).click();await expect(page.locator('.knowledge-setup')).toContainText('10.0%');
+ await page.goto('/ui/#/knowledge');await page.getByRole('button',{name:'Install and enable'}).click();await expect(page.locator('.knowledge-setup').getByRole('progressbar')).toHaveAttribute('aria-valuenow','10');
  await page.locator('.sidebar a[href="#/settings"]').click(); await page.getByRole('button',{name:'Models & responses',exact:true}).click(); await page.locator('.settings-group a[href="#/models"]').click();await page.locator('.sidebar a[href="#/knowledge"]').click();await expect(page.locator('.knowledge-setup-controls .primary-button')).toBeDisabled();
- complete=true;await page.getByRole('button',{name:'Manage Knowledge',exact:true}).click();await expect(page.locator(".knowledge-menu-status").getByText("bge-m3",{exact:true})).toBeVisible();
+ complete=true;await page.getByRole('button',{name:'Manage Knowledge',exact:true}).click();await expect(page.locator('.knowledge-menu-status strong')).toHaveAttribute('title','bge-m3');
 });
 
 test('disabled knowledge keeps source inspection and confirmed deletion available',async({page})=>{

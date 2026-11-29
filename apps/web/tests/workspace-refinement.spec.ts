@@ -44,7 +44,7 @@ test('one contextual sidebar preserves draft and selection through drawer transi
   await expect(trigger).toBeFocused();
   await expect(editor).toHaveValue('Keep café 日本語');
   await trigger.click();
-  await page.locator('.navigation-scrim').click({ position: { x: 380, y: 200 }, force: true });
+  await page.locator('.navigation-scrim').click();
   await expect(page.locator('.sidebar')).toBeHidden();
   await trigger.click();
   await page.getByRole('searchbox', { name: 'Search conversations' }).fill('nothing');

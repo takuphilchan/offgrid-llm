@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { createTrayFeedback } = require('../tray-feedback');
-const catalog = require('../../web/public/desktop-presentation.json');
+const catalog = require('../../web/src/i18n/desktop-presentation.json');
 
 test('Windows tray explanation is quiet, localized and shown only once per launch', () => {
   for (const row of Object.values(catalog)) {

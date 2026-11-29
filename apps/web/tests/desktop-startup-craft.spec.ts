@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 // Chromium rendering of the real startup assets with an inert bridge. This
 // does not launch Electron, connect a service or exercise native window controls.
 const root=resolve('../..'), desktop=resolve(root,'apps/desktop');
-const copy=JSON.parse(readFileSync(resolve(root,'apps/web/public/desktop-presentation.json'),'utf8'));
+const copy=JSON.parse(readFileSync(resolve(root,'apps/web/src/i18n/desktop-presentation.json'),'utf8'));
 // Exact startup.css from 7357acae431e40092fd40a5458207d3649d503e8.
 // Keep the historical comparison reproducible in shallow checkouts/source archives.
 const oldCSS=readFileSync(resolve(root,'apps/web/tests/fixtures/desktop-startup-before.css'),'utf8');

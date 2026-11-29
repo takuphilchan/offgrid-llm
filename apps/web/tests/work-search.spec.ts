@@ -97,6 +97,8 @@ test('workspace and actor changes dispose search results and return state', asyn
 
 for(const locale of ['en','fr','de','es','ar','sw','sn','nd','zu']) test(`search results fit narrow ${locale} layout and respect keyboard composition`,async({page}, testInfo)=>{
  await fixture(page,locale);await page.setViewportSize({width:320,height:640});await page.goto('/ui/#/models');
+ await expect(page.locator('#workspace-startup')).toHaveCount(0);
+ await expect(page.locator('.models-workspace')).toBeVisible();
  await page.keyboard.press('Control+k');const search=page.getByRole('dialog').getByRole('combobox');await search.fill('demo');
  await expect(page.getByRole('option',{name:'Archived demo café'})).toBeVisible();
  await search.dispatchEvent('keydown',{key:'Enter',isComposing:true});await expect(page.getByRole('dialog')).toBeVisible();

@@ -59,12 +59,12 @@ test('pending status cannot imply ready or enable an operation',async({page})=>{
  expect(await page.evaluate(()=>(window as any).recoveryCalls)).toEqual([]);
 });
 
-test('recovery keeps the original directory card and separates its own padded content',async({page})=>{
+test('storage paths stay readable above the recovery controls',async({page})=>{
  const area=await fixture(page,{protocol:false}),directory=page.locator('.desktop-local-paths');await expect(directory).toBeVisible();
- await expect(directory).toHaveClass(/settings-card/);await expect(directory.locator('dl>div')).toHaveCount(2);
- await expect(directory).toHaveCSS('border-top-width','1px');await expect(directory.locator('dl>div+div')).toHaveCSS('border-top-width','1px');
- expect(await directory.evaluate(el=>parseFloat(getComputedStyle(el).borderTopLeftRadius))).toBeGreaterThan(0);
- await expect(area).toHaveCSS('padding-top','24px');await expect(area).toHaveCSS('padding-bottom','24px');
+ await expect(directory.locator('dt')).toHaveCount(2);
+ await expect(directory.locator('dd')).toHaveText(['C:\\Fixture\\models','C:\\Fixture\\data']);
+ const paths=await directory.boundingBox(),recovery=await area.boundingBox();
+ expect(paths!.y+paths!.height).toBeLessThanOrEqual(recovery!.y);
  expect(await page.evaluate(()=>(window as any).recoveryCalls)).toEqual([]);
 });
 

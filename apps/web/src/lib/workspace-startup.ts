@@ -1,4 +1,4 @@
-import desktopCopy from '../../public/desktop-presentation.json' with { type: 'json' };
+import desktopCopy from '../i18n/desktop-presentation.json' with { type: 'json' };
 import { dictionaryLocale, type LanguageCode } from '../i18n/language';
 import { featureTranslations } from '../i18n/catalog';
 

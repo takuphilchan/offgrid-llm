@@ -4,7 +4,7 @@
   const root = document.documentElement;
   root.dataset.workspaceBooting = '';
   const app = document.getElementById('root');
-  if (app) app.inert = true;
+  if (app) { app.inert = true; app.setAttribute('aria-hidden','true'); }
   const surface = document.createElement('div');
   surface.id = 'workspace-startup';
   surface.dataset.startupState = 'loading';
@@ -82,9 +82,10 @@
     closing=true;clearTimeout(watchdog);
     const restoreFocus=surface.contains(document.activeElement);
     delete root.dataset.workspaceBooting;
-    if(app)app.inert=false;
     surface.inert=true;
+    if(app){app.removeAttribute('aria-hidden');app.inert=false;}
     if(restoreFocus)(app?.querySelector('.composer textarea:not(:disabled)')||app?.querySelector('input:not(:disabled),button:not(:disabled)'))?.focus({preventScroll:true});
+    surface.setAttribute('aria-hidden','true');
     const finish=()=>{
       dispose();surface.remove();
     };

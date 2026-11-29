@@ -235,7 +235,7 @@ test('paged Activity does no hidden list reads while Schedules is open', async (
   const queries: string[] = [];
   await page.route('**/api/v2/work?*', route => {
     const params = new URL(route.request().url()).searchParams;
-    if (params.get('bucket') === 'attention' && params.get('limit') === '20') queries.push(params.get('query') ?? params.get('q') ?? '');
+    if (params.get('limit') === '20') queries.push(params.get('query') ?? params.get('q') ?? '');
     return route.fulfill({json:{
       counts:{all:1,attention:1,running:0,history:0,archived:0}, removable_count:0, has_more:false, scope:'actor_jobs',
       items:[{id:'run-'+'a'.repeat(32),title:'Demo briefing',status:'uncertain',created_at:'2026-10-26T00:00:00Z',deletable:false}]

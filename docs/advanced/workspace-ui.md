@@ -463,8 +463,8 @@ data; this is scope isolation, not a new secret store.
   the first available request as their display title; the original stored identity
   remains unchanged. Profile workspace limits use a direct checkbox and cannot
   grant permissions beyond the separately approved folder access.
-- Desktop startup and custom menu labels share the nine-locale presentation
-  resource in `apps/web/public/desktop-presentation.json`. Validated locale/theme
+- Desktop startup and custom menu labels share the presentation
+  resource in `apps/web/src/i18n/desktop-presentation.json`. Validated locale/theme
   preferences are saved by trusted host IPC, independently of backend availability.
   Technical startup failures remain available under details. Native OS menu roles
   follow the platform. Translation key coverage is not speaker qualification.

@@ -10,7 +10,7 @@ import {BrowserStorageCheck} from '../browser-storage-check.mjs';
 const root=resolve('fixture-pack'),directory=resolve('fixture-private');
 function fixture(mode='success',options={}){
  const calls=[];
- const checker=new BrowserStorageCheck({root,directory,workspaceRoots:[],verify:async()=>({browser_storage:1}),timeoutMs:1000,stopMs:1000,
+ const checker=new BrowserStorageCheck({root,directory,workspaceRoots:[],verify:async()=>({browser_storage:1}),
   spawnWorker:(executable,args,config)=>{
    calls.push({executable,args,config});
    return spawn(process.execPath,[fileURLToPath(new URL('./fixtures/browser-storage-check-child.mjs',import.meta.url)),mode],{...config,env:{...config.env,OFFGRID_STORAGE_CHECK_FIXTURE:'1'}});
@@ -55,7 +55,7 @@ test('ready reply alone cannot activate storage while helper remains alive',asyn
 
 test('malformed, duplicate, excessive, wrong-version and failed-exit replies never qualify storage',async()=>{
  for(const mode of ['duplicate','extra','version','utf8','oversize','double','exit-error','hang']){
-  const f=fixture(mode,{timeoutMs:mode==='hang'?100:1000});
+  const f=fixture(mode,mode==='hang'?{timeoutMs:100}:{});
   await assert.rejects(f.checker.prepare(),error=>error.message==='computer_storage_unavailable');
   assert.equal(f.checker.child,null);await f.checker.stop();
  }

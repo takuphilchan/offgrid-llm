@@ -131,7 +131,9 @@ for (const locale of Object.keys(locales) as LocaleCode[]) test(`voice preferenc
     await expect(page.getByLabel(copy.recognition, { exact: true })).toBeEnabled();
     await expect(page.getByLabel(copy.synthesis, { exact: true })).toBeEnabled();
     await expect(page.getByRole('combobox', {name:copy.voice, exact:true})).toBeEnabled();
-    await expect(page.getByRole('link', { name: copy.manage, exact: true })).toBeVisible();
+    for (const name of [copy.recognition,copy.synthesis]) {
+      await expect(page.getByRole('link',{name,exact:true})).toBeVisible();
+    }
     await expect(page.getByText(copy.retention, { exact: true })).toBeVisible();
     if (locale !== 'en') await expect(page.getByText(voiceSettingsText('en').retention, { exact: true })).toHaveCount(0);
     await page.goto('/ui/#/chat');

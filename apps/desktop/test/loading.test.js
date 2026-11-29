@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '../startup.js'), 'utf8');
-const translations = JSON.parse(fs.readFileSync(path.join(__dirname, '../../web/public/desktop-presentation.json'), 'utf8'));
+const translations = require('../../web/src/i18n/desktop-presentation.json');
 
 test('startup shows recovery and subscribes once without authorizing navigation', async () => {
   const elements = new Map();

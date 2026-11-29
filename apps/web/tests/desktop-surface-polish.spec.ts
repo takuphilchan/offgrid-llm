@@ -7,7 +7,7 @@ import {openLibraryTool} from './helpers/workspace-actions';
 import {collectionManagement} from '../src/i18n/collection-management';
 const desktop=resolve('../desktop');
 const themes=JSON.parse(readFileSync(resolve(desktop,'theme-palettes.json'),'utf8')).themes;
-const copy=JSON.parse(readFileSync(resolve('public/desktop-presentation.json'),'utf8'));
+const copy=JSON.parse(readFileSync(resolve('src/i18n/desktop-presentation.json'),'utf8'));
 
 for(const [theme,palette] of [['light','slate'],['dark','offgrid']] as const) {
  test('terminal cards both respond to hover and keep rounded canvas '+theme,async({page},info)=>{

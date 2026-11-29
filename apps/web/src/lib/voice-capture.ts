@@ -118,7 +118,9 @@ export class VoiceCapture {
       // detect a live device that stops delivering frames without an ended event.
       this.lastFrame = performance.now();
       this.watchdog = setInterval(() => {
-        if (this.active() && performance.now() - this.lastFrame > 15_000) this.reject(new Error('Audio capture stopped delivering frames'));
+        // An accepted clip has its own deadline. A paused microphone must not
+        // cancel recognition of audio that has already been captured.
+        if (this.active() && !this.processing && performance.now() - this.lastFrame > 15_000) this.reject(new Error('Audio capture stopped delivering frames'));
       }, 1000);
       await context.resume();
       if (!this.active()) return false;

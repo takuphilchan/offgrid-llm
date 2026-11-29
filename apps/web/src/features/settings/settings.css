@@ -185,13 +185,11 @@
 @layer workspace {
  .settings-content .settings-account { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; }
  .settings-account strong { overflow-wrap:anywhere; font-size:15px; font-weight:500; }
- .desktop-local-paths dl { margin:0; }
- .desktop-local-paths dl>div { display:grid; grid-template-columns:minmax(110px,30%) minmax(0,1fr); padding-block:18px; gap:20px; font-size:14px; line-height:1.6; }
  .desktop-local-paths dd { margin:0; color:var(--muted); unicode-bidi:plaintext; }
  .settings-content .desktop-command-settings { display:grid; grid-template-columns:minmax(0,1fr) minmax(180px,55%); align-items:center; }
  .desktop-command-settings>p { grid-column:1/-1; }
  .desktop-command-settings>button { grid-column:1/-1; justify-self:start; }
- @media(max-width:600px) { .settings-content .desktop-command-settings { grid-template-columns:minmax(0,1fr); } .desktop-local-paths dl>div { grid-template-columns:minmax(0,1fr); gap:6px; } }
+ @media(max-width:600px) { .settings-content .desktop-command-settings { grid-template-columns:minmax(0,1fr); } }
 }
 
 @layer workspace {

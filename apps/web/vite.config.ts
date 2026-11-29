@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 
 import react from '@vitejs/plugin-react';
 import computerCopy from './src/i18n/computer-experience.json' with { type: 'json' };
+import desktopCopy from './src/i18n/desktop-presentation.json' with { type: 'json' };
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createRequire } from 'node:module';
@@ -19,6 +20,11 @@ export default defineConfig({
     configureServer(server) {
       server.middlewares.use((req,res,next)=>{
         const name=(req.url||'').split('?')[0].replace(/^\/ui\//,'/');
+        if(name==='/desktop-presentation.json'){
+          res.setHeader('Content-Type','application/json');
+          res.end(JSON.stringify(desktopCopy));
+          return;
+        }
         if(!startupAssets.includes(name.slice(1)))return next();
         res.setHeader('Content-Type',name.endsWith('.css')?'text/css':'application/javascript');
         res.end(readFileSync(resolve(import.meta.dirname,'../desktop'+name)));
@@ -29,6 +35,7 @@ export default defineConfig({
     }
   }, {name:'shared-computer-copy', generateBundle() {
     this.emitFile({type:'asset',fileName:'desktop-command.json',source:JSON.stringify(desktopCommandMessages)});
+    this.emitFile({type:'asset',fileName:'desktop-presentation.json',source:JSON.stringify(desktopCopy)});
     this.emitFile({type:'asset',fileName:'theme-NOTICE.txt',source:readFileSync(resolve(import.meta.dirname,'../desktop/theme-NOTICE.txt'),'utf8')});
     this.emitFile({type:'asset',fileName:'computer-experience.json',source:JSON.stringify(computerCopy)});
   }}, {name:'desktop-compatibility', writeBundle(options) {

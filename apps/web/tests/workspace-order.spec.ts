@@ -25,7 +25,7 @@ for (const locale of ['en', 'ar'] as const) for (const width of [390, 1440]) tes
   await page.goto('/ui/#/knowledge');
   const toolbar = page.locator('.knowledge-library-toolbar');
   await expect(toolbar.getByRole('searchbox', { name: management.searchDocuments })).toBeVisible();
-  await expect(toolbar.getByRole('button', { name: management.askKnowledge, exact: true })).toBeVisible();
+  await expect(page.locator('.workspace-section-heading').getByRole('button', { name: management.askKnowledge, exact: true })).toBeVisible();
   if (width === 1440) {
     const heading = await page.locator('.workspace-section-heading').boundingBox();
     expect(heading!.height).toBeLessThan(140);
