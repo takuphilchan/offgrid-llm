@@ -8,8 +8,8 @@ test.describe.configure({mode:'parallel'});
 // These are the exact content areas reported as mixed-language, including body
 // copy and inputs, rather than a navigation-only test of the language picker.
 const routes:{route:string;messages:[string,string][]}[]=[
- {route:'agents',messages:[['i18n/agent-management:agentManagement','tools'],['i18n/agent-management:agentManagement','external'],['i18n/agent-profiles:agentProfilesText','introduction'],['i18n/agent-profiles:profileSelectionPrompt','']]},
- {route:'knowledge',messages:[['i18n/workspace-management:labels','0'],['core','knowledge.add'],['i18n/knowledge-options:labels','']]},
+ {route:'agents',messages:[['i18n/agent-management:agentManagement','tools'],['i18n/agent-management:agentManagement','external'],['i18n/agent-profiles:agentProfilesText','profiles'],['i18n/agent-profiles:agentProfilesText','create']]},
+ {route:'knowledge',messages:[['i18n/workspace-management:labels','0'],['core','knowledge.add'],['i18n/library-entry:first','title'],['i18n/library-entry:first','hint']]},
  {route:'models',messages:[['core','models.installed'],['core','models.discover'],['core','guidance.languageModels'],['i18n/model-library:labels','3'],['i18n/model-library:labels','0'],['i18n/model-library:labels','9']]},
  {route:'activity',messages:[['core','guidance.activity'],['core','shell.work'],['i18n/agent-schedules:rows','0'],['i18n/workspace-management:labels','11']]},
  {route:'settings/general',messages:[['core','common.language'],['core','settings.showGuide']]},

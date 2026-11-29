@@ -207,7 +207,7 @@ test('Help topics remain keyboard reachable and localized across all UI language
   for (const locale of Object.keys(locales) as LocaleCode[]) {
     await page.evaluate(locale => localStorage.setItem('offgrid.locale', locale), locale);
     await page.reload();
-    await openWorkspaceHelp(page);
+    const returnTarget = await openWorkspaceHelp(page);
     const dialog = page.locator('.workspace-help');
     await expect(dialog).toBeVisible();
     const summaries = dialog.locator('.help-topics button:not(.help-setup)');
@@ -217,7 +217,7 @@ test('Help topics remain keyboard reachable and localized across all UI language
     await expect(dialog.locator('.help-article p').first()).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(dialog).not.toBeVisible();
-    await expect(page.locator('.help-trigger')).toBeFocused();
+    await expect(returnTarget).toBeFocused();
   }
   expect(state.writes).toEqual([]);
 });

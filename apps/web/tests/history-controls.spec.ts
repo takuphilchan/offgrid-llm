@@ -251,7 +251,10 @@ for(const cleanupFailed of [false,true])test('canonical deletion pins identity a
  });
  await page.goto('/ui/#/chat');const row=page.locator('.history-row',{hasText:'Keep this'});await row.locator('.history-item-menu').click();await page.getByRole('button',{name:'Delete conversation',exact:true}).click();
  const dialog=page.locator('.history-delete-dialog');await dialog.getByRole('button',{name:'Confirm delete'}).click();
- if(cleanupFailed){await expect(dialog.getByRole('alert')).toBeVisible();await dialog.locator('summary').click();await expect(dialog).toContainText('Storage cleanup could not finish');await dialog.getByRole('button',{name:'Confirm delete'}).click();}
+ if(cleanupFailed){
+  await expect(dialog.getByRole('alert')).toHaveText('Storage cleanup could not finish');
+  await dialog.getByRole('button',{name:'Confirm delete'}).click();
+ }
  await expect(dialog).toHaveCount(0);await expect(row).toHaveCount(0);
  expect(new URLSearchParams(queries[0]).get('canonical_id')).toBe('conversation-owned');expect(new URLSearchParams(queries[0]).get('revision')).toBe('7');expect(attempts).toBe(cleanupFailed?2:1);
 });

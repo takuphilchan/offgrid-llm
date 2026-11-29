@@ -2,15 +2,7 @@ import type { Page } from '@playwright/test';
 import type {LocaleCode} from '../../src/i18n';
 import {workspaceManagement} from '../../src/i18n/workspace-management';
 
-export async function openWorkspaceHelp(page:Page) {
-  const navigation=page.locator('.navigation-trigger');
-  await page.locator('.topbar').waitFor({state:'visible'});
-  const narrow=await navigation.isVisible();
-  if(narrow && await navigation.getAttribute('aria-expanded')!=='true')await navigation.click();
-  const help=page.locator('.sidebar-foot .help-trigger');
-  await help.click();
-  return narrow?navigation:help;
-}
+export {openWorkspaceHelp} from '../../../../scripts/test/desktop-workspace-help.mjs';
 
 export async function openLibraryTool(page:Page, label:string, locale:LocaleCode='en') {
   const trigger=page.getByRole('button',{name:workspaceManagement(locale).manageKnowledge,exact:true});

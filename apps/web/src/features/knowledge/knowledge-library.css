@@ -70,7 +70,7 @@
 .library-first-document p { margin:0; color:var(--muted); font-size:var(--type-ui); max-width:40ch; line-height:var(--leading-prose); }
 .library-first-document .knowledge-import-actions { display:flex; justify-content:center; margin-block-start:.5rem; }
 .library-drop-strip { color:var(--muted); font-size:var(--type-meta); padding:.35rem 0; }
-.knowledge-workspace .library-source-name { display:block; max-width:100%; text-align:start; color:var(--text); background:transparent; border:0; padding:0; min-height:0; font:inherit; white-space:normal; overflow-wrap:anywhere; }
+.knowledge-workspace .library-source-name { display:block; max-width:100%; min-width:24px; min-height:24px; text-align:start; color:var(--text); background:transparent; border:0; padding:0; font:inherit; white-space:normal; overflow-wrap:anywhere; }
 .knowledge-workspace .library-source-name:hover { color:var(--text); background:var(--surface-2); }
 .library-pending { display:grid; gap:.4rem; }
 .library-pending :is(p,ul) { margin:0; }

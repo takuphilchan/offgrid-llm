@@ -8,6 +8,7 @@ import {resolve,join,extname,sep} from 'node:path';
 import {createRequire} from 'node:module';
 import {createHash} from 'node:crypto';
 import {dismissWorkspaceSetup} from './desktop-onboarding.mjs';
+import {openWorkspaceHelp} from './desktop-workspace-help.mjs';
 const root=resolve(import.meta.dirname,'../..'),require=createRequire(join(root,'apps/web/package.json'));
 const {_electron:electron,expect}=require('@playwright/test');
 const binary=resolve(process.argv[2]),profile=await mkdtemp(join(tmpdir(),'offgrid-help-panels-'));
@@ -54,7 +55,7 @@ try{
   await page.evaluate(()=>{location.hash='#/settings/general';});await page.locator('#settings-language').selectOption(locale);
   await page.evaluate(()=>{location.hash='#/home';});await expect(page.locator('.composer textarea')).toHaveValue(draft);
   await expect(page.locator('html')).toHaveAttribute('lang',locale);await expect(page.locator('html')).toHaveAttribute('data-theme',theme);
-  await page.locator('.help-trigger').click();
+  const helpReturn = await openWorkspaceHelp(page);
   const help=page.locator('.workspace-help'),heading=help.locator('.help-heading'),scroll=help.locator('.help-scroll');
   await expect(help.getByRole('searchbox')).toBeFocused();
   assert.ok((await help.locator('.help-search').boundingBox()).width<=421,'Help search should stay compact in a wide content area');
@@ -68,7 +69,7 @@ try{
   assert.ok((await help.locator('.help-article h3').boundingBox()).y>=before.y+before.height-1);
   assert.equal(await page.evaluate(()=>scrollY),0);
   await capture(page,`help-topic-${locale}-${theme}-${zoom}`);
-  await page.keyboard.press('Escape');await expect(help).toHaveCount(0);await expect(page.locator('.help-trigger')).toBeFocused();
+  await page.keyboard.press('Escape');await expect(help).toHaveCount(0);await expect(helpReturn).toBeFocused();
   await expect(page.locator('.composer textarea')).toHaveValue(draft);
   await page.locator('.composer-attachments-menu > button').click();
   const workspace=page.locator('.chat-execution-workspace');await workspace.locator(':scope > button').click();

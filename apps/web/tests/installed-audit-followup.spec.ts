@@ -39,10 +39,11 @@ test('first-use guidance remains when installed chat runtimes are unavailable', 
  expect(state.writes).toEqual([]);
 });
 
-test('empty library distinguishes conversation attachments without a disabled question action',async({page})=>{
+test('empty library offers a first import without a disabled question action',async({page})=>{
  const state=await craftFixture(page,'en','light');state.mode='empty';
  await page.goto('/ui/#/knowledge');
- await expect(page.getByText('Files attached in Chat stay with that conversation', {exact:false})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Add your first document'})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Add document',exact:true})).toBeEnabled();
  await expect(page.getByRole('button',{name:'Ask using Knowledge',exact:true})).toHaveCount(0);
  expect(state.writes).toEqual([]);
 });

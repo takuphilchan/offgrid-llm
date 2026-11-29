@@ -83,10 +83,10 @@
     const restoreFocus=surface.contains(document.activeElement);
     delete root.dataset.workspaceBooting;
     if(app)app.inert=false;
+    surface.inert=true;
+    if(restoreFocus)(app?.querySelector('.composer textarea:not(:disabled)')||app?.querySelector('input:not(:disabled),button:not(:disabled)'))?.focus({preventScroll:true});
     const finish=()=>{
-      const focusWorkspace=restoreFocus&&surface.contains(document.activeElement);
       dispose();surface.remove();
-      if(focusWorkspace)(app?.querySelector('.composer textarea:not(:disabled)')||app?.querySelector('input:not(:disabled),button:not(:disabled)'))?.focus({preventScroll:true});
     };
     if(root.dataset.reduceMotion==='true'||matchMedia('(prefers-reduced-motion:reduce)').matches){finish();return;}
     surface.dataset.startupState='leaving';

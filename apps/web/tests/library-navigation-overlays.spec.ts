@@ -212,7 +212,7 @@ for(const [mode,palette] of [['light','solarized'],['dark','dracula']] as const)
       localStorage.setItem('offgrid.appearance.v1',JSON.stringify({version:1,light:'offgrid',dark:'offgrid',[mode]:palette,textSize:100,reduceMotion:true}));
     },{mode,palette});
     await page.goto('/ui/#/knowledge');
-    await expect(page.locator('.knowledge-heading-import .library-create-action')).toBeEnabled();
+    await expect(page.getByRole('button',{name:'Add document',exact:true})).toBeEnabled();
     const colors=async(selector:string)=>page.locator(selector).evaluate(el=>{
       const style=getComputedStyle(el);
       return [style.color,style.backgroundColor];

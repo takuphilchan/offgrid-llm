@@ -24,8 +24,9 @@ for (const locale of Object.keys(modelComparison) as LocaleCode[]) test(`catalog
   await page.setViewportSize({width:390,height:844});await page.goto('/ui/#/models');
   await page.locator('#model-view-discover').click();
   const comparison=page.getByRole('region',{name:copy.title}),cards=page.locator('.catalog-grid');
-  await expect(comparison).toContainText(copy.hint);
+  await expect(comparison).toHaveCount(0);
   for(let i=0;i<3;i++) await cards.getByRole('checkbox',{name:`${copy.choose} Model ${i}`,exact:true}).check();
+  await expect(comparison).toContainText(copy.hint);
   await expect(cards.getByRole('checkbox',{name:`${copy.choose} Model 3`,exact:true})).toBeDisabled();
   await expect(comparison.locator('article')).toHaveCount(3);
   await expect(comparison.locator('article').first()).toContainText(modelLibrary(locale).unknown);

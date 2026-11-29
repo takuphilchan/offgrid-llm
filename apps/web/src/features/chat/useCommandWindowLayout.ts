@@ -19,12 +19,12 @@ export function useCommandWindowLayout(layout: 'input' | 'work' | 'voice') {
       // Native resize can report innerHeight before CSS viewport units have
       // caught up. Measure the settled workspace, not that intermediate frame.
       const viewportReady = Math.abs((compact?.querySelector('.workspace')?.getBoundingClientRect().height ?? innerHeight) - innerHeight) < 2;
-      if (settled && layout === 'input' && compact && composer?.getClientRects().length) {
+      if (settled && viewportReady && layout === 'input' && compact && composer?.getClientRects().length) {
         const headerBottom=compact.querySelector('.command-window-header')?.getBoundingClientRect().bottom ?? 0;
         const editor=composer.getBoundingClientRect();
         // A bottom-aligned composer can extend behind the header while its
         // bottom still fits. Check the space its controls actually require.
-        if (headerBottom+composer.scrollHeight>innerHeight+1 || (viewportReady && editor.top+composer.scrollHeight>innerHeight+1)) clippedInputWidth.current=innerWidth;
+        if (headerBottom+composer.scrollHeight>innerHeight+1 || editor.top+composer.scrollHeight>innerHeight+1) clippedInputWidth.current=innerWidth;
       }
       // Zoom can leave the native input window shorter than its controls. Use
       // the existing work size and retain it at this width, so its resize does

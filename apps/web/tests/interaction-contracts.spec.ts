@@ -208,11 +208,10 @@ test('late provider setup cannot overwrite instructions for a newly selected mod
   await page.locator('.provider-card button').click();
   await expect.poll(() => requested).toBe(true);
   await page.locator('.sidebar a[href="#/chat"]').click();
-  await page.locator('.composer-context-menu > button').click();
   await page.getByRole('button', { name: 'Model', exact: true }).click();
-  await page.getByRole('option').filter({ hasText: 'model-b' }).click();
+  await page.getByRole('option',{name:'model b',exact:true}).click();
   release();
-  await page.locator('.sidebar a[href="#/settings"]').click(); await page.getByRole('button',{name:'Models & responses',exact:true}).click(); await page.locator('.settings-group a[href="#/agents"]').click();
+  await page.locator('.sidebar a[href="#/agents"]').click();
   await page.getByRole('link', { name: 'External agents', exact: true }).click();
   await page.locator('.provider-card summary').click();
   await expect(page.locator('.provider-card')).toContainText('model-b');

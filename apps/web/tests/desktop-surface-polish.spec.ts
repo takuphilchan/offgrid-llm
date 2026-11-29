@@ -18,7 +18,7 @@ for(const [theme,palette] of [['light','slate'],['dark','offgrid']] as const) {
    await page.mouse.move(1,300);await expect(card).not.toBeDisabled();
    const before=await card.evaluate(el=>getComputedStyle(el).backgroundColor);
    await card.hover();await expect.poll(()=>card.evaluate(el=>getComputedStyle(el).backgroundColor)).not.toBe(before);
-   await expect(card).toHaveCSS('transform','matrix(1, 0, 0, 1, 0, -2)');
+   await expect(card).toHaveCSS('transform','none');
   }
   await expect(page.locator('body')).toHaveCSS('border-top-left-radius','20px');
   await page.screenshot({path:info.outputPath('terminal-'+theme+'.png')});

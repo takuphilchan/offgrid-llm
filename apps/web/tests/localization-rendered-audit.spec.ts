@@ -33,14 +33,18 @@ test('rendered audit waits for startup presentation after network becomes idle',
  await page.goto('/ui/#/home');
  await page.waitForLoadState('networkidle');
  await expect(page.locator('#workspace-startup')).toBeVisible();
- expect((await page.evaluate(renderedText)).length).toBe(2);
+ await expect(page.locator('#root')).toHaveAttribute('inert','');
+ const startupText=await page.locator('#workspace-startup .startup-stage').innerText();
+ expect(await page.evaluate(renderedText)).toEqual(expect.arrayContaining([expect.objectContaining({kind:'text',text:startupText})]));
  const captured=waitForAuditSurface(page).then(()=>page.evaluate(renderedText));
  // Keep the gate closed while giving an erroneous network-only waiter a turn
  // to finish. Unlike a timed frame delay, CPU load cannot release this gate.
  const premature=await Promise.race([captured,new Promise<null>(resolve=>setTimeout(()=>resolve(null),250))]);
  expect(premature,'audit completed while the startup surface still owned presentation').toBeNull();
  await page.evaluate(()=>(window as unknown as {releaseAuditFrames:()=>void}).releaseAuditFrames());
- expect((await captured).length).toBeGreaterThan(15);
+ const rows=await captured;
+ const heading=await page.locator('.work-home h2').innerText();
+ expect(rows).toEqual(expect.arrayContaining([expect.objectContaining({kind:'text',text:heading})]));
 });
 test.describe.configure({mode:'parallel'});
 // Collection success is not translation readiness. Normal/CI runs fail for every

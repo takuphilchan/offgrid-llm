@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test';
 test('model discovery is explicit, offers large quantizations, and downloads only the chosen file', async ({ page }) => {
   let searches = 0, fileQueries = 0, downloads = 0;
   await page.addInitScript(() => localStorage.setItem('offgrid.onboarding.complete', 'true'));
+  await page.route('**/api/v2/system', route => route.fulfill({json:{product:'offgrid',version:'test',api_version:2,workspace_id:'legacy-model-search',capabilities:[]}}));
   await page.route('**/health', route => route.fulfill({ json: { status: 'healthy' } }));
   await page.route('**/v1/users/me', route => route.fulfill({ json: { authenticated: false, user: null } }));
   await page.route('**/v1/models', route => route.fulfill({ json: { data: [] } }));
