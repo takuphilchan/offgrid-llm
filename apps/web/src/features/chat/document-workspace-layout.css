@@ -20,11 +20,9 @@
 .document-add-file { flex:none; color:var(--muted); }
 .document-file-tab .document-format-icon[data-format=pdf] { width:17px; height:22px; border-radius:3px; background:#e5525c; clip-path:polygon(0 0,65% 0,100% 28%,100% 100%,0 100%); }
 .document-file-tab .document-format-icon[data-format=pdf] svg { display:none; }
-.document-file-tab .document-format-icon[data-format=pdf] small { background:transparent; color:#fff; bottom:2px; font-size:6px; }
 .document-file-tab .document-format-icon[data-format=pdf]::after { content:''; position:absolute; top:0; right:0; width:6px; height:6px; background:#ffffff77; }
 .document-file-tab { display:flex; align-items:center; gap:10px; width:min(100%,360px); min-width:0; padding:3px 6px 3px 12px; border:1px solid var(--separator); border-radius:12px; background:var(--surface-1); box-shadow:0 2px 4px #00000004; }
 .document-format-icon { display:inline-grid; place-items:center; width:22px; height:26px; position:relative; color:var(--muted); flex:none; }
-.document-format-icon small { position:absolute; bottom:0; inset-inline:0; text-align:center; font:600 7px/10px system-ui,sans-serif; letter-spacing:-.2px; background:var(--surface-1); color:var(--text); }
 .document-reader .document-heading { flex:1; min-width:0; }
 .document-reader h2 { margin:0; font-size:13px; font-weight:500; }
 .document-file-tab .icon-button { width:28px; height:28px; min-height:28px; border:0; background:transparent; color:var(--muted); }

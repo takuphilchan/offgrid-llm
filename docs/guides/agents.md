@@ -462,7 +462,7 @@ the saved task supports them. A lost save acknowledgment checks the same task's
 recorded instruction ID; an explicit retry retains that ID. A terminal or
 incompatible task instead offers **Start a new task from this**. This prepares a
 draft, never changes the original result, never overwrites an existing new-task
-draft and requires a separate **Start task** action.
+draft and requires you to send the request in **Chat**.
 
 Approvals remain attached to the exact task and call. Their expiry is visible;
 after expiry, **Refresh** only reads the task, without approving or resuming it.

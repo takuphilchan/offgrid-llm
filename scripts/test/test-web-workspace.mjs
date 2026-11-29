@@ -80,7 +80,7 @@ try {
   }
   if (!ready) throw new Error('Fixture service did not become ready');
   const tests = spawn(process.execPath, [require.resolve('@playwright/test/cli'), 'test', ...process.argv.slice(3).filter(arg => !['--model-fixtures', '--endpoint-fixtures', '--endpoint-owner-fixtures'].includes(arg))], {
-    cwd: join(root, 'apps/web'), env: { ...process.env, OFFGRID_E2E_URL: url, ...(modelFixtures ? { OFFGRID_E2E_MODEL_FIXTURES: '1', OFFGRID_E2E_RESTART_DIR: evidence } : {}), ...(endpointFixtures ? { OFFGRID_E2E_ENDPOINT_FIXTURES: evidence, OFFGRID_E2E_RESTART_DIR: evidence } : {}), ...(endpointOwnerFixtures ? { OFFGRID_E2E_ENDPOINT_OWNER_FIXTURES: evidence, OFFGRID_E2E_RESTART_DIR: evidence } : {}) }, windowsHide: true, stdio: 'inherit'
+    cwd: join(root, 'apps/web'), env: { ...process.env, OFFGRID_E2E_DISPOSABLE: '1', OFFGRID_E2E_URL: url, ...(modelFixtures ? { OFFGRID_E2E_MODEL_FIXTURES: '1', OFFGRID_E2E_RESTART_DIR: evidence } : {}), ...(endpointFixtures ? { OFFGRID_E2E_ENDPOINT_FIXTURES: evidence, OFFGRID_E2E_RESTART_DIR: evidence } : {}), ...(endpointOwnerFixtures ? { OFFGRID_E2E_ENDPOINT_OWNER_FIXTURES: evidence, OFFGRID_E2E_RESTART_DIR: evidence } : {}) }, windowsHide: true, stdio: 'inherit'
   });
   const [code] = await once(tests, 'exit');
   process.exitCode = code ?? 1;

@@ -130,9 +130,9 @@ revision and voice until it finishes; preference changes affect the next one.
 Click outside the settings panel or press **Escape** to close it without losing
 selections. Escape restores keyboard focus to **Voice settings**.
 
-## Dictate into Chat or Agents
+## Dictate a chat or agent request
 
-1. Open a Chat conversation or a new Agent task.
+1. Open **Chat**. If you want an agent to handle the request, select its profile in the composer.
 2. Choose **Use microphone**. OffGrid checks ASR availability before requesting
    microphone permission. Allow the browser/OS permission when prompted.
 3. Speak a short message and pause. OffGrid ends capture after it detects speech
@@ -140,8 +140,7 @@ selections. Escape restores keyboard focus to **Voice settings**.
    distinguish speech from background noise. Capture also ends after two minutes.
 4. Wait for transcription. The text is appended to your current draft, preserving
    typed edits made while recognition was running.
-5. Review names, numbers and intent. Edit the draft, then choose **Send** in Chat
-   or **Start task** in Agents yourself.
+5. Review names, numbers and intent. Edit the draft and choose **Send**.
 
 Dictation does **not** submit a task automatically, grant computer access, or
 approve an action. Agent permissions and approvals still apply. Saying “yes”

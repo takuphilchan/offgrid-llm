@@ -38,7 +38,7 @@ contracts; this does not add task-wide launching, capture or Wayland input to
 platforms that do not implement them. Installed OS workflow qualification remains
 separate from shared-format tests.
 
-1. Open **Agents** in the matching desktop app, describe the result, choose the computer approval policy beside the model, and choose **Start task**.
+1. Open **Chat** in the desktop app. Select an agent profile with computer access, describe the result you want and review its access settings before sending the request.
 2. With the matching Windows x64 app, **Whole desktop for this task** and **Full task access** are proposed by default. Open **Computer access**, select **Full task access**, and confirm once for this desktop session. This is one choice, not a policy row plus a second Enable button. The row is checked only after the host confirms permission; loading a saved default is never consent. Starting a full-access task also offers this consent if it is not enabled yet.
 3. OffGrid continues the same task with the saved policy and fresh observations. There is no mandatory application picker in this flow. **Selected window only** remains an optional restriction; other platforms currently use this narrower compatibility flow.
 4. Inspect activity and any requested approvals. Verify the actual saved result, not just the model's completion message.
