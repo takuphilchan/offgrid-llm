@@ -1,6 +1,16 @@
-import { useRef } from 'react';
+import { useEffect,useRef } from 'react';
 import type { AgentProfile, AgentResourceRestrictions, AgentRun } from '../../api/client';
 import { useWorkspaceState } from '../../lib/workspace-context';
+
+export function useRequestedAgent(loading:boolean,select:(agent:AgentProfile|null)=>void){
+ const [requested,consume]=useWorkspaceState<AgentProfile|null>('chat.requestedAgent',null);
+ useEffect(()=>{
+  if(loading||!requested)return;
+  // Explicit handoff invalidates asynchronous history restoration without
+  // submitting work or granting access. Consume it once, within this workspace.
+  select(requested);consume(null);
+ },[loading,requested]);
+}
 
 export function useConversationConfiguration() {
   const [agent,setAgent]=useWorkspaceState<AgentProfile|null>('chat.agent',null);

@@ -1,0 +1,25 @@
+Offline model provider artwork
+
+The provider SVGs in this directory are distributed with Lobe Icons, static SVG
+release 1.106.0, https://github.com/lobehub/lobe-icons. Its MIT license is
+included in LICENSE-Lobe-Icons.txt. Brand marks identify their respective owners.
+
+PNG organization marks were sourced from their public Hugging Face profiles:
+https://huggingface.co/TinyLlama
+https://huggingface.co/nomic-ai
+https://huggingface.co/sentence-transformers
+https://huggingface.co/openbmb
+https://huggingface.co/rhasspy
+https://huggingface.co/hexgrad
+https://huggingface.co/k2-fsa
+https://huggingface.co/EleutherAI
+https://huggingface.co/aisingapore
+https://huggingface.co/marin-community
+https://huggingface.co/intfloat
+
+This collection also includes the workspace's existing Hugging Face, Qwen,
+ggml-org, Ollama and vLLM marks. model.svg is the generic model glyph.
+
+Hermes Agent and OpenClaw use their official application icons, bundled for offline use.
+https://github.com/NousResearch/hermes-agent/blob/c2b69de66d847318f05356c666f21e046d2e9468/apps/desktop/public/apple-touch-icon.png
+https://github.com/openclaw/openclaw/blob/02576615cb4c1382abf1d0aee10ed10f1f676e78/ui/public/favicon-32.png

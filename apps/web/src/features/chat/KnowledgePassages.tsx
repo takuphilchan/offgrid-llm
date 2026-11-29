@@ -10,6 +10,7 @@ import { api } from '../../api/client';
 import { useDocumentReader } from './DocumentWorkspace';
 import { DocumentEvidenceNotice } from '../../components/DocumentEvidenceNotice';
 import { linkedEvidenceNotice } from '../../i18n/linked-evidence';
+import { InspectText } from '../../components/InspectText';
 
 export function KnowledgePassages({ passages }: { passages?: SessionMessage['knowledge_sources'] }) {
   const { locale , language} = useI18n(), copy = knowledgeScope[locale];
@@ -44,7 +45,7 @@ export function KnowledgePassages({ passages }: { passages?: SessionMessage['kno
       {passage.evidence_receipt?.links_complete === false && <p role="status" data-linked-evidence="incomplete">{linkedEvidenceNotice(locale)}</p>}
       {passage.source?.kind === 'sheet' && !!passage.source.cells?.length && <p className="workspace-secondary"><bdi>{passage.source.cells.join(', ')}</bdi></p>}
       {passage.source && <button className="text-button" onClick={() => void openSource(passage)}>{workflow[locale].viewSource}</button>}
-      <details className="knowledge-passage-details"><summary>{knowledgeSourceDetails[locale]}</summary><small dir="ltr">{passage.document_id} · {passage.chunk_id} · SHA-256: {passage.content_hash}</small></details>
+      <InspectText label={knowledgeSourceDetails[locale]} title={passage.name} value={`${passage.document_id} · ${passage.chunk_id}\nSHA-256: ${passage.content_hash}`}/>
     </section>)}
   </details>{error && <p role="alert">{error}</p>}{selected && citation && <DocumentSourceDialog id={selected.document_id} citation={citation} close={() => setSelected(undefined)} />}</>;
 }

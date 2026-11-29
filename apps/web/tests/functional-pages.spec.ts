@@ -47,7 +47,7 @@ test('knowledge setup downloads one stable model and enables RAG', async ({ page
   await expect.poll(() => enabled).toBe(true);
   expect(enableRequests).toBe(0); // Activation belongs to the service worker.
   await page.getByRole('button', { name: 'Manage Knowledge', exact: true }).click();
-  await expect(page.locator(".knowledge-menu-status").getByText("bge-m3",{exact:true})).toBeVisible();
+  await expect(page.locator('.knowledge-menu-status strong')).toHaveText(/bge m3/i);
   if (process.env.OFFGRID_VISUAL_CAPTURE) await page.screenshot({ path: test.info().outputPath('knowledge.png'), fullPage: true });
 });
 
@@ -69,7 +69,7 @@ test('models page starts only one download for a rapid repeated click', async ({
   await page.locator('.model-library-navigation').getByRole('button', { name: 'Discover models', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'BGE M3' })).toBeVisible();
   await page.getByRole('button', { name: 'Review download', exact: true }).click();
-  await page.getByRole('button', { name: 'Download' }).dblclick();
+  await page.getByRole('dialog').getByRole('button', { name: 'Download', exact:true }).dblclick();
   await expect.poll(() => downloadRequests).toBe(1);
   if (process.env.OFFGRID_VISUAL_CAPTURE) await page.screenshot({ path: test.info().outputPath('models.png'), fullPage: true });
 });

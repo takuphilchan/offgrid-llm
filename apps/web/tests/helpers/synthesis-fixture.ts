@@ -40,5 +40,18 @@ export async function fixture(page:Page,locale:LanguageCode='en'){
  await page.goto('/ui/#/knowledge');return state;
 }
 export async function open(page:Page,locale:LanguageCode='en'){
- const copy=documentSynthesis(locale);await page.getByRole('button',{name:copy.title,exact:true}).click();const dialog=page.getByRole('region',{name:copy.title});await dialog.locator('.synthesis-model select').selectOption({index:1});await dialog.getByRole('checkbox',{name:'Records policy.txt'}).check();return dialog;
+ const copy = documentSynthesis(locale);
+ await page.getByRole('button', {name:copy.title, exact:true}).click();
+ const dialog = page.getByRole('region', {name:copy.title});
+ const picker = dialog.locator('.synthesis-model');
+ const trigger = picker.getByRole('button').first();
+ await trigger.click();
+ const choice = picker.getByRole('radio').first();
+ const model = await choice.inputValue();
+ await choice.click();
+ await expect(trigger).toHaveAttribute('aria-expanded','false');
+ await expect(trigger).toBeFocused();
+ await expect(trigger).toHaveAttribute('title', model);
+ await dialog.getByRole('checkbox',{name:'Records policy.txt'}).check();
+ return dialog;
 }

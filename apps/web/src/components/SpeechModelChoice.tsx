@@ -25,9 +25,9 @@ export function SpeechModelChoice({ label, profiles, value, disabled, onChange }
     triggerName={selected ? `${value ? '' : `${copy.automatic} · `}${speechModelName(selected.name,selected.architecture)}` : undefined}
     summary={readiness}
     options={[
-      { id: '', name: copy.automatic, details: automatic ? speechModelName(automatic.name, automatic.architecture) : copy.notReady,
+      { id: '', name: copy.automatic, identity:automatic, details: automatic ? speechModelName(automatic.name, automatic.architecture) : copy.notReady,
         technical: automatic ? `${automatic.name} · ${automatic.id}@${automatic.revision}` : undefined },
-      ...profiles.map((profile,index) => ({ id: `${profile.id}@${profile.revision}`, name: names[index], disabled: !profile.available,
+      ...profiles.map((profile,index) => ({ identity:profile, id: `${profile.id}@${profile.revision}`, name: names[index], disabled: !profile.available,
         // Only colliding display names need a revision badge; exact identities
         // remain searchable and inspectable, and are always used for selection.
         variant: variants[index],

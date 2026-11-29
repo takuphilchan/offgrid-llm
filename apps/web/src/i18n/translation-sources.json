@@ -1167,7 +1167,7 @@
       "transcribing": "Transcribing",
       "thinking": "Working on your reply",
       "speaking": "Speaking",
-      "again": "Speak again",
+      "talkNow": "Talk now",
       "attention": "Talk paused. Review your draft and the latest turn.",
       "draft": "Send or clear your current draft before starting Talk."
     },
@@ -1809,7 +1809,7 @@
       "lost": "The microphone disconnected. Choose a microphone and try again. Your draft is unchanged."
     },
     "i18n/talk:interruption": {
-      "": "Speech interruption is unavailable for this microphone. Choose Speak again to stop playback and speak."
+      "": "Tap the microphone to interrupt playback."
     }
   },
   "pt-PT": {
@@ -2980,7 +2980,7 @@
       "transcribing": "Transcribing",
       "thinking": "Working on your reply",
       "speaking": "Speaking",
-      "again": "Speak again",
+      "talkNow": "Talk now",
       "attention": "Talk paused. Review your draft and the latest turn.",
       "draft": "Send or clear your current draft before starting Talk."
     },
@@ -3622,7 +3622,7 @@
       "lost": "The microphone disconnected. Choose a microphone and try again. Your draft is unchanged."
     },
     "i18n/talk:interruption": {
-      "": "Speech interruption is unavailable for this microphone. Choose Speak again to stop playback and speak."
+      "": "Tap the microphone to interrupt playback."
     }
   },
   "it": {
@@ -4793,7 +4793,7 @@
       "transcribing": "Transcribing",
       "thinking": "Working on your reply",
       "speaking": "Speaking",
-      "again": "Speak again",
+      "talkNow": "Talk now",
       "attention": "Talk paused. Review your draft and the latest turn.",
       "draft": "Send or clear your current draft before starting Talk."
     },
@@ -5435,7 +5435,7 @@
       "lost": "The microphone disconnected. Choose a microphone and try again. Your draft is unchanged."
     },
     "i18n/talk:interruption": {
-      "": "Speech interruption is unavailable for this microphone. Choose Speak again to stop playback and speak."
+      "": "Tap the microphone to interrupt playback."
     }
   },
   "ru": {
@@ -6598,7 +6598,7 @@
       "transcribing": "Transcribing",
       "thinking": "Working on your reply",
       "speaking": "Speaking",
-      "again": "Speak again",
+      "talkNow": "Talk now",
       "attention": "Talk paused. Review your draft and the latest turn.",
       "draft": "Send or clear your current draft before starting Talk."
     },
@@ -7248,7 +7248,7 @@
       "lost": "The microphone disconnected. Choose a microphone and try again. Your draft is unchanged."
     },
     "i18n/talk:interruption": {
-      "": "Speech interruption is unavailable for this microphone. Choose Speak again to stop playback and speak."
+      "": "Tap the microphone to interrupt playback."
     }
   },
   "uk": {
@@ -8419,7 +8419,7 @@
       "transcribing": "Transcribing",
       "thinking": "Working on your reply",
       "speaking": "Speaking",
-      "again": "Speak again",
+      "talkNow": "Talk now",
       "attention": "Talk paused. Review your draft and the latest turn.",
       "draft": "Send or clear your current draft before starting Talk."
     },
@@ -9061,7 +9061,7 @@
       "lost": "The microphone disconnected. Choose a microphone and try again. Your draft is unchanged."
     },
     "i18n/talk:interruption": {
-      "": "Speech interruption is unavailable for this microphone. Choose Speak again to stop playback and speak."
+      "": "Tap the microphone to interrupt playback."
     }
   },
   "tr": {
@@ -10232,7 +10232,7 @@
       "transcribing": "Transcribing",
       "thinking": "Working on your reply",
       "speaking": "Speaking",
-      "again": "Speak again",
+      "talkNow": "Talk now",
       "attention": "Talk paused. Review your draft and the latest turn.",
       "draft": "Send or clear your current draft before starting Talk."
     },
@@ -10874,7 +10874,7 @@
       "lost": "The microphone disconnected. Choose a microphone and try again. Your draft is unchanged."
     },
     "i18n/talk:interruption": {
-      "": "Speech interruption is unavailable for this microphone. Choose Speak again to stop playback and speak."
+      "": "Tap the microphone to interrupt playback."
     }
   },
   "zh-Hans": {
@@ -12045,7 +12045,7 @@
       "transcribing": "Transcribing",
       "thinking": "Working on your reply",
       "speaking": "Speaking",
-      "again": "Speak again",
+      "talkNow": "Talk now",
       "attention": "Talk paused. Review your draft and the latest turn.",
       "draft": "Send or clear your current draft before starting Talk."
     },
@@ -12687,7 +12687,7 @@
       "lost": "The microphone disconnected. Choose a microphone and try again. Your draft is unchanged."
     },
     "i18n/talk:interruption": {
-      "": "Speech interruption is unavailable for this microphone. Choose Speak again to stop playback and speak."
+      "": "Tap the microphone to interrupt playback."
     }
   },
   "zh-Hant": {
@@ -13858,7 +13858,7 @@
       "transcribing": "Transcribing",
       "thinking": "Working on your reply",
       "speaking": "Speaking",
-      "again": "Speak again",
+      "talkNow": "Talk now",
       "attention": "Talk paused. Review your draft and the latest turn.",
       "draft": "Send or clear your current draft before starting Talk."
     },
@@ -14500,7 +14500,7 @@
       "lost": "The microphone disconnected. Choose a microphone and try again. Your draft is unchanged."
     },
     "i18n/talk:interruption": {
-      "": "Speech interruption is unavailable for this microphone. Choose Speak again to stop playback and speak."
+      "": "Tap the microphone to interrupt playback."
     }
   },
   "ja": {
@@ -15671,7 +15671,7 @@
       "transcribing": "Transcribing",
       "thinking": "Working on your reply",
       "speaking": "Speaking",
-      "again": "Speak again",
+      "talkNow": "Talk now",
       "attention": "Talk paused. Review your draft and the latest turn.",
       "draft": "Send or clear your current draft before starting Talk."
     },
@@ -16313,7 +16313,7 @@
       "lost": "The microphone disconnected. Choose a microphone and try again. Your draft is unchanged."
     },
     "i18n/talk:interruption": {
-      "": "Speech interruption is unavailable for this microphone. Choose Speak again to stop playback and speak."
+      "": "Tap the microphone to interrupt playback."
     }
   },
   "ko": {
@@ -17484,7 +17484,7 @@
       "transcribing": "Transcribing",
       "thinking": "Working on your reply",
       "speaking": "Speaking",
-      "again": "Speak again",
+      "talkNow": "Talk now",
       "attention": "Talk paused. Review your draft and the latest turn.",
       "draft": "Send or clear your current draft before starting Talk."
     },
@@ -18126,7 +18126,7 @@
       "lost": "The microphone disconnected. Choose a microphone and try again. Your draft is unchanged."
     },
     "i18n/talk:interruption": {
-      "": "Speech interruption is unavailable for this microphone. Choose Speak again to stop playback and speak."
+      "": "Tap the microphone to interrupt playback."
     }
   },
   "id": {
@@ -19297,7 +19297,7 @@
       "transcribing": "Transcribing",
       "thinking": "Working on your reply",
       "speaking": "Speaking",
-      "again": "Speak again",
+      "talkNow": "Talk now",
       "attention": "Talk paused. Review your draft and the latest turn.",
       "draft": "Send or clear your current draft before starting Talk."
     },
@@ -19939,7 +19939,7 @@
       "lost": "The microphone disconnected. Choose a microphone and try again. Your draft is unchanged."
     },
     "i18n/talk:interruption": {
-      "": "Speech interruption is unavailable for this microphone. Choose Speak again to stop playback and speak."
+      "": "Tap the microphone to interrupt playback."
     }
   },
   "vi": {
@@ -21110,7 +21110,7 @@
       "transcribing": "Transcribing",
       "thinking": "Working on your reply",
       "speaking": "Speaking",
-      "again": "Speak again",
+      "talkNow": "Talk now",
       "attention": "Talk paused. Review your draft and the latest turn.",
       "draft": "Send or clear your current draft before starting Talk."
     },
@@ -21752,7 +21752,7 @@
       "lost": "The microphone disconnected. Choose a microphone and try again. Your draft is unchanged."
     },
     "i18n/talk:interruption": {
-      "": "Speech interruption is unavailable for this microphone. Choose Speak again to stop playback and speak."
+      "": "Tap the microphone to interrupt playback."
     }
   },
   "hi": {
@@ -22923,7 +22923,7 @@
       "transcribing": "Transcribing",
       "thinking": "Working on your reply",
       "speaking": "Speaking",
-      "again": "Speak again",
+      "talkNow": "Talk now",
       "attention": "Talk paused. Review your draft and the latest turn.",
       "draft": "Send or clear your current draft before starting Talk."
     },
@@ -23565,7 +23565,7 @@
       "lost": "The microphone disconnected. Choose a microphone and try again. Your draft is unchanged."
     },
     "i18n/talk:interruption": {
-      "": "Speech interruption is unavailable for this microphone. Choose Speak again to stop playback and speak."
+      "": "Tap the microphone to interrupt playback."
     }
   },
   "bn": {
@@ -24703,7 +24703,7 @@
       "transcribing": "Transcribing",
       "thinking": "Working on your reply",
       "speaking": "Speaking",
-      "again": "Speak again",
+      "talkNow": "Talk now",
       "attention": "Talk paused. Review your draft and the latest turn.",
       "draft": "Send or clear your current draft before starting Talk."
     },
@@ -25378,7 +25378,7 @@
       "lost": "The microphone disconnected. Choose a microphone and try again. Your draft is unchanged."
     },
     "i18n/talk:interruption": {
-      "": "Speech interruption is unavailable for this microphone. Choose Speak again to stop playback and speak."
+      "": "Tap the microphone to interrupt playback."
     }
   },
   "ta": {
@@ -26549,7 +26549,7 @@
       "transcribing": "Transcribing",
       "thinking": "Working on your reply",
       "speaking": "Speaking",
-      "again": "Speak again",
+      "talkNow": "Talk now",
       "attention": "Talk paused. Review your draft and the latest turn.",
       "draft": "Send or clear your current draft before starting Talk."
     },
@@ -27191,7 +27191,7 @@
       "lost": "The microphone disconnected. Choose a microphone and try again. Your draft is unchanged."
     },
     "i18n/talk:interruption": {
-      "": "Speech interruption is unavailable for this microphone. Choose Speak again to stop playback and speak."
+      "": "Tap the microphone to interrupt playback."
     }
   },
   "th": {
@@ -28362,7 +28362,7 @@
       "transcribing": "Transcribing",
       "thinking": "Working on your reply",
       "speaking": "Speaking",
-      "again": "Speak again",
+      "talkNow": "Talk now",
       "attention": "Talk paused. Review your draft and the latest turn.",
       "draft": "Send or clear your current draft before starting Talk."
     },
@@ -29004,7 +29004,7 @@
       "lost": "The microphone disconnected. Choose a microphone and try again. Your draft is unchanged."
     },
     "i18n/talk:interruption": {
-      "": "Speech interruption is unavailable for this microphone. Choose Speak again to stop playback and speak."
+      "": "Tap the microphone to interrupt playback."
     }
   },
   "fil": {
@@ -30152,7 +30152,7 @@
       "transcribing": "Transcribing",
       "thinking": "Working on your reply",
       "speaking": "Speaking",
-      "again": "Speak again",
+      "talkNow": "Talk now",
       "attention": "Talk paused. Review your draft and the latest turn.",
       "draft": "Send or clear your current draft before starting Talk."
     },
@@ -30817,7 +30817,7 @@
       "lost": "The microphone disconnected. Choose a microphone and try again. Your draft is unchanged."
     },
     "i18n/talk:interruption": {
-      "": "Speech interruption is unavailable for this microphone. Choose Speak again to stop playback and speak."
+      "": "Tap the microphone to interrupt playback."
     }
   },
   "ur": {
@@ -31969,7 +31969,7 @@
       "transcribing": "Transcribing",
       "thinking": "Working on your reply",
       "speaking": "Speaking",
-      "again": "Speak again",
+      "talkNow": "Talk now",
       "attention": "Talk paused. Review your draft and the latest turn.",
       "draft": "Send or clear your current draft before starting Talk."
     },
@@ -32630,7 +32630,7 @@
       "lost": "The microphone disconnected. Choose a microphone and try again. Your draft is unchanged."
     },
     "i18n/talk:interruption": {
-      "": "Speech interruption is unavailable for this microphone. Choose Speak again to stop playback and speak."
+      "": "Tap the microphone to interrupt playback."
     }
   },
   "fa": {
@@ -33801,7 +33801,7 @@
       "transcribing": "Transcribing",
       "thinking": "Working on your reply",
       "speaking": "Speaking",
-      "again": "Speak again",
+      "talkNow": "Talk now",
       "attention": "Talk paused. Review your draft and the latest turn.",
       "draft": "Send or clear your current draft before starting Talk."
     },
@@ -34443,7 +34443,7 @@
       "lost": "The microphone disconnected. Choose a microphone and try again. Your draft is unchanged."
     },
     "i18n/talk:interruption": {
-      "": "Speech interruption is unavailable for this microphone. Choose Speak again to stop playback and speak."
+      "": "Tap the microphone to interrupt playback."
     }
   },
   "he": {
@@ -35609,7 +35609,7 @@
       "checking": "Checking voice",
       "speaking": "Speaking",
       "listening": "Listening",
-      "again": "Speak again"
+      "talkNow": "Talk now"
     },
     "i18n/task-access:copy": {
       "0": "Computer access",
@@ -36256,7 +36256,7 @@
       "lost": "The microphone disconnected. Choose a microphone and try again. Your draft is unchanged."
     },
     "i18n/talk:interruption": {
-      "": "Speech interruption is unavailable for this microphone. Choose Speak again to stop playback and speak."
+      "": "Tap the microphone to interrupt playback."
     }
   },
   "fr": {

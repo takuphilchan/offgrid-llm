@@ -1,4 +1,4 @@
-import { openSettings } from './helpers/workspace-actions';
+import { chooseSettingsSection, openSettings } from './helpers/workspace-actions';
 import { expect, test, type Page } from '@playwright/test';
 import { locales } from '../src/i18n';
 import { operationFeedback } from '../src/i18n/operation-feedback';
@@ -84,8 +84,11 @@ test('catalog, inventory and metadata recover independently without unrelated er
   inventoryFailed = false;
   await page.getByRole('alert').filter({ hasText: 'Inventory offline' }).getByRole('button').click();
   await expect(page.getByRole('alert').filter({ hasText: 'Inventory offline' })).toHaveCount(0);
-  catalogFailed = false;
+  const catalogReturn=page.waitForResponse(response=>new URL(response.url()).pathname==='/api/v2/models/catalog' && response.status()===503);
   await page.locator('#model-view-discover').click();
+  await catalogReturn;
+  await expect(page.getByRole('alert').filter({ hasText: 'Catalog offline' })).toBeVisible();
+  catalogFailed = false;
   await page.getByRole('button', { name: 'Refresh catalog' }).click();
   await expect(page.getByRole('alert').filter({ hasText: 'Catalog offline' })).toHaveCount(0);
   await page.locator('.model-library-navigation').getByRole('button', { name: 'Search Hugging Face', exact: true }).click();
@@ -233,7 +236,7 @@ test('Settings groups preferences and service identity without claiming desktop 
   });
   await page.goto('/ui/#/settings');
   await expect(page.getByRole('heading', { name: 'General', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'About', exact: true }).click();
+  await chooseSettingsSection(page,'advanced');
   await expect(page.getByRole('region', { name: 'About', exact: true }).getByText('test', { exact: true })).toHaveCount(1);
   await expect(page.getByText('http://127.0.0.1:11611', { exact: true })).toBeVisible();
   await expect(page.getByText('Compatibility fixture', { exact: true })).toBeVisible();
@@ -256,7 +259,7 @@ for (const locale of ['en', 'ar'] as const) for (const theme of ['light', 'dark'
     await expect(page.locator('.sidebar-foot')).not.toContainText('100%');
     await expect(page.getByRole('link', { name: copy.common.serviceDetails, exact: true })).toHaveCount(0);
     await openSettings(page);
-    await page.locator('.settings-navigation nav button').last().click();
+    await chooseSettingsSection(page,'advanced');
     await expect(page.locator('.settings-page').getByText(new URL(page.url()).origin, { exact: true })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

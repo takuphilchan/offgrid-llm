@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {api,type Document} from '../../api/client';
-import type {CollectionPolicy} from '../../api/collections';
+import {collectionActor,type CollectionPolicy} from '../../api/collections';
 import {useI18n} from '../../i18n';
 import {collectionManagement} from '../../i18n/collection-management';
 import {collectionDestination} from '../../i18n/collection-destination';
@@ -21,7 +21,7 @@ export function DocumentMove({source,close,changed}:{source:Document;close:()=>v
  useEffect(()=>{
   const abort=new AbortController();operation.current=abort;setLoading(true);setError('');setBinding(undefined);setDestination(undefined);
   void Promise.all([api.collections.document(source.id,abort.signal),api.currentUser()]).then(([current,user])=>{
-   if(abort.signal.aborted)return;const id=user.authenticated?user.user?.id??'':user.auth_required===false?'local':'';
+   if(abort.signal.aborted)return;const id=collectionActor(user);
    if(!id)throw Error();setActor(id);setBinding(current);
   }).catch(()=>{if(!abort.signal.aborted)setError(collectionErrorMessage());}).finally(()=>{if(!abort.signal.aborted)setLoading(false);});
   return()=>abort.abort();
@@ -36,7 +36,7 @@ export function DocumentMove({source,close,changed}:{source:Document;close:()=>v
   }catch{if(!abort.signal.aborted){setError(collectionErrorMessage());setDestination(undefined);}}
   finally{lock.current=false;if(!abort.signal.aborted)setBusy(false);}
  };
- return createPortal(<dialog ref={dialog} className="history-delete-dialog collection-manager" aria-label={copy.move} onCancel={event=>{event.preventDefault();if(!busy)close();}}>
+ return createPortal(<dialog closedby="any" ref={dialog} className="history-delete-dialog collection-manager" aria-label={copy.move} onCancel={event=>{event.preventDefault();if(!busy)close();}}>
   <h2>{copy.move}</h2><p><bdi>{source.name}</bdi></p>
   {loading&&<p role="status">{messages.common.loading}</p>}{error&&<p role="alert">{error}</p>}
   {binding&&<section className="collection-audience"><h3>{copy.current}: <bdi>{binding.collection.name}</bdi></h3><CollectionAudience policy={binding.collection}/></section>}

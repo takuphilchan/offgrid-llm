@@ -7,6 +7,7 @@ export function startupCopy(locale: LanguageCode) {
 }
 
 /** Reveal only once; later refreshes and running jobs must not reopen startup. */
-export function updateWorkspaceStartup(state: { locale?: string; copy?: Record<string,string>; error?: string; onRetry?: () => void; ready?: boolean }) {
+export type StartupPreparation = {state:string;error?:string;retry:()=>void};
+export function updateWorkspaceStartup(state: { locale?: string; copy?: Record<string,string>; error?: string; onRetry?: () => void; ready?: boolean; preparingModel?:boolean; onOpenWorkspace?:()=>void }) {
   window.dispatchEvent(new CustomEvent('offgrid-workspace-startup', { detail: state }));
 }

@@ -1,5 +1,6 @@
-import { startupCopy, updateWorkspaceStartup } from './lib/workspace-startup';
+import { startupCopy, updateWorkspaceStartup, type StartupPreparation } from './lib/workspace-startup';
 import { refreshWorkspace } from './lib/workspace-refresh';
+import { modelInventory } from './lib/model-inventory';
 import { workSurface } from './i18n/work-surface';
 import {CommandWindowHeader, useCommandWindow} from './components/shell/CommandWindow';
 import { personalization } from './i18n/personalization';
@@ -27,6 +28,7 @@ import { readPreference, writePreference, reportPreferenceSave } from './lib/pre
 import { WorkspaceContext, clearWorkspaceState } from './lib/workspace-context';
 import { SetupHandoffProvider } from './lib/setup-handoff';
 import { WorkspaceDraftProvider, DraftRecoveryNotice } from './lib/draft-scope';
+import {ModelPreparationProvider} from './features/chat/ModelPreparationProvider';
 import { ActiveWorkProvider } from './lib/active-work';
 import { WorkspaceHelp } from './components/WorkspaceHelp';
 import { workspaceHelp } from './i18n/workspace-help';
@@ -89,6 +91,7 @@ export function App() {
     return () => { current = false; };
   }, [language, theme.choice, appearance]);
   const [page, setPage] = useState<Page>(pageFromLocation);
+  const lastInventoryPage = useRef(page);
   const [route,setRoute]=useState(location.hash);
   const [health, setHealth] = useState<Health>('checking');
   const [models, setModels] = useState<Model[]>([]);
@@ -107,7 +110,8 @@ export function App() {
   },[]);
   const [loadError, setLoadError] = useState('');
   const [chatInitialized, setChatInitialized] = useState(false);
-  const finishChatStartup = useCallback(() => setChatInitialized(true), []);
+  const [startupPreparation,setStartupPreparation]=useState<StartupPreparation|null>(null);
+  const finishChatStartup = useCallback((preparation:StartupPreparation) => {setStartupPreparation(preparation);setChatInitialized(true);}, []);
   const startupFinished = useRef(false);
   const [inventoryState, setInventoryState] = useState<'checking' | 'ready' | 'failed'>('checking');
   const [inventoryError, setInventoryError] = useState('');
@@ -137,6 +141,28 @@ export function App() {
   useEffect(() => {if (route && route !== '#/' && route !== '#/chat' && route !== '#/home') setShowOnboarding(false);}, [route]);
   useEffect(() => {if (showHelp) setShowOnboarding(false);}, [showHelp]);
   const accessRevision = useRef(0);
+  const inventoryRevision = useRef(0);
+  const readResidency = useCallback(() => {
+    const access = accessRevision.current;
+    const request = ++inventoryRevision.current;
+    void api.models().then(items => {
+      if (access === accessRevision.current && request === inventoryRevision.current) setModels(items);
+    }).catch(() => {
+      if (access === accessRevision.current && request === inventoryRevision.current)
+        setModels(items => items.map(item => item.loaded ? {...item, loaded: undefined} : item));
+    });
+  }, []);
+  useEffect(() => {
+    if (access !== 'ready') return;
+    modelInventory.addEventListener('change', readResidency);
+    return () => { modelInventory.removeEventListener('change', readResidency); inventoryRevision.current++; };
+  }, [access, readResidency]);
+  useEffect(() => {
+    const previous = lastInventoryPage.current;
+    lastInventoryPage.current = page;
+    if (page !== 'models' || previous === 'models' || access !== 'ready') return;
+    readResidency();
+  }, [page,access,readResidency]);
   const lastIdentity = useRef<{ actor: string; workspace: string; taskFirst: boolean } | null>(null);
   useEffect(() => {
     const expired = () => { accessRevision.current++; lastIdentity.current = null; clearWorkspaceState(); setAgentReplayScope('signed-out'); setAccess('login'); setAuthUser(null); };
@@ -152,6 +178,7 @@ export function App() {
       writePreference('offgrid.model.autoselect', 'false');
     }
     const revision = ++accessRevision.current;
+    const inventoryRequest = ++inventoryRevision.current;
     setLoadError('');
     setInventoryState('checking');
     setInventoryError('');
@@ -197,7 +224,7 @@ export function App() {
     if (modelResult.status === 'fulfilled') {
       setInventoryState('ready');
       setAccess('ready');
-      setModels(modelResult.value);
+      if (inventoryRequest === inventoryRevision.current || !previous || previous.workspace !== workspace) setModels(modelResult.value);
       setModel(current => {
         // Refresh must not silently switch a saved selection when its files or
         // runtime are unavailable. The composer offers an explicit repair.
@@ -240,14 +267,16 @@ export function App() {
   useEffect(() => { if (model) writePreference('offgrid.model', model); }, [model]);
   useEffect(() => {
     const toggleCommands = (event: globalThis.KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLocaleLowerCase() === 'k' && !showOnboarding && !showHelp) {
-        event.preventDefault();
-        setShowCommands(current => !current);
-      }
+      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'k' || event.altKey
+        || event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
+      if (showOnboarding || showHelp || navigationOpen || access !== 'ready'
+        || document.querySelector('dialog:modal:not(.command-palette), .talk-surface, #workspace-startup:not([data-startup-state="leaving"])')) return;
+      event.preventDefault();
+      if (!event.repeat) setShowCommands(current => !current);
     };
     window.addEventListener('keydown', toggleCommands);
     return () => window.removeEventListener('keydown', toggleCommands);
-  }, [showOnboarding, showHelp]);
+  }, [showOnboarding, showHelp, navigationOpen, access]);
 
   const finishOnboarding = useCallback(() => {
     if (activeOnboardingIdentity.current !== onboardingIdentity) return;
@@ -265,23 +294,26 @@ export function App() {
   const chatReady = chatModels.some(item => item.id === model);
   const suggestedModel = !chatReady && chatModels.length ? initialChatModel(chatModels) : '';
   const commandActions: CommandAction[] = [
+    {id:'new-chat',label:text.chat.newChat,group:text.shell.work,icon:'compose',run:()=>{location.hash='#/chat/new';}},
+    ...navigationGroups.flatMap(group => group.items.map(item => ({ id: `page-${item}`, label: item === 'knowledge' ? workSurface(locale).library : text.nav[item], keywords:text.nav[item], group: text.shell[group.label], icon: item, run: () => { window.location.hash = `#/${item}`; } }))),
+    { id:'help',label:workspaceHelp[locale].help,group:text.shell.system,icon:'help',run:()=>setShowHelp(true) },
     {id:'settings-appearance',label:personalization[locale][0],group:text.nav.settings,icon:'settings',run:()=>{location.hash='#/settings/appearance';}},
     {id:'settings-language',label:text.common.language,group:text.nav.settings,icon:'settings',run:()=>{location.hash='#/settings/language';}},
     {id:'settings-text-size',label:personalization[locale][3],group:text.nav.settings,icon:'settings',run:()=>{location.hash='#/settings/text-size';}},
-    ...navigationGroups.flatMap(group => group.items.map(item => ({ id: `page-${item}`, label: text.nav[item], group: text.shell[group.label], icon: item, run: () => { window.location.hash = `#/${item}`; } }))),
-    { id:'help',label:workspaceHelp[locale].help,group:text.shell.system,icon:'help',run:()=>setShowHelp(true) },
     { id: 'theme-system', label: text.shell.systemTheme, group: text.shell.appearance, icon: 'settings', keywords: text.shell.theme, run: () => theme.setChoice('system') },
     { id: 'theme-dark', label: text.shell.darkTheme, group: text.shell.appearance, icon: 'settings', keywords: text.shell.theme, run: () => theme.setChoice('dark') },
     { id: 'theme-light', label: text.shell.lightTheme, group: text.shell.appearance, icon: 'settings', keywords: text.shell.theme, run: () => theme.setChoice('light') }
   ];
   useEffect(() => {
     if (startupFinished.current) return;
-    // Keep the native startup's stable, human-readable "Opening your
-    // workspace" status while the initial model/history/turn reads settle.
-    // A route label such as "Loading · Chat" is neither a real stage nor
-    // useful progress feedback.
-    updateWorkspaceStartup({locale:language, copy:startupCopy(language), error:access === 'checking' ? loadError : '', onRetry:() => void refreshBase()});
-    const ready = access === 'login' || (access === 'ready' && (!!loadError || page !== 'chat' || showOnboarding || chatInitialized));
+    const copy=startupCopy(language);
+    const modelPending=access==='ready'&&page==='chat'&&chatInitialized&&!showOnboarding&&!loadError&&!!startupPreparation&&['preparing','failed'].includes(startupPreparation.state);
+    const openWorkspace=()=>{startupFinished.current=true;updateWorkspaceStartup({ready:true});};
+    updateWorkspaceStartup({locale:language,copy,preparingModel:modelPending,
+      error:modelPending&&startupPreparation?.state==='failed'?(startupPreparation.error||copy.startupModelFailed):access==='checking'?loadError:'',
+      onRetry:modelPending?startupPreparation!.retry:()=>void refreshBase(),
+      onOpenWorkspace:modelPending?openWorkspace:undefined});
+    const ready = access === 'login' || (access === 'ready' && (!!loadError || page !== 'chat' || showOnboarding || chatInitialized&&!modelPending));
     if (!ready) return;
     let second = 0;
     const first = requestAnimationFrame(() => { second = requestAnimationFrame(() => {
@@ -289,7 +321,7 @@ export function App() {
       updateWorkspaceStartup({ready:true});
     }); });
     return () => { cancelAnimationFrame(first); cancelAnimationFrame(second); };
-  }, [access,loadError,page,showOnboarding,chatInitialized,language,refreshBase]);
+  }, [access,loadError,page,showOnboarding,chatInitialized,startupPreparation,language,refreshBase]);
   const commandShortcut = navigator.userAgent.includes('Mac') ? '⌘ K' : 'Ctrl K';
 
   if (access === 'checking') return <div className="boot-screen"><div className="orb"><Icon name="models" size={28} /></div><span>{loadError || text.status.checking}</span>{loadError && <button className="secondary-button" onClick={() => void refreshBase()}>{text.common.retry}</button>}</div>;
@@ -305,12 +337,12 @@ export function App() {
 
   const admin = !authRequired || authUser?.role === 'admin';
   const workspaceScope = JSON.stringify([actor, workspaceID, admin, authUser?.role]);
-  return <WorkspaceContext.Provider value={{ scope: actor, workspace: workspaceID, admin, knowledge: admin || authUser?.role === 'user' }}><WorkspaceDraftProvider key={workspaceScope}><TerminalContextProvider><ActiveWorkProvider taskFirst={taskFirst} compact={workSummary}><WorkSearchNavigation><SidebarContext.Provider value={{ target: historyTarget, actionTarget, close: closeNavigation }}><div className={`app-shell${collapsed && !narrow ? ' sidebar-collapsed' : ''}${compactWindow ? ' command-window' : ''}`}>
-    <WorkspaceNavigation page={page} health={health} open={navigationOpen} narrow={narrow} collapsed={collapsed && !narrow} onToggle={toggleSidebar} onClose={closeNavigation} historyRef={setHistoryTarget} actionRef={setActionTarget} />
+  return <WorkspaceContext.Provider value={{ scope: actor, workspace: workspaceID, admin, knowledge: admin || authUser?.role === 'user' }}><WorkspaceDraftProvider key={workspaceScope}><ModelPreparationProvider><TerminalContextProvider><ActiveWorkProvider taskFirst={taskFirst} compact={workSummary}><WorkSearchNavigation><SidebarContext.Provider value={{ target: historyTarget, actionTarget, historyVisible: !!historyTarget && !narrow && !collapsed && !compactWindow, close: closeNavigation }}><div className={`app-shell${collapsed && !narrow ? ' sidebar-collapsed' : ''}${compactWindow ? ' command-window' : ''}`}>
+    <WorkspaceNavigation page={page} health={health} open={navigationOpen} narrow={narrow} collapsed={collapsed && !narrow} onClose={closeNavigation} onHelp={()=>{setNavigationOpen(false);setShowHelp(true);}} historyRef={setHistoryTarget} actionRef={setActionTarget} />
     {narrow && navigationOpen && <button className="navigation-scrim" tabIndex={-1} aria-label={text.models.cancel} onClick={closeNavigation} />}
 
-    <main className={`workspace${page === 'chat' && !showHelp ? ' chat-page' : ''}${showHelp ? ' help-page' : ''}`} inert={!compactWindow && narrow && navigationOpen}>
-      {compactWindow ? <CommandWindowHeader/> : <WorkspaceHeader title={showHelp ? workspaceHelp[locale].help : page === 'chat' && route === '#/home' ? workSurface(locale).home : page === 'knowledge' ? workSurface(locale).library : text[page].title} shortcut={commandShortcut} onCommands={() => {setShowHelp(false);setShowCommands(true);}} onHelp={()=>setShowHelp(true)} navigationOpen={navigationOpen} onNavigation={() => setNavigationOpen(true)} />}
+    <main data-page={page} className={`workspace${page === 'chat' && !showHelp ? ' chat-page' : ''}${showHelp ? ' help-page' : ''}`} inert={!compactWindow && narrow && navigationOpen}>
+      {compactWindow ? <CommandWindowHeader/> : <WorkspaceHeader title={showHelp ? workspaceHelp[locale].help : page === 'chat' && route === '#/home' ? workSurface(locale).home : page === 'knowledge' ? workSurface(locale).library : text[page].title} shortcut={commandShortcut} onCommands={() => {setShowHelp(false);setShowCommands(true);}} narrow={narrow} navigationOpen={narrow ? navigationOpen : !collapsed} onNavigation={narrow ? () => setNavigationOpen(true) : toggleSidebar} />}
       {admin && <ComputerActivity key={authUser?.id ?? 'local'} />}
       {loadError && <div className="error-banner" role="alert"><span>{loadError}</span><button onClick={() => void refreshBase()}>{text.common.retry}</button></div>}
       <section className="page-content" hidden={showHelp || showOnboarding}>
@@ -331,7 +363,7 @@ export function App() {
     {showOnboarding && <Onboarding key={onboardingIdentity} canPrepare={admin} health={health} inventoryState={inventoryState} inventoryError={inventoryError} chatModelCount={chatModels.length} chatReady={chatReady} suggestedModel={suggestedModel} pending={onboardingPending} onImport={admin && offlineImport ? () => continueSetup('models/import') : undefined} onAction={() => continueSetup(chatReady ? 'chat' : chatModels.length ? 'models' : 'models/discover')} onSelectSuggested={() => { setModel(suggestedModel); continueSetup('chat'); }} onRetry={refreshBase} onClose={() => { if (onboardingPending) saveOnboarding(onboardingIdentity, 'working'); setShowOnboarding(false); }} />}
     </main>
     {showCommands && !showOnboarding && !showHelp && <CommandPalette workSearch={workSearch} actions={commandActions} title={text.shell.quickActions} placeholder={text.shell.searchActions} empty={text.shell.noActions} closeLabel={text.models.cancel} onClose={() => setShowCommands(false)} />}
-  </div></SidebarContext.Provider></WorkSearchNavigation></ActiveWorkProvider></TerminalContextProvider></WorkspaceDraftProvider></WorkspaceContext.Provider>;
+  </div></SidebarContext.Provider></WorkSearchNavigation></ActiveWorkProvider></TerminalContextProvider></ModelPreparationProvider></WorkspaceDraftProvider></WorkspaceContext.Provider>;
 }
 
 function Onboarding({ health, inventoryState, inventoryError, chatModelCount, chatReady, suggestedModel, pending, canPrepare, onImport, onAction, onSelectSuggested, onRetry, onClose }: {

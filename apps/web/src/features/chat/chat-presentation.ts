@@ -1,9 +1,11 @@
 import type { ChatMessage, ChatSession, Model } from '../../api/client';
+import type { components } from '../../api/schema.generated';
 import { readPreference } from '../../lib/preferences';
 import { copyText } from '../../lib/clipboard';
+import type { StartupPreparation } from '../../lib/workspace-startup';
 
 export type ChatPageProps = {
-  onInitialReady?: () => void;
+  onInitialReady?: (preparation:StartupPreparation) => void;
   scope: string;
   models: Model[];
   model: string;
@@ -18,10 +20,37 @@ export async function copyChatMessage(key:string,content:string,copied:(key:stri
   catch(reason){ failed(reason instanceof Error?reason.message:fallback); }
 }
 
-export function readPreferences(key: string): { profile: string; maxTokens: number; streamResponses: boolean } {
+// Both new and reattached streams can deliver dozens of deltas in one burst.
+// Show the first text immediately, then update the transcript in batches.
+export function streamDisplay(paint:(text:string)=>void) {
+  let text = '', timer: ReturnType<typeof setTimeout> | undefined;
+  return {
+    get text() { return text; },
+    append(delta:string) {
+      if (!delta) return;
+      const first = !text;
+      text += delta;
+      if (first) paint(text);
+      else if (!timer) timer = setTimeout(() => {timer=undefined; paint(text);}, 40);
+    },
+    cancel() {clearTimeout(timer); timer=undefined;},
+  };
+}
+
+export type ChatGenerationOptions = components['schemas']['ChatGenerationOptions'];
+
+export function validGenerationOptions(value?: ChatGenerationOptions): ChatGenerationOptions | undefined {
+  const result: ChatGenerationOptions = {};
+  if (typeof value?.temperature === 'number' && value.temperature >= 0 && value.temperature <= 2) result.temperature = value.temperature;
+  if (typeof value?.top_p === 'number' && value.top_p > 0 && value.top_p <= 1) result.top_p = value.top_p;
+  if (typeof value?.instructions === 'string' && value.instructions.trim()) result.instructions = Array.from(value.instructions.replace(/\u0000/g, '')).slice(0,2000).join('');
+  return Object.keys(result).length ? result : undefined;
+}
+
+export function readPreferences(key: string): { profile: string; maxTokens: number; streamResponses: boolean; generation?: ChatGenerationOptions } {
   try {
     const value = JSON.parse(readPreference(key) ?? '{}');
-    return { profile: value.profile === 'extended' ? 'extended' : 'interactive', maxTokens: [256, 1024, 4096].includes(value.maxTokens) ? value.maxTokens : 1024, streamResponses: value.streamResponses !== false };
+    return { generation:validGenerationOptions(value.generation), profile: value.profile === 'extended' ? 'extended' : 'interactive', maxTokens: [256, 1024, 4096].includes(value.maxTokens) ? value.maxTokens : 1024, streamResponses: value.streamResponses !== false };
   } catch { return { profile: 'interactive', maxTokens: 1024, streamResponses: true }; }
 }
 

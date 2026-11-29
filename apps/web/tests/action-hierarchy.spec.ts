@@ -25,7 +25,11 @@ test('Knowledge primary, secondary and management roles remain distinct and reac
  const state=await craftFixture(page,'en','light');await page.goto('/ui/#/knowledge');
  const add=page.getByRole('button',{name:'Add document',exact:true}),ask=page.getByRole('button',{name:'Ask using Knowledge',exact:true}),manage=page.getByRole('button',{name:'Manage Knowledge',exact:true});
  await expect(page.locator(".workspace-section-heading").getByRole("button",{name:"Add document",exact:true})).toBeVisible();
- await expect(page.locator(".knowledge-library-toolbar").getByRole("button",{name:"Ask using Knowledge",exact:true})).toBeVisible();
+ await expect(page.locator(".workspace-section-heading").getByRole("button",{name:"Ask using Knowledge",exact:true})).toBeVisible();
+ const [a,b,m]=await Promise.all([add.boundingBox(),ask.boundingBox(),manage.boundingBox()]);
+ expect(Math.abs(a!.y-b!.y)).toBeLessThanOrEqual(1);
+ expect(Math.abs(a!.y+a!.height/2-m!.y-m!.height/2)).toBeLessThanOrEqual(1);
+ expect(Math.abs(a!.height-b!.height)).toBeLessThanOrEqual(1);
  await expect(manage).toHaveClass(/icon-button/);
  await manage.focus();await manage.press('Enter');await expect(manage).toHaveAttribute('aria-expanded','true');await manage.press('Escape');await expect(manage).toBeFocused();
  expect(state.writes).toEqual([]);
@@ -79,7 +83,7 @@ test.describe('touch controls',()=>{
   const state=await craftFixture(page,'en','light');
   for(const route of ['settings','chat','knowledge']){
    await page.goto(`/ui/#/${route}`);expect(await page.evaluate(()=>matchMedia('(pointer: coarse)').matches)).toBe(true);
-   const controls=route==='settings'?page.locator('.settings-group :is(select,button):visible'):route==='chat'?page.locator('.composer button:visible'):page.locator('.knowledge-library-toolbar button:visible');
+   const controls=route==='settings'?page.locator('.settings-group :is(select,button):visible'):route==='chat'?page.locator('.composer button:visible'):page.locator('.knowledge-workspace > header button:visible');
    await expect(controls.first()).toBeVisible();
    for(const control of await controls.all()){const box=await control.boundingBox();expect(box!.height,await control.getAttribute('class')??'control').toBeGreaterThanOrEqual(44);}
   }

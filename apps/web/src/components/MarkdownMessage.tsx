@@ -37,6 +37,7 @@ function CodeBlock({ children }: { children?: ReactNode }) {
 }
 
 const components: Components = {
+  table: ({children}) => <div className="reply-table"><table>{children}</table></div>,
   a: ({ href, children }) => <a href={href} target="_blank" rel="noreferrer">{children}</a>,
   img: ({ alt }) => <span className="blocked-image">[{alt || 'Image'}]</span>,
   pre: ({ children }) => <CodeBlock>{children}</CodeBlock>
@@ -59,6 +60,11 @@ export const MarkdownMessage = memo(function MarkdownMessage({ content, streamin
     };
     return {...components, p: ({children}) => <p>{transform(children)}</p>, li: ({children}) => <li>{transform(children)}</li>, td: ({children}) => <td>{transform(children)}</td>, th: ({children}) => <th>{transform(children)}</th>};
   }, [renderText]);
+  // Short conversational prose has the same paragraph from its first words
+  // through save. Keep Markdown, links, citations and code on the rich path.
+  if (!renderText && content.length <= 512 && /^[\p{L}\p{N}][\p{L}\p{M}\p{N} .,!?'"’“”؟،።፧。！？]*$/u.test(content) && !/^\d{1,9}\.\s|\bwww\./i.test(content)) {
+    return <p>{content}</p>;
+  }
   if (streaming || content.length > 4096) return <AsyncMarkdown content={content} components={renderers} />;
   return <Markdown remarkPlugins={[remarkGfm]} components={renderers} urlTransform={safeUrl}>{content}</Markdown>;
 });

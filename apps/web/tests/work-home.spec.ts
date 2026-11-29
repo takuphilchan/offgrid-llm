@@ -10,7 +10,7 @@ for(const [locale,theme,width] of [['en','dark',1440],['en','light',1280],['ar',
  await page.goto('/ui/#/home');
  const home=page.getByRole('region',{name:workSurface(locale).home,exact:true});
  await expect(home).toBeVisible();
- await expect(home.locator('.work-home-actions')).toHaveCount(0);
+ await expect(home.locator('.work-home-actions a[href="#/knowledge"]')).toHaveText(workSurface(locale).library);
  await expect(page.locator('.composer textarea')).toBeEnabled();
  const composer=await page.locator('.composer').boundingBox(),intro=await home.boundingBox();
  expect(composer!.y).toBeGreaterThan(intro!.y+intro!.height);

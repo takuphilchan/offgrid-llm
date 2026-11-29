@@ -15,7 +15,8 @@ for(const width of [390,1440]) test(`MCP stays above a large inventory and Knowl
  await page.getByRole('button',{name:'Manage Knowledge',exact:true}).click();
  const menu=page.locator('.knowledge-management-menu');await expect(menu).toBeVisible();
  expect((await menu.boundingBox())!.width).toBeLessThanOrEqual(260);
- await expect(menu).toContainText('local-embedding');
+ await expect(menu.locator('.knowledge-menu-status strong')).toHaveText('local embedding');
+ await expect(menu.locator('.knowledge-menu-status strong')).toHaveAttribute('title','local-embedding');
  await expect(menu.getByRole('button',{name:'Disable knowledge',exact:true})).toBeVisible();
  await page.screenshot({path:info.outputPath('knowledge-menu.png')});
  await page.keyboard.press('Escape');expect(state.writes).toEqual([]);

@@ -60,7 +60,6 @@ test('first ONNX package imports and uses package verification/removal while GGU
     await writeFile(join(directory, 'model.onnx'), bytes);
     await page.goto('/ui/#/models');
     await page.locator('.model-category-filter').selectOption({ label: 'Embeddings' });
-    await page.getByText('Advanced · offline import', { exact: true }).click();
     await page.getByLabel('Choose a package folder').setInputFiles(directory);
     const importButton = page.getByRole('button', { name: 'Import package', exact: true });
     await expect(importButton).toBeEnabled();
@@ -90,7 +89,6 @@ test('ONNX package administration remains unavailable to non-administrators', as
   const card = page.locator('.package-card').filter({ hasText: 'Offline ONNX embedding' });
   await expect(card.getByRole('button', { name: 'Verify', exact: true })).toBeDisabled();
   await expect(card.getByRole('button', { name: 'Delete', exact: true })).toBeDisabled();
-  await page.getByText('Advanced · offline import', { exact: true }).click();
   await expect(page.getByLabel('Choose a package folder')).toHaveCount(0);
   expect(state.mutations).toEqual([]);
 });

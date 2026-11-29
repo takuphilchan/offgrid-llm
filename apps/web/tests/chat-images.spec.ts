@@ -1,6 +1,7 @@
 import {expect,test,type Page} from '@playwright/test';
 import {craftFixture} from './helpers/craft-fixture';
 import {chatImages} from '../src/i18n/chat-images';
+import {chatMessageActions} from '../src/i18n/chat-message-actions';
 import type {LocaleCode} from '../src/i18n';
 import {languageRegistry} from '../src/i18n/language';
 import {imageMetadataNotice} from '../src/i18n/image-metadata';
@@ -58,7 +59,15 @@ test('JPEG preview preserves its original bytes and text drops remain editable',
 for(const restriction of ['model','service'] as const)test(`unsupported ${restriction} retains images and blocks submission`,async({page})=>{
  const {file,state}=await fixture(page,{vision:restriction!=='model',capable:restriction!=='service'});
  await page.locator('.composer input[type=file]').setInputFiles(file);await expect(page.locator('.composer .image-attachments img')).toBeVisible();
- await expect(page.locator('.composer')).toContainText(chatImages('en')[restriction]);await expect(page.getByRole('button',{name:'Send',exact:true})).toBeDisabled();expect(state.writes).toEqual([]);
+ await expect(page.locator('.composer')).toContainText(restriction==='model'?chatMessageActions.en.image:chatImages('en').service);await expect(page.getByRole('button',{name:'Send',exact:true})).toBeDisabled();expect(state.writes).toEqual([]);
+ if(restriction==='model'){
+  await page.locator('.composer textarea').fill('Describe the picture');
+  await page.getByRole('link',{name:chatMessageActions.en.get}).click();
+  await expect(page).toHaveURL(/models\/discover\/vision$/);
+  await page.getByRole('button',{name:'Return to your draft'}).click();
+  await expect(page.locator('.composer textarea')).toHaveValue('Describe the picture');
+  await expect(page.locator('.composer .image-attachments img')).toBeVisible();
+ }
 });
 
 test('invalid, oversized and excess files preserve existing attachments',async({page})=>{
@@ -212,7 +221,9 @@ test('image inspection fits large originals, traps focus and restores its trigge
  await page.setViewportSize({width:320,height:480});
  await expect(preview.getByRole('button',{name:'Close image',exact:true})).toBeInViewport();
  await preview.getByRole('button',{name:'Close image',exact:true}).focus();await page.keyboard.press('Tab');
- expect(await preview.evaluate(node=>node.contains(document.activeElement))).toBe(true);
+ await expect(preview.locator('.image-preview-surface')).toBeFocused();
+ await expect(preview.locator('.image-preview-surface')).toHaveCSS('outline-style','none');
+ await expect(preview.locator('.image-preview-surface')).toHaveCSS('background-size','32px 2px');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:info.outputPath('image-preview-narrow.png')});
  await page.keyboard.press('Escape');await expect(preview).toHaveCount(0);await expect(trigger).toBeFocused();

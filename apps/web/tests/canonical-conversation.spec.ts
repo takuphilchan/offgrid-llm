@@ -162,6 +162,49 @@ async function fixture(page: Page, loseAcknowledgment = false) {
 
 const defaultInputCapabilities = ['conversation-inputs-v1', 'conversation-input-admission-v1', 'conversation-input-options-v1', 'conversation-source-inputs-v1', 'session-files-v1'];
 
+for (const withProfile of [false,true]) test(`settings instructions reach the next chat submission, with profile ${withProfile}`, async ({page}) => {
+  const f=await fixture(page);
+  f.session.canonical_id=f.conversation.id;
+  const profile={id:'writer',revision:1,settings:{name:'Writer',model:f.conversation.preferences.model,description:'Edit drafts',tools:[],knowledge:[]}};
+  await page.route('**/api/v2/system',r=>r.fulfill({json:{product:'offgrid',workspace_id:'craft',capabilities:[...defaultInputCapabilities,'chat-generation-options-v1','agent-profiles-v1','agent-conversations-v1']}}));
+  await page.route('**/api/v2/agent-profiles',r=>r.fulfill({json:{profiles:[profile]}}));
+  await page.goto('/ui/#/settings/chat-instructions');
+  const setting=page.locator('[data-setting=chat-instructions]');
+  await setting.fill('Your name is Optimus.');
+  await page.locator('.chat-generation-settings summary').click();
+  await page.getByLabel('Temperature',{exact:true}).selectOption('0');
+  await page.reload();
+  await expect(setting).toHaveValue('Your name is Optimus.');
+  await page.goto('/ui/#/chat');
+  if(withProfile){
+    await page.locator('.composer-context-menu > button').click();
+    await page.locator('.chat-agent-selector > button').click();
+    await page.getByRole('radio',{name:/Writer/}).check();
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+  }
+  await page.locator('.composer textarea').fill('What is your name?');
+  await page.getByRole('button',{name:'Send',exact:true}).click();
+  await expect.poll(()=>f.submissions[0]?.payload.generation).toEqual(withProfile ? {instructions:'Your name is Optimus.'} : {instructions:'Your name is Optimus.',temperature:0});
+  expect(f.conversation.preferences.profile_id || '').toBe(withProfile ? profile.id : '');
+});
+
+test('ordinary follow-ups preserve omitted profile defaults without configuration writes',async({page})=>{
+ const f=await fixture(page);f.session.canonical_id=f.conversation.id;
+ await page.route('**/api/v2/system',route=>route.fulfill({json:{product:'offgrid',workspace_id:'craft',capabilities:defaultInputCapabilities}}));
+ await page.goto('/ui/#/chat');
+ const composer=page.locator('.composer textarea');
+ for(let i=0;i<3;i++){
+  await expect(composer).toBeEnabled();await composer.fill(`Follow-up ${i+1}`);
+  await page.getByRole('button',{name:'Send',exact:true}).click();
+  await expect.poll(()=>f.submissions.length).toBe(i+1);
+  Object.assign(f.inputs[i],{state:'responded',run_status:'completed',incorporation:'answered',applied_at:new Date().toISOString()});
+  await page.getByRole('button',{name:'Stop',exact:true}).waitFor({state:'hidden'});
+ }
+ expect(f.commands.filter(command=>command.kind==='configure_conversation')).toEqual([]);
+ expect(f.conversation.preferences.restrictions).toEqual({computer:false,tools:[]});
+});
+
 test('default canonical admission preserves response options across a lost receipt and reload', async ({page}) => {
   const f = await fixture(page, true);
   await page.route('**/api/v2/system', route => route.fulfill({json: {product: 'offgrid', workspace_id: 'craft', capabilities: defaultInputCapabilities}}));
@@ -252,13 +295,108 @@ for(const mode of ['live','buffered','restricted','revoked','reconnected','denie
    await expect(page.locator('.canonical-live-response')).toHaveCount(0);
   } else {
    await page.evaluate(snapshot=>(window as any).emitLiveRun({...snapshot,event_cursor:'2',status:'completed',output:'Saved final answer'}),snapshot);
+   await expect(page.locator('.canonical-live-response')).toContainText('Saved final answer');
+   await expect(page.locator('.canonical-live-response')).not.toContainText('A provisional explanation');
+   f.session.messages.push({role:'assistant',content:'Saved final answer',turn_id:'live-input',job_id:'live-run'});
+   Object.assign(f.inputs[0],{state:'responded',run_status:'completed'});
    await expect(page.locator('.canonical-live-response')).toHaveCount(0);
+   await expect(page.locator('article.message.assistant')).toHaveCount(1);
   }
  } else {
   if(mode==='restricted')await expect.poll(()=>page.evaluate(()=>(window as any).liveConnections)).toBe(1);
   await expect(page.locator('.canonical-live-response')).toHaveCount(0);
  }
  expect(f.commands).toHaveLength(0);expect(f.submissions).toHaveLength(0);
+});
+
+test('streaming and saving keep a single answer and its editor anchored on every painted frame', async ({browser,baseURL},info) => {
+  const dir=resolve('../../build/ui-craft/chat');
+  mkdirSync(dir,{recursive:true});
+  const capture=process.env.OFFGRID_CHAT_CAPTURE === '1';
+  const context=await browser.newContext({baseURL,viewport:{width:1120,height:720},...(capture?{recordVideo:{dir:info.outputPath('recording'),size:{width:1120,height:720}}}:{})});
+  const page=await context.newPage();
+  try {
+    const f=await fixture(page);
+    f.session.canonical_id=f.conversation.id;
+    for(let i=0;i<18;i++) f.session.messages.push({role:'user',content:'Field note '+(i+1)});
+    f.session.messages.push({role:'user',content:'Which city is the capital of Kenya?'});
+    const id='motion-run', initial='The', answer='The capital of Kenya is Nairobi.';
+    f.inputs.push({id:'motion-input',sequence:1,conversation_id:f.conversation.id,input:{content:'Which city is the capital of Kenya?'},state:'accepted',run_id:id,run_status:'running'});
+    const run={run_id:id,status:'running',steps:[],output:'',event_cursor:'1',response_preview_allowed:true,progress:{phase:'generating',preview:initial,iteration:1}};
+    await page.route('**/api/v2/jobs/motion-run',route=>route.fulfill({json:run}));
+    await page.addInitScript(run=>{
+      const original=window.fetch.bind(window);
+      window.fetch=async(input,init)=>String(input).endsWith('/motion-run/events')
+        ? new Response(new ReadableStream({start(controller){
+          (window as any).pushWords=(text:string,seq:number,done:boolean)=>controller.enqueue(new TextEncoder().encode('data: '+JSON.stringify({...run,event_cursor:String(seq),status:done?'completed':'running',output:done?text:'',progress:{...run.progress,preview:text}})+'\n\n'));
+          init?.signal?.addEventListener('abort',()=>controller.close(),{once:true});
+        }}),{headers:{'Content-Type':'text/event-stream'}}):original(input,init);
+    },run);
+    await page.goto('/ui/#/chat');
+    const active=page.locator('.canonical-live-response .message-body');
+    await expect(active).toHaveText(initial);
+    await page.evaluate(()=>document.fonts.ready);
+    await expect.poll(()=>page.evaluate(()=>typeof (window as any).pushWords)).toBe('function');
+    await page.evaluate(() => {
+      const frames:{text:string;count:number;top:number;editor:number}[]=[];
+      let id=0;
+      const sample=()=>{
+        const replies=document.querySelectorAll('.message.assistant .message-body');
+        frames.push({text:replies[0]?.textContent??'',count:replies.length,top:replies[0]?.getBoundingClientRect().top??-1,editor:document.querySelector('.composer textarea')!.getBoundingClientRect().top});
+        id=requestAnimationFrame(sample);
+      };
+      id=requestAnimationFrame(sample);
+      (window as any).finishMotion=()=>{cancelAnimationFrame(id);return frames;};
+    });
+    let text=initial, seq=1;
+    for(const word of answer.slice(initial.length).trim().split(' ')){
+      text+=' '+word;
+      await page.evaluate(([text,seq])=>(window as any).pushWords(text,seq,false),[text,++seq]);
+      await expect(active).toHaveText(text);
+    }
+    await page.evaluate(([text,seq])=>(window as any).pushWords(text,seq,true),[answer,++seq]);
+    f.session.messages.push({role:'assistant',content:answer,turn_id:'motion-input',job_id:id});
+    Object.assign(f.inputs[0],{state:'responded',run_status:'completed',settled_at:new Date().toISOString()});
+    await expect(page.locator('.canonical-live-response')).toHaveCount(0);
+    await expect(page.locator('.message.assistant .message-body')).toHaveText(answer);
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    const frames=await page.evaluate(()=> (window as any).finishMotion()) as {text:string;count:number;top:number;editor:number}[];
+    const span=(values:number[])=>Math.max(...values)-Math.min(...values);
+    const results={frames:frames.length,answerMovement:span(frames.map(f=>f.top)),composerMovement:span(frames.map(f=>f.editor))};
+    console.log(JSON.stringify({chatMotion:results}));
+    await info.attach('chat-motion',{body:JSON.stringify({results,frames}),contentType:'application/json'});
+    expect(frames.length).toBeGreaterThan(5);
+    frames.forEach((frame,i)=>{expect(frame.count).toBe(1);expect(frame.text).toBeTruthy();expect(answer.startsWith(frame.text)).toBe(true);if(i)expect(frame.text.startsWith(frames[i-1].text)).toBe(true);});
+    expect(results.answerMovement).toBeLessThanOrEqual(1);
+    expect(results.composerMovement).toBeLessThanOrEqual(1);
+  } finally {
+    const video=page.video();
+    await context.close();
+    if(video) await video.saveAs(resolve(dir,'reply-in-motion.webm'));
+  }
+});
+
+test('idle canonical reads keep the transcript still and a changed projection is displayed', async ({page}) => {
+  const f = await fixture(page);
+  f.session.canonical_id = f.conversation.id;
+  f.session.messages = [{role:'assistant', content:'Earlier permitted answer'}];
+  await page.goto('/ui/#/chat');
+  await expect(page.locator('.message-body')).toContainText('Earlier permitted answer');
+  await page.locator('.conversation').evaluate(pane => {
+    const original = pane.scrollTo.bind(pane);
+    pane.dataset.scrollWrites = '0';
+    pane.scrollTo = ((options: ScrollToOptions) => {
+      pane.dataset.scrollWrites = String(Number(pane.dataset.scrollWrites) + 1);
+      original(options);
+    }) as typeof pane.scrollTo;
+  });
+  await page.waitForResponse(r => r.url().endsWith('/v1/sessions/Demo%20briefing'));
+  await page.waitForResponse(r => r.url().endsWith('/v1/sessions/Demo%20briefing'));
+  await expect(page.locator('.conversation')).toHaveAttribute('data-scroll-writes','0');
+  // Access can change without a new message or a new conversation revision.
+  f.session.messages[0].content = 'This reply is unavailable because source access changed.';
+  await expect(page.locator('.message-body')).toContainText('source access changed');
+  await expect(page.locator('.conversation')).not.toContainText('Earlier permitted answer');
 });
 
 test('conversation settings inspect pinned project and configuration without commands', async ({page}) => {
@@ -271,8 +409,12 @@ test('conversation settings inspect pinned project and configuration without com
   const settings = page.locator('.conversation-settings');
   await expect(settings).toContainText('Private default project');
   await expect(settings.locator('pre')).not.toBeVisible();
-  await settings.locator('.conversation-configuration-details > summary').click();
-  await expect(settings.locator('pre')).toContainText('"computer": false');
+  await settings.locator('.inspect-text-trigger').click();
+  const record = page.getByRole('dialog');
+  await expect(record.locator('pre')).toContainText('"computer": false');
+  await page.keyboard.press('Escape');
+  await expect(record).toHaveCount(0);
+  if(!await settings.isVisible()) await page.locator('.composer-context-menu > button').click();
   expect(f.commands).toHaveLength(0);
   await page.setViewportSize({width: 390, height: 844});
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -405,7 +547,7 @@ test('explicit new-task retry keeps its intent after reload', async ({page}) => 
   await page.locator('.composer-context-menu > button').click();
   await page.getByRole('combobox', {name: 'Send as'}).selectOption('new_work');
   await page.keyboard.press('Escape');
-  await expect(page.locator('.composer-mode-override')).toContainText('New task');
+  await expect(page.locator('.composer .composer-mode-override')).toContainText('New task');
   await page.locator('.composer textarea').fill('A separate task.');
   await page.locator('.composer-submit').click();
   await expect.poll(() => f.submissions.length).toBe(1);
@@ -473,9 +615,19 @@ test('approved folder persists without a profile and reload restores it without 
   await page.reload();
   await expect(selector).toContainText('project-host');
   expect(f.commands).toHaveLength(writes);
-  await openFolderChoices(page);
-  await page.getByRole('radio', {name: 'No host folder', exact: true}).check();
-  await page.keyboard.press('Escape');
+  const folderChip=page.locator('.composer-active-folder');
+  await expect(folderChip).toHaveAttribute('title',resource.root);
+  await expect(folderChip.locator('bdi')).toHaveText('project');
+  const editor=page.locator('.composer textarea');
+  expect((await folderChip.boundingBox())!.width).toBeLessThan((await editor.boundingBox())!.width * .8);
+  await page.setViewportSize({width:390,height:720});
+  await expect(folderChip).toBeVisible();
+  expect((await folderChip.boundingBox())!.width).toBeLessThan((await editor.boundingBox())!.width);
+  await page.screenshot({path:test.info().outputPath('folder-chip.png')});
+  await folderChip.getByRole('button',{name:'Remove folder from chat'}).click();
+  await expect(folderChip).toHaveCount(0);
+  await expect(editor).toBeFocused();
+  expect(f.commands).toHaveLength(writes);
   await page.locator('.composer textarea').fill('Continue without this folder');
   await page.locator('.composer-submit').click();
   await expect.poll(() => f.inputs.length).toBe(2);
@@ -531,6 +683,15 @@ test('canonical source capability admits a pinned document without a new convers
  await expect(page.locator('.canonical-response-summary')).toBeVisible();
  await expect(page.locator('.canonical-response-summary')).not.toContainText('Which exception applies?');
  await expect(page.locator('.composer-submit')).toHaveAttribute('aria-label','Stop');
+ await expect(page.locator('.composer .file-attachments')).toHaveCount(0);
+ Object.assign(f.inputs[0],{state:'responded',run_status:'completed',incorporation:'answered',applied_at:new Date().toISOString()});
+ await page.getByRole('button',{name:'Stop',exact:true}).waitFor({state:'hidden'});
+ await page.reload();
+ await expect(page.locator('.composer')).not.toContainText('policy.txt');
+ await composer.fill('A separate question');
+ await page.getByRole('button',{name:'Send',exact:true}).click();
+ await expect.poll(()=>f.submissions.length).toBe(2);
+ expect(f.submissions[1].payload.attachments).toBeUndefined();
 });
 
 
@@ -550,6 +711,7 @@ test('page selection is explicit and survives reader navigation before submissio
  await page.locator('.composer').getByRole('button',{name:'Send',exact:true}).click();
  await expect.poll(()=>f.submissions.length).toBe(1);
  expect(f.submissions[0].payload.attachments).toEqual([{id:file.id,revision:file.revision,page:2}]);
+ await expect(page.locator('.composer-source-scope')).toHaveCount(0);
 });
 
 for(const capable of [true,false])test('Library block scope pins evidence and preserves draft '+capable,async({page})=>{

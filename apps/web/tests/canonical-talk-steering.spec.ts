@@ -17,9 +17,9 @@ for(const agent of [false,true])test(`explicit spoken correction and side questi
   expect(first.target_id).toBe(f.conversation.id);
   expect(first.payload).toMatchObject({content:'Actually, use the offline option.',origin:'dictation'});
   expect(first.payload.intent).toBeUndefined();
-  await expect(page.getByRole('button',{name:'Speak again',exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Talk now',exact:true})).toBeVisible();
   expect(await page.evaluate(()=>(window as any).mic.starts)).toBe(1);
-  await page.getByRole('button',{name:'Speak again',exact:true}).click();
+  await page.getByRole('button',{name:'Talk now',exact:true}).click();
   await expect.poll(()=>page.evaluate(()=>(window as any).mic.starts)).toBe(2);
   f.complete(1,'Older correction response.');
   await expect(page.locator('.message.assistant').last()).toContainText('Older correction response.');
@@ -92,4 +92,39 @@ for(const staleNewWork of [false,true])test(`spoken worker answer re-arms listen
   expect(f.spoken).toEqual([]);
   expect(f.commands.some(command=>command.kind==='stop')).toBe(false);
   expect(f.writes.filter(path=>/\/(generate|agent-turn)$/.test(path))).toEqual([]);
+});
+
+test('Chat leaves an accepted voice turn running and returns keyboard focus to the draft', async ({page})=>{
+  const fixture=await canonicalTalkFixture(page);
+  const primary=page.locator('.composer-actions > button:last-child');
+  await expect(primary).toHaveAccessibleName('Stop');
+  await page.getByRole('button',{name:'Talk',exact:true}).click();
+  await utterance(page,'Give me a short answer.',0);
+  await expect.poll(()=>fixture.submissions().length).toBe(1);
+  await page.locator('.talk-options').getByRole('button',{name:'Chat',exact:true}).click();
+  await expect(page.locator('.composer textarea')).toBeFocused();
+  fixture.complete(1,'A short answer.');
+  await expect(page.locator('.message.assistant').last()).toContainText('A short answer.');
+  expect(fixture.spoken).toEqual([]);
+  expect(fixture.commands.filter(c=>c.kind==='stop')).toHaveLength(0);
+  expect(await page.evaluate(()=>(window as any).mic.starts)).toBe(1);
+});
+
+test('delayed synthesis only announces speaking after playback begins', async({page})=>{
+  const fixture=await canonicalTalkFixture(page);
+  let ready!:()=>void;
+  const release=new Promise<void>(resolve=>{ready=resolve;});
+  await page.route('**/v1/audio/speech',async route=>{await release;await route.fulfill({contentType:'audio/wav',body:Buffer.alloc(100)});});
+  await page.getByRole('button',{name:'Talk',exact:true}).click();
+  await utterance(page,'Explain offline use.',0);
+  await expect.poll(()=>fixture.submissions().length).toBe(1);
+  fixture.complete(1,'Everything stays on this computer.');
+  const surface=page.locator('.talk-surface'), status=surface.locator('.talk-surface-copy [role=status]');
+  try {
+    await expect(status).toHaveText('Preparing audio');
+    await expect(surface.locator('.talk-visual')).toHaveAttribute('data-state','preparing');
+    expect(await page.evaluate(()=>(window as any).players.length)).toBe(0);
+  } finally { ready(); }
+  await expect(status).toHaveText('Speaking');
+  expect(await page.evaluate(()=>(window as any).players.length)).toBe(1);
 });

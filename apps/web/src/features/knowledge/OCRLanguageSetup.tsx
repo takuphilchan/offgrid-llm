@@ -4,22 +4,9 @@ import { FilePicker } from '../../components/FilePicker';
 import { useI18n } from '../../i18n';
 import { ocrSetup } from '../../i18n/ocr-setup';
 
-export function openOCRLanguageSetup() {
-  const panel = document.getElementById('knowledge-ocr-setup');
-  if (panel instanceof HTMLDetailsElement) {
-    // Recovery opens the relevant controls directly, including their optional
-    // settings disclosure, instead of making a user hunt through configuration.
-    for (let parent = panel.parentElement; parent; parent = parent.parentElement) {
-      if (parent instanceof HTMLDetailsElement) parent.open = true;
-    }
-    panel.open = true;
-    panel.querySelector('summary')?.focus();
-  }
-}
-
-export function OCRLanguageSetup({ disabled, refresh }: { disabled: boolean; refresh: () => Promise<void> }) {
+export function OCRLanguageSetup({ active, disabled, refresh }: { active:boolean; disabled: boolean; refresh: () => Promise<void> }) {
   const { locale, messages } = useI18n(); const copy = ocrSetup(locale);
-  const [open, setOpen] = useState(false), [busy, setBusy] = useState(false), [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false), [notice, setNotice] = useState('');
   const [installing, setInstalling] = useState(false);
   const [selected,setSelected]=useState('eng');
   const [languages, setLanguages] = useState<Awaited<ReturnType<typeof api.ocrLanguages>>['languages']>([]);
@@ -45,19 +32,20 @@ export function OCRLanguageSetup({ disabled, refresh }: { disabled: boolean; ref
     } catch (error) { if (mounted.current) setNotice(error instanceof Error ? error.message : copy.unknown); }
     finally { locked.current = false; if (mounted.current) setBusy(false); }
   };
-  return <details id="knowledge-ocr-setup" className="knowledge-ocr-setup" onToggle={event => { const next = event.currentTarget.open; setOpen(next); if (next && !languages.length) void check(); }}>
-    <summary>{copy.title}</summary>
-    {open && <div>
-      <p className="workspace-secondary">{copy.guidance}</p>
+  useEffect(() => { if (active && !languages.length) void check(); }, [active]);
+  return <div id="knowledge-ocr-setup" className="knowledge-ocr-setup" hidden={!active}>
+    <div>
       {languages.length>0&&<label>{messages.common.language}<select disabled={disabled||busy} value={selected} onChange={event=>setSelected(event.target.value)}>{languages.map(language=><option key={language.language} value={language.language}>{language.name}</option>)}</select></label>}
       {languages.filter(language=>language.language===selected).map(language => <div key={language.language} className="knowledge-ocr-pack">
-        <strong><bdi>{language.name}</bdi></strong>
-        {language.source_url?.startsWith('https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/')&&<a href={language.source_url} target="_blank" rel="noreferrer"><bdi>{`${language.language}.traineddata`}</bdi></a>}
-        {language.state === 'installed_verified' ? <p role="status">{copy.installed}</p> : <FilePicker label={copy.importFile} accept=".traineddata" disabled={disabled || busy} onFiles={files => { if (files[0]) void install(language.language, files[0]); }} />}
+        {language.state === 'installed_verified' ? <p role="status">{copy.installed}</p> : <>
+          <p className="workspace-secondary">{copy.guidance}</p>
+          {language.source_url?.startsWith('https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/')&&<a href={language.source_url} target="_blank" rel="noreferrer"><bdi>{`${language.language}.traineddata`}</bdi></a>}
+          <FilePicker label={copy.importFile} accept=".traineddata" disabled={disabled || busy} onFiles={files => { if (files[0]) void install(language.language, files[0]); }} />
+        </>}
       </div>)}
       {busy && <p role="status">{installing ? copy.installing : messages.common.loading}</p>}
       {notice && <p role="alert">{notice}</p>}
       <button type="button" className="text-button" disabled={busy} onClick={() => void check()}>{copy.check}</button>
-    </div>}
-  </details>;
+    </div>
+  </div>;
 }

@@ -140,14 +140,59 @@
     "reason": "Binary quantity unit abbreviation."
   },
   {
-    "file": "features/chat/KnowledgePassages.tsx",
-    "text": "· SHA-256:",
-    "reason": "Checksum algorithm identifier."
+    "file": "features/models/model-marks.ts",
+    "text": "Nous Research",
+    "reason": "Official organization name for bundled provider artwork."
   },
   {
-    "file": "features/models/ModelSearch.tsx",
+    "file": "features/models/model-marks.ts",
+    "text": "Cognitive Computations",
+    "reason": "Official organization name for bundled provider artwork."
+  },
+  {
+    "file": "features/models/model-marks.ts",
+    "text": "Deep Cogito",
+    "reason": "Official organization name for bundled provider artwork."
+  },
+  {
+    "file": "features/models/model-marks.ts",
+    "text": "Meituan LongCat",
+    "reason": "Official organization name for bundled provider artwork."
+  },
+  {
+    "file": "features/models/model-marks.ts",
     "text": "Hugging Face",
-    "reason": "Service brand."
+    "reason": "Official organization name for bundled provider artwork."
+  },
+  {
+    "file": "features/models/model-marks.ts",
+    "text": "Sentence Transformers",
+    "reason": "Official organization name for bundled provider artwork."
+  },
+  {
+    "file": "features/models/model-marks.ts",
+    "text": "Allen Institute for AI",
+    "reason": "Official organization name for bundled provider artwork."
+  },
+  {
+    "file": "features/models/model-marks.ts",
+    "text": "Technology Innovation Institute",
+    "reason": "Official organization name for bundled provider artwork."
+  },
+  {
+    "file": "features/models/model-marks.ts",
+    "text": "Fish Audio",
+    "reason": "Official organization name for bundled provider artwork."
+  },
+  {
+    "file": "features/models/model-marks.ts",
+    "text": "Black Forest Labs",
+    "reason": "Official organization name for bundled provider artwork."
+  },
+  {
+    "file": "features/models/model-marks.ts",
+    "text": "Ant Group",
+    "reason": "Official organization name for bundled provider artwork."
   },
   {
     "file": "features/models/ModelsPage.tsx",
@@ -158,11 +203,6 @@
     "file": "features/models/OfflineModelImport.tsx",
     "text": "Mismatched import receipt",
     "reason": "Internal receipt validation error; callers render localized uncertain-outcome guidance."
-  },
-  {
-    "file": "features/models/PackageModels.tsx",
-    "text": "Hugging Face",
-    "reason": "Service brand."
   },
   {
     "file": "features/models/RuntimePreparation.tsx",
@@ -252,6 +292,21 @@
   {
     "file": "lib/voice-pcm.ts",
     "text": "Invalid capture sample",
+    "reason": "Internal capture diagnostic. ContinuousVoiceInput maps capture failures to localized voice permission/failed messages; the diagnostic text is not rendered."
+  },
+  {
+    "file": "features/chat/ModelPreparationProvider.tsx",
+    "text": "Model preparation requires a workspace owner",
+    "reason": "Developer-only provider invariant, handled by the localized error boundary."
+  },
+  {
+    "file": "lib/voice-capture.ts",
+    "text": "Audio capture stopped delivering frames",
+    "reason": "Internal capture diagnostic. ContinuousVoiceInput maps capture failures to localized voice permission/failed messages; the diagnostic text is not rendered."
+  },
+  {
+    "file": "lib/voice-capture.ts",
+    "text": "Speech recognition timed out",
     "reason": "Internal capture diagnostic. ContinuousVoiceInput maps capture failures to localized voice permission/failed messages; the diagnostic text is not rendered."
   }
 ]

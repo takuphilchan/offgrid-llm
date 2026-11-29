@@ -19,6 +19,7 @@ import './components/shell/workspace-shell.css';
 import './components/shell/sidebar-conversations.css';
 import './controls.css';
 import '../../desktop/select-controls.css';
+import '../../desktop/overlay-surfaces.css';
 import './features/agents/task-workspace.css';
 
 async function start() {

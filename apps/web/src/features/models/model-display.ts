@@ -1,18 +1,22 @@
 import type { CatalogModel, InstalledTypedModel, Model, ModelCategory, TypedCatalogModel } from '../../api/client';
 import { supportsChat } from '../../api/model-capabilities';
+import type { ModelMarkHints } from './model-marks';
 
-export type ModelDisplay = {
+export type ModelDisplay = ModelMarkHints & {
   id: string; name: string; category?: ModelCategory; source?: string; revision?: string;
   bytes?: number; maximumBytes?: number; sizeMeaning: 'installed' | 'download';
   runtime?: 'unchecked' | 'loaded' | 'ready' | 'unavailable'; quant?: string; license?: string;
-  engine?: string; format?: string; backend?: string;
+  engine?: string; format?: string; backend?: string; architecture?: string;
 };
 const bytes = (value: number | undefined) => Number.isSafeInteger(value) && value! > 0 ? value : undefined;
 /** Presentation only; callers retain the exact identifier for selection/provenance. */
 export function readableModelName(id: string): string {
   return id.replace(/\.gguf$/i, '').replace(/[-_][a-f0-9]{12,64}$/i, '')
-    .replace(/[-_](?:I?Q\d(?:_[A-Z0-9]+)*|BF16|F16|F32)$/i, '')
-    .replace(/[-_]+/g, ' ').trim() || id;
+    .replace(/[._-](?:UD[-_])?(?:I?Q\d(?:_[A-Z0-9]+)*|BF16|F16|F32)$/i, '')
+    .replace(/[-_]+/g, ' ').trim()
+    .replace(/\bqwen(?=\d|\b)/gi, 'Qwen').replace(/\bphi(?=\d|\b)/gi, 'Phi')
+    .replace(/\bllama(?=\d|\b)/gi, 'Llama').replace(/\binstruct\b/gi, 'Instruct').replace(/\bmini\b/gi, 'Mini')
+    .replace(/\b(\d+(?:\.\d+)?)([bm])\b/gi, (_, size:string, unit:string) => size + unit.toUpperCase()) || id;
 }
 /** Only technical repository/file labels are shortened; custom display names stay intact. */
 export function speechModelName(name:string, architecture?:string):string {
@@ -39,16 +43,16 @@ export function compactModelName(id: string, limit = 28): string {
 }
 export function legacyDisplay(model: Model, catalog?: CatalogModel): ModelDisplay {
   return { id: model.id, name: catalog?.name || readableModelName(model.id), category: model.type === 'embedding' ? 'embeddings' : supportsChat(model) ? 'language' : undefined,
-    // The legacy inventory has no immutable provenance. A matching filename is
-    // not evidence that this file came from the curated repository.
+    source:model.source_repository, revision:model.source_revision, license:model.artifact_license,
     bytes: bytes(model.size), sizeMeaning: 'installed', runtime: model.runtime_ready === false ? 'unavailable' : model.loaded ? 'loaded' : model.runtime_ready === true ? 'ready' : 'unchecked', quant: catalog?.quant,
-    engine: model.engine ?? 'llama_cpp', format: model.format, backend: model.backend };
+    engine: model.engine ?? 'llama_cpp', format: model.format, backend: model.backend, architecture: model.architecture,
+    artifact_name:model.artifact_name, artifact_organization:model.artifact_organization, owned_by:model.owned_by };
 }
 export function packageDisplay(model: InstalledTypedModel): ModelDisplay {
   const artifacts = model.package?.manifest?.artifacts;
   const total = artifacts?.length && artifacts.every(a => bytes(a.size) !== undefined) ? artifacts.reduce((n, a) => n + a.size, 0) : undefined;
   return { id: model.id, revision: model.revision, name: model.name || model.id, category: model.category, source: model.provenance.repository,
-    engine: model.engine, format: model.format, backend: model.backend,
+    engine: model.engine, format: model.format, backend: model.backend, architecture:model.package?.manifest?.architecture,
     bytes: bytes(total), sizeMeaning: 'installed', license: model.package?.manifest?.license };
 }
 export function catalogDisplay(model: CatalogModel): ModelDisplay {

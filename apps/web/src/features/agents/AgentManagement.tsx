@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { externalIntegrations, externalSetupLabel } from '../../i18n/external-integrations';
-import { api, type AgentTool, type ExternalIntegration, type IntegrationSetup, type MCPServer } from '../../api/client';
+import { api, type AgentTool, type ExternalIntegration, type IntegrationSetup, type MCPServer, type Model } from '../../api/client';
+import {AgentProviderMark} from '../../components/AgentProviderMark';
 import { Icon } from '../../components/Icon';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { ActionGroup, EmptyState, SectionHeading } from '../../components/WorkspacePresentation';
@@ -14,10 +15,11 @@ import { SearchField } from '../../components/SearchField';
 import { ProviderSetupDialog } from './ProviderSetupDialog';
 import { agentManagement } from '../../i18n/agent-management';
 import { AgentToolList } from './AgentToolList';
+import { ModelMark } from '../../components/ModelMark';
 import { readableModelName } from '../models/model-display';
 
 // Management does not mount a task runner or poll execution/history endpoints.
-export function AgentManagement({ model, view }: { model: string; view: 'tools' | 'connections' | 'external' }) {
+export function AgentManagement({ models, model, view }: { models:Model[]; model: string; view: 'tools' | 'connections' | 'external' }) {
   const { messages: text, locale , language} = useI18n();
   const [tools, setTools] = useState<AgentTool[]>([]);
   const [toolQuery, setToolQuery] = useWorkspaceState('agent.tools.filter', '');
@@ -144,7 +146,7 @@ export function AgentManagement({ model, view }: { model: string; view: 'tools' 
     {view !== 'external' && <div id="agent-connections-panel" className="agent-view" role="region" aria-label={text.agentRuntime.connectors}>
       <section className="runtime-panel connector-panel">
         <div>
-          <SectionHeading title={text.agentRuntime.connectors} description={management.connections} actions={<button ref={connectionTrigger} type="button" className="secondary-button library-create-action" aria-expanded={addingConnection} aria-controls="mcp-connect-form" disabled={mutationBusy} onClick={() => setAddingConnection(value => !value)}><Icon name={addingConnection ? 'close' : 'plus'} size={16} />{addingConnection ? text.models.cancel : text.agentRuntime.connect}</button>} />
+          <SectionHeading title={text.agentRuntime.connectors} description={management.connections} actions={<button ref={connectionTrigger} type="button" className="primary-button library-create-action" aria-expanded={addingConnection} aria-controls="mcp-connect-form" disabled={mutationBusy} onClick={() => setAddingConnection(value => !value)}><Icon name={addingConnection ? 'close' : 'plus'} size={16} />{addingConnection ? text.models.cancel : text.agentRuntime.connect}</button>} />
           <div className="connector-list">
             {connectionError && <div className="inline-error" role="alert">{connectionError} <button type="button" className="secondary-button" disabled={loadingRuntime} onClick={() => void refreshRuntime()}>{text.common.retry}</button></div>}
             {servers.length === 0 ? loadingRuntime ? <p role="status">{text.common.loading}</p> : connectionError ? null : <p className="management-empty">{text.agentRuntime.noConnectors}</p> : servers.map(server => <article key={server.name}>
@@ -177,11 +179,12 @@ export function AgentManagement({ model, view }: { model: string; view: 'tools' 
       {tools.length === 0 ? loadingRuntime ? <p role="status">{text.common.loading}</p> : runtimeError ? null : <p className="management-empty">{text.agentRuntime.noTools}</p> : <AgentToolList tools={visibleTools} busy={mutationBusy || loadingRuntime} toggle={tool => void toggleTool(tool)} />}
     </section></div>}
 
-    {view === 'external' && <div className="agent-view" role="region" aria-labelledby="agent-external-tab"><ExternalProvidersPanel integrations={integrations} loading={loadingRuntime} error={integrationError} onRetry={() => void refreshRuntime()} busy={integrationBusy} setup={integrationSetup} copied={copied} onSetup={showIntegrationSetup} onCopy={copyIntegrationSetup} onClose={() => setIntegrationSetup(null)} /></div>}
+    {view === 'external' && <div className="agent-view" role="region" aria-labelledby="agent-external-tab"><ExternalProvidersPanel models={models} integrations={integrations} loading={loadingRuntime} error={integrationError} onRetry={() => void refreshRuntime()} busy={integrationBusy} setup={integrationSetup} copied={copied} onSetup={showIntegrationSetup} onCopy={copyIntegrationSetup} onClose={() => setIntegrationSetup(null)} /></div>}
   </div>;
 }
 
 type ExternalProvidersPanelProps = {
+  models: Model[];
   integrations: ExternalIntegration[];
   loading: boolean;
   error: string;
@@ -194,7 +197,7 @@ type ExternalProvidersPanelProps = {
   onClose: () => void;
 };
 
-function ExternalProvidersPanel({ integrations, loading, error, onRetry, busy, setup, copied, onSetup, onCopy, onClose }: ExternalProvidersPanelProps) {
+function ExternalProvidersPanel({ models, integrations, loading, error, onRetry, busy, setup, copied, onSetup, onCopy, onClose }: ExternalProvidersPanelProps) {
   const { messages: text } = useI18n();
   const { locale , language} = useI18n();
   const labels = externalIntegrations[locale];
@@ -204,17 +207,31 @@ function ExternalProvidersPanel({ integrations, loading, error, onRetry, busy, s
     {loading && <p role="status">{text.common.loading}</p>}
     {error && <div className="inline-error" role="alert">{error} <button type="button" className="secondary-button" disabled={loading} onClick={onRetry}>{text.common.retry}</button></div>}
     {!loading && !error && integrations.length === 0 && <EmptyState title={text.agentRuntime.noExternalProviders} />}
-    <div className="provider-grid">{integrations.map(item => <article key={item.id} className="provider-card">
-      <header><span className="provider-glyph"><Icon name="agents" size={22}/></span><div><h3>{item.name}</h3><p>{item.description}</p></div></header>
-      {item.model_id && <p className="provider-model"><Icon name="models" size={16}/><span>{readableModelName(item.model_id)}</span></p>}
+    <div className="provider-grid">{integrations.map(item => {
+      const model = providerValue(item.model_id);
+      const context = item.context_window > 0 ? item.context_window.toLocaleString(language) : '';
+      const details = [
+        [text.agentRuntime.provider, providerValue(item.provider_id)],
+        [text.agentRuntime.transport, providerValue(item.transport)],
+        [text.agentRuntime.model, model],
+        [text.agentRuntime.context, context && item.minimum_context > 0 ? context + ' / ' + item.minimum_context.toLocaleString(language) : context],
+      ].filter(([,value]) => value);
+      return <article key={item.id} className="provider-card">
+      <header><AgentProviderMark id={item.id}/><div><h3>{item.name}</h3><p>{item.description}</p></div></header>
+      {model && <p className="provider-model"><ModelMark {...(models.find(candidate=>candidate.id===model)??{id:model})}/><span>{readableModelName(model)}</span></p>}
       <div className="provider-readiness">
         <p className="provider-readiness-label"><Icon name={item.ready ? 'check' : 'info'} size={16} />{item.ready ? labels.ready : labels.blocked}</p>
-        {item.warnings.length > 0 && <ul>{item.warnings.map(warning => <li key={warning}>{warning}</li>)}</ul>}
+        {!!item.warnings?.length && <ul>{item.warnings.map(warning => <li key={warning}>{warning}</li>)}</ul>}
         <p className="provider-host-note">{labels.host}</p>
       </div>
-      <details><summary>{presentation[locale].details}</summary><dl><div><dt>{text.agentRuntime.provider}</dt><dd>{item.provider_id}</dd></div><div><dt>{text.agentRuntime.transport}</dt><dd>{item.transport}</dd></div><div><dt>{text.agentRuntime.model}</dt><dd>{item.model_id ?? '—'}</dd></div><div><dt>{text.agentRuntime.context}</dt><dd>{item.context_window.toLocaleString(language)} / {item.minimum_context.toLocaleString(language)}</dd></div></dl><p>{labels.workflow}</p></details>
-      <footer><button className="secondary-button" disabled={busy === item.id || !item.model_id} onClick={event => { setupTrigger.current = event.currentTarget; onSetup(item); }}>{busy === item.id ? text.common.loading : externalSetupLabel[locale]}<Icon name="chevron-right" size={15} /></button></footer>
-    </article>)}</div>
-    {setup && <ProviderSetupDialog key={setup.id} name={setup.name} setup={setup.setup} copied={copied} onCopy={onCopy} close={onClose} returnFocus={setupTrigger.current} />}
+      {details.length > 0 && <details><summary>{presentation[locale].details}</summary><dl>{details.map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></details>}
+      <footer><button className="secondary-button" disabled={busy === item.id || !model} onClick={event => { setupTrigger.current = event.currentTarget; onSetup(item); }}>{busy === item.id ? text.common.loading : externalSetupLabel[locale]}<Icon name="chevron-right" size={15} /></button></footer>
+    </article>;})}</div>
+    {setup && <ProviderSetupDialog key={setup.id} id={setup.id} name={setup.name} setup={setup.setup} copied={copied} onCopy={onCopy} close={onClose} returnFocus={setupTrigger.current} />}
   </section>;
+}
+
+function providerValue(value?: string) {
+  const label = value?.trim();
+  return label && !/^(unknown|undefined|unverified|null)$/i.test(label) ? label : '';
 }

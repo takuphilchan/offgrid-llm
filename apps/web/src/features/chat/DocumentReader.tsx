@@ -136,7 +136,13 @@ export function DocumentReader({ source, close, actions, tabs, selectPage, selec
  return <aside ref={readerRoot} className="document-reader" data-expanded={expanded} role={expanded?'dialog':undefined} aria-modal={expanded||undefined} aria-label={copy.document} onPointerDownCapture={()=>{restoreScroll.current=undefined;}} onKeyDown={event => {
   restoreScroll.current=undefined;
   if((event.target as HTMLElement).closest('[popover]')||event.currentTarget.querySelector('[popover]:popover-open'))return;
-  if (event.key === 'Escape') { event.stopPropagation(); if(expanded)restoreView();else close(); }
+  if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); if(expanded)restoreView();else close(); }
+  if (!review && preview && !event.nativeEvent.isComposing && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'f') {
+    event.preventDefault();
+    setSearchOpen(true);
+    requestAnimationFrame(() => readerRoot.current?.querySelector<HTMLInputElement>('.document-search input')?.focus());
+    return;
+  }
   if ((event.target as HTMLElement).closest('input,textarea,select,[contenteditable=true]') || event.altKey || event.ctrlKey || event.metaKey) return;
   if (preview && ['PageUp','PageDown'].includes(event.key)) { event.preventDefault(); setPage(value => Math.max(1,Math.min(preview.units.length,value+(event.key==='PageDown'?1:-1)))); }
  }}>
@@ -163,12 +169,19 @@ export function DocumentReader({ source, close, actions, tabs, selectPage, selec
      </UtilityPopover>
     </div>
    </div>
-   {(searchOpen||!!query)&&<label className="document-search"><Icon name="search" size={16}/><input autoFocus={searchOpen} type="search" aria-label={copy.search} placeholder={copy.search} value={query} onChange={event=>setQuery(event.target.value)} onKeyDown={event=>{if(event.key==='Escape'){event.stopPropagation();setQuery('');setSearchOpen(false);surface.current?.closest('.document-reader')?.querySelector<HTMLButtonElement>('.document-options > button')?.focus();}}}/></label>}
+   {(searchOpen || !!query) && <label className="document-search"><Icon name="search" size={16}/>
+    <input data-local-escape autoFocus={searchOpen} type="search" aria-label={copy.search} placeholder={copy.search} value={query}
+      onChange={event => setQuery(event.target.value)} onKeyDown={event => {
+        if (event.key !== 'Escape' || event.nativeEvent.isComposing) return;
+        event.preventDefault(); event.stopPropagation(); setQuery(''); setSearchOpen(false);
+        readerRoot.current?.querySelector<HTMLButtonElement>('.document-options > button')?.focus();
+      }}/>
+   </label>}
    {search && <div className="document-search-results" aria-label={copy.search}>{matches.length ? matches.map(item => <button className="text-button" key={item.index} aria-current={unit===item?'page':undefined} onClick={() => { setPage(preview.units.indexOf(item) + 1); setTextView(true); }}>{item.name || `${knowledgeUnitLabels[locale][item.kind as keyof typeof knowledgeUnitLabels[typeof locale]] ?? unitLabel} ${item.index}`}</button>) : <span role="status">{copy.noMatch}</span>}</div>}
    {pageError && <div className="document-page-error"><p role="alert">{pageError}</p><button className="icon-button" aria-label={messages.common.retry} title={messages.common.retry} onClick={() => setRetryPage(value=>value+1)}><Icon name="refresh" size={18}/></button></div>}
    {source.passage && !passagePage && <section className="document-verified-passage"><h3>{knowledgeScope[locale].passages}</h3><blockquote dir="auto">{source.passage}</blockquote></section>}
    {source.verifiedText && unit?.index === source.citation?.index && !text.includes(source.verifiedText) && <section className="document-verified-passage"><h3>{knowledgeScope[locale].passages}</h3><blockquote dir="auto">{source.verifiedText}</blockquote></section>}
-   <div ref={surface} className={`document-reader-surface${compare?' document-compare':''}`} tabIndex={0} aria-busy={loadingPage} onScroll={scrollPosition} onWheel={()=>{restoreScroll.current=undefined;}} onPointerDown={()=>{restoreScroll.current=undefined;}} onKeyDown={()=>{restoreScroll.current=undefined;}}>
+   <div ref={surface} className={`document-reader-surface reading-surface${compare?' document-compare':''}`} tabIndex={0} aria-busy={loadingPage} onScroll={scrollPosition} onWheel={()=>{restoreScroll.current=undefined;}} onPointerDown={()=>{restoreScroll.current=undefined;}} onKeyDown={()=>{restoreScroll.current=undefined;}}>
     {loadingPage && <div className="document-scan" role="status">{messages.common.loading}</div>}
     {hasOriginalPages && (!textView||compare) && pixels && rasterKey===expectedRasterKey && <div className="document-original-pane"><div className="document-page-image" style={{width:`${zoom}%`}}><img src={pixels} alt={`${source.name} · ${page}`} onLoad={event=>{restorePosition();const g=unit?.image_geometry;setFrameVerified(!!g&&event.currentTarget.naturalWidth===(g.orientation>=5?g.height:g.width)&&event.currentTarget.naturalHeight===(g.orientation>=5?g.width:g.height));}}/>{rasterVerified&&frameVerified&&regions.length>0&&<svg className="document-source-regions" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">{regions.map(region=><rect key={region.id} x={region.x} y={region.y} width={region.width} height={region.height}/>)}</svg>}</div></div>}{(!hasOriginalPages||textView||compare)&&<pre dir="auto" style={{ fontSize: `${zoom}%` }}>{offset >= 0 ? <>{text.slice(0, offset)}<mark>{text.slice(offset, offset + highlight.length)}</mark>{text.slice(offset + highlight.length)}</> : text}</pre>}
    </div>

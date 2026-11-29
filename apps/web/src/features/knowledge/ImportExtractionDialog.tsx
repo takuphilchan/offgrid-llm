@@ -19,7 +19,7 @@ export function ImportExtractionDialog({ item, close }: { item: DocumentImport; 
   return () => { controller.abort(); dialog.close(); previous?.focus(); };
  }, [item.id]);
  const unit = result?.source_units[page];
- return <dialog ref={ref} className="document-source-dialog" aria-label={copy.title} onCancel={event => { event.preventDefault(); close(); }}>
+ return <dialog closedby="any" ref={ref} className="document-source-dialog" aria-label={copy.title} onCancel={event => { event.preventDefault(); close(); }}>
   <header><h2><bdi>{item.name}</bdi></h2><button autoFocus className="secondary-button" onClick={close}>{sourceClose[locale]}</button></header>
   <strong>{copy.title}</strong><p>{copy.help}</p>
   {error ? <p role="alert">{error}</p> : !result ? <p role="status">{messages.common.loading}</p> : unit && <>

@@ -61,7 +61,7 @@ test('Knowledge retains ordered OCR packs with its reviewed destination',async({
  await page.route('**/v1/documents/imports*',r=>r.fulfill({json:new URL(r.request().url()).searchParams.has('id')?{...collectionImportReceipt('import-fixture','ready'),ocr_language:'eng+fra'}:{imports:[]}}));
  await page.goto('/ui/#/knowledge');
  await page.locator('[data-knowledge-import]').setInputFiles({name:'record.png',mimeType:'image/png',buffer:Buffer.from('fixture')});
- const dialog=page.getByRole('dialog');
+ const dialog=page.locator('.library-import-review');
  await dialog.getByRole('button',{name:ocrMixed('en').add,exact:true}).click();
  await dialog.locator('.ocr-additional-language select').selectOption('fra');
  await reviewKnowledgeImport(page,'en');

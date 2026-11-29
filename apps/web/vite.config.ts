@@ -8,6 +8,7 @@ import { createRequire } from 'node:module';
 import compatibility from '../desktop/compatibility.cjs';
 import { desktopCommandMessages } from './src/i18n/desktop-command';
 
+const startupAssets = ['startup-surface.css','action-colors.css','scrollbars.css','startup-welcome.js','startup-game.js','workspace-startup.js'];
 export default defineConfig({
   base: '/ui/',
   // The package's browser export requires document at module initialization.
@@ -18,13 +19,13 @@ export default defineConfig({
     configureServer(server) {
       server.middlewares.use((req,res,next)=>{
         const name=(req.url||'').split('?')[0].replace(/^\/ui\//,'/');
-        if(!['/startup-surface.css','/startup-welcome.js','/workspace-startup.js'].includes(name))return next();
+        if(!startupAssets.includes(name.slice(1)))return next();
         res.setHeader('Content-Type',name.endsWith('.css')?'text/css':'application/javascript');
         res.end(readFileSync(resolve(import.meta.dirname,'../desktop'+name)));
       });
     },
     generateBundle() {
-      for(const name of ['startup-surface.css','startup-welcome.js','workspace-startup.js'])this.emitFile({type:'asset',fileName:name,source:readFileSync(resolve(import.meta.dirname,'../desktop',name),'utf8')});
+      for(const name of startupAssets)this.emitFile({type:'asset',fileName:name,source:readFileSync(resolve(import.meta.dirname,'../desktop',name))});
     }
   }, {name:'shared-computer-copy', generateBundle() {
     this.emitFile({type:'asset',fileName:'desktop-command.json',source:JSON.stringify(desktopCommandMessages)});

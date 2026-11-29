@@ -32,13 +32,36 @@ for (const locale of Object.keys(knowledgeScope) as (keyof typeof knowledgeScope
   expect(state.writes).toEqual([]);
 });
 
+test('asking from a collection carries only its ready documents to chat', async ({ page }) => {
+  await scopeFixture(page);
+  await page.route('**/api/v2/system', route => route.fulfill({json: {
+    product:'offgrid', workspace_id:'craft', capabilities:['scoped-knowledge-chat-v1','knowledge-collections-v1']
+  }}));
+  const policy = {version:1, revision:1, readers:[], editors:[]};
+  await page.route('**/v1/collections', route => route.fulfill({json:{collections:[
+    {...policy,id:'workspace',name:'Workspace'}, {...policy,id:'field',name:'Field notes',owner:'local'}
+  ]}}));
+  await page.route('**/v1/documents', route => route.fulfill({json:{documents:[
+    {id:'one', name:'Field guide.txt', collection_id:'field', index_status:'ready'},
+    {id:'two', name:'Failed notes.txt', collection_id:'field', index_status:'failed'},
+    {id:'three', name:'Unrelated.txt', collection_id:'workspace', index_status:'ready'}
+  ]}}));
+  await page.goto('/ui/#/knowledge');
+  await page.locator('.knowledge-workspace select').filter({has:page.locator('option[value="field"]')}).selectOption('field');
+  await page.locator('.library-ask-action').click();
+  const sources = page.locator('.composer-source-scope');
+  await expect(sources).toContainText('Field guide.txt');
+  await expect(sources).not.toContainText(/Failed notes|Unrelated/);
+});
+
 test('a collection remains selected through filtering and old services cannot submit it', async ({ page }) => {
   const state = await scopeFixture(page, 'en', false);
   await page.goto('/ui/#/knowledge');
   await page.getByRole('checkbox', { name: 'Select source: Alpha 日本語.txt' }).check();
   await page.getByRole('checkbox', { name: 'Select source: Beta café.txt' }).check();
   await page.getByRole('searchbox').fill('Alpha');
-  await expect(page.getByRole('button', { name: /Ask about selected sources/ })).toHaveText('Ask about selected sources · 2/16');
+  await expect(page.locator('.knowledge-selection')).toContainText('2/16');
+  await expect(page.locator('.knowledge-selection').getByRole('button', { name: 'Ask about selected sources',exact:true })).toBeVisible();
   await expect(page.getByRole('button', { name: /Ask about selected sources/ })).toBeDisabled();
   await expect(page.getByText(knowledgeScope.en.unsupported)).toBeVisible();
   expect(state.writes).toEqual([]);

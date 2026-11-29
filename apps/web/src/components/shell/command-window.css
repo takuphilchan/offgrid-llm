@@ -15,9 +15,16 @@
 .command-window .chat-layout:has(.work-home) { justify-content:flex-end; }
 .command-window .composer { width:100%; max-width:none; max-height:calc(100dvh - 46px); margin:0; flex-shrink:0; }
 .command-window .composer.composer-compact .composer-input textarea { min-height:40px; }
-.command-window:has(.work-home) .composer { border-color:transparent; padding:2px 6px 0; border-radius:0; }
+.command-window:has(.work-home) .composer { border-color:transparent; padding:2px 6px 4px; border-radius:14px; }
 .command-window:has(.work-home) .composer:has(textarea:focus-visible) { border-color:transparent; }
-.command-window:has(.work-home) .command-window-header strong { visibility:hidden; }
+.command-window .command-window-header { padding-inline:14px 8px; }
+.command-window .command-window-header strong { font-size:var(--type-meta); color:var(--muted); font-weight:var(--weight-medium); }
+.command-window .composer.composer-compact { border-radius:14px; }
+.command-window .composer-footer :is(button,a):focus-visible { outline-offset:-2px; }
+.command-window .chat-layout:has(.work-home) > .composer { max-height:none; overflow:visible; }
+.command-window .chat-layout:has(.work-home) .composer-input textarea { max-height:clamp(2.5rem,24dvh,7rem); overflow-y:auto; }
+.command-window .composer:has(.voice-input-compact:not([data-capture-phase='idle'])) .composer-actions { width:100%; }
+.command-window .composer:has(.voice-input-compact:not([data-capture-phase='idle'])) .composer-actions > :is(.model-select,.composer-pinned-model,.talk-control) { display:none; }
 .command-window:has(.work-home) .command-window-header .icon-button:first-child { display:none; }
 .command-window .document-view-tabs,.command-window .document-reader,.command-window .document-pane-resize { display:none; }
 .command-window .document-workspace.has-document { display:block; }
@@ -25,8 +32,8 @@
 .command-window .message { padding-block:10px; }
 .command-window .message.user .message-heading { display:none; }
 .command-window .message-actions { margin-block-start:6px; }
-.command-window .message-label { font-size:11px; }
-.command-window .message-body { font-size:14px; }
+.command-window .message-label { font-size:var(--type-caption); }
+.command-window .message-body { font-size:var(--type-ui); }
 .command-window .composer-context-menu { max-height:calc(var(--workspace-viewport,100dvh) - 70px); }
 /* Native bounds and React layout settle on the same presentation lane. Fade
    content, never the window itself; keep the selected theme behind the resize. */

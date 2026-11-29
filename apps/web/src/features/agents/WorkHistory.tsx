@@ -26,24 +26,25 @@ type Bucket = WorkBucket | 'all' | 'archived';
 const locationBucket = () => window.location.hash.match(/^#\/activity\/(attention|running|history|all|archived)$/)?.[1] as Bucket | undefined;
 
 /** Only metadata is paged. The inspector separately reads the selected job. */
-export function WorkHistory() {
+export function WorkHistory({active}: {active: boolean}) {
   const {locale,messages:text, language}=useI18n(), copy=activityText(locale), status=useTaskStatus();
   const archiveCopy=activityArchive(locale);
   const [archiving,setArchiving]=useState<WorkItem | null>(null);
   const work=useWorkActions(), known=useKnownWork();
-  const [choice,setChoice]=useWorkspaceState<Bucket>('activity.summary.filter',locationBucket() ?? 'attention');
+  const [choice,setChoice]=useWorkspaceState<Bucket>('activity.summary.filter',locationBucket() ?? 'all');
   const [query,setQuery]=useWorkspaceState('activity.summary.query','');
   const [page,setPage]=useState<WorkPage>();
   const [rows,setRows]=useState<WorkItem[]>([]);
   const [busy,setBusy]=useState(true), [collecting,setCollecting]=useState(false), [error,setError]=useState('');
-  const [deleting,setDeleting]=useState<HistoryItem[] | null>(null);
+  const [cleanup,setCleanup]=useState<{kind:'tasks'|'archive'; items:HistoryItem[]} | null>(null);
   const read=useRef<AbortController | null>(null), review=useRef<AbortController | null>(null), epoch=useRef(0);
   const expanded=useRef(false);
   const mutationTimer=useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const filter=choice;
-  const latest=useRef({filter,query}); latest.current={filter,query};
+  const latest=useRef({filter,query,active}); latest.current={filter,query,active};
   const refresh = async (cursor?: string) => {
     clearTimeout(mutationTimer.current);
+    if (!latest.current.active) return;
     read.current?.abort();
     const controller=new AbortController(); read.current=controller;
     const revision=++epoch.current;
@@ -77,8 +78,13 @@ export function WorkHistory() {
     const timer=setInterval(()=>{if(!read.current && !review.current && !expanded.current && !document.hidden) void refresh();},10000);
     return()=>{clearInterval(timer);clearTimeout(mutationTimer.current);epoch.current++;read.current?.abort();review.current?.abort();window.removeEventListener('hashchange',changed);window.removeEventListener(workChangedEvent,mutation);};
   },[]);
+  const previouslyActive = useRef(active);
+  useEffect(() => {
+    if (active && !previouslyActive.current && !expanded.current) void refresh();
+    previouslyActive.current = active;
+  }, [active]);
   useWorkspaceRefresh(async()=>{await refresh();});
-  const collect = async () => {
+  const collect = async (kind:'tasks'|'archive') => {
     if(review.current)return;
     const controller=new AbortController();review.current=controller;setCollecting(true);setError('');
     const selection={...latest.current};
@@ -89,11 +95,14 @@ export function WorkHistory() {
         if(controller.signal.aborted)return;
         scanned+=next.items.length;
         if(scanned>5000)throw Error(copy.tooLarge);
-        for(const item of next.items)if(item.deletable)items.set(item.id,{id:item.id,label:item.title});
+        for (const item of next.items) {
+          const eligible = kind === 'archive' ? item.archivable && !item.archived_at && workBucket(item.status) === 'history' : item.deletable;
+          if (eligible) items.set(item.id,{id:item.id,label:item.title});
+        }
         if(next.has_more && (!next.next_cursor || cursor===next.next_cursor))throw Error(copy.changed);
         cursor=next.has_more?next.next_cursor:undefined;
       } while(cursor);
-      if(items.size)setDeleting([...items.values()]);else await refresh();
+      if(items.size)setCleanup({kind,items:[...items.values()]});else await refresh();
     } catch(reason){if(!controller.signal.aborted)setError(reason instanceof Error?reason.message:text.common.error);}
     finally{if(review.current===controller){review.current=null;setCollecting(false);}}
   };
@@ -104,29 +113,32 @@ export function WorkHistory() {
   const names={attention:attentionWorkText[locale],running:text.recovery.running,history:workspaceAudit(locale).history,all:workspaceAudit(locale).allWork,archived:archiveCopy.archived};
   const empty=activityEmpty(locale);
   const hasArchive=(counts?.archived ?? 0)>0;
+  const showArchiveHint=hasArchive && !counts?.all && filter!=='archived';
+  const canArchiveFinished=(page?.archivable_history_count ?? rows.filter(item=>item.archivable && !item.archived_at && workBucket(item.status)==='history').length)>0;
   const choose=(value:Bucket)=>{setChoice(value);window.history.replaceState(null,'',`#/activity/${value}`);};
   const emptyTitle=query.trim()?text.history.noMatches:filter==='all'&&!counts?.all&&!hasArchive?text.agentRuntime.noTasks:empty[filter];
   return <section className="task-list work-history" aria-label={text.agentRuntime.history}>
     <h2 className="sr-only">{text.agentRuntime.history}</h2>
     <div className="work-state-filters" role="group" aria-label={text.nav.activity}>{(['attention','running','history','all','archived'] as const).filter(value=>value!=='archived'||page?.counts.archived!==undefined).map(value=><button key={value} className="secondary-button" aria-pressed={filter===value} onClick={()=>{setChoice(value);window.history.replaceState(null,'',`#/activity/${value}`);}}>{names[value]} <span>{counts?.[value] ?? (value==='archived'?0:'—')}</span></button>)}</div>
-    <HistoryToolbar visibleClear query={query} onQuery={setQuery} searchLabel={text.history.searchTasks} title={text.agentRuntime.history} count={(counts?.all ?? 0)+(counts?.archived ?? 0)} busy={busy || collecting} refresh={()=>void refresh()} clear={()=>void collect()} clearLabel={copy.review} clearDisabled={!page?.removable_count || !!error} protection={text.history.protectedTasks}/>
+    <HistoryToolbar visibleClear query={query} onQuery={setQuery} searchLabel={text.history.searchTasks} title={text.agentRuntime.history} count={(counts?.all ?? 0)+(counts?.archived ?? 0)} busy={busy || collecting} refresh={()=>void refresh()} clear={()=>void collect('tasks')} clearLabel={copy.review} clearDisabled={!page?.removable_count || !!error} protection={text.history.protectedTasks}
+      archive={canArchiveFinished && !error ? {label:archiveCopy.bulk,review:()=>void collect('archive')} : undefined}/>
     {collecting && <p role="status">{copy.preparing}</p>}
     {error && <ScopedNotice kind="error" action={<button className="text-button" onClick={()=>void refresh()}>{text.common.retry}</button>}>{error}</ScopedNotice>}
     {!rows.length && !visibleChats.length && !error && (busy ? <p role="status">{text.common.loading}</p> : <EmptyState className="work-history-empty" title={emptyTitle}
-      description={!query.trim()&&hasArchive&&filter!=='archived'?empty.archiveHint:undefined}
+      description={!query.trim()&&showArchiveHint?empty.archiveHint:undefined}
       action={query.trim()?<button className="text-button" onClick={()=>setQuery('')}>{workspaceRefinement[locale].clear}</button>
-        :hasArchive&&filter!=='archived'?<a className="text-button" href="#/activity/archived">{archiveCopy.archived} <span>{counts?.archived}</span></a>
+        :showArchiveHint?<a className="text-button" href="#/activity/archived">{archiveCopy.archived} <span>{counts?.archived}</span></a>
         :counts?.all&&filter!=='all'?<button className="text-button" onClick={()=>choose('all')}>{names.all}</button>
         :<a className="text-button" href="#/chat">{text.nav.chat}</a>}/>)}
     {!!visibleChats.length && <section className="activity-known-chats"><p className="workspace-secondary">{knownWorkText[locale].scope}</p><WorkLinks entries={visibleChats}/></section>}
     <ul>{rows.map(item=><li className="task-history-row" key={item.id}>
       <a className="task-list-item" href={`#/activity/task/${item.id}`} title={item.title}><span>{item.title}</span><small>{status(item.status,item.outcome)}</small><time dateTime={item.created_at}>{new Date(item.created_at).toLocaleDateString(language)}</time></a>
-      <HistoryItemActions title={item.title} label={text.history.deleteTask} disabled={!item.deletable || busy} protection={copy.protection(item.protection)} onDelete={()=>setDeleting([{id:item.id,label:item.title}])}>
+      <HistoryItemActions title={item.title} label={text.history.deleteTask} disabled={!item.deletable || busy} protection={item.protection==='canonical_work'?archiveCopy.conversation:copy.protection(item.protection)} onDelete={()=>setCleanup({kind:'tasks',items:[{id:item.id,label:item.title}]})}>
         {item.archivable && <button className="text-button" disabled={busy} onClick={event=>{event.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover();setArchiving(item);}}>{item.archived_at?archiveCopy.restore:archiveCopy.archive}</button>}
       </HistoryItemActions>
     </li>)}</ul>
     {page?.has_more && <button className="text-button task-show-more" disabled={busy} onClick={()=>void refresh(page.next_cursor)}>{text.history.showMore}</button>}
-    {deleting && <HistoryDeleteDialog items={deleting} kind="tasks" remove={api.deleteJob} onClose={()=>setDeleting(null)} onDeleted={ids=>{setRows(current=>current.filter(item=>!ids.includes(item.id)));void refresh();}}/>}
+    {cleanup && <HistoryDeleteDialog items={cleanup.items} kind={cleanup.kind} remove={cleanup.kind==='archive'?id=>api.archiveJob(id,true):api.deleteJob} onClose={()=>setCleanup(null)} onDeleted={ids=>{setRows(current=>current.filter(item=>!ids.includes(item.id)));void refresh();}}/>}
     {archiving && <ConfirmDialog tone="neutral" title={archiving.archived_at?archiveCopy.restore:archiveCopy.archive} body={`${archiving.title}\n\n${archiveCopy.body}`} confirmLabel={archiving.archived_at?archiveCopy.restore:archiveCopy.archive} close={()=>setArchiving(null)} confirm={async()=>{await api.archiveJob(archiving.id,!archiving.archived_at);await refresh();}}/>}
   </section>;
 }

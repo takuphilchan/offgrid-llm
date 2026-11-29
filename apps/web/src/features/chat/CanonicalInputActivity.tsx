@@ -20,7 +20,13 @@ export function ConversationInputMode({mode, chooseMode, question, disabled}: {m
   </select></label>;
 }
 
-export function CanonicalInputActivity({id, inputs, control, error, question, mode, chooseMode, disabled}: {id: string; inputs: CanonicalInput[]; control: (input: CanonicalInput, kind: 'stop'|'continue') => Promise<void>; error: string; question?: CanonicalQuestion | null; mode: CanonicalInputMode; chooseMode: (mode: CanonicalInputMode) => void; disabled: boolean}) {
+export function ConversationModeOverride({mode, chooseMode, disabled}: {mode: CanonicalInputMode; chooseMode:(mode:CanonicalInputMode)=>void; disabled:boolean}) {
+  const {messages,locale}=useI18n(), copy=conversationInputModeText[locale];
+  if (mode === 'auto') return null;
+  return <div className="composer-mode-override"><span>{mode === 'new_work' ? copy.newWork : copy.message}</span><button type="button" className="icon-button" disabled={disabled} aria-label={messages.models.cancel} onClick={() => chooseMode('auto')}><Icon name="close" size={16} /></button></div>;
+}
+
+export function CanonicalInputActivity({inputs, control, error, question}: {inputs: CanonicalInput[]; control: (input: CanonicalInput, kind: 'stop'|'continue') => Promise<void>; error: string; question?: CanonicalQuestion | null}) {
   const {messages, locale} = useI18n(), status = useTaskStatus();
   const [busy, setBusy] = useState(''), [failure, setFailure] = useState('');
   const pending = pendingCanonicalInputs(inputs);
@@ -30,10 +36,9 @@ export function CanonicalInputActivity({id, inputs, control, error, question, mo
     catch (reason) { setFailure(reason instanceof Error ? reason.message : messages.common.error); }
     finally { setBusy(''); }
   };
-  const copy = conversationInputModeText[locale];
-  return <div className="canonical-input-controls">
-    {mode !== 'auto' && <div className="composer-mode-override"><span>{mode === 'new_work' ? copy.newWork : copy.message}</span><button type="button" className="icon-button" disabled={disabled} aria-label={messages.models.cancel} onClick={() => chooseMode('auto')}><Icon name="close" size={16} /></button></div>}
-    {(pending.length > 0 || error || failure || question) && <section className="canonical-response-status" aria-label={conversationWorkText[locale].activity}>
+  if (!pending.length && !error && !failure && !question) return null;
+  const plainProgress = pending.length === 1 && !question && !error && !failure && !pending[0].delivery_issue && !pending[0].decision_issue && pending[0].state !== 'stopping' && pending[0].run_status === 'running';
+  return <section className="canonical-response-status" data-progress-only={plainProgress || undefined} aria-label={conversationWorkText[locale].activity}>
     {question && <p className="composer-question" role="status">{question.content}</p>}
     {pending.length > 0 && <div className="canonical-response-summary" role="status"><span className="response-pulse" aria-hidden="true"/>{status(pending[0].state === 'accepted' ? 'pending' : pending[0].state === 'stopping' ? 'stopping' : pending[0].run_status ?? pending[0].state)}{pending.length > 1 && <span> · {pending.length}</span>}</div>}
     {pending.filter(input => input.delivery_issue || input.decision_issue || input.run_status === 'interrupted').map(input => <div className="canonical-response-issue" key={input.id}>
@@ -42,5 +47,5 @@ export function CanonicalInputActivity({id, inputs, control, error, question, mo
       {input.run_status === 'interrupted' && !input.stopped_at && <button type="button" className="secondary-button" disabled={!!busy} onClick={() => void act(input,'continue')}>{messages.models.resume}</button>}
     </div>)}
     {(failure || error) && <p role="alert">{failure || error}</p>}
-  </section>}</div>;
+  </section>;
 }

@@ -3,27 +3,35 @@ import { useConversationScroll } from './useConversationScroll';
 import { useCommandWindowLayout } from './useCommandWindowLayout';
 import { useMessageCopy } from './useMessageCopy';
 import { WorkHome } from './WorkHome';
+import { agentProfilesText } from '../../i18n/agent-profiles';
 import { useWorkspace, useWorkspaceState } from '../../lib/workspace-context';
 import { SidebarContext, SidebarSlot } from '../../components/shell/SidebarSlot';
 import { interaction } from '../../i18n/interaction';
 import { ChatFailureNotice } from './ChatFailureNotice';
-import { useConversationConfiguration } from './agent-configuration';
+import { useConversationConfiguration,useRequestedAgent } from './agent-configuration';
 import { canonicalSpeechSource, restoreCanonicalConfiguration, useCanonicalConversation } from './useCanonicalConversation';
-import { CanonicalInputActivity, ConversationInputMode, pendingCanonicalInputs } from './CanonicalInputActivity';
+import { CanonicalInputActivity, ConversationInputMode, ConversationModeOverride, pendingCanonicalInputs } from './CanonicalInputActivity';
 import { ConversationSettings } from './ConversationSettings';
 import { conversationInputText } from '../../i18n/conversation-input';
-import { chatAvailable } from '../../api/model-capabilities';
+import { chatAvailable, imageChatAvailable } from '../../api/model-capabilities';
+import {chatMessageActions} from '../../i18n/chat-message-actions';
+import {EditMessageDialog} from './EditMessageDialog';
+import {useWorkspaceBehavior} from '../../lib/workspace-behavior';
+import {workspaceBehavior} from '../../i18n/workspace-behavior';
 import { chatReadiness } from '../../i18n/chat-readiness';
+import {modelPreparationText} from '../../i18n/model-preparation';
+import {ModelPreparationNotice,useInitialModelPreparation} from './ModelPreparationNotice';
 import { ChatWorkBlocker } from './ChatWorkBlocker';
 import { inspectConversationWork, reviewConversationWork, submitComposerInput } from './chat-input';
-import { useWorkspaceRefresh } from '../../lib/workspace-refresh';
-import { useContext, useDeferredValue, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useChatHistoryNavigation } from './useChatHistoryNavigation';
+import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useComposerSizing } from './useComposerSizing';
 import { workspaceRefinement } from '../../i18n/workspace-refinement';
 import { api, APIError, type ChatMessage, type ChatSession, type SessionTurn } from '../../api/client';
 import { composerAttachmentLabel } from '../../i18n/composer';
 import { Icon } from '../../components/Icon';
 import { MarkdownMessage } from '../../components/MarkdownMessage';
+import { ModelMark } from '../../components/ModelMark';
 import { ModelSelect } from '../../components/ModelSelect';
 import { compactModelName } from '../models/model-display';
 import type { HistoryItem } from '../../components/HistoryDeleteDialog';
@@ -54,8 +62,7 @@ import {useComposerImages} from './ComposerImages';
 import {useComposerFiles,createFileConversation,clearCompletedFileDraft} from './ComposerFiles';
 import {useChatCapabilities} from './useChatCapabilities';
 import { useDraftScope } from '../../lib/draft-scope';
-import { missingConversationText } from '../../i18n/draft-recovery';
-import { useWorkActions, selectChatEvent } from '../../lib/active-work';
+import { useWorkActions } from '../../lib/active-work';
 import { unavailableTurnText } from '../../i18n/known-work';
 import { workspaceManagement } from '../../i18n/workspace-management';
 import { AgentSelector, AgentTools } from './AgentSelector';
@@ -65,8 +72,8 @@ import { TaskAccessPolicy, type TaskComputerPolicy } from '../agents/TaskAccessP
 import { conversationWorkText } from '../../i18n/conversation-work';
 import { ExecutionWorkspace } from './ExecutionWorkspace';
 import {useConversationFolder} from './useConversationFolder';
-import { executionWorkspaceText } from '../../i18n/execution-workspace';
-import { messageText, newSessionName, conversationOutputState, type ChatPageProps } from './chat-presentation';
+import { executionWorkspaceText, removeChatFolder } from '../../i18n/execution-workspace';
+import { messageText, newSessionName, conversationOutputState, streamDisplay, type ChatPageProps } from './chat-presentation';
 import { ConversationHistory } from './ConversationHistory';
 import './composer-hierarchy.css';
 import { ComposerKnowledgeReadiness } from './ComposerOptions';
@@ -77,8 +84,8 @@ import { TerminalContextDialog } from './TerminalContextDialog';
 export function ChatPage({ onInitialReady, scope, models, model, setModel, onboardingPending, onFirstResponse, onOpenModels }: ChatPageProps) {
   const { messages: text, locale } = useI18n();
   const sidebar = useContext(SidebarContext);
+  const [enterToSend] = useWorkspaceBehavior('enter-to-send');
   const refinement = workspaceRefinement[locale];
-  const { conversationPane, conversationContent, followOutput, userScrollUntil, showLatest, setShowLatest, followConversation, scrollEvents } = useConversationScroll();
   const voiceCopy = voiceText(locale);
   const talkCopy = talkText(locale);
   const feedback = operationFeedback(locale);
@@ -88,30 +95,34 @@ export function ChatPage({ onInitialReady, scope, models, model, setModel, onboa
   const { preferences: voicePreferences } = useVoicePreferences();
   const talk = useTalkMode();
   const { state: talkState, setState: setTalkState, cycle: talkCycle, active: talkActive, revision: talkRevision } = talk;
-  const { speakResponses, speechState, speechError, setSpeechError, checkingSpeech, speech, stopSpeech, stopSpeechFor, finishSpeech, toggleSpeech, beginSpeech, retainSpeechIntent } = useChatSpeech(voicePreferences, locale);
+  const { speakResponses, speechState, speechError, setSpeechError, checkingSpeech, speech, stopSpeech, stopSpeechFor, finishSpeech, previewSpeech, toggleSpeech, beginSpeech, retainSpeechIntent } = useChatSpeech(voicePreferences, locale);
   const [responseSettingsOpen, setResponseSettingsOpen] = useState(false);
   const sessionKey = draftKey(draftScope, 'active-chat');
-  const preferencesKey = `offgrid.chat.preferences:${encodeURIComponent(scope)}`;
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [activeName, setActiveName] = useState(() => handoff.returning?.kind === 'chat' ? handoff.returning.id : readDraft(sessionKey));
   const [missingSession, setMissingSession] = useState(false);
   useEffect(() => work.claimChat(activeName), [activeName, work]);
   useEffect(() => { if (handoff.returning?.kind === 'chat') handoff.consumed(); }, []);
   const [conversation, setConversation] = useState<ConversationMessage[]>([]);
+  const [firstSubmission, setFirstSubmission] = useState<ConversationMessage>();
+  const [editing, setEditing] = useState<ConversationMessage>();
+  const displayMessages = useMemo(() => conversation.length || !firstSubmission ? conversation : [firstSubmission], [conversation, firstSubmission]);
+  useEffect(() => { if(conversation.length)setFirstSubmission(undefined); }, [conversation.length]);
   const { value: draft, setValue: setDraft, unsaved, key: composerDraftKey } = useDraft(draftScope, 'chat', activeName);
   const pageDraft=useDraft(draftScope,'chat-source-page',activeName);
   let selectedPage: {id:string;revision:string;page:number;name:string;session:string}|undefined;
   try {const value=JSON.parse(pageDraft.value);if(value.session===activeName&&typeof value.id==='string'&&typeof value.revision==='string'&&Number.isInteger(value.page)&&value.page>0)selectedPage=value;}catch{/* No explicit page scope. */}
   const [knowledge, setKnowledge] = useWorkspaceState('chat.knowledge', false);
   const scopeCopy = knowledgeScope[locale];
-  const {settled:capabilitiesSettled,inputOptions,sourceScopes,sourceInputs,conversationAdmission,scopedReady,imageServiceReady,imageOrientationReady,fileServiceReady,executionRequestable}=useChatCapabilities(scope);
+  const {settled:capabilitiesSettled,modelPreparation,preparationProfile,inputOptions,generationOptions,sourceScopes,sourceInputs,conversationAdmission,scopedReady,imageServiceReady,imageOrientationReady,fileServiceReady,executionRequestable}=useChatCapabilities(scope);
   const [canonicalID, setCanonicalID] = useState('');
   const agentConfiguration=useConversationConfiguration(), {agent,key:agentKey,restrictions}=agentConfiguration;
   const folder = useConversationFolder(activeName, canonicalID), {value: executionWorkspace, change: setExecutionWorkspace} = folder;
   const [executionReady, setExecutionReady] = useState(false);
   const [computerPolicy, setComputerPolicy] = useWorkspaceState<TaskComputerPolicy>('chat.agentPolicy', 'full_task');
   const effectiveModel = canonicalID || conversationAdmission ? model || agent?.settings.model || '' : agent?.settings.model ?? model;
-  const unavailableModel = !agent && !!model && !models.some(item => item.id === model && chatAvailable(item));
+  const pinnedModel = !!agent && !canonicalID && !conversationAdmission;
+  const unavailableModel = !pinnedModel && !!effectiveModel && !models.some(item => item.id === effectiveModel && chatAvailable(item));
   const [linkedTurn, setLinkedTurn] = useState<SessionTurn | null>(null);
   const [recoveryNeeded, setRecoveryNeeded] = useState(false);
   const { run: linkedRun, connection: jobConnection, error: jobReadError, refresh: refreshJob } = useTaskRun(linkedTurn?.job_id ?? '');
@@ -126,46 +137,53 @@ export function ChatPage({ onInitialReady, scope, models, model, setModel, onboa
   const spokenJob = useRef<{runID: string; turnID: string; session: string; current: () => boolean} | null>(null);
   const submittedJob = useRef('');
   const [loading, setLoading] = useState(true);
-  const [requestedAgent, consumeRequestedAgent] = useWorkspaceState<typeof agent>('chat.requestedAgent', null);
-  useEffect(() => {
-    if (loading || !requestedAgent) return;
-    // Explicit handoff wins over asynchronous history restoration. Selection
-    // invalidates the restoration revision without submitting or granting access.
-    agentConfiguration.select(requestedAgent);
-    consumeRequestedAgent(null);
-  }, [loading, requestedAgent]);
+  useRequestedAgent(loading,agentConfiguration.select);
   const [busy, setBusy] = useState(false);
   const [checkingTurn, setCheckingTurn] = useState(false);
-  useEffect(() => { if (!loading && !checkingTurn && capabilitiesSettled) onInitialReady?.(); }, [loading,checkingTurn,capabilitiesSettled,onInitialReady]);
   const imageDraft=useComposerImages(draftScope,activeName,loading||busy||checkingTurn,{service:imageServiceReady,orientation:imageOrientationReady,agent:!!agent&&!sourceInputs,model:models.find(candidate=>candidate.id===effectiveModel),history:conversation});
+  const needsVision = imageDraft.blockerCode === 'vision_projector_unavailable';
+  const imageModels = useMemo(()=>models.filter(imageChatAvailable),[models]);
+  const imageModel = imageModels.find(item=>item.loaded) ?? imageModels[0];
+  const actionCopy = chatMessageActions[locale];
   const [phase, setPhase] = useState<ChatPhase>('queued');
   const [streamed, setStreamed] = useState('');
-  const displayedStream = useDeferredValue(streamed);
   const [interrupted, setInterrupted] = useState(false);
   const [metrics, setMetrics] = useState<ChatMetrics>();
   const [limited, setLimited] = useState(false);
-  const [preferences, updatePreferences] = useResponsePreferences(preferencesKey);
+  const [preferences, updatePreferences] = useResponsePreferences(`offgrid.chat.preferences:${encodeURIComponent(scope)}`);
   const { profile, maxTokens } = preferences;
   const visibleStream = preferences.streamResponses || interrupted;
   const [error, setErrorText] = useState('');
   const [errorCode, setErrorCode] = useState('');
-  const setError = (message: string, code = '') => { setErrorText(message); setErrorCode(code); };
+  const setError = useCallback((message: string, code = '') => { setErrorText(message); setErrorCode(code); }, []);
   const [errorAction, setErrorAction] = useState<'history' | 'request' | 'cancel' | null>('history');
   const [deleteItems, setDeleteItems] = useState<HistoryItem[] | null>(null);
   const [historyNotice, setHistoryNotice] = useState('');
-  const { copiedMessage, setCopiedMessage, copyMessage } = useMessageCopy(() => setErrorAction(null), setError, text.common.error);
+  const clearCopyError = useCallback(() => setErrorAction(null), []);
+  const { copiedMessage, setCopiedMessage, copyMessage } = useMessageCopy(clearCopyError, setError, text.common.error);
   const controller = useRef<AbortController | null>(null);
   const composerInput = useRef<HTMLTextAreaElement | null>(null);
   const activeTurn = useRef<{ name: string; id: string } | null>(null);
   const mounted = useRef(true);
   const selectionRevision = useRef(0);
-  const historyRevision = useRef(0);
   const canonical = useCanonicalConversation(activeName, canonicalID, {
     receive: (session, turn) => {setConversation(session.messages); setSessions(current => [session, ...current.filter(item => item.name !== session.name)]); setLinkedTurn(turn);},
     answered: (answer, input) => {finishSpeech(answer, canonicalSpeechSource(activeName, input)); if (onboardingPending) onFirstResponse();},
     unavailable: input => {if (stopSpeechFor(canonicalSpeechSource(activeName, input)) && talkActive.current) {talkActive.current = false; setTalkState('needs_attention');}},
   });
   const permissions = useWorkspace();
+  const canonicalActive = pendingCanonicalInputs(canonical.inputs)[0];
+  const generating = busy || !!canonicalActive;
+  const showWelcome = !displayMessages.length && !loading && !checkingTurn && !generating && !streamed && !error;
+  const { conversationPane, conversationContent, followOutput, userScrollUntil, showLatest, setShowLatest, followConversation, scrollEvents } = useConversationScroll(showWelcome);
+  const preparation=useInitialModelPreparation(effectiveModel,draftScope,modelPreparation&&!needsVision&&!generating&&!linkedUnsettled,models,!loading&&!checkingTurn&&capabilitiesSettled,onInitialReady,preparationProfile ? profile : undefined);
+  const preparationBlocked = preparation.preparing || preparation.state==='failed';
+  const chooseChatModel = (id: string) => {
+    agentConfiguration.invalidate();
+    if (id === effectiveModel && (preparation.state === 'failed' ||
+      preparation.state === 'ready' && !models.find(item => item.id === id)?.loaded)) preparation.retry();
+    setModel(id);
+  };
   const { sources: selectedSources, transfer: transferSources, clear: clearSources, unsaved:sourcesUnsaved } = useKnowledgeSources(activeName, loading, permissions.knowledge, setKnowledge);
   const {state: knowledgeState, refresh: refreshKnowledge} = useKnowledgeReadiness(permissions.knowledge);
   const acceptLinkedTurn = (session: ChatSession, turn: SessionTurn, revision: number) => {
@@ -220,12 +238,12 @@ export function ChatPage({ onInitialReady, scope, models, model, setModel, onboa
     }
     const watch = new AbortController(); controller.current = watch;
     setBusy(true); setConversation([...session.messages, { role: 'user', content: turn.prompt,images:turn.images,attachments:turn.attachments }]);
-    let partial = '';
+    const display = streamDisplay(value => { if (mounted.current && revision === selectionRevision.current) setStreamed(value); });
     try {
       const result = await api.followTurn(session.name, turn.id, event => {
         if (!mounted.current || revision !== selectionRevision.current) return;
         if (event.type === 'phase') setPhase(event.phase);
-        else { partial += event.delta; setStreamed(partial); }
+        else display.append(event.delta);
       }, watch.signal);
       if (!mounted.current || revision !== selectionRevision.current) return;
       setConversation(result.session.messages); setStreamed(''); setMetrics(result.metrics); setLimited(result.finish_reason === 'length');
@@ -235,14 +253,18 @@ export function ChatPage({ onInitialReady, scope, models, model, setModel, onboa
       setSessions(current => [result.session, ...current.filter(item => item.name !== session.name)]);
     } catch (reason) {
       if (mounted.current && revision === selectionRevision.current) {
-        setStreamed(partial || turn.output); setInterrupted(true); setErrorAction('request'); setError(reason instanceof Error ? reason.message : text.common.error, reason instanceof SessionResponseError ? reason.code : '');
+        display.cancel();
+        setStreamed(display.text || turn.output); setInterrupted(true); setErrorAction('request'); setError(reason instanceof Error ? reason.message : text.common.error, reason instanceof SessionResponseError ? reason.code : '');
         try { const { turn: stored } = await api.currentTurn(session.name); if (mounted.current && revision === selectionRevision.current && stored?.id === turn.id) work.rememberChat(session.name, stored.status); } catch { /* Unknown transport outcome still requires inspection. */ }
       }
-    } finally { if (controller.current === watch) { controller.current = null; if (mounted.current) setBusy(false); } }
+    } finally { display.cancel(); if (controller.current === watch) { controller.current = null; if (mounted.current) setBusy(false); } }
   };
   const activate = (session?: ChatSession) => {
+    setFirstSubmission(undefined);
+    setEditing(undefined);
     talk.reset();
     stopSpeech(); setSpeechError('');
+    userScrollUntil.current = 0;
     followOutput.current = true;
     const revision = ++selectionRevision.current;
     const settingsRevision = agentConfiguration.reset();
@@ -282,85 +304,35 @@ export function ChatPage({ onInitialReady, scope, models, model, setModel, onboa
       }
     }).finally(() => { if (mounted.current && revision === selectionRevision.current) setCheckingTurn(false); });
   };
-  const loadSessions = async (preferred = activeName) => {
-    const request = ++historyRevision.current;
-    const selection = selectionRevision.current;
-    setErrorAction('history');
-    setLoading(true);
-    setError('');
-    try {
-      const next = await api.sessions();
-      if (!mounted.current || request !== historyRevision.current) return;
-      setSessions(next);
-      // A late startup/retry must never replace a newer selection or its draft.
-      if (selection === selectionRevision.current) {
-        const selected = next.find(item => item.name === preferred);
-        if ((window.location.hash === '#/chat/new' || window.location.hash === '#/home')) {
-          activate(undefined); if(window.location.hash !== '#/home') window.history.replaceState(null, '', '#/chat');
-        } else if (preferred && !selected) {
-          // Never silently bind a returning draft to the first unrelated chat.
-          activate(undefined); setActiveName(preferred); writeDraft(sessionKey, preferred);
-          setMissingSession(true); setError(missingConversationText[locale]);
-        } else activate(!preferred && readDraft(draftKey(draftScope, 'chat')) ? undefined : selected ?? next[0]);
-      }
-      // Saved history proves a past response, not that this installation's
-      // current engine and model can answer. Only response completion verifies setup.
-    } catch (reason) {
-      if (mounted.current && request === historyRevision.current) setError(reason instanceof Error ? reason.message : text.common.error);
-    } finally {
-      if (mounted.current && request === historyRevision.current) setLoading(false);
-    }
-  };
-  useEffect(() => { void loadSessions(); }, []);
-  useEffect(() => {
-    const selectKnown = (event: Event) => {
-      const name = (event as CustomEvent<string>).detail;
-      if (typeof name === 'string' && name !== activeName) void loadSessions(name);
-    };
-    window.addEventListener(selectChatEvent, selectKnown);
-    return () => window.removeEventListener(selectChatEvent, selectKnown);
-  }, [activeName]);
-  useWorkspaceRefresh(async () => {
-    // Refresh history without resetting the selected conversation or stream.
-    try { setSessions(await api.sessions()); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : text.common.error); }
+  const {loadSessions, refreshHistory, startNew, historyDeleted} = useChatHistoryNavigation({
+    activeName, draftScope, sessionKey, loading, checkingTurn, deleting: !!deleteItems, mounted, selectionRevision, composerInput,
+    activate, setSessions, setActiveName, setMissingSession, setLoading, setError, setErrorAction, setCopiedMessage,
+    forgetChat: work.forgetChat, setHistoryNotice,
   });
-  useLayoutEffect(() => {
-    // The empty draft has no transcript to follow. Its ResizeObserver already
-    // follows later content; avoid a forced layout before anything has arrived.
-    if (conversation.length || busy || streamed || linkedRun || error) followConversation();
-  }, [conversation, busy, streamed, phase, linkedRun?.event_cursor, linkedRun?.status, error]);
+  // A different conversation can have exactly the same dimensions. All later
+  // geometry changes (including Markdown and attachments) use the pane observer.
+  useLayoutEffect(() => { followConversation(); }, [activeName]);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; selectionRevision.current++; controller.current?.abort(); }; }, []);
   useComposerSizing(composerInput, draft);
-  const startNew = () => {
-    if (deleteItems) return;
-    activate(undefined);
-    setError('');
-    setCopiedMessage('');
-  };
-  useEffect(() => { const home = () => { if(location.hash === '#/home' || location.hash === '#/chat/new') startNew(); }; window.addEventListener('hashchange',home); return()=>window.removeEventListener('hashchange',home); }, [activeName, deleteItems]);
-  const historyDeleted = (names: string[]) => {
-    setSessions(current => current.filter(item => !names.includes(item.name)));
-    names.forEach(name => { writeDraft(draftKey(draftScope, 'chat', name), ''); writeDraft(draftKey(draftScope,'chat-images',name),''); writeDraft(draftKey(draftScope,'chat-files',name),''); work.forgetChat(name); });
-    if (names.includes(activeName)) activate(undefined);
-    if (names.length) setHistoryNotice(text.history.removed.replace('{count}', String(names.length)));
-  };
   const reviewLinkedWork = () => reviewConversationWork(conversationContent.current, followOutput, refreshJob);
   const fileDraft=useComposerFiles(draftScope,activeName,loading||busy||checkingTurn||missingSession,fileServiceReady,!!agent&&!sourceInputs,!!canonicalID&&!sourceInputs,async (select,newConversation)=>{
     if(activeName&&!newConversation)return activeName;
     const revision=selectionRevision.current;
     return createFileConversation({scope:draftScope,prompt:draft.trim(),model:effectiveModel,draft:composerDraftKey,images:imageDraft,valid:()=>mounted.current&&revision===selectionRevision.current,accept:created=>{select(created.name);if(newConversation)activate(created);else setActiveName(created.name);transferSources(created.name);writeDraft(sessionKey,created.name);setSessions(current=>[created,...current]);}});
   });
-  const send = async (voicePrompt?: string, fromTalk = false, audible: () => boolean = () => true): Promise<boolean> => {
+  const send = async (voicePrompt?: string, fromTalk = false, audible: () => boolean = () => true, revisionOf?: ConversationMessage): Promise<boolean> => {
+    if(preparationBlocked && !canonical.isAnsweringQuestion())return false;
     setErrorAction('request');
     const inputMode = fromTalk ? 'auto' : canonical.inputMode, answeringQuestion = canonical.isAnsweringQuestion(inputMode);
     if (!fromTalk && talkActive.current) { talkActive.current = false; talkRevision.current++; setTalkState('off'); }
     const prompt = (voicePrompt ?? draft).trim();
+    const images = revisionOf ? revisionOf.images ?? [] : imageDraft.images;
     if (fromTalk && !talkActive.current) return false;
     if ((!prompt&&!imageDraft.images.length&&!fileDraft.files.length) || (!answeringQuestion && (!effectiveModel || unavailableModel)) || busy || checkingTurn || missingSession || controller.current || deleteItems || imageDraft.processing || fileDraft.processing || fileDraft.pendingHandoff) return false;
     if ((canonicalID || conversationAdmission) && !prompt && (!inputOptions || !sourceInputs || answeringQuestion || canonical.inputMode==='new_work')) return false;
-    if(fileDraft.blocker){setError(fileDraft.blocker);return false;}
-    if(imageDraft.blocker){setError(imageDraft.blocker,imageDraft.blockerCode);return false;}
+    if(!revisionOf && fileDraft.blocker){setError(fileDraft.blocker);return false;}
+    if((!revisionOf || images.length || conversation.some(message=>message.images?.length)) && imageDraft.blocker){setError(imageDraft.blocker,imageDraft.blockerCode);return false;}
+    if(revisionOf && (linkedUnsettled || answeringQuestion || canonical.inputMode==='new_work'))return false;
     if (!answeringQuestion && selectedSources.length && (!scopedReady || linkedUnsettled)) { setError(linkedUnsettled ? scopeCopy.active : scopeCopy.unsupported); return false; }
     if(selectedSources.some(source=>source.page||source.block_ids?.length)&&!sourceScopes){setError(scopeCopy.unsupported);return false;}
     if (canonicalID && !sourceInputs && (imageDraft.images.length || fileDraft.files.length || (!answeringQuestion && (selectedSources.length || knowledge)))) { setError(conversationInputText[locale]); return false; }
@@ -396,21 +368,23 @@ export function ChatPage({ onInitialReady, scope, models, model, setModel, onboa
     controller.current = requestController;
     const submitted = voicePrompt ?? draft;
     const submittedImages=imageDraft.value;
-    const images=imageDraft.images;
     const submittedFiles=fileDraft.value;
-    const attachments=selectedPage&&sourceInputs?[...fileDraft.references.filter(ref=>ref.id!==selectedPage.id),{id:selectedPage.id,revision:selectedPage.revision,page:selectedPage.page}]:fileDraft.references;
+    const attachments=revisionOf ? revisionOf.attachments ?? [] : selectedPage&&sourceInputs?[...fileDraft.references.filter(ref=>ref.id!==selectedPage.id),{id:selectedPage.id,revision:selectedPage.revision,page:selectedPage.page}]:fileDraft.references;
+    if(!conversation.length)setFirstSubmission({role:'user',content:prompt,images,attachments});
+    if(revisionOf)setEditing(undefined);
     setBusy(true);
     setPhase('queued'); setStreamed(''); setInterrupted(false); setMetrics(undefined); setLimited(false);
+    userScrollUntil.current = 0;
     followOutput.current = true;
     setError('');
     let sessionName = activeName;
-    let partial = '';
-    let flush: ReturnType<typeof setTimeout> | undefined;
+    const display = streamDisplay(value => { if (currentView()) setStreamed(value); });
     try {
       if (!sessionName) {
         const created = await api.createSession(newSessionName(prompt||images[0]?.name||imageDraft.copy.images), effectiveModel, requestController.signal);
         if (!currentView()) return false;
         sessionName = created.name;
+        if (['#/home','#/chat/new'].includes(location.hash)) window.history.replaceState(null,'','#/chat');
         writeDraft(draftKey(draftScope, 'chat', sessionName), readDraft(composerDraftKey));
         writeDraft(composerDraftKey, '');
         writeDraft(draftKey(draftScope,'chat-images',sessionName),submittedImages);
@@ -421,9 +395,16 @@ export function ChatPage({ onInitialReady, scope, models, model, setModel, onboa
         setSessions(current => [created, ...current]);
       }
       const canonicalEligible = canonicalID || ((conversationAdmission || inputOptions) && !linkedUnsettled && (sourceInputs || (!images.length && !attachments.length && !knowledge && !selectedSources.length && !conversation.some(message => message.images?.length || message.attachments?.length))));
-      if (canonicalEligible) {
-        await canonical.send({name: sessionName, id: canonicalID, key: draftKey(draftScope, 'canonical-request', sessionName), content: prompt, responseProfile: inputOptions ? (profile==='extended'?'extended':'interactive') : undefined, maxTokens: inputOptions ? maxTokens : undefined, attachments, images, knowledgeDocuments: selectedSources.filter(source=>!source.page&&!source.block_ids?.length).map(source => source.id), knowledgeSelections:selectedSources.filter(source=>source.page||source.block_ids?.length).map(source=>({document_id:source.id,revision:source.revision!,page:source.page,block_ids:source.block_ids})), useKnowledge: knowledge, model: effectiveModel, profile: agent ?? undefined, restrictions, folder: executionReady || !executionWorkspace ? folder.command : undefined, folderApplied: folder.accepted, origin: voicePrompt === undefined ? 'typed' : 'dictation', error: text.common.error, imported: id => {if (currentView()) setCanonicalID(id);}}, draftKey(draftScope, 'chat', sessionName), submitted, currentView, input => {responseSpeech?.bindSource(canonicalSpeechSource(sessionName, input)); if (fromTalk && input.incorporation === 'worker_answer' && input.applied_at) talk.resumeAfterInput(true);}, inputMode);
+      const submittedTextKey = draftKey(draftScope, revisionOf ? 'chat-edit' : 'chat', sessionName);
+      const clearSentAttachments = () => {
+        if (revisionOf) return;
         clearSubmittedDraft(draftKey(draftScope,'chat-images',sessionName),submittedImages);
+        clearSubmittedDraft(draftKey(draftScope,'chat-files',sessionName),submittedFiles);
+        if (selectedPage && sourceInputs) clearSubmittedDraft(pageDraft.key,pageDraft.value);
+      };
+      if (canonicalEligible) {
+        await canonical.send({name: sessionName, id: canonicalID, key: draftKey(draftScope, 'canonical-request', sessionName), content: prompt, generation: generationOptions ? preferences.generation : undefined, responseProfile: inputOptions ? (profile==='extended'?'extended':'interactive') : undefined, maxTokens: inputOptions ? maxTokens : undefined, attachments, images, knowledgeDocuments: selectedSources.filter(source=>!source.page&&!source.block_ids?.length).map(source => source.id), knowledgeSelections:selectedSources.filter(source=>source.page||source.block_ids?.length).map(source=>({document_id:source.id,revision:source.revision!,page:source.page,block_ids:source.block_ids})), useKnowledge: knowledge, model: effectiveModel, profile: agent ?? undefined, restrictions, folder: executionReady || !executionWorkspace ? folder.command : undefined, folderApplied: folder.accepted, origin: voicePrompt === undefined || revisionOf ? 'typed' : 'dictation', error: text.common.error, imported: id => {if (currentView()) setCanonicalID(id);}}, submittedTextKey, submitted, currentView, input => {responseSpeech?.bindSource(canonicalSpeechSource(sessionName, input)); if (fromTalk && input.incorporation === 'worker_answer' && input.applied_at) talk.resumeAfterInput(true);}, inputMode);
+        clearSentAttachments();
         return true;
       }
       if (agent) {
@@ -438,7 +419,7 @@ export function ChatPage({ onInitialReady, scope, models, model, setModel, onboa
         const accepted = await api.submitAgentTurn(sessionName, { ...intent.payload, request_id: intent.request_id }, requestController.signal);
         if (!currentView()) return false;
         clearSubmittedDraft(intentKey, JSON.stringify(intent));
-        clearSubmittedDraft(draftKey(draftScope, 'chat', sessionName), submitted);
+        clearSubmittedDraft(submittedTextKey, submitted);
         setConversation(current => [...current, { role: 'user', content: prompt }]);
         setLinkedTurn(accepted.turn); setRecoveryNeeded(false); setStreamed('');
         submittedJob.current = accepted.job.run_id;
@@ -454,20 +435,17 @@ export function ChatPage({ onInitialReady, scope, models, model, setModel, onboa
         if (!currentView()) return;
         if (event.type === 'phase') setPhase(event.phase);
         else {
-          partial += event.delta;
+          display.append(event.delta);
           // Talk reads only the committed answer; provisional stream text can
           // still change or fail and must not become a spoken final answer.
           if (!fromTalk) responseSpeech?.append(event.delta);
-          // Bound React/Markdown updates during fast GPU decoding.
-          if (!flush) flush = setTimeout(() => { if (currentView()) setStreamed(partial); flush = undefined; }, 40);
         }
       }, requestController.signal, requestID, selectedSources.length ? selectedSources.map(source => source.id) : undefined, images.length?images:undefined, attachments.length?attachments:undefined);
-      clearTimeout(flush); flush = undefined;
+      display.cancel();
       if (!currentView()) return false;
       setStreamed(''); setMetrics(result.metrics); setLimited(result.finish_reason === 'length');
-      clearSubmittedDraft(draftKey(draftScope, 'chat', sessionName), submitted);
-      clearSubmittedDraft(draftKey(draftScope,'chat-images',sessionName),submittedImages);
-      clearSubmittedDraft(draftKey(draftScope,'chat-files',sessionName),submittedFiles);
+      clearSubmittedDraft(submittedTextKey, submitted);
+      clearSentAttachments();
       setConversation(result.session.messages);
       work.rememberChat(sessionName, 'completed');
       responseSpeech?.finish(messageText(result.message.content));
@@ -477,9 +455,11 @@ export function ChatPage({ onInitialReady, scope, models, model, setModel, onboa
     } catch (reason) {
       responseSpeech?.stop();
       if (fromTalk && talkRevision.current === talkTurnRevision) { talkActive.current = false; setTalkState('needs_attention'); }
-      clearTimeout(flush); flush = undefined;
+      display.cancel();
       if (!currentView()) return false;
-      setStreamed(partial); setInterrupted(true);
+      setStreamed(display.text); setInterrupted(true);
+      setFirstSubmission(undefined);
+      if(revisionOf)setEditing({...revisionOf,content:prompt});
       if (requestController.signal.aborted) setErrorAction('history');
       setError(reason instanceof APIError&&reason.data?.error?.code==='knowledge_scope_unavailable'?workSurface(locale).scopeUnavailable:requestController.signal.aborted ? text.chatStreaming.cancelled : reason instanceof Error ? reason.message : text.common.error, reason instanceof SessionResponseError ? reason.code : reason instanceof APIError ? reason.data?.error?.code : '');
       if (sessionName) {
@@ -493,7 +473,7 @@ export function ChatPage({ onInitialReady, scope, models, model, setModel, onboa
       }
       return false;
     } finally {
-      clearTimeout(flush);
+      display.cancel();
       if (currentView()) setBusy(false);
       if (controller.current === requestController) controller.current = null;
     }
@@ -512,7 +492,7 @@ export function ChatPage({ onInitialReady, scope, models, model, setModel, onboa
     if (cancelTurn && controller.current) void stop();
   };
   useTalkDismiss(talk.reset, stopSpeech);
-  const startTalk = () => talk.start({ eligible: (!agent || !!canonicalID) && !!effectiveModel && !unavailableModel && !busy && !loading && !checkingTurn && (!linkedUnsettled || !!canonicalID) && !missingSession, hasDraft: !!(draft.trim() || imageDraft.images.length || fileDraft.files.length), preferences: voicePreferences, locale, unavailable: voiceCopy.speechUnavailable, draftError: talkCopy.draft, setError: setSpeechError });
+  const startTalk = () => talk.start({ eligible: !preparationBlocked && (!generating || !!canonicalID) && (!agent || !!canonicalID) && !!effectiveModel && !unavailableModel && !busy && !loading && !checkingTurn && (!linkedUnsettled || !!canonicalID) && !missingSession, hasDraft: !!(draft.trim() || imageDraft.images.length || fileDraft.files.length), preferences: voicePreferences, locale, unavailable: voiceCopy.speechUnavailable, draftError: talkCopy.draft, setError: setSpeechError });
   const onTalkTranscript = (value: string) => talk.acceptTranscript(value, composerDraftKey, transcript => send(transcript, true));
   // Saving the first utterance changes its draft key, not the owned Talk capture.
   // Conversation navigation resets Talk explicitly through activate().
@@ -521,46 +501,71 @@ export function ChatPage({ onInitialReady, scope, models, model, setModel, onboa
     (transcript, audible) => send(transcript, true, audible));
   const speakAgain = () => talk.speakAgain(busy, stopSpeech);
   useTalkIdentity(`${effectiveModel}:${agentKey}`, () => { if (talkActive.current || talkState === 'checking') stopTalk(true); });
-  const { lastAssistant, linkedOutputSaved } = conversationOutputState(conversation, linkedTurn?.id);
-  const linkedAnswerIndex = linkedRun ? conversation.reduce((found, message, index) => message.role === 'assistant' && 'job_id' in message && message.job_id === linkedRun.run_id ? index : found, -1) : -1;
+  const { lastAssistant, linkedOutputSaved } = useMemo(() => conversationOutputState(conversation, linkedTurn?.id), [conversation,linkedTurn?.id]);
+  const linkedID = linkedRun?.run_id;
+  const linkedAnswerIndex = useMemo(() => linkedID ? conversation.reduce((found, message, index) => message.role === 'assistant' && 'job_id' in message && message.job_id === linkedID ? index : found, -1) : -1, [conversation,linkedID]);
   const linkedWork = linkedTurn?.job_id && linkedRun && <ConversationWork key={linkedRun.run_id} run={linkedRun} refresh={refreshJob} connection={jobConnection} readError={jobReadError} outputSaved={linkedOutputSaved} recoveryNeeded={recoveryNeeded} recover={() => refreshLinkedConversation(linkedTurn, true)} liveSubmission={submittedJob.current === linkedRun.run_id} />;
   const talkRunning = talkState !== 'off' && talkState !== 'needs_attention';
-  const canonicalActive = pendingCanonicalInputs(canonical.inputs)[0];
-  const generating = busy || !!canonicalActive;
+  const editDisabled = generating || checkingTurn || loading || missingSession || linkedUnsettled || preparation.preparing || unavailableModel || !effectiveModel || canonical.answeringQuestion || canonical.inputMode==='new_work' || !!firstSubmission;
+  const preparingLabel = preparation.preparing && !needsVision ? modelPreparationText[locale].preparing : undefined;
   const commandLayout = talkState !== 'off' ? 'voice' : conversation.length || generating || error || speechError || imageDraft.images.length || fileDraft.files.length || draft.length > 160 ? 'work' : 'input';
   const voiceVisible = useCommandWindowLayout(commandLayout);
   const stopCurrent = async () => { if (canonicalActive) { try { await canonical.control(canonicalActive, 'stop'); } catch (reason) { setError(reason instanceof Error ? reason.message : text.common.error); } } else await stop(); };
-  const showTalkAction = (!agent || !!canonicalID) && (talkRunning || ((!generating || !!canonicalID && !busy) && !draft.trim() && !imageDraft.images.length && !fileDraft.files.length && !fileDraft.pendingHandoff));
+  const showTalkAction = (!agent || !!canonicalID) && (talkRunning || ((!generating || !!canonicalID) && !preparationBlocked && !draft.trim() && !imageDraft.images.length && !fileDraft.files.length && !fileDraft.pendingHandoff));
   const showStop=generating && !(canonicalID && !busy && draft.trim());
-  return <DocumentWorkspace scope={`${draftScope}:${activeName}`} addFile={fileServiceReady&&!loading&&!busy&&!checkingTurn&&!missingSession&&!fileDraft.processing&&fileDraft.files.length<8?fileDraft.chooseFile:undefined} selectPage={sourceInputs?(source,page)=>{if(source.attachment?.session===activeName){pageDraft.setValue(JSON.stringify({...source.attachment,page,name:source.name}));requestAnimationFrame(()=>composerInput.current?.focus());}}:undefined}><div className="chat-workspace">
+  const chooseDocument = fileServiceReady&&!loading&&!busy&&!checkingTurn&&!missingSession&&!fileDraft.processing&&fileDraft.files.length<8?fileDraft.chooseFile:undefined;
+  return <DocumentWorkspace scope={`${draftScope}:${activeName}`} addFile={chooseDocument} selectPage={sourceInputs?(source,page)=>{if(source.attachment?.session===activeName){pageDraft.setValue(JSON.stringify({...source.attachment,page,name:source.name}));requestAnimationFrame(()=>composerInput.current?.focus());}}:undefined}><div className="chat-workspace">
+    {editing && <EditMessageDialog initial={messageText(editing.content)} close={()=>setEditing(undefined)} blocked={editDisabled} error={error} submit={value=>void send(value, false, undefined, editing)}/>}
     <TerminalContextDialog sessions={sessions} current={activeName} disabled={loading||busy||checkingTurn||talkRunning} accept={(name,value)=>{const key=draftKey(draftScope,'chat',name);const previous=readDraft(key);writeDraft(key,previous?`${previous}\n\n${value}`:value);activate(sessions.find(session=>session.name===name));}}/>
     {deleteItems && <ChatHistoryDelete items={deleteItems} onDeleted={historyDeleted} onClose={() => setDeleteItems(null)} onOpen={name=>{setDeleteItems(null);activate(sessions.find(session=>session.name===name));}} />}
-    <SidebarSlot action><button className="new-chat-button" title={text.chat.newChat} aria-label={text.chat.newChat} disabled={!!deleteItems} onClick={() => { sidebar.close(); startNew(); }}><Icon name="plus" size={18} /><span>{text.chat.newChat}</span></button></SidebarSlot>
-    <SidebarSlot><ConversationHistory sessions={sessions} activeName={activeName} busy={busy} loading={loading} locked={!!deleteItems} notice={historyNotice} select={activate} remove={setDeleteItems} refresh={() => void loadSessions()} /></SidebarSlot>
+    <SidebarSlot action><button className="new-chat-button" title={text.chat.newChat} aria-label={text.chat.newChat} disabled={!!deleteItems} onClick={() => { sidebar.close(); startNew(); }}><Icon name="compose" size={18} /><span>{text.chat.newChat}</span></button></SidebarSlot>
+    <SidebarSlot><ConversationHistory sessions={sessions} activeName={activeName} busy={busy} loading={loading} locked={!!deleteItems} notice={historyNotice} select={session => { if (session.name === activeName) sidebar.close(); else activate(session); }} remove={setDeleteItems} refresh={refreshHistory} /></SidebarSlot>
     <div className="chat-layout">
-<div ref={conversationPane} className="conversation" tabIndex={0} {...scrollEvents} onPointerDownCapture={event => inspectConversationWork(event.target,followOutput,userScrollUntil)} onFocusCapture={event => inspectConversationWork(event.target,followOutput,userScrollUntil)}>
+      <div ref={conversationPane} className="conversation reading-surface" tabIndex={showWelcome ? undefined : 0} {...(showWelcome ? {} : scrollEvents)} onPointerDownCapture={event => inspectConversationWork(event.target,followOutput,userScrollUntil)} onFocusCapture={event => inspectConversationWork(event.target,followOutput,userScrollUntil)}>
         <div ref={conversationContent} className="conversation-content">
-        {conversation.length === 0 && !loading && !error && <WorkHome sessions={sessions} open={session=>{activate(session);location.hash='#/chat';}} addFile={fileDraft.chooseFile}/>}
-        <ConversationMessages conversation={conversation} activeName={activeName} busy={busy} linkedAnswerIndex={linkedAnswerIndex} linkedWork={linkedWork} linkedJob={linkedTurn?.job_id} lastAssistant={lastAssistant} metrics={metrics} copiedMessage={copiedMessage} copyMessage={copyMessage} />
+        {showWelcome && <WorkHome sessions={sessions} open={session=>{activate(session);location.hash='#/chat';}} addFile={chooseDocument}/>}
+        <ConversationMessages editMessage={setEditing} editDisabled={editDisabled} conversation={displayMessages} activeName={activeName} busy={busy} linkedAnswerIndex={linkedAnswerIndex} linkedWork={linkedWork} linkedJob={linkedTurn?.job_id} lastAssistant={lastAssistant} metrics={metrics} copiedMessage={copiedMessage} copyMessage={copyMessage} />
         {linkedAnswerIndex < 0 && linkedWork}
         {linkedTurn && !linkedRun && <ScopedNotice kind={jobReadError ? 'error' : 'status'} action={<button className="secondary-button" onClick={() => { if (linkedTurn.job_id) refreshJob(); else void api.recoverAgentTurn(activeName, linkedTurn.id).then(result => setLinkedTurn(result.turn)).catch(reason => setError(reason instanceof Error ? reason.message : text.common.error)); }}>{linkedTurn.job_id ? text.common.refresh : jobCopy.attach}</button>}>{jobReadError || (linkedTurn.job_id ? text.common.loading : jobCopy.savedJob)}</ScopedNotice>}
-        {((busy && !linkedRun) || streamed) && <article className="message assistant streaming-response"><div className="message-heading"><div className="message-label">{text.chat.assistant}</div>{streamed && visibleStream && <button type="button" className="message-copy" onClick={() => void copyMessage('partial', streamed)}>{copiedMessage === 'partial' ? text.chat.copied : text.chat.copy}</button>}</div>
-          {streamed && visibleStream && <div className="message-body"><MarkdownMessage content={displayedStream} streaming /></div>}
-          <div className="generation-status" role="status">{interrupted ? text.chatStreaming.unsaved : text.chatStreaming[phase]}{!interrupted && phase === 'loading' && <p>{text.guidance.coldStart}</p>}</div>
+        {((busy && !linkedRun && !canonicalID && !conversationAdmission) || streamed) && <article className="message assistant streaming-response"><div className="message-heading"><div className="message-label">{text.chat.assistant}</div></div>
+          {streamed && visibleStream && <div className="message-body" dir="auto"><MarkdownMessage content={streamed} streaming /></div>}
+          {(interrupted || !streamed || !visibleStream) && <div className="generation-status" role="status">{interrupted ? text.chatStreaming.unsaved : text.chatStreaming[phase]}{!interrupted && phase === 'loading' && <p>{text.guidance.coldStart}</p>}</div>}
+          {streamed && visibleStream && !interrupted && <div className="message-actions" aria-hidden="true"/>}
+          {interrupted && streamed && <footer className="message-actions"><button type="button" className="message-copy" onClick={() => void copyMessage('partial', streamed)} aria-label={copiedMessage === 'partial' ? text.chat.copied : text.chat.copy}><Icon name={copiedMessage === 'partial' ? 'check' : 'copy'} size={16}/></button></footer>}
         </article>}
-        {canonicalID && preferences.streamResponses && <CanonicalResponsePreview inputs={canonical.inputs} messages={conversation} onChange={followConversation} />}
+        {canonicalID && preferences.streamResponses && <CanonicalResponsePreview inputs={canonical.inputs} messages={conversation} onSettled={canonical.refresh} onPreview={(content,input)=>previewSpeech(content,canonicalSpeechSource(activeName,input))} onRevoked={input=>{if(stopSpeechFor(canonicalSpeechSource(activeName,input))&&talkActive.current){talkActive.current=false;setTalkState('needs_attention');}}} />}
+        {canonicalID && <CanonicalInputActivity inputs={canonical.inputs} control={canonical.control} error={canonical.error} question={canonical.question}/>}
         {limited && <div className="generation-status" role="status">{text.chatStreaming.limitReached}</div>}
         {(unsaved || sourcesUnsaved || pageDraft.unsaved) && <div className="inline-error" role="alert">{text.recovery.draftWarning}</div>}
         </div>
       </div>
       <div className="chat-recovery">{fileDraft.notice}{error && <ChatFailureNotice error={error} code={errorCode} openSettings={() => setResponseSettingsOpen(true)} chooseModel={() => { handoff.begin({ origin: '#/chat', destination: 'models', draft: { kind: 'chat', id: activeName } }); onOpenModels(); }} action={errorAction && <button className="secondary-button" onClick={() => void (errorAction === 'cancel' ? stop() : loadSessions())}>{errorAction === 'cancel' ? text.chat.stop : errorAction === 'history' ? interaction[locale].refreshHistory : interaction[locale].checkRequest}</button>} />}</div>
-      {showLatest && <button type="button" className="secondary-button chat-latest" onClick={event => { userScrollUntil.current = 0; followOutput.current = true; const pane = conversationPane.current; pane?.focus({ preventScroll: true }); if(pane) pane.dataset.keyboardFocus = String(event.detail === 0); setShowLatest(false); requestAnimationFrame(() => { pane?.scrollTo({ top: pane.scrollHeight, behavior: 'instant' }); }); }}>{refinement.latest}</button>}
-      {canonicalID && <CanonicalInputActivity id={canonicalID} inputs={canonical.inputs} control={canonical.control} error={canonical.error} question={canonical.question} mode={canonical.inputMode} chooseMode={canonical.setInputMode} disabled={busy || canonical.pendingAnswer} />}
+      {!showWelcome && showLatest && <button type="button" className="secondary-button chat-latest" onClick={() => { userScrollUntil.current = 0; followOutput.current = true; const pane = conversationPane.current; pane?.focus({ preventScroll: true }); setShowLatest(false); requestAnimationFrame(() => { pane?.scrollTo({ top: pane.scrollHeight, behavior: 'instant' }); }); }}>{refinement.latest}</button>}
       {workBlocked && <ChatWorkBlocker run={linkedRun} review={reviewLinkedWork} refresh={refreshJob} startNew={startNew} />}
-      {unavailableModel && <p className="chat-readiness" role="status">{chatReadiness[locale].unavailable}</p>}
+      {unavailableModel && !needsVision && <p className="chat-readiness" role="status">{chatReadiness[locale].unavailable}</p>}
+      {!needsVision && <ModelPreparationNotice preparation={preparation} onOpenModels={onOpenModels}/>}
       <div className="composer composer-compact" onPaste={imageDraft.paste} onDragOver={imageDraft.dragOver} onDrop={event=>{const files=[...event.dataTransfer.files];if(fileServiceReady&&files.some(file=>!file.type.startsWith('image/'))){event.preventDefault();void fileDraft.add(files);}else imageDraft.drop(event);}}>
         {selectedPage&&<div className="composer-source-scope"><Icon name="file" size={16}/><span><bdi>{selectedPage.name}</bdi> · {knowledgeUnitLabels[locale].page} {selectedPage.page}</span><button type="button" className="icon-button" aria-label={scopeCopy.clear} title={scopeCopy.clear} onClick={()=>pageDraft.setValue('')}><Icon name="close" size={16}/></button></div>}
-        <div className="composer-input">{fileDraft.preview}{imageDraft.preview}<textarea ref={composerInput} value={draft} onChange={event => { if (talkActive.current) stopTalk(false); setDraft(event.target.value); }} onKeyDown={event => submitComposerInput(event, async () => { await send(); })} placeholder={text.chat.placeholder} aria-label={text.chat.placeholder} rows={1} disabled={loading || checkingTurn} /><small className="sr-only">{text.chat.enterHint}</small>{fileDraft.recovery}{imageDraft.blocker&&<p className="image-input-notice" role="status">{imageDraft.blocker}{imageDraft.blockerCode==='vision_projector_unavailable'&&<button type="button" className="text-button" onClick={()=>{handoff.begin({origin:'#/chat',destination:'models',draft:{kind:'chat',id:activeName}});onOpenModels();}}>{text.onboarding.chooseModel}</button>}</p>}</div>
+        <div className="composer-input">
+        {(executionWorkspace || agent || canonicalID && canonical.inputMode !== 'auto') && <div className="composer-active-context">
+          {executionWorkspace && <span className="composer-active-folder" title={executionWorkspace.root}><Icon name="folder" size={15}/><bdi aria-hidden="true">{executionWorkspace.root.split(/[/\\]/).filter(Boolean).at(-1) ?? executionWorkspace.root}</bdi><span className="sr-only">{executionWorkspace.root}</span>
+            <button type="button" className="icon-button" title={removeChatFolder[locale]} aria-label={removeChatFolder[locale]}
+              disabled={busy || checkingTurn || linkedUnsettled} onClick={() => { setExecutionWorkspace(null); composerInput.current?.focus(); }}><Icon name="close" size={14}/></button>
+          </span>}
+          {agent && <span className="composer-active-agent"><Icon name="agents" size={15}/><bdi title={agent.settings.name}>{agent.settings.name}</bdi>
+            <button type="button" className="icon-button" title={agentProfilesText[locale].plain} aria-label={agentProfilesText[locale].plain}
+              disabled={busy || checkingTurn} onClick={() => { agentConfiguration.select(null); composerInput.current?.focus(); }}><Icon name="close" size={14}/></button>
+          </span>}
+          {canonicalID && <ConversationModeOverride mode={canonical.inputMode} chooseMode={canonical.setInputMode} disabled={busy || canonical.pendingAnswer} />}
+          {agent?.settings.computer && restrictions.computer !== false && <TaskAccessPolicy value={computerPolicy} onChange={setComputerPolicy} disabled={busy} scope="desktop" workspace={permissions.workspace} />}
+        </div>}
+        {fileDraft.preview}{imageDraft.preview}<textarea ref={composerInput} value={draft} onChange={event => { if (talkActive.current) stopTalk(false); setDraft(event.target.value); }} onKeyDown={event => submitComposerInput(event, async () => { await send(); }, enterToSend)} placeholder={text.chat.placeholder} aria-label={text.chat.placeholder} rows={1} disabled={loading || checkingTurn} /><small className="sr-only">{enterToSend?text.chat.enterHint:workspaceBehavior[locale].modifier}</small>{fileDraft.recovery}{imageDraft.blocker && <div className="image-input-notice" role="status">
+          <span>{needsVision && !agent ? actionCopy.image : imageDraft.blocker}</span>
+          {needsVision && !agent && (imageModel
+            ? <button type="button" className="text-button" disabled={busy||checkingTurn} onClick={()=>{agentConfiguration.invalidate();setModel(imageModel.id);composerInput.current?.focus();}}>{actionCopy.use.replace('{model}',compactModelName(imageModel.id))}</button>
+            : <a className="text-button" href="#/models/discover/vision" onClick={()=>handoff.begin({origin:'#/chat',destination:'models',draft:{kind:'chat',id:activeName}})}>{actionCopy.get}</a>)}
+          {needsVision && agent && <button type="button" className="text-button" onClick={()=>setResponseSettingsOpen(true)}>{text.chatStreaming.options}</button>}
+        </div>}</div>
         {!agent && knowledge && knowledgeState !== 'ready' && <ScopedNotice action={<button className="secondary-button" onClick={() => void refreshKnowledge()}>{feedback.retryKnowledge}</button>}>{knowledgeState === 'checking' ? feedback.checkingKnowledge : knowledgeState === 'failed' ? feedback.knowledgeCheckFailed : interaction[locale].knowledgeUnavailable}</ScopedNotice>}
         {selectedSources.length > 0 ? <div className="composer-source-scope"><strong>{scopeCopy.selected}</strong><span>{selectedSources.map(source => source.name+(source.scopeLabel?' \u00b7 '+source.scopeLabel:'')).join(' · ')}</span><button type="button" className="icon-button" disabled={busy} onClick={clearSources} aria-label={scopeCopy.clear} title={scopeCopy.clear}><Icon name="close" size={16} /></button>{!scopedReady && <p role="status">{scopeCopy.unsupported}</p>}</div> : !agent && knowledge && <p className="composer-retrieval-scope">{workspaceManagement(locale).retrievalScope}</p>}
         <div className="composer-footer">
@@ -580,20 +585,15 @@ export function ChatPage({ onInitialReady, scope, models, model, setModel, onboa
           </UtilityPopover>
           </div>
       <div className="composer-actions">
-        {agent ? <button type="button" className="composer-pinned-model text-button" title={effectiveModel} aria-label={text.chat.model} onClick={()=>setResponseSettingsOpen(true)}><span className="model-trigger-name"><span className="model-label-regular">{compactModelName(effectiveModel)||text.chat.model}</span><span className="model-label-narrow">{compactModelName(effectiveModel,14)||text.chat.model}</span></span><Icon name="chevron-down" size={14}/></button> : <ModelSelect compact models={models} value={model} onChange={value=>{agentConfiguration.invalidate();setModel(value);}} onOpenModels={() => { handoff.begin({ origin: '#/chat', destination: 'models', draft: { kind: 'chat', id: activeName } }); onOpenModels(); }} />}
-        {generating&&(!showStop||showTalkAction)&&<button type="button" className="icon-button" aria-label={text.chat.stop} title={text.chat.stop} onClick={()=>void stopCurrent()}><Icon name="stop" size={18}/></button>}
+        {pinnedModel ? <button type="button" className="composer-pinned-model text-button" title={effectiveModel} aria-label={text.chat.model} onClick={()=>setResponseSettingsOpen(true)}>{effectiveModel && <ModelMark {...(models.find(item=>item.id===effectiveModel) ?? {id:effectiveModel})}/>}<span className="model-trigger-name"><span className="model-label-regular">{compactModelName(effectiveModel)||text.chat.model}</span><span className="model-label-narrow">{compactModelName(effectiveModel,14)||text.chat.model}</span></span>{preparingLabel ? <span className="model-warm-indicator" title={preparingLabel} aria-hidden="true"/> : <Icon name="chevron-down" size={14}/>}</button> : <ModelSelect compact preparingLabel={preparingLabel} images={imageDraft.hasImages} models={models} value={effectiveModel} onChange={chooseChatModel} onOpenModels={() => { handoff.begin({ origin: '#/chat', destination: 'models', draft: { kind: 'chat', id: activeName } }); onOpenModels(); }} />}
+        {generating&&!showStop&&<button type="button" className="icon-button" aria-label={text.chat.stop} title={text.chat.stop} onClick={()=>void stopCurrent()}><Icon name="stop" size={18}/></button>}
         {talkState === 'off' && <VoiceInputButton compact contextKey={composerDraftKey} disabled={loading || checkingTurn || busy} onTranscript={value => { const previous = readDraft(composerDraftKey); setDraft(previous ? `${previous} ${value}` : value); }} />}
-        {showTalkAction && talkState === 'off' && <button type="button" className="talk-control talk-toggle" aria-label={talkCopy.start} title={talkCopy.start} disabled={loading || checkingTurn || busy || !effectiveModel || unavailableModel || (linkedUnsettled && !canonicalID)} onClick={() => void startTalk()}><Icon name="waveform" size={19} /></button>}
-        {!showTalkAction && <button className="composer-submit" data-generating={generating} title={showStop ? text.chat.stop : canSendInstruction ? jobCopy.update : text.chat.send} aria-label={showStop ? text.chat.stop : canSendInstruction ? jobCopy.update : text.chat.send} disabled={showStop ? false : loading || checkingTurn || missingSession || ((canonicalID || conversationAdmission) && !draft.trim() && (!inputOptions || !sourceInputs || canonical.answeringQuestion || canonical.inputMode==='new_work')) || (!draft.trim()&&!imageDraft.images.length&&!fileDraft.files.length) || fileDraft.processing || !!fileDraft.blocker || imageDraft.processing || !!imageDraft.blocker || (!canonical.answeringQuestion && (!effectiveModel || unavailableModel)) || (linkedUnsettled && !canSendInstruction && !canonicalID)} onClick={showStop ? () => void stopCurrent() : () => void send()}>{showStop ? <Icon name="stop" size={18} /> : <><span className="sr-only">{canSendInstruction ? jobCopy.update : text.chat.send}</span><Icon name="arrow-up" size={18} /></>}</button>}
+        {showTalkAction && talkState === 'off' && <button type="button" className={showStop ? 'icon-button' : 'talk-control talk-toggle'} aria-label={talkCopy.start} title={talkCopy.start} disabled={preparation.preparing || loading || checkingTurn || busy || !effectiveModel || unavailableModel || (linkedUnsettled && !canonicalID)} onClick={() => void startTalk()}><Icon name="waveform" size={19} /></button>}
+        {(showStop || !showTalkAction) && <button className="composer-submit" data-generating={generating} title={showStop ? text.chat.stop : canSendInstruction ? jobCopy.update : text.chat.send} aria-label={showStop ? text.chat.stop : canSendInstruction ? jobCopy.update : text.chat.send} disabled={showStop ? false : (!canonical.answeringQuestion && preparationBlocked) || loading || checkingTurn || missingSession || ((canonicalID || conversationAdmission) && !draft.trim() && (!inputOptions || !sourceInputs || canonical.answeringQuestion || canonical.inputMode==='new_work')) || (!draft.trim()&&!imageDraft.images.length&&!fileDraft.files.length) || fileDraft.processing || !!fileDraft.blocker || imageDraft.processing || !!imageDraft.blocker || (!canonical.answeringQuestion && (!effectiveModel || unavailableModel)) || (linkedUnsettled && !canSendInstruction && !canonicalID)} onClick={showStop ? () => void stopCurrent() : () => void send()}>{showStop ? <Icon name="stop" size={18} /> : <><span className="sr-only">{canSendInstruction ? jobCopy.update : text.chat.send}</span><Icon name="arrow-up" size={18} /></>}</button>}
       </div>
         </div>
-        {executionWorkspace && <div className="composer-source-scope"><Icon name="folder" size={15}/><span dir="auto">{executionWorkspace.root}</span></div>}
         {talkState === 'off' && <ComposerSpeech presentation="status" enabled={speakResponses} checking={checkingSpeech} busy={busy} state={speechState} error={speechError} toggle={toggleSpeech} stop={stopSpeech} />}
-        {voiceVisible && <TalkSurface state={talkState} error={speechError} retry={() => void startTalk()} canRetry={!draft.trim()&&!busy} interrupt={speakAgain} canInterrupt={!!canonicalID && !busy && !canonical.pendingAnswer} end={() => { stopTalk(); if (generating) void stopCurrent(); }} renderCapture={(onLevel,onPhase,onCapability) => talkRunning && talkActive.current ? <VoiceInputButton key={`talk-${talk.session.current}`} compact autoStart contextKey={talk.session.current} disabled={loading || checkingTurn || busy} continuous={{sessionID:talk.session.current, monitoring:!busy&&!loading&&!checkingTurn&&!canonical.pendingAnswer, fallbackListening:talkState==='listening'||talkState==='transcribing', playbackActive:speechState==='playing', onCapability, ...talkCapture}} onTranscript={onTalkTranscript} onFailure={message => talk.fail(message, setSpeechError)} onSilence={talk.silence} onPhaseChange={phase=>{talk.capturePhase(phase);onPhase(phase);}} onLevel={onLevel}/> : null}/>}
-        {agent && <div className="composer-active-context">{agent && <span className="composer-active-agent"><Icon name="agents" size={15}/>{agent.settings.name}</span>}
-
-          {agent?.settings.computer && restrictions.computer !== false && <TaskAccessPolicy value={computerPolicy} onChange={setComputerPolicy} disabled={busy} scope="desktop" workspace={permissions.workspace} />}
-        </div>}
+        {voiceVisible && <TalkSurface state={talkState} speechState={speechState} openChat={() => stopTalk()} error={speechError} retry={() => void startTalk()} canRetry={!draft.trim()&&!busy} interrupt={speakAgain} canInterrupt={!!canonicalID && !busy && !canonical.pendingAnswer} end={() => { stopTalk(); if (generating) void stopCurrent(); }} renderCapture={(onLevel,onPhase,onCapability) => talkRunning && talkActive.current ? <VoiceInputButton key={`talk-${talk.session.current}`} speechStatus={talk.speechStatus.current} compact autoStart contextKey={talk.session.current} disabled={loading || checkingTurn || busy} continuous={{sessionID:talk.session.current, monitoring:!busy&&!loading&&!checkingTurn&&!canonical.pendingAnswer, fallbackListening:talkState==='listening'||talkState==='transcribing', playbackActive:speechState==='playing', onCapability, ...talkCapture}} onTranscript={onTalkTranscript} onFailure={message => talk.fail(message, setSpeechError)} onSilence={talk.silence} onPhaseChange={phase=>{talk.capturePhase(phase);onPhase(phase);}} onLevel={onLevel}/> : null}/>}
       </div>
     </div>
   </div></DocumentWorkspace>;

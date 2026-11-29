@@ -182,6 +182,13 @@ test('speech starts during text streaming and flushes the committed tail without
   await expect(page.locator('.chat-speech-controls').getByRole('button', { name: 'Stop reading' })).toHaveCount(0);
 });
 
+for (const sentence of ['هل نبدأ الآن؟', 'ሰላም።']) test('recognized sentence ending starts speech during generation ' + sentence, async ({page}) => {
+  await startSpokenTurn(page);
+  await page.evaluate(sentence => (window as any).emitText(sentence), sentence);
+  await expect.poll(() => page.evaluate(() => (window as any).speechRequests[0]?.input)).toBe(sentence);
+  await expect(page.locator('.composer-actions > button')).toHaveAccessibleName('Stop');
+});
+
 test('failed text stream cancels pending audio and never speaks the unfinished tail', async ({ page }) => {
   await startSpokenTurn(page);
   await page.evaluate(() => (window as any).emitText('This is provisional. Unfinished'));
@@ -260,7 +267,7 @@ async function microphoneFixture(page: Page) {
       static isTypeSupported() { return true; }
       state = 'inactive'; mimeType = 'audio/wav'; ondataavailable?: (event: any) => void; onstop?: () => void;
       start() { this.state = 'recording'; state.starts++; }
-      stop() { this.state = 'inactive'; this.ondataavailable?.({ data: new Blob(['synthetic fixture'], { type: 'audio/wav' }) }); this.onstop?.(); }
+      stop() { this.state = 'inactive'; this.ondataavailable?.({ data: new Blob(state.empty ? [] : ['synthetic fixture'], { type: 'audio/wav' }) }); this.onstop?.(); }
     };
     const original = window.fetch.bind(window);
     window.fetch = (input, init) => {
@@ -298,7 +305,9 @@ test('missing speech runtime offers settings without capture or a model download
   await expect(mic.locator('.voice-settings-inline')).toHaveCount(0);
   await mic.getByRole('link', { name: 'Voice settings', exact: true }).click();
   await expect(page.locator('.voice-settings-panel:visible')).toContainText('Re-downloading a model will not fix a missing runtime');
-  await expect(page.locator('.voice-settings-panel:visible').getByRole('link', { name: 'Manage speech models' })).toHaveAttribute('href', '#/models');
+  const manage = page.getByRole('navigation', {name:'Manage speech models'}).getByRole('link');
+  await expect(manage).toHaveCount(2);
+  await expect(manage.first()).toHaveAttribute('href', '#/models');
   expect(downloads).toBe(0);
   expect(await page.evaluate(() => (window as any).micTest.permissions)).toBe(0);
   expect(await page.evaluate(() => (window as any).micTest.requests)).toBe(0);
@@ -343,6 +352,28 @@ test('microphone readiness and permission waiting have distinct cancellable feed
   await expect(page.getByRole('button', { name: 'Use microphone', exact: true })).toBeVisible();
 });
 
+test('empty capture and blank recognition quietly return to the same draft', async ({ page }) => {
+  await microphoneFixture(page);
+  const editor = page.locator('.composer textarea');
+  const mic = page.getByRole('button', { name: 'Use microphone', exact: true });
+  await editor.fill('Keep my draft');
+  for (const [index, empty] of [true, false].entries()) {
+    await page.evaluate(empty => { (window as any).micTest.empty = empty; }, empty);
+    await mic.click();
+    await expect.poll(() => page.evaluate(() => (window as any).micTest.permissions)).toBe(index + 1);
+    await page.evaluate(() => (window as any).micTest.allow());
+    await page.getByRole('button', { name: 'Stop recording', exact: true }).click();
+    if (!empty) {
+      await expect.poll(() => page.evaluate(() => (window as any).micTest.requests)).toBe(1);
+      await page.evaluate(() => (window as any).micTest.finish('  '));
+    }
+    await expect(mic).toBeEnabled();
+    await expect(editor).toHaveValue('Keep my draft');
+    await expect(page.locator('.composer-voice-recovery, .voice-error')).toHaveCount(0);
+    expect(await page.evaluate(() => (window as any).micTest.requests)).toBe(index);
+  }
+});
+
 test('cancelling transcription preserves the draft and ignores late text', async ({ page }) => {
   await microphoneFixture(page);
   await page.locator('.composer textarea').fill('Keep my draft');
@@ -356,6 +387,53 @@ test('cancelling transcription preserves the draft and ignores late text', async
   await page.evaluate(() => (window as any).micTest.finish());
   await expect(page.locator('.composer textarea')).toHaveValue('Keep my draft');
   await expect(page.getByRole('button', { name: 'Use microphone', exact: true })).toBeVisible();
+});
+
+test('Quick Window keeps the footer and focus ring visible throughout manual dictation',async({page},info)=>{
+ await microphoneFixture(page);
+ await page.addInitScript(()=>{
+  const state={mode:'compact',registered:true,shortcut:''};
+  Object.assign(window,{electron:{isDesktop:true,commandWindowProtocol:1,getSystemTheme:async()=>'light',onThemeChange:()=>()=>{},getCommandWindow:async()=>state,onCommandWindow:()=>()=>{},setCommandLayout:async()=>state}});
+ });
+ await page.setViewportSize({width:680,height:164});
+ await page.route('**/api/v2/system',route=>route.fulfill({json:{product:'offgrid',workspace_id:'quick-dictation',api_version:2,capabilities:[]}}));
+ await page.goto('/ui/#/chat/new');
+ await page.reload();
+ const mic=page.getByRole('button',{name:'Use microphone',exact:true});
+ await expect(page.locator('.command-window')).toBeVisible();
+ await expect(mic).toBeVisible();
+ const measure=()=>page.evaluate(()=>{
+  const editor=document.querySelector<HTMLElement>('.composer')!;
+  const actions=Array.from(editor.querySelectorAll<HTMLElement>('.composer-footer button')).filter(el=>el.getClientRects().length && !el.closest('[popover]'));
+  const clipping=actions.filter(el=>{
+   const box=el.getBoundingClientRect();
+   const bottom=Math.min(innerHeight,editor.getBoundingClientRect().bottom);
+   return box.bottom>bottom+1||box.top<0||box.right>innerWidth+1||box.left< -1;
+  }).map(el=>el.getAttribute('aria-label')??el.textContent);
+  return {clipping,scrolling:editor.scrollHeight>editor.clientHeight+1&&['auto','scroll'].includes(getComputedStyle(editor).overflowY)};
+ });
+ await mic.focus();expect(await measure()).toEqual({clipping:[],scrolling:false});
+ await mic.click();
+ await expect.poll(()=>page.evaluate(()=>(window as any).micTest.permissions)).toBe(1);
+ await page.evaluate(()=>(window as any).micTest.allow());
+ const stop=page.getByRole('button',{name:'Stop recording',exact:true});
+ await expect(stop).toBeVisible();expect(await measure()).toEqual({clipping:[],scrolling:false});
+ await stop.click();
+ await expect(page.getByText('Transcribing…',{exact:true})).toBeVisible();
+ expect(await measure()).toEqual({clipping:[],scrolling:false});
+ await page.screenshot({path:info.outputPath('quick-transcribing.png')});
+ await page.evaluate(()=>(window as any).micTest.finish('One, two, three, four, five, six, seven.'));
+ await expect(page.locator('.composer textarea')).toHaveValue('One, two, three, four, five, six, seven.');
+ await mic.click();
+ await expect.poll(()=>page.evaluate(()=>(window as any).micTest.permissions)).toBe(2);
+ await page.evaluate(()=>(window as any).micTest.allow());
+ await stop.click();
+ await expect.poll(()=>page.evaluate(()=>(window as any).micTest.requests)).toBe(2);
+ await page.evaluate(()=>(window as any).micTest.finish(''));
+ await expect(mic).toBeEnabled();
+ await expect(page.locator('.composer-voice-recovery, .voice-error')).toHaveCount(0);
+ await expect(page.locator('.composer textarea')).toHaveValue('One, two, three, four, five, six, seven.');
+ await mic.focus();expect(await measure()).toEqual({clipping:[],scrolling:false});
 });
 
 test('dictation feedback follows input levels, fits narrow screens and discards without transcribing', async ({ page }, info) => {
@@ -791,6 +869,7 @@ for(const locale of ['en','ar','zh-Hans'] as const) for(const theme of ['light',
  await expect.poll(()=>page.evaluate(()=>(window as any).micTest.permissions)).toBe(1);
  await page.evaluate(()=>(window as any).micTest.allow());
  await expect(panel.locator('.talk-surface-copy [role=status]')).toHaveText(copy.listening);
+ await expect(panel).not.toHaveCSS('app-region','drag');
  await expect(panel.getByRole('button',{name:copy.stop,exact:true})).toBeVisible();
  await expect(panel).toHaveCSS('opacity','1');
  await expect(page.locator('.app-shell')).toBeHidden();
@@ -803,7 +882,7 @@ for(const locale of ['en','ar','zh-Hans'] as const) for(const theme of ['light',
  await expect(panel.getByRole('button',{name:copy.stop,exact:true})).toBeInViewport();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.emulateMedia({reducedMotion:'reduce'});
- await expect(panel.locator('.talk-visual i').first()).toHaveCSS('animation-name','none');
+ await expect(panel.locator('.voice-core')).toHaveCSS('animation-name','none');
  await page.keyboard.press('Escape');
  await expect(panel).toHaveCount(0);
  await expect(page.locator('.app-shell')).toBeVisible();
@@ -828,6 +907,8 @@ for(const theme of ['light','dark'] as const) test(`compact voice uses one surfa
  await expect(panel).toHaveCSS('opacity','1');
  const box=await panel.boundingBox();expect(box!.x).toBe(0);expect(box!.y).toBe(0);expect(box!.height).toBe(540);
  await expect(panel).toHaveCSS('border-top-width','0px');await expect(panel).toHaveCSS('outline-style','none');
+ await expect(panel).toHaveCSS('app-region','drag');
+ for(const control of await panel.getByRole('button').all())await expect(control).toHaveCSS('app-region','no-drag');
  await expect(panel.getByRole('button',{name:'Stop Talk',exact:true})).toBeInViewport();
  await expect(page.locator('.app-shell')).toBeHidden();
  await expect(page.locator('dialog:modal')).toHaveCount(0);
@@ -835,14 +916,14 @@ for(const theme of ['light','dark'] as const) test(`compact voice uses one surfa
  await page.screenshot({path:resolve(dir,`voice-${theme}.png`)});
  // Isolated visual fixture for motion inspection; no model result is implied.
  await panel.locator('.talk-visual').evaluate(el=>el.setAttribute('data-state','thinking'));
- await expect(panel.locator('.voice-core')).toHaveCSS('animation-name','voice-drift');
+ await expect(panel.locator('.voice-core')).toHaveCSS('animation-name','voice-breathe');
  for(const time of [0,2500]) {
   await panel.evaluate((el,time)=>el.getAnimations({subtree:true}).forEach(animation=>{animation.pause();animation.currentTime=time;}),time);
   await page.screenshot({path:resolve(dir,`voice-${theme}-motion-${time}.png`)});
  }
  await page.emulateMedia({reducedMotion:'reduce'});
  await expect(panel.locator('.voice-core')).toHaveCSS('animation-name','none');
- await page.keyboard.press('Escape');await expect(panel).toHaveCount(0);
+ await panel.getByRole('button',{name:'Stop Talk',exact:true}).click();await expect(panel).toHaveCount(0);
  await expect(page.locator('.app-shell')).toBeVisible();
  await expect(page.locator('.composer textarea')).toBeVisible();
  expect(await page.evaluate(()=>(window as any).micTest.requests)).toBe(0);
@@ -885,7 +966,7 @@ test('hiding the desktop during microphone consent releases late tracks without 
 });
 
 
-test('silence keeps the draft and reports an actionable result without sending', async ({page}) => {
+test('silence produces no message and keeps the composer available', async ({page}) => {
   await microphoneFixture(page);
   const editor=page.locator('.composer textarea');
   await editor.fill('Keep my words');
@@ -895,7 +976,9 @@ test('silence keeps the draft and reports an actionable result without sending',
   await page.getByRole('button',{name:'Stop recording',exact:true}).click();
   await expect.poll(()=>page.evaluate(()=>(window as any).micTest.requests)).toBe(1);
   await page.evaluate(()=>(window as any).micTest.finish(''));
-  await expect(page.getByText('No speech was detected. Try again or type your message. Your draft is unchanged.',{exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Use microphone',exact:true})).toBeEnabled();
+  await expect(page.locator('.composer-voice-recovery, .voice-error')).toHaveCount(0);
+  await expect(page.locator('.message-user')).toHaveCount(0);
   await expect(editor).toHaveValue('Keep my words');
 });
 
@@ -913,7 +996,7 @@ test('manual microphone recovery selects a device and preserves the editable dra
   await page.evaluate(() => (window as any).micTest.allow());
   await page.getByRole('button', {name:'Stop recording', exact:true}).click();
   await expect.poll(() => page.evaluate(() => (window as any).micTest.requests)).toBe(1);
-  await page.evaluate(() => (window as any).micTest.finish(''));
+  await page.evaluate(() => (window as any).micTest.disconnect());
   await page.getByRole('combobox', {name:'Microphone', exact:true}).selectOption('headset');
   await page.getByRole('button', {name:'Use microphone', exact:true}).click();
   await expect.poll(() => page.evaluate(() => (window as any).micTest.permissions)).toBe(2);
@@ -1075,7 +1158,7 @@ test('a real transcription disconnect still pauses Talk without retrying or send
   await page.getByRole('button', { name: 'Stop recording', exact: true }).click();
   await expect.poll(() => page.evaluate(() => (window as any).micTest.requests)).toBe(1);
   await page.evaluate(() => (window as any).micTest.disconnect());
-  await expect(page.getByRole('button', { name: 'Speak again', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^(Retry|Try again)$/, exact: true })).toBeVisible();
   await page.waitForTimeout(1000);
   expect(await page.evaluate(() => (window as any).micTest.permissions)).toBe(1);
   expect(await page.evaluate(() => (window as any).micTest.requests)).toBe(1);
@@ -1087,7 +1170,7 @@ for(const theme of ['light','dark'] as const) test('listening moves without synt
  await microphoneFixture(page);await syncPreferences(page,{locale:'en',theme});await page.setViewportSize({width:420,height:540});
  await page.getByRole('button',{name:'Talk',exact:true}).click();await expect.poll(()=>page.evaluate(()=>(window as any).micTest.permissions)).toBe(1);await page.evaluate(()=>(window as any).micTest.allow());
  const visual=page.locator('.talk-visual'),core=page.locator('.voice-core');await expect(visual).toHaveAttribute('data-state','listening');
- await expect(core).toHaveCSS('animation-name','voice-drift');
+ await expect(core).toHaveCSS('animation-name','voice-breathe');
  const out=resolve('../../build/ui-craft/control-refinement');mkdirSync(out,{recursive:true});
  const before=await core.evaluate(el=>{const a=el.getAnimations()[0];a.pause();a.currentTime=0;return getComputedStyle(el).transform;});
  await page.screenshot({path:resolve(out,'orb-'+theme+'-0.png')});
@@ -1099,7 +1182,7 @@ for(const theme of ['light','dark'] as const) test('listening moves without synt
  await page.screenshot({path:resolve(out,'orb-'+theme+'-violet.png')});
  await page.evaluate(()=>document.documentElement.dataset.reduceMotion='true');await expect(core).toHaveCSS('animation-name','none');
  await visual.evaluate(el=>(el as HTMLElement).style.setProperty('--voice-energy','1'));await expect(visual).toHaveCSS('transform','none');
- await page.evaluate(()=>document.documentElement.dataset.reduceMotion='false');await expect(core).toHaveCSS('animation-name','voice-drift');
+ await page.evaluate(()=>document.documentElement.dataset.reduceMotion='false');await expect(core).toHaveCSS('animation-name','voice-breathe');
  await page.emulateMedia({reducedMotion:'reduce'});await expect(core).toHaveCSS('animation-name','none');
  await page.keyboard.press('Escape');expect(await page.evaluate(()=>(window as any).micTest.requests)).toBe(0);
 });

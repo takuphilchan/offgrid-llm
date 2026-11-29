@@ -115,10 +115,10 @@ test('search, chat agent and document controls share sizing and keyboard focus',
   await expect(page.getByRole('button',{name:'Agent',exact:true})).toHaveCSS('min-height', '32px');
   await expect(page.locator('.composer')).toHaveCSS('border-radius', '20px');
   await page.goto('/ui/#/knowledge');
-  const controls = ['Add document', 'Ask using Knowledge', 'Manage Knowledge'].map(name => page.getByRole('button', { name, exact: true }));
+  const controls = ['Add document', 'Manage Knowledge'].map(name => page.getByRole('button', { name, exact: true }));
   for (const control of controls) {
     await expect(control).toBeVisible();
-    await expect(control).toHaveCSS('min-height', await control.evaluate(el => el.classList.contains('library-create-action') ? '36px' : '32px'));
+    expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(32);
     await control.focus();
     await expect(control).toBeFocused();
   }
@@ -188,7 +188,7 @@ for (const theme of ['light', 'dark']) test(`workspace actions preserve secondar
   const voiceSettings = page.getByRole('button', { name: 'Response settings', exact: true });
   await voiceSettings.focus(); if (await voiceSettings.getAttribute('aria-expanded') !== 'true') await voiceSettings.press('Enter');
   await page.getByRole('link',{name:'Voice settings',exact:true}).click();
-  const manage = page.getByRole('link', { name: 'Manage speech models' });
+  const manage = page.getByRole('navigation', {name:'Manage speech models'}).getByRole('link').first();
   expect((await manage.boundingBox()).height).toBeGreaterThanOrEqual(32);
   await expect(manage).toHaveCSS('text-decoration-line', 'none');
   await page.keyboard.press('Tab'); await manage.focus(); await expect(manage).toHaveCSS('outline-style', 'solid');

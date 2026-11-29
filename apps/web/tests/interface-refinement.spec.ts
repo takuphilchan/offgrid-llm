@@ -13,8 +13,8 @@ for (const theme of ['light','dark']) for(const locale of ['en','ar']) {
   const input=page.locator('.composer textarea');
   await expect(input).toBeEnabled();
   await input.fill('A draft that must survive navigation.');
-  await expect(page.locator('.work-home-recent')).toBeVisible();
-  await expect(page.locator('.work-home-recent button')).toHaveCount(1);
+  await expect(page.locator('.sidebar .history-open')).toHaveCount(1);
+  await expect(page.locator('.work-home-recent')).toHaveCount(0);
   await expect(page.locator('.command-trigger > span')).toBeVisible();
   await page.screenshot({path:resolve(screenshots,`${locale}-${theme}-home.png`),animations:'disabled'});
   for(const route of ['models','knowledge','agents/profiles','activity','settings/appearance']) {
@@ -39,7 +39,7 @@ for (const theme of ['light','dark']) for(const locale of ['en','ar']) {
   }
   await page.evaluate(()=>{location.hash='#/chat';});
   await expect(input).toHaveValue('A draft that must survive navigation.');
-  await page.locator('.work-home-recent button').first().click();
+  await page.locator('.sidebar .history-open').first().click();
   await expect(page.locator('.message.assistant')).toBeVisible();
   await page.evaluate(()=>{location.hash='#/chat/new';});
   await expect(input).toHaveValue('A draft that must survive navigation.');
@@ -67,6 +67,7 @@ for (const theme of ['light','dark']) for(const locale of ['en','ar']) {
  });
 }
 test('recent work is bounded, keyboard operable, and empty history has no dead controls',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
  const state=await craftFixture(page,'en','dark');
  const sessions=Array.from({length:15},(_,i)=>({name:`Saved conversation ${i}`,updated_at:'2026-11-21T00:00:00Z',messages:[]}));
  await page.route('**/v1/sessions',r=>r.fulfill({json:{sessions}}));
@@ -85,7 +86,11 @@ test('recent work is bounded, keyboard operable, and empty history has no dead c
 test('empty and failed library states retain explicit recovery and keyboard access',async({page})=>{
  const state=await craftFixture(page,'en','dark');state.mode='empty';
  await page.goto('/ui/#/knowledge');
- await expect(page.locator('.workspace-empty,.empty-state').first()).toBeVisible();
+ const emptyLibrary = page.getByRole('region',{name:'Add document',exact:true});
+ await expect(emptyLibrary.getByRole('heading',{name:'Add your first document'})).toBeVisible();
+ const add = emptyLibrary.getByRole('button',{name:'Add document',exact:true});
+ const [chooser] = await Promise.all([page.waitForEvent('filechooser'), add.press('Enter')]);
+ await chooser.setFiles([]);
  await page.screenshot({path:resolve(screenshots,'knowledge-empty.png'),animations:'disabled'});
  state.mode='error';await page.reload();
  await expect(page.getByRole('alert').first()).toContainText('temporarily unavailable');
@@ -122,7 +127,7 @@ test('saved answers keep verification visible and profile provenance available i
  await page.route('**/v1/sessions/Saved%20briefing',r=>r.fulfill({json:session}));
  await page.route('**/v1/sessions/*/turn',r=>r.fulfill({json:{turn}}));
  await page.goto('/ui/#/chat/new');
- await page.locator('.work-home-recent button').first().click();
+ await page.locator('.sidebar .history-open').first().click();
  const work=page.locator('.conversation-work');
  await expect(page.locator('.message.assistant')).toContainText(run.output);
  await expect(work.locator('.work-status')).toHaveText('Not independently verified');

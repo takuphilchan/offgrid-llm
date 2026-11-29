@@ -1,0 +1,12 @@
+.source-text-dialog[open] { display:flex; flex-direction:column; padding:0; overflow:hidden; }
+.source-text-dialog > header { flex:none; padding:16px 20px; margin:0; gap:12px; border:0; }
+.source-text-dialog > header h2 { flex:1; font-size:var(--type-section); }
+.source-text-dialog > :is([role=alert],[role=status],.document-review-tabs) { margin:12px 20px; }
+.source-reading-body { min-height:0; overflow:auto; overscroll-behavior:contain; padding:clamp(16px,4vw,40px); }
+.source-reading-body > pre { max-width:70ch; margin:0 auto; min-height:min(22vh,10rem); white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; line-height:1.7; }
+.source-reading-footer { flex:none; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 16px; padding:12px 20px; background:var(--surface-0); }
+.source-reading-footer > span { flex:1 1 14rem; color:var(--muted); font-size:var(--type-meta); }
+.source-ask { display:inline-flex; align-items:center; gap:6px; }
+.document-source-reader-dialog[open] { display:flex; flex-direction:column; padding:0; overflow:hidden; }
+.document-source-reader-dialog > .document-reader { flex:1; min-height:0; height:auto; }
+.document-source-reader-dialog > .source-reading-footer { justify-content:flex-end; }

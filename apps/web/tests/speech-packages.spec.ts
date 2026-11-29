@@ -24,8 +24,7 @@ test('real service imports, verifies and removes a package without making it a c
   try {
     await page.goto('/ui/#/models');
     await page.locator('.model-category-filter').selectOption({label:'Speech recognition'});
-    await page.getByText('Advanced · offline import', { exact: true }).click();
-    const section = page.locator('details').filter({ has: page.getByText('Advanced · offline import', { exact: true }) });
+    const section = page.locator('.package-folder-import');
     await section.getByLabel('Choose a package folder').setInputFiles(directory);
     await expect(section.getByText(/Synthetic speech fixture.*fixture-1/)).toBeVisible();
     await section.getByRole('button', { name: 'Import package', exact: true }).click();

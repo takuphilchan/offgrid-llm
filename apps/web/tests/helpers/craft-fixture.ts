@@ -36,7 +36,7 @@ export async function craftFixture(page: Page, locale: string, theme: string) {
       '/v1/users/me':{authenticated:false,auth_required:false},
       '/api/v2/system':{product:'offgrid',version:'visual-fixture',workspace_id:'craft',api_version:2,capabilities:['task-first-agents-v2','agent-profiles-v1']},
       '/v1/system/config':{version:'visual-fixture',require_auth:false},
-      '/v1/models':{data:[{id:model,type:'chat',size:4.4*1024**3}]},
+      '/v1/models':{data:[{id:model,type:'chat',size:Math.round(4.4*1024**3)}]},
       '/v1/catalog':{models:[{id:'demo-model',name:'Local Research',description:'A local model for everyday writing and research.',repo:'fixture/local',file:'model.gguf',quant:'Q4_K_M',parameters:'7B',size_bytes:4.4*1024**3,min_ram_gb:8}]},
       '/v1/models/download/progress':state.download ? {'demo-model.gguf':{model_id:'demo-model',file_name:'demo-model.gguf',status:'downloading',percent:state.percent=(state.percent+10)%90,bytes_done:1024,bytes_total:4096,speed:1024,started_at:1}} : {},'/api/v2/models':{models:[]},'/api/v2/models/catalog':{models:[]},'/api/v2/models/operations':{operations:[]},
       '/v1/sessions':{sessions:[...sessions.values()]},

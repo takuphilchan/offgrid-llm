@@ -28,7 +28,11 @@ export function WorkspaceHelp({ close }: { close:()=>void }) {
   useEffect(()=>{
     const previous=document.activeElement as HTMLElement|null;
     root.current?.querySelector<HTMLInputElement>('input[type="search"]')?.focus();
-    return()=>restoreFocus(previous===document.body||!previous?.isConnected?document.querySelector<HTMLElement>('.help-trigger'):previous);
+    return()=>{
+      const visible = (el:HTMLElement|null) => !!el?.isConnected && el!==document.body && el.getClientRects().length>0 && !el.closest('[inert],[hidden]');
+      const trigger=document.querySelector<HTMLElement>('.help-trigger');
+      restoreFocus(visible(previous)?previous:visible(trigger)?trigger:document.querySelector<HTMLElement>('.navigation-trigger'));
+    };
   },[]);
   return <section ref={root} className="workspace-help" aria-labelledby="workspace-help-title" onKeyDown={event=>{
     if(event.key==='Escape'&&!event.nativeEvent.isComposing){event.preventDefault();event.stopPropagation();close();}

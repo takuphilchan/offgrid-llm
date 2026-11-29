@@ -73,7 +73,11 @@ test('a stalled parser releases obsolete rendered text and preserves the newest 
   await page.goto('/ui/#/chat');
   await page.locator('.composer textarea').fill('Continue');
   await page.getByRole('button', { name: 'Send', exact: true }).click();
-  await expect(page.locator('.streaming-response p')).toBeVisible();
+  // Plain conversation no longer invokes the worker. Establish a parsed rich
+  // snapshot before deliberately stalling the next request.
+  await page.locator('.streaming-response').waitFor();
+  await page.evaluate(() => (window as any).emitCraftDelta('\n\n**Parsed starting point**'));
+  await expect(page.locator('.streaming-response p')).toContainText('Parsed starting point');
   await page.evaluate(value => (window as any).emitCraftDelta(value), '\nNewest exact tail — café 日本語.');
   await expect.poll(() => page.evaluate(() => (window as any).stalledMarkdown)).toBe(true);
   await page.clock.fastForward(10_100);

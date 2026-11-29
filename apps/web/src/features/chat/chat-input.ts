@@ -17,10 +17,10 @@ export function reviewConversationWork(content: HTMLElement | null, follow: { cu
   panel.scrollIntoView({ block: 'start', behavior: 'instant' });
 }
 
-export function submitComposerInput(event: KeyboardEvent<HTMLTextAreaElement>, send: () => Promise<void>) {
+export function submitComposerInput(event: KeyboardEvent<HTMLTextAreaElement>, send: () => Promise<void>, enterToSend=true) {
   // Enter may confirm an IME candidate, including WebKit composition-end events.
   if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
-  if (event.key === 'Enter' && !event.shiftKey) {
+  if (event.key === 'Enter' && !event.shiftKey && !event.altKey && (enterToSend || event.ctrlKey || event.metaKey)) {
     event.preventDefault();
     void send();
   }

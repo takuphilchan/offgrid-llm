@@ -1,5 +1,5 @@
 import {expect,test} from '@playwright/test';
-import {collectionAPI,validateCollection} from '../src/api/collections';
+import {collectionAPI,collectionActor,validateCollection} from '../src/api/collections';
 import type {components} from '../src/api/schema.generated';
 type Policy=components['schemas']['KnowledgeCollection'];
 const base:Policy={id:'collection-fixture',version:1,revision:1,name:'Department',owner:'owner',readers:[],editors:[]};
@@ -71,4 +71,10 @@ test('versioned attachment publication requires service support and an exact ext
   else await expect(api.acceptAttachment(base.id,1,'chat',source)).rejects.toThrow();
   expect(writes).toBe(mode==='legacy'?0:1);
  }
+});
+
+test('collection ownership matches the local service principal',()=>{
+ expect(collectionActor({authenticated:false,user:null,auth_required:false,guest:true})).toBe('guest');
+ expect(collectionActor({authenticated:false,user:null,auth_required:false,guest:false})).toBe('local');
+ expect(collectionActor({authenticated:false,user:null,auth_required:true,guest:true})).toBe('');
 });

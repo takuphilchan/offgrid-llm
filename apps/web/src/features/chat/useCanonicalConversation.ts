@@ -6,6 +6,7 @@ import {clearSubmittedDraft, draftKey} from '../../lib/drafts';
 import {useDraftScope} from '../../lib/draft-scope';
 import type {useConversationConfiguration} from './agent-configuration';
 import type {SpeechSource} from '../../lib/speech-delivery';
+import {sameSnapshot} from './snapshot-equal';
 
 export function canonicalSpeechSource(session: string, input: CanonicalInput): SpeechSource {
   return {kind: 'canonical', session, turnID: input.id, conversationID: input.conversation_id, runID: input.run_id};
@@ -27,18 +28,37 @@ export function useCanonicalConversation(name: string, id: string, handlers: {
   useEffect(() => {
     setInputs([]); setQuestion(null); setInputMode('auto'); setPendingAnswer(!!retainedCanonicalAnswer(requestKey, id)); setError('');
     if (!name || !id) return;
-    let alive = true, pending = false;
+    let alive = true, pending = false, again = false, interval = 1000;
+    let timer: ReturnType<typeof setTimeout>;
+    let lastSession: ChatSession | undefined;
+    let lastTurn: SessionTurn | null = null;
     const controller = new AbortController();
     const refresh = async () => {
-      if (pending || !alive) return;
+      if (!alive) return;
+      if (pending) {again = true; return;}
+      clearTimeout(timer);
       pending = true;
       try {
-        const [session, entries, current] = await Promise.all([api.session(name), canonicalInputs(id, controller.signal), api.conversations.get(id, controller.signal)]);
+        const [session, entries, current] = await Promise.all([api.session(name, controller.signal), canonicalInputs(id, controller.signal), api.conversations.get(id, controller.signal)]);
         if (!alive) return;
         const unresolved = retainedCanonicalAnswer(requestKey, id);
-        setInputs(entries); setPendingAnswer(!!unresolved); setQuestion(unresolved && unresolved.payload.question_id !== current.pending_question?.id ? null : current.pending_question ?? null); setError('');
+        // Follow newly accepted delivery promptly, then rely on the existing
+        // job stream. Idle chats recheck access and changes less frequently.
+        const awaitingDelivery = entries.some(input => input.state === 'accepted' && !input.run_id && !input.delivery_issue);
+        const active = entries.some(input => !input.settled_at && !input.applied_at && !['failed','stopped'].includes(input.state));
+        interval = awaitingDelivery ? 200 : active || unresolved ? 1000 : 2500;
+        setInputs(previous => sameSnapshot(previous, entries) ? previous : entries);
+        setPendingAnswer(!!unresolved);
+        const question = unresolved && unresolved.payload.question_id !== current.pending_question?.id ? null : current.pending_question ?? null;
+        setQuestion(previous => sameSnapshot(previous, question) ? previous : question);
+        setError('');
         const turn = session.turn;
-        receiver.current.receive(session, turn?.job_id && !entries.some(input => input.run_id === turn.job_id) ? turn : null);
+        const linked = turn?.job_id && !entries.some(input => input.run_id === turn.job_id) ? turn : null;
+        if (!sameSnapshot(lastSession, session) || !sameSnapshot(lastTurn, linked)) {
+          lastSession = session;
+          lastTurn = linked;
+          receiver.current.receive(session, linked);
+        }
         const reply = entries.find(input => input.id === replyID.current);
         if (reply?.run_status === 'completed' && !reply.context_unavailable) {
           const answer = session.messages.find(message => message.turn_id === reply.id && message.job_id === reply.run_id && message.role === 'assistant');
@@ -47,11 +67,11 @@ export function useCanonicalConversation(name: string, id: string, handlers: {
           replyID.current = ''; receiver.current.unavailable(reply);
         }
       } catch (reason) { if (alive && reason instanceof Error) setError(reason.message); }
-      finally { pending = false; }
+      finally { pending = false; if (alive) {timer=setTimeout(()=>void refresh(),again?0:interval);again=false;} }
     };
     wake.current = () => void refresh();
-    void refresh(); const timer = window.setInterval(() => void refresh(), 1000);
-    return () => {alive = false; controller.abort(); window.clearInterval(timer); wake.current = () => {};};
+    void refresh();
+    return () => {alive = false; controller.abort(); clearTimeout(timer); wake.current = () => {};};
   }, [name, id, requestKey]);
   const control = async (input: CanonicalInput, kind: 'stop' | 'continue') => {
     const current = await api.conversations.get(id);

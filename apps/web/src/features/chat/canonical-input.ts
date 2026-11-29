@@ -40,9 +40,16 @@ async function savedCommand(key: string, command: Schema['ConversationCommand'])
   }
 }
 
+function preferenceIdentity(value: Schema['ConversationPreferences']) {
+  // Go omits empty profile fields. Treat those defaults as equivalent, so
+  // ordinary follow-ups do not rewrite configuration before every message.
+  return JSON.stringify({model:value.model??'',profile_id:value.profile_id??'',profile_revision:value.profile_revision??0,restrictions:value.restrictions??{},delegation:value.delegation??false});
+}
+
 export async function submitCanonicalSession(options: {
   name: string; id: string; key: string; content: string; model: string;
   responseProfile?: 'interactive' | 'extended'; maxTokens?: number;
+  generation?: Schema['ChatGenerationOptions'];
   profile?: {id: string; revision: number}; restrictions: Schema['AgentResourceRestrictions'];
   folder?: Schema['ExecutionWorkspace'] | null;
   folderApplied?: () => void;
@@ -65,6 +72,10 @@ export async function submitCanonicalSession(options: {
   const key = `${options.key}:input`;
   const payload: Schema['ConversationInboxInput'] = {content: options.content, model: options.model, origin: options.origin};
   if(options.responseProfile)payload.response_profile=options.responseProfile;
+  if (options.generation && !options.question && options.intent !== 'new_work') {
+    if (!options.profile) payload.generation = options.generation;
+    else if (options.generation.instructions) payload.generation = {instructions: options.generation.instructions};
+  }
   if(options.maxTokens!==undefined)payload.max_tokens=options.maxTokens;
   if (options.attachments?.length) Object.assign(payload, {source_session: options.name, attachments: options.attachments});
   if (options.images?.length) payload.images = options.images;
@@ -80,6 +91,7 @@ export async function submitCanonicalSession(options: {
   try {
     const stored = JSON.parse(readDraft(key)) as Schema['ConversationInputCommand'];
     const sameText = stored.payload?.content === options.content && stored.payload?.model === options.model && stored.payload?.origin === options.origin
+      && JSON.stringify(stored.payload?.generation) === JSON.stringify(payload.generation)
       && stored.payload?.response_profile === payload.response_profile && stored.payload?.max_tokens === payload.max_tokens
       && JSON.stringify(stored.payload?.attachments ?? []) === JSON.stringify(payload.attachments ?? [])
       && JSON.stringify(stored.payload?.images ?? []) === JSON.stringify(payload.images ?? [])
@@ -100,9 +112,10 @@ export async function submitCanonicalSession(options: {
   let conversation = await api.conversations.get(id);
   if (options.question) return dispatchInput(key, {request_id: crypto.randomUUID(), target_id: id, expected_revision: conversation.revision, kind: 'submit_input', payload}, options.error);
   const preferences: Schema['ConversationPreferences'] = {...conversation.preferences, model: options.model, profile_id: options.profile?.id ?? '', profile_revision: options.profile?.revision ?? 0, restrictions: intersectConversationRestrictions(conversation.preferences.restrictions ?? {}, options.restrictions)};
-  if (readDraft(`${options.key}:configuration`) || JSON.stringify(conversation.preferences) !== JSON.stringify(preferences)) {
-    await savedCommand(`${options.key}:configuration`, {request_id: crypto.randomUUID(), target_id: id, expected_revision: conversation.revision, kind: 'configure_conversation', payload: {preferences}});
-    conversation = await api.conversations.get(id);
+  if (readDraft(`${options.key}:configuration`) || preferenceIdentity(conversation.preferences) !== preferenceIdentity(preferences)) {
+    const receipt=await savedCommand(`${options.key}:configuration`, {request_id: crypto.randomUUID(), target_id: id, expected_revision: conversation.revision, kind: 'configure_conversation', payload: {preferences}});
+    if(!receipt.conversation)throw new Error(options.error);
+    conversation=receipt.conversation;
   }
   if (options.folder === null || options.folder?.project_context) {
     const receipt = await savedCommand(`${options.key}:folder`, {request_id: crypto.randomUUID(), target_id: id, expected_revision: conversation.revision, kind: options.folder ? 'use_project_folder' : 'clear_project_folder', payload: options.folder ? {folder: options.folder.reference} : {}});

@@ -1,6 +1,12 @@
 import { defineMessages } from './catalog';
 import type { LocaleCode } from './index';
 
+export const removeChatFolder = defineMessages<string>('i18n/execution-workspace:removeChatFolder', {
+  en:'Remove folder from chat', fr:'Retirer le dossier du chat', de:'Ordner aus dem Chat entfernen',
+  es:'Quitar carpeta del chat', ar:'إزالة المجلد من الدردشة', sw:'Ondoa folda kwenye gumzo',
+  sn:'Bvisa folda muhurukuro', nd:'Susa ifolda engxoxweni', zu:'Susa ifolda engxoxweni',
+});
+
 const en = {
   label: 'Workspace', none: 'No host folder', help: 'Select a connected, locally approved host. This does not create permissions or use the service folder.',
   empty: 'No approved hosts connected. Start one with offgrid agent workspace start FOLDER, then refresh.',

@@ -59,7 +59,7 @@ async function fixture(page: Page, { role = 'admin', language = 'en', unknown = 
 test('maintenance review lists exact settled receipts and cancellation has no effect',async({page})=>{
  const state=await fixture(page);state.snapshot.journal_revision='e'.repeat(64);
  state.snapshot.records=[{request_id:'settled-request',review_id:'c'.repeat(64),actor:'fixture-user',epoch:'e'.repeat(64),before:'b'.repeat(64),after:'d'.repeat(64),endpoint:'fixture@r1',state:'committed',created_at:'2026-11-21T00:00:00Z',resolved_at:'2026-11-21T00:00:01Z',resolved_by:'fixture-user',resolved_epoch:'e'.repeat(64)}];
- await page.goto('/ui/#/models');await page.getByRole('button',{name:'Configure endpoints',exact:true}).click();
+ await page.goto('/ui/#/models');await page.locator('.model-endpoint-settings > summary').click();await page.getByRole('button',{name:'Configure endpoints',exact:true}).click();
  const archive=page.getByRole('button',{name:'Archive settled receipts',exact:true});await archive.click();
  const dialog=page.getByRole('dialog');await expect(dialog).toContainText('settled-request');await expect(dialog).toContainText('Configuration and access stay unchanged');
  expect(state.posts).toHaveLength(0);await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);await expect(archive).toBeFocused();
@@ -70,7 +70,7 @@ test('maintenance review lists exact settled receipts and cancellation has no ef
 
 test('uncertain retirement consumes the displayed review and refresh never repeats the operation',async({page})=>{
  const state=await fixture(page,{unknown:true});state.snapshot.entries=[state.entry];state.snapshot.policy_maintenance={policy_revision:'c'.repeat(64),decision_count:2,retirable:['fixture@old']};
- await page.goto('/ui/#/models');await page.getByRole('button',{name:'Configure endpoints',exact:true}).click();
+ await page.goto('/ui/#/models');await page.locator('.model-endpoint-settings > summary').click();await page.getByRole('button',{name:'Configure endpoints',exact:true}).click();
  const retire=page.getByRole('button',{name:'Retire obsolete decisions',exact:true});await retire.click();
  const dialog=page.getByRole('dialog');await expect(dialog.locator('li')).toHaveText(['fixture@old']);await expect(dialog).toContainText('This does not enable access');
  expect(state.posts).toHaveLength(0);await dialog.getByRole('button',{name:'Retire obsolete decisions',exact:true}).click();await expect(dialog).toHaveCount(0);
@@ -80,7 +80,7 @@ test('uncertain retirement consumes the displayed review and refresh never repea
 });
 
 test('maintenance has no eligible action without a bounded preview',async({page})=>{
- await fixture(page);await page.goto('/ui/#/models');await page.getByRole('button',{name:'Configure endpoints',exact:true}).click();
+ await fixture(page);await page.goto('/ui/#/models');await page.locator('.model-endpoint-settings > summary').click();await page.getByRole('button',{name:'Configure endpoints',exact:true}).click();
  await expect(page.getByRole('button',{name:'Archive settled receipts',exact:true})).toBeDisabled();
  await expect(page.getByRole('button',{name:'Retire obsolete decisions',exact:true})).toBeDisabled();
 });
@@ -88,7 +88,7 @@ test('maintenance has no eligible action without a bounded preview',async({page}
 test('an unreadable owner file keeps the existing workspace recovery route reachable',async({page})=>{
  const state=await fixture(page);
  await page.route('**/inference-endpoints/configuration',route=>route.fulfill({status:409,json:{error:{message:'Endpoint owner file is unavailable'}}}));
- await page.goto('/ui/#/models');await page.getByRole('button',{name:'Configure endpoints',exact:true}).click();
+ await page.goto('/ui/#/models');await page.locator('.model-endpoint-settings > summary').click();await page.getByRole('button',{name:'Configure endpoints',exact:true}).click();
  await expect(page.locator('.endpoint-owner-panel')).toContainText('Endpoint owner file is unavailable');
  await expect(page.getByRole('button',{name:'Add endpoint',exact:true})).toBeDisabled();
  await page.getByRole('link',{name:'Workspace recovery',exact:true}).click();
@@ -107,7 +107,7 @@ test('historical paging rejects a changed journal and explicit refresh starts a 
   if(query.has('after'))return route.fulfill({status:409,json:{error:{message:'Endpoint history changed; restart browsing'}}});
   roots++;return route.fulfill({json:{journal_revision:roots===1?journal:changed,archive_id:pin,receipts:roots===1?receipts:[],...(roots===1?{next:hash(receipts.at(-1)!.record.request_id)}:{})}});
  });
- await page.goto('/ui/#/models');await page.getByRole('button',{name:'Configure endpoints',exact:true}).click();const history=page.locator('.endpoint-owner-history');
+ await page.goto('/ui/#/models');await page.locator('.model-endpoint-settings > summary').click();await page.getByRole('button',{name:'Configure endpoints',exact:true}).click();const history=page.locator('.endpoint-owner-history');
  await history.getByRole('button',{name:'Archived receipts',exact:true}).click();await expect(history.locator('.endpoint-owner-record')).toHaveCount(32);
  await history.getByRole('button',{name:'Show more',exact:true}).click();await expect(history.getByRole('alert')).toContainText('history changed');await expect(history.getByRole('button',{name:'Export this page',exact:true})).toBeDisabled();
  await history.getByRole('button',{name:'Refresh',exact:true}).click();await expect(history).toContainText('No matching history');expect(reads).toHaveLength(3);expect(reads[2]).toBe('');expect(reads[1]).toContain('journal_revision='+journal);expect(state.posts).toHaveLength(0);
@@ -118,7 +118,7 @@ for(const language of ['en','ar','zh-Hans'] as const) test(`maintenance review c
  const identities=Array.from({length:64},(_,index)=>`${String(index).padStart(3,'0')}${'x'.repeat(125)}@${'r'.repeat(128)}`);
  state.snapshot.policy_maintenance={policy_revision:'c'.repeat(64),decision_count:64,retirable:identities};
  await page.setViewportSize({width:390,height:844});await page.goto('/ui/#/models');
- await page.getByRole('button',{name:endpointOwner[language].configure,exact:true}).click();
+ await page.locator('.model-endpoint-settings > summary').click();await page.getByRole('button',{name:endpointOwner[language].configure,exact:true}).click();
  const opener=page.getByRole('button',{name:copy.retire,exact:true});await opener.click();const dialog=page.getByRole('dialog');
  await expect(dialog).toContainText(copy.retireHint);await expect(dialog.locator('li')).toHaveCount(64);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
@@ -131,7 +131,7 @@ for(const language of ['en','ar','zh-Hans'] as const) test(`maintenance review c
  await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);await expect(opener).toBeFocused();expect(state.posts).toHaveLength(0);
 });
 async function openForm(page:Page) {
- await page.goto('/ui/#/models');await page.getByRole('button',{name:'Configure endpoints',exact:true}).click();
+ await page.goto('/ui/#/models');await page.locator('.model-endpoint-settings > summary').click();await page.getByRole('button',{name:'Configure endpoints',exact:true}).click();
  await page.getByRole('button',{name:'Add endpoint',exact:true}).click();
  const dialog=page.getByRole('dialog');
  await dialog.getByLabel('Endpoint ID',{exact:true}).fill('fixture');await dialog.getByLabel('New revision',{exact:true}).fill('r1');
@@ -169,13 +169,13 @@ test('lost publication response consumes review, shows durable recovery and neve
  await page.locator('.endpoint-owner-panel').getByRole('button',{name:'Refresh',exact:true}).click();
  await expect(page.getByRole('button',{name:'Save reviewed configuration',exact:true})).toHaveCount(0);
  expect(state.posts.filter(item=>item.path.endsWith('/commit'))).toHaveLength(1);
- await page.reload();await page.getByRole('button',{name:'Configure endpoints',exact:true}).click();
+ await page.reload();await page.locator('.model-endpoint-settings > summary').click();await page.getByRole('button',{name:'Configure endpoints',exact:true}).click();
  await expect(page.locator('.endpoint-owner-record')).toContainText('Saved; reconciliation required');
  expect(state.posts.filter(item=>item.path.endsWith('/commit'))).toHaveLength(1);
 });
 test('an update cannot silently discard an existing credential',async({page})=>{
  const state=await fixture(page);state.snapshot.entries=[{...state.entry,credential_configured:true}];
- await page.goto('/ui/#/models');await page.getByRole('button',{name:'Configure endpoints',exact:true}).click();
+ await page.goto('/ui/#/models');await page.locator('.model-endpoint-settings > summary').click();await page.getByRole('button',{name:'Configure endpoints',exact:true}).click();
  await page.getByRole('button',{name:'Update endpoint',exact:true}).click();const dialog=page.getByRole('dialog');
  await expect(dialog.getByLabel('Endpoint ID',{exact:true})).toBeDisabled();await dialog.getByLabel('New revision',{exact:true}).fill('r2');
  await dialog.getByLabel('I confirm the deployment uses this exact model and runtime identity.',{exact:true}).check();
@@ -187,7 +187,7 @@ test('an update cannot silently discard an existing credential',async({page})=>{
 });
 test('credential selection is exact-origin bound and has a stable accessible label',async({page})=>{
  const state=await fixture(page);state.snapshot.entries=[state.entry];state.snapshot.credential_references=[{id:'fixture-credential',origins:[state.entry.url!]},{id:'other-credential',origins:['https://other.example.test']}];
- await page.goto('/ui/#/models');await page.getByRole('button',{name:'Configure endpoints',exact:true}).click();await page.getByRole('button',{name:'Update endpoint',exact:true}).click();
+ await page.goto('/ui/#/models');await page.locator('.model-endpoint-settings > summary').click();await page.getByRole('button',{name:'Configure endpoints',exact:true}).click();await page.getByRole('button',{name:'Update endpoint',exact:true}).click();
  const dialog=page.getByRole('dialog'),credential=dialog.getByLabel('Approved credential reference',{exact:true});
  await credential.selectOption('fixture-credential');await expect(credential).toHaveValue('fixture-credential');await expect(credential.locator('option')).toHaveCount(2);
  await dialog.getByLabel('HTTPS origin',{exact:true}).fill('https://other.example.test');await expect(credential).toHaveValue('');
@@ -195,7 +195,7 @@ test('credential selection is exact-origin bound and has a stable accessible lab
 });
 test('managed configuration sends only an approved template and explicit actor/model revision identity',async({page})=>{
  const state=await fixture(page);state.snapshot.managed_templates=[{id:'local-fixture',entry:{...state.entry,url:'http://127.0.0.1:11434',managed:true,managed_template:'local-fixture'}}];
- await page.goto('/ui/#/models');await page.getByRole('button',{name:'Configure endpoints',exact:true}).click();await page.getByRole('button',{name:'Add endpoint',exact:true}).click();
+ await page.goto('/ui/#/models');await page.locator('.model-endpoint-settings > summary').click();await page.getByRole('button',{name:'Configure endpoints',exact:true}).click();await page.getByRole('button',{name:'Add endpoint',exact:true}).click();
  const dialog=page.getByRole('dialog');await dialog.getByLabel('Endpoint ID',{exact:true}).fill('local-fixture');await dialog.getByLabel('New revision',{exact:true}).fill('r1');
  await dialog.getByLabel('Transport',{exact:true}).selectOption('managed');await dialog.getByLabel('Approved local template',{exact:true}).selectOption('local-fixture');
  await expect(dialog.getByLabel('HTTPS origin',{exact:true})).toHaveCount(0);await expect(dialog).toContainText('http://127.0.0.1:11434');
@@ -205,7 +205,7 @@ test('managed configuration sends only an approved template and explicit actor/m
 });
 test('stale preparation retains editable inputs and never offers a commit',async({page})=>{
  const state=await fixture(page);state.snapshot.entries=[state.entry];state.stale=true;
- await page.goto('/ui/#/models');await page.getByRole('button',{name:'Configure endpoints',exact:true}).click();await page.getByRole('button',{name:'Update endpoint',exact:true}).click();
+ await page.goto('/ui/#/models');await page.locator('.model-endpoint-settings > summary').click();await page.getByRole('button',{name:'Configure endpoints',exact:true}).click();await page.getByRole('button',{name:'Update endpoint',exact:true}).click();
  const dialog=page.getByRole('dialog');await dialog.getByLabel('New revision',{exact:true}).fill('r2');await dialog.getByLabel('I confirm the deployment uses this exact model and runtime identity.',{exact:true}).check();
  await dialog.getByRole('button',{name:'Review configuration',exact:true}).click();await expect(dialog.getByRole('alert')).toContainText('Owner file changed');await expect(dialog.getByLabel('New revision',{exact:true})).toHaveValue('r2');
  await expect(dialog.getByRole('button',{name:'Save reviewed configuration',exact:true})).toHaveCount(0);expect(state.posts).toHaveLength(1);
@@ -216,10 +216,12 @@ test('ordinary users have no owner control',async({page})=>{
 });
 test('unsupported service has no owner control',async({page})=>{
  const state=await fixture(page);state.unsupported=true;await page.goto('/ui/#/models');
+ await page.locator('.model-endpoint-settings > summary').click();
  await expect(page.getByRole('button',{name:'Configure endpoints',exact:true})).toHaveCount(0);
 });
 test('Arabic owner dialog preserves keyboard focus and fits a narrow viewport',async({page},testInfo)=>{
  await fixture(page,{language:'ar'});await page.setViewportSize({width:390,height:844});await page.goto('/ui/#/models');
+ await page.locator('.model-endpoint-settings > summary').click();
  await page.getByRole('button',{name:'إعداد نقاط الاتصال',exact:true}).click();const add=page.getByRole('button',{name:'إضافة نقطة اتصال',exact:true});await add.click();
  await expect(page.getByRole('dialog')).toContainText('أصل HTTPS');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);

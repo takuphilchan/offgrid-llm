@@ -24,6 +24,11 @@ export function useChatSpeech(preferences: VoicePreferences, locale: Parameters<
     if (!active?.matchesSource(source) || !active.bindSource(source)) return false;
     active.finish(answer); return true;
   };
+  const previewSpeech = (text: string, source: SpeechSource) => {
+    const active=speech.current;
+    if (!active?.matchesSource(source) || !active.bindSource(source)) return;
+    active.preview(text);
+  };
   const stopSpeechFor = (source: SpeechSource) => {
     if (!speech.current?.matchesSource(source)) return false;
     stopSpeech(); return true;
@@ -48,7 +53,7 @@ export function useChatSpeech(preferences: VoicePreferences, locale: Parameters<
       window.setTimeout(() => {
         if (current() && mounted.current && receipt?.state === 'completed' && receipt.source && delivery.current?.playbackID === receipt.playbackID && delivery.current.state === 'completed') {talk.setState('listening'); talk.nextCycle();}
       }, 0);
-    } : undefined, {owner, changed: value => {if (owns()) delivery.current = value;}});
+    } : undefined, {owner, changed: value => {if (owns()) delivery.current = value;}}, fromTalk ? talk.speechStatus.current : undefined);
     delivery.current = speech.current.delivery();
     if (source) speech.current.bindSource(source);
     return speech.current;
@@ -73,5 +78,5 @@ export function useChatSpeech(preferences: VoicePreferences, locale: Parameters<
     } catch (reason) { if (!check.signal.aborted) setSpeechError(reason instanceof Error ? reason.message : voiceText(locale).speechUnavailable); }
     finally { if (!check.signal.aborted) setCheckingSpeech(false); }
   };
-  return { speakResponses, speechState, speechError, setSpeechError, checkingSpeech, speech, delivery, stopSpeech, stopSpeechFor, finishSpeech, toggleSpeech, beginSpeech, retainSpeechIntent };
+  return { speakResponses, speechState, speechError, setSpeechError, checkingSpeech, speech, delivery, stopSpeech, stopSpeechFor, finishSpeech, previewSpeech, toggleSpeech, beginSpeech, retainSpeechIntent };
 }

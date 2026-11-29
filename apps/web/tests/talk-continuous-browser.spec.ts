@@ -9,7 +9,10 @@ async function continuousFixture(page: Page, echoCancellation: boolean | 'all' =
   const fixture = await canonicalTalkFixture(page);
   await page.addInitScript(({echoCancellation, noiseSuppression}) => {
     const state = window as any;
-    window.AudioContext = state.nativeCaptureContext;
+    state.captureContexts = [];
+    window.AudioContext = class extends state.nativeCaptureContext {
+      constructor(...args: any[]) { super(...args); state.captureContexts.push(this); }
+    } as typeof AudioContext;
     Object.defineProperty(navigator, 'mediaDevices', {configurable: true, value: {getUserMedia: async () => {
       state.mic.permissions++;
       const context = new state.nativeCaptureContext();
@@ -39,12 +42,14 @@ for (const theme of ['light','dark']) test(`capture documentation automatic Talk
   await continuousFixture(page);
   await page.evaluate(theme => {document.documentElement.dataset.theme=theme;},theme);
   const surface=page.locator('.talk-surface');
+  await expect(surface.locator('.voice-core')).toHaveCSS('animation-name','none');
+  await expect(surface.locator('.talk-visual')).toHaveCSS('transform','none');
   await expect(surface.locator('.talk-surface-copy [role=status]')).toHaveText('Listening');
   await expect(surface.getByRole('button')).toHaveCount(1);
   await expect(surface).toHaveCSS('opacity','1');
   await page.evaluate(()=>document.fonts.ready);
   await mkdir(resolve('../../build/documentation-captures'),{recursive:true});
-  await page.screenshot({path:resolve(`../../build/documentation-captures/voice-listening-${theme}.png`),animations:'disabled'});
+  await page.screenshot({path:resolve(`../../build/documentation-captures/auto-talk-${theme}.png`),animations:'disabled'});
   await page.keyboard.press('Escape');
   await expect(surface).toHaveCount(0);
 });
@@ -77,8 +82,17 @@ for (const theme of ['light','dark']) for (const viewport of [{width:630,height:
       }
     };
     await expect(surface.getByRole('button')).toHaveCount(1);
-    const stopPosition = await surface.getByRole('button',{name:'Stop Talk',exact:true}).boundingBox();
-    expect(stopPosition!.x + stopPosition!.width / 2).toBeCloseTo(viewport.width / 2, 0);
+    const stop = surface.getByRole('button',{name:'Stop Talk',exact:true});
+    await expect(stop).toHaveText('');
+    await expect(stop).toHaveAttribute('title','Stop Talk');
+    await expect(stop.locator('.talk-end-symbol')).toBeVisible();
+    const stopPosition = await stop.boundingBox();
+    expect(stopPosition!.width).toBe(stopPosition!.height);
+    expect(stopPosition!.width).toBeGreaterThanOrEqual(44);
+    const orb=await surface.locator('.talk-visual').boundingBox();
+    expect(Math.abs(stopPosition!.x+stopPosition!.width/2-viewport.width/2)).toBeLessThan(2);
+    expect(stopPosition!.y).toBeGreaterThanOrEqual(orb!.y+orb!.height);
+    expect(stopPosition!.y-(orb!.y+orb!.height)).toBeLessThan(90);
     expect(await surface.locator('.talk-surface-controls').evaluate(element=>getComputedStyle(element).borderTopWidth)).toBe('0px');
     await geometry();await screenshot('monitoring');
     await page.keyboard.press('Tab');
@@ -99,9 +113,11 @@ for (const theme of ['light','dark']) for (const viewport of [{width:630,height:
     await expect.poll(() => fixture.submissions().length).toBe(1);
     fixture.complete(1, 'The offline option keeps processing local.');
     await expect(surface.locator('.talk-surface-copy [role=status]')).toHaveText('Speaking');
-    const again=surface.getByRole('button',{name:'Speak again',exact:true});
-    await expect(again).toBeVisible();
-    expect(await again.evaluate(element=>{const range=document.createRange();range.selectNodeContents(element);return range.getClientRects().length;})).toBe(1);
+    const microphone=surface.getByRole('button',{name:'Talk now',exact:true});
+    await expect(microphone).toBeVisible();
+    await expect(microphone).toHaveAttribute('title','Talk now');
+    const micPosition=await microphone.boundingBox();
+    expect(micPosition!.y+micPosition!.height/2).toBe(stopPosition!.y+stopPosition!.height/2);
     expect(await surface.getByRole('button',{name:'Stop Talk',exact:true}).boundingBox()).toEqual(stopPosition);
     await geometry();await screenshot('speaking');
     await surface.getByRole('button',{name:'Stop Talk',exact:true}).click();
@@ -111,7 +127,11 @@ for (const theme of ['light','dark']) for (const viewport of [{width:630,height:
 }
 
 test('one real AudioWorklet stream interrupts playback before transcription and retains canonical work', async ({page}) => {
+  const statusReads: string[] = [];
+  page.on('request', req => { if (new URL(req.url()).pathname === '/v1/audio/status') statusReads.push(req.url()); });
   const fixture = await continuousFixture(page);
+  const readsAtStart = statusReads.length;
+  expect(readsAtStart).toBe(1);
   const onset = async () => {
     await page.evaluate(() => {(window as any).syntheticCapture.gain.gain.value = .15;});
     await expect(page.locator('[data-capture-phase=recording]')).toBeVisible();
@@ -137,6 +157,7 @@ test('one real AudioWorklet stream interrupts playback before transcription and 
   await page.getByRole('button', {name: 'Stop Talk', exact: true}).click();
   await expect.poll(() => page.evaluate(() => (window as any).mic.stops)).toBe(1);
   expect(fixture.submissions()).toHaveLength(2);
+  expect(statusReads).toHaveLength(readsAtStart);
 });
 
 test('quiet gapped speech interrupts and submits hands-free with all-mode AEC and no noise suppression', async ({page}) => {
@@ -220,6 +241,19 @@ test('Stop Talk aborts recognition and fences its late transcript', async ({page
   expect(fixture.commands.find(command => command.kind === 'stop').target_id).toBe('original-input');
 });
 
+test('a short renderer stall during speech keeps the same recording', async ({page}) => {
+  await continuousFixture(page);
+  await page.evaluate(() => { (window as any).syntheticCapture.gain.gain.value=.15; });
+  await expect(page.locator('[data-capture-phase=recording]')).toBeVisible();
+  // Rendering can be busy even though the audio thread is still recording.
+  await page.evaluate(() => { const until=performance.now()+200; while(performance.now()<until) {} });
+  await page.waitForFunction(()=>(window as any).mic.stops===0);
+  await page.getByRole('button',{name:'Stop recording',exact:true}).click();
+  await expect.poll(()=>page.evaluate(()=>(window as any).mic.pending.length)).toBe(1);
+  await expect(page.locator('.talk-surface-error')).toHaveCount(0);
+  await page.getByRole('button',{name:'Stop Talk',exact:true}).click();
+});
+
 test('device loss discards the partial utterance and releases its capture', async ({page}) => {
   const fixture = await continuousFixture(page);
   await page.evaluate(() => {(window as any).syntheticCapture.gain.gain.value = .15;});
@@ -249,7 +283,7 @@ test('unverified echo cancellation prevents automatic interruption during playba
   // Exercise several onset windows, measured by the actual audio sample clock.
   await expect.poll(() => page.evaluate(() => (window as any).syntheticCapture.context.currentTime)).toBeGreaterThan(onset + .6);
   expect(await page.evaluate(() => (window as any).players[0].paused)).toBe(false);
-  await expect(page.locator('.voice-interruption-hint')).toContainText('Choose Speak again');
+  await expect(page.locator('.voice-interruption-hint')).toContainText('Tap the microphone to interrupt playback');
   await expect(page.locator('[data-capture-phase=monitoring]')).toHaveCount(1);
   expect(fixture.submissions()).toHaveLength(1);
   await page.getByRole('button', {name: 'Stop Talk', exact: true}).click();
@@ -348,4 +382,35 @@ test('empty recognition and discarded continuous utterances re-arm without sendi
   expect(await page.evaluate(() => (window as any).mic.permissions)).toBe(1);
   await page.getByRole('button', {name: 'Stop Talk', exact: true}).click();
   await expect.poll(() => page.evaluate(() => (window as any).mic.stops)).toBe(1);
+});
+
+test('a hung short Auto transcription releases capture and cannot submit a late result', async ({page}) => {
+  const fixture = await continuousFixture(page);
+  await page.clock.install();
+  await page.evaluate(() => {(window as any).syntheticCapture.gain.gain.value=.15;});
+  await expect(page.locator('[data-capture-phase=recording]')).toBeVisible();
+  await page.evaluate(() => {(window as any).syntheticCapture.gain.gain.value=0;});
+  await page.getByRole('button',{name:'Stop recording',exact:true}).click();
+  await expect.poll(()=>page.evaluate(()=>(window as any).mic.pending.length)).toBe(1);
+  await page.clock.fastForward(31_000);
+  // A cold USB worker can still be loading at the previous thirty-second limit.
+  await expect(page.locator('[data-capture-phase=transcribing]')).toHaveCount(1);
+  await expect(page.locator('.talk-surface-error')).toBeHidden();
+  await page.clock.fastForward(90_000);
+  await expect(page.locator('.talk-surface-error')).toBeVisible();
+  await expect(page.getByRole('button',{name:'Stop Talk',exact:true})).toBeEnabled();
+  await expect.poll(()=>page.evaluate(()=>(window as any).mic.stops)).toBe(1);
+  await page.evaluate(()=>(window as any).mic.pending[0].finish('Late recognition must not send.'));
+  expect(fixture.submissions()).toHaveLength(0);
+  await page.getByRole('button',{name:'Stop Talk',exact:true}).click();
+});
+
+test('a suspended Auto audio graph exits waiting and keeps Stop available', async ({page}) => {
+  await continuousFixture(page);
+  await page.clock.install();
+  await page.evaluate(()=>(window as any).captureContexts[0].suspend());
+  await page.clock.fastForward(17_000);
+  await expect(page.locator('.talk-surface-error')).toBeVisible();
+  await expect(page.getByRole('button',{name:'Stop Talk',exact:true})).toBeEnabled();
+  await page.getByRole('button',{name:'Stop Talk',exact:true}).click();
 });

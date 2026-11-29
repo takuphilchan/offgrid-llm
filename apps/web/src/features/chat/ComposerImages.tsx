@@ -11,6 +11,7 @@ import {imageMetadataNotice} from '../../i18n/image-metadata';
 import {imageDisplayURL} from './image-display';
 import './composer-images.css';
 import {AttachmentPreparing} from './AttachmentPreparing';
+import {imageChatAvailable} from '../../api/model-capabilities';
 
 const limit=2*1024*1024;
 export function readImages(value:string):SessionImage[]{
@@ -21,7 +22,8 @@ export function useComposerImages(scope:string,id:string,disabled:boolean,availa
  const {locale,messages}=useI18n(),copy=chatImages(locale);
  const historyImages=useMemo(()=>availability.history.flatMap(message=>message.images??[]),[availability.history]);
  const orientationNeeded=useMemo(()=>[...images,...historyImages].some(image=>needsImageOrientation(image.data_url)),[images,historyImages]);
- const blocker=!(images.length||historyImages.length)?'':availability.agent?copy.agent:!availability.service||(orientationNeeded&&!availability.orientation)?copy.service:!['unknown','tested'].includes(availability.model?.capability_status?.vision??'')?copy.model:'';
+ const hasImages=images.length>0||historyImages.length>0;
+ const blocker=!hasImages?'':availability.agent?copy.agent:!availability.service||(orientationNeeded&&!availability.orientation)?copy.service:!imageChatAvailable(availability.model)?copy.model:'';
  const blockerCode=blocker===copy.model?'vision_projector_unavailable':'';
  const [error,setError]=useState(''),[processing,setProcessing]=useState(false);
  const current=useRef(draft.key);current.current=draft.key;
@@ -52,7 +54,7 @@ export function useComposerImages(scope:string,id:string,disabled:boolean,availa
   }catch(problem){if(current.current===key)setError(problem instanceof ImageMetadataError?imageMetadataNotice(locale):copy.limits);}
   finally{pending.current=false;setProcessing(false);}
  };
- return {...draft,images,error,processing,copy,blocker,blockerCode,
+ return {...draft,images,hasImages,error,processing,copy,blocker,blockerCode,
   paste:(event:ClipboardEvent)=>{const files=[...event.clipboardData.files];if(files.length){event.preventDefault();void add(files);}},
   dragOver:(event:DragEvent)=>{if(event.dataTransfer.types.includes('Files')){event.preventDefault();event.dataTransfer.dropEffect=disabled?'none':'copy';}},
   drop:(event:DragEvent)=>{if(event.dataTransfer.types.includes('Files')){event.preventDefault();void add([...event.dataTransfer.files]);}},

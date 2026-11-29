@@ -7,6 +7,15 @@
  .image-attachment-open > span { display:block; padding:8px 10px; font-size:var(--type-caption); overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
  .composer .image-attachments .image-attachment-remove { position:absolute; inset-block-start:5px; inset-inline-end:5px; width:28px; height:28px; min-height:28px; padding:0; border:1px solid var(--line); border-radius:50%; background:var(--surface-1); color:var(--text); box-shadow:0 1px 4px #0001; }
  .image-input-notice { margin:4px 10px; color:var(--muted); font-size:var(--type-meta); line-height:1.5; }
+ .composer .image-attachments { margin:4px 4px 6px; }
+ .composer .image-attachments figure { width:min(100%,13rem); }
+ .composer .image-attachment-open { display:flex; align-items:center; padding-inline-end:2rem; border-radius:9px; }
+ .composer .image-attachment-open img { flex:none; width:3.25rem; height:3.25rem; object-fit:cover; }
+ .composer .image-attachment-open > span { min-width:0; }
+ .composer .image-attachments .image-attachment-remove { inset-block-start:50%; transform:translateY(-50%); inset-inline-end:2px; box-shadow:none; background:transparent; border:0; }
+ .composer .image-input-notice { display:flex; align-items:baseline; flex-wrap:wrap; gap:.15rem .5rem; }
+ .composer .image-input-notice button { min-height:32px; padding:0 .25rem; }
+ @media(pointer:coarse) { .composer .image-attachment-open { padding-inline-end:3rem; } }
  .composer .composer-image-add { color:var(--muted); background:transparent; border-color:transparent; }
  .composer .composer-image-add:hover:not(:disabled) { color:var(--text); background:var(--surface-2); }
  .image-preview { width:min(1100px,calc(100vw - 32px)); height:min(820px,calc(100dvh - 32px)); max-width:none; max-height:none; margin:auto; padding:0; color:var(--text); background:var(--surface-1); border:1px solid var(--line); border-radius:16px; overflow:hidden; box-shadow:var(--shadow); }

@@ -3,6 +3,8 @@ import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {craftFixture} from './helpers/craft-fixture';
+import {openLibraryTool} from './helpers/workspace-actions';
+import {collectionManagement} from '../src/i18n/collection-management';
 const desktop=resolve('../desktop');
 const themes=JSON.parse(readFileSync(resolve(desktop,'theme-palettes.json'),'utf8')).themes;
 const copy=JSON.parse(readFileSync(resolve('public/desktop-presentation.json'),'utf8'));
@@ -21,6 +23,17 @@ for(const [theme,palette] of [['light','slate'],['dark','offgrid']] as const) {
   await expect(page.locator('body')).toHaveCSS('border-top-left-radius','20px');
   await page.screenshot({path:info.outputPath('terminal-'+theme+'.png')});
   await page.emulateMedia({reducedMotion:'reduce'});await cards.first().hover();await expect(cards.first()).toHaveCSS('transform','none');
+  const menu=page.locator('#launch-menu');
+  await page.locator('#new').click();
+  await expect(menu.locator('#cli')).toBeFocused();
+  const surface=(selector:string)=>page.locator(selector).evaluate(el=>{
+    const style=getComputedStyle(el);return [style.backgroundColor,style.borderRadius,style.boxShadow];
+  });
+  const menuSurface=await surface('#launch-menu:popover-open');
+  await page.keyboard.press('Escape');await expect(menu).toBeHidden();
+  await page.locator('#display-settings').click();
+  expect(await surface('#terminal-display:modal')).toEqual(menuSurface);
+  await page.keyboard.press('Escape');await expect(page.locator('#display-settings')).toBeFocused();
  });
  test('startup follows the chosen palette, with restrained loading and actionable recovery '+theme,async({page},info)=>{
   const presentation={locale:'en',effectiveTheme:theme,palette:themes[palette][theme],appearance:{reduceMotion:false},copy:copy.en};
@@ -29,10 +42,11 @@ for(const [theme,palette] of [['light','slate'],['dark','offgrid']] as const) {
   await expect(page.locator('html')).toHaveAttribute('data-startup-state','loading');
   await expect(page.locator('#technical')).toBeHidden();await expect(page.locator('#recovery')).toBeHidden();
   expect(await page.locator('html').evaluate(el=>getComputedStyle(el).getPropertyValue('--bg').trim())).toBe(presentation.palette['surface-0']);
-  const brandLayer=page.locator('header svg');
-  await expect(brandLayer).toHaveCSS('animation-name','startup-breathe');
+  const progress=page.locator('.startup-progress span');
+  await expect(progress).toBeVisible();
+  await expect(progress).toHaveCSS('animation-name','startup-scan');
   await page.screenshot({path:info.outputPath('startup-'+theme+'.png')});
-  await page.emulateMedia({reducedMotion:'reduce'});await expect(brandLayer).toHaveCSS('animation-name','none');
+  await page.emulateMedia({reducedMotion:'reduce'});await expect(progress).toHaveCSS('animation-name','none');
   await page.evaluate(()=>(window as any).startupFixtureState({state:'unavailable',reason:'Fixture service is stopped',managedByDesktop:true}));
   await expect(page.locator('#retry')).toBeVisible();await expect(page.locator('#technical')).toBeVisible();await expect(page.locator('#separate')).toBeHidden();
   await expect(page.locator('#technical')).toHaveCSS('border-top-width','0px');
@@ -51,17 +65,17 @@ test('shell separates its panels with rounded surfaces rather than vertical rule
  }
 });
 
-for(const [locale,theme,width] of [['en','light',1440],['ar','dark',390]] as const) test('Library action cards and child widgets '+locale,async({page},info)=>{
+for(const [locale,theme,width] of [['en','light',1440],['ar','dark',390]] as const) test('Library document actions and child widgets '+locale,async({page},info)=>{
  const state=await craftFixture(page,locale,theme);
  await page.route('**/api/v2/system',r=>r.fulfill({json:{product:'offgrid',version:'fixture',workspace_id:'craft',api_version:2,capabilities:['knowledge-collections-v1','document-comparison-jobs-v1','document-analysis-history-v1','document-synthesis-candidates-v1']}}));
  await page.route('**/v1/collections*',r=>r.fulfill({json:{collections:[]}}));
  await page.route('**/v1/users',r=>r.fulfill({json:{users:[]}}));
- await page.route('**/v1/documents',r=>r.fulfill({json:{documents:[]}}));
+ await page.route('**/v1/documents',r=>r.fulfill({json:{documents:['Field notes','Checklist'].map((name,i)=>({id:'doc-'+i,name:name+'.txt',index_status:'ready',chunk_count:1,extraction_revision:'rev-'+i}))}}));
  await page.route('**/v1/document-analyses/synthesis?*',r=>r.fulfill({json:{analyses:[],next_offset:null}}));
  await page.setViewportSize({width,height:900});await page.goto('/ui/#/knowledge');
- const cards=page.locator('.knowledge-workflows .action-card');await expect(cards).toHaveCount(2);
+ const cards=page.locator('.knowledge-workflows').getByRole('button');await expect(cards).toHaveCount(2);
  await page.screenshot({path:info.outputPath('library-'+locale+'.png'),fullPage:true});
- const collections=page.locator('.collection-library-controls button.icon-button');await collections.click();const manager=page.locator('.collection-manager');await expect(manager).toBeVisible();
+ const collections=await openLibraryTool(page,collectionManagement(locale).title,locale);const manager=page.locator('.collection-manager');await expect(manager).toBeVisible();
  await manager.locator('.collection-new').click();await expect(manager.locator('.collection-create input')).toBeVisible();
  await page.screenshot({path:info.outputPath('collection-'+locale+'.png')});
  await page.keyboard.press('Escape');await expect(collections).toBeFocused();

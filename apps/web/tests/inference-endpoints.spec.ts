@@ -32,6 +32,9 @@ async function fixture(page:Page,role='admin',locale='en') {
 
 test('administrator reviews exact endpoint, probes without qualification and disables without legacy mutations',async({page},testInfo)=>{
  const state=await fixture(page);await page.goto('/ui/#/models');
+ await expect(page.locator('.installed-model').first()).toBeVisible();
+ expect(state.requests).not.toContain('GET /api/v2/inference-endpoints');
+ await page.locator('.model-endpoint-settings > summary').click();
  const card=page.locator('.endpoint-model');await expect(card).toContainText('Review required');
  await card.getByRole('button',{name:'Review and enable',exact:true}).click();
  await expect(page.getByRole('dialog')).toContainText(state.item.url);
@@ -52,6 +55,7 @@ test('administrator reviews exact endpoint, probes without qualification and dis
 
 test('stale review stays visible for refresh without automatic retry',async({page})=>{
  const state=await fixture(page);await page.goto('/ui/#/models');
+ await page.locator('.model-endpoint-settings > summary').click();
  await page.locator('.endpoint-model').getByRole('button',{name:'Review and enable',exact:true}).click();state.stale=true;
  await page.getByRole('dialog').getByRole('button',{name:'Review and enable',exact:true}).click();
  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('changed');
@@ -70,6 +74,7 @@ test('ordinary user sees endpoint selection without admin configuration or file 
 
 test('Arabic endpoint review has translated controls and fits the viewport',async({page},testInfo)=>{
  await fixture(page,'admin','ar');await page.goto('/ui/#/models');
+ await page.locator('.model-endpoint-settings > summary').click();
  await expect(page.locator('.endpoint-model').getByRole('button',{name:'مراجعة وتفعيل',exact:true})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
  await page.screenshot({path:testInfo.outputPath('endpoint-management-ar.png'),fullPage:true});
@@ -77,6 +82,7 @@ test('Arabic endpoint review has translated controls and fits the viewport',asyn
 
 test('Chinese preview endpoint copy stays in the selected language',async({page},testInfo)=>{
  await fixture(page,'admin','zh-Hans');await page.goto('/ui/#/models');
+ await page.locator('.model-endpoint-settings > summary').click();
  await expect(page.locator('.endpoint-model').getByRole('button',{name:'审核并启用',exact:true})).toBeVisible();
  await expect(page.locator('.inference-endpoint-section')).not.toContainText('Review and enable');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
@@ -87,6 +93,7 @@ for(const locale of Object.keys(languageRegistry)) test(`older service explains 
  const state=await fixture(page,'admin',locale);
  await page.route('**/api/v2/inference-endpoints',route=>route.fulfill({status:404,body:'not found'}));
  await page.goto('/ui/#/models');
+ await page.locator('.model-endpoint-settings > summary').click();
  const section=page.locator('.inference-endpoint-section');
  const status=section.getByRole('status');await expect(status).toBeVisible();
  if(locale==='en')await expect(status).toHaveText('This service does not support inference endpoint management. Installed local models remain available.');
@@ -102,6 +109,7 @@ test('endpoint read outages remain retryable and are not reported as unsupported
  const state=await fixture(page);
  await page.route('**/api/v2/inference-endpoints',route=>route.fulfill({status:503,json:{error:'Endpoint status unavailable'}}));
  await page.goto('/ui/#/models');
+ await page.locator('.model-endpoint-settings > summary').click();
  const section=page.locator('.inference-endpoint-section');
  await expect(section.getByRole('alert')).toContainText('Endpoint status unavailable');
  await expect(section.getByText('This service does not support inference endpoint management.',{exact:false})).toHaveCount(0);
@@ -115,6 +123,7 @@ test('unsupported management preserves endpoint models advertised by the service
  const state=await fixture(page);state.item.enabled=true;
  await page.route('**/api/v2/inference-endpoints',route=>route.fulfill({status:404,body:'not found'}));
  await page.goto('/ui/#/models');
+ await page.locator('.model-endpoint-settings > summary').click();
  const section=page.locator('.inference-endpoint-section');
  await expect(section.getByRole('status')).toContainText('does not support');
  const card=section.locator('.endpoint-model');await expect(card).toContainText(state.item.model_id);

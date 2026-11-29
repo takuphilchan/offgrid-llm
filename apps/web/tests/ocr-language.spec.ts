@@ -43,7 +43,7 @@ for(const locale of ['en','ar'] as LocaleCode[])test(`Knowledge saves its explic
  await page.route('**/v1/documents/imports*',r=>r.fulfill({json:new URL(r.request().url()).searchParams.has('id')?{...collectionImportReceipt('import-fixture','ready'),ocr_language:'fra'}:{imports:[]}}));
  await page.goto('/ui/#/knowledge');
  await page.locator('[data-knowledge-import]').setInputFiles({name:'record.png',mimeType:'image/png',buffer:Buffer.from('authored upload transport fixture')});
- await page.getByRole('dialog').getByLabel(ocrChoice(locale).language,{exact:true}).selectOption('fra');
+ await page.locator('.library-import-review').getByLabel(ocrChoice(locale).language,{exact:true}).selectOption('fra');
  await reviewKnowledgeImport(page,locale);
  await expect.poll(()=>selections).toEqual(['fra']);
  await expect(page.locator('.knowledge-import-results [data-state="added"]')).toHaveCount(1);

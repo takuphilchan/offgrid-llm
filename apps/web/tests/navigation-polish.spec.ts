@@ -5,13 +5,15 @@ import {modelLibrary} from '../src/i18n/model-library';
 import {mkdirSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {workspaceShell} from '../src/i18n/workspace-shell';
+import {chooseSettingsSection} from './helpers/workspace-actions';
 
 for(const [locale,theme,width] of [['en','light',1440],['en','dark',1440],['ar','dark',390],['zh-Hans','light',390]] as const) test(`direct Models, compact Settings and themed dropdown ${locale} ${theme}`,async({page})=>{
  const fixture=await craftFixture(page,locale,theme);
  await page.setViewportSize({width,height:900});await page.goto('/ui/#/settings/voice');
  const copy=settingsNavigation[locale];
  await expect(page.locator('#voice-settings-title')).toBeVisible();
- await expect(page.locator('.settings-navigation nav [aria-current=page]')).toHaveText(copy.sections[2]);
+ if(width>=1024) await expect(page.locator('.settings-navigation nav [aria-current=page]')).toHaveText(copy.sections[2]);
+ else await expect(page.locator('.settings-section-picker')).toHaveValue('voice');
  await page.reload();await expect(page.locator('#voice-settings-title')).toBeVisible();
  const nav=await page.locator('.settings-navigation').boundingBox(),content=await page.locator('.settings-content').boundingBox();
  if(width>=1024){expect(nav!.x+nav!.width).toBeLessThan(content!.x);await expect(page.locator('.sidebar-detail .settings-navigation')).toBeVisible();}
@@ -19,7 +21,7 @@ for(const [locale,theme,width] of [['en','light',1440],['en','dark',1440],['ar',
  if(width>=1024)await expect(page.locator('#workspace-navigation a[href="#/models"]')).toBeVisible();
  const out=resolve('../../build/ui-craft/quick-access-repair');mkdirSync(out,{recursive:true});
  await page.screenshot({path:resolve(out,`settings-${locale}-${theme}.png`)});
- await page.locator('.settings-navigation nav button').first().click();
+ await chooseSettingsSection(page,'general');
  await expect(page).toHaveURL(/#\/settings\/general$/);
  await page.goBack();await expect(page.locator('#voice-settings-title')).toBeVisible();
  await page.goto('/ui/#/models');
@@ -73,9 +75,9 @@ test('Settings context survives collapse, RTL and an enlarged viewport without d
 
 test('dropdown keyboard selection and forced colors remain usable with enlarged text',async({page})=>{
  await craftFixture(page,'en','dark');await page.setViewportSize({width:680,height:740});await page.goto('/ui/#/settings');
- await page.locator('.settings-navigation [data-section=appearance]').click();
+ await chooseSettingsSection(page,'appearance');
  await page.locator('#appearance-text-size').selectOption('150');
- await page.locator('.settings-navigation [data-section=general]').click();
+ await chooseSettingsSection(page,'general');
  const language=page.locator('#settings-language');await language.focus();await page.keyboard.press('Space');
  await expect(language).toHaveCSS('appearance','base-select');
  await page.keyboard.press('ArrowDown');await page.keyboard.press('Enter');

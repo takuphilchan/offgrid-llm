@@ -4,7 +4,14 @@ import type {components} from './schema.generated';
 type Schema=components['schemas'];
 type Policy=Schema['KnowledgeCollection'];
 export type CollectionPolicy=Policy;
-type Request=<T>(path:string,init?:RequestInit)=>Promise<T>;
+type Request=<T>(path:string,init?:RequestInit,timeout?:number)=>Promise<T>;
+// Mirrors the Knowledge service principal. An auth-disabled desktop can still
+// have an explicit guest identity from the service middleware.
+export function collectionActor(user: Schema['CurrentUser']): string {
+  if (user.authenticated) return user.user?.id ?? '';
+  if (user.auth_required !== false) return '';
+  return user.guest ? 'guest' : 'local';
+}
 const policyPath=(id:string)=>`/v1/collections?${new URLSearchParams({id})}`;
 
 export function validateCollection(p:Policy,id=''):Policy {
@@ -44,7 +51,7 @@ export function collectionAPI(request:Request) {
    if(language){const identity=await request<Schema['SystemIdentity']>('/api/v2/system',{signal});if(!identity.capabilities?.includes(language.includes('+')?'document-ocr-mixed-languages-v1':'document-ocr-language-selection-v1'))throw Error(collectionErrorMessage());}
    const body=new FormData();body.append('file',file);
    const query=new URLSearchParams({collection_id:id,collection_revision:String(revision)});if(language)query.set('ocr_language',language);
-   const result=await request<Schema['DocumentImport']>(`/v1/collections/imports?${query}`,{method:'POST',body,headers:{'Idempotency-Key':key},signal});
+   const result=await request<Schema['DocumentImport']>(`/v1/collections/imports?${query}`,{method:'POST',body,headers:{'Idempotency-Key':key},signal},5*60_000);
    if(language&&result.ocr_language!==language)throw Error(collectionErrorMessage());
    if(!result?.id||result.collection_id!==id||result.collection_revision!==revision||!['accepted','ready','failed','needs_input','cancelled','interrupted','queued','extracting','indexing'].includes(result.state))throw Error(collectionErrorMessage());
    return result;

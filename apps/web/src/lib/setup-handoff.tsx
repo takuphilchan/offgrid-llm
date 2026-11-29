@@ -2,7 +2,7 @@ import { createContext, useContext, useRef, useState, useEffect, type ReactNode,
 import { useWorkspace } from './workspace-context';
 import { useI18n } from '../i18n';
 import { workspaceExperience } from '../i18n/workspace-experience';
-import { ScopedNotice } from '../components/WorkspacePresentation';
+import {Icon} from '../components/Icon';
 
 type DraftReference = { kind: 'chat' | 'task'; id: string };
 export type KnowledgeSource = { id: string; name: string; revision?:string; page?:number; block_ids?:string[]; scopeLabel?:string };
@@ -14,7 +14,7 @@ export const useSetupHandoff = () => useContext(Context);
 // in URLs/storage. Existing draft persistence, not this reference, owns the text.
 export function SetupHandoffProvider({ children, refresh }: { children: ReactNode; refresh: () => Promise<void> }) {
   const { workspace, knowledge, admin } = useWorkspace();
-  const { locale, messages } = useI18n();
+  const {locale} = useI18n();
   const [handoff, setHandoff] = useState<Handoff>();
   const [returning, setReturning] = useState<DraftReference>();
   const [requestedKnowledge, setRequestedKnowledge] = useState(false);
@@ -49,7 +49,7 @@ export function SetupHandoffProvider({ children, refresh }: { children: ReactNod
     window.location.hash = '#/chat';
   };
   return <Context.Provider value={{ begin, returning, consumed: () => { setReturning(undefined); setHandoff(undefined); }, requestedKnowledge, requestedSources, askKnowledge, consumeKnowledge: () => { setRequestedKnowledge(false); setRequestedSources([]); } }}>
-    {handoff && inSetup && <ScopedNotice className="setup-return" action={<button className="secondary-button" onClick={returnDraft}>{workspaceExperience[locale].returnDraft}</button>}>{messages.nav[handoff.destination]}</ScopedNotice>}
+    {handoff && inSetup && <div className="setup-return"><button type="button" className="text-button" onClick={returnDraft}><Icon name="chevron-left" size={16}/>{workspaceExperience[locale].returnDraft}</button></div>}
     {children}
   </Context.Provider>;
 }

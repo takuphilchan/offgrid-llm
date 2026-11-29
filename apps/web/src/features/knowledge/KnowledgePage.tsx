@@ -18,6 +18,7 @@ import { useWorkspaceRefresh } from '../../lib/workspace-refresh';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { api, type CatalogModel, type Document, type DownloadProgress, type Model, type RAGStatus } from '../../api/client';
 import { Icon } from '../../components/Icon';
+import { DocumentFileIcon } from '../chat/DocumentFileIcon';
 import { isActiveDownload, ModelDownloadProgress } from '../../components/ModelDownloadProgress';
 import { useI18n } from '../../i18n';
 import { workflow } from '../../i18n/workflow';
@@ -31,16 +32,16 @@ import { workspaceManagement } from '../../i18n/workspace-management';
 import { useSetupHandoff } from '../../lib/setup-handoff';
 import { knowledgeScope } from '../../i18n/knowledge-scope';
 import { ModelChoice } from '../../components/ModelChoice';
-import { ActionCard } from '../../components/ActionCard';
 import { modelLibrary } from '../../i18n/model-library';
 import { workspaceRefinement } from '../../i18n/workspace-refinement';
 import { PermissionNotice } from '../../components/PermissionNotice';
 import { readableModelName } from '../models/model-display';
 import { KnowledgeImport } from './KnowledgeImport';
+import type { LibraryDocumentTool } from './LibraryDocumentTools';
+import { ocrSetup } from '../../i18n/ocr-setup';
 import { knowledgeImport } from '../../i18n/knowledge-import';
 import { knowledgeStart } from '../../i18n/knowledge-start';
 import { knowledgeGuidance } from '../../i18n/knowledge-options';
-import { libraryScope } from '../../i18n/workspace-audit';
 import '../chat/knowledge-scope.css';
 
 type Props = {
@@ -75,19 +76,32 @@ function KnowledgeWorkspace({ models, onModelsChanged, onOpenModels }: Props) {
   const previousFilter = useRef({query,collection});
   const [documents, setDocuments] = useState<Document[]>([]);
   const [importActionTarget, setImportActionTarget] = useState<HTMLDivElement | null>(null);
+  const [documentTool, setDocumentTool] = useState<LibraryDocumentTool | null>(null);
   const [selection, setSelection] = useWorkspaceState<string[]>('knowledge.selection', []);
   const [scopedReady, setScopedReady] = useState(false);
   const [durableImports, setDurableImports] = useState(false);
   const [comparisonReady,setComparisonReady]=useState(false),[comparing,setComparing]=useState(false);
   const [synthesisReady,setSynthesisReady]=useState(false),[analysing,setAnalysing]=useState(false);
   useEffect(()=>{ const route=()=>{setComparing(comparisonReady&&location.hash==='#/knowledge/compare');setAnalysing(synthesisReady&&['#/knowledge/summary','#/knowledge/requirements'].includes(location.hash));};route();window.addEventListener('hashchange',route);return()=>window.removeEventListener('hashchange',route);},[comparisonReady,synthesisReady]);
-  useEffect(()=>{let active=true;void api.systemIdentity().then(identity=>{if(active)setSynthesisReady(identity.capabilities?.includes('document-synthesis-candidates-v1')===true);}).catch(()=>{});return()=>{active=false;};},[]);
-  useEffect(()=>{let active=true;void api.systemIdentity().then(identity=>{if(active)setComparisonReady(identity.capabilities?.includes('document-comparison-jobs-v1')===true&&identity.capabilities?.includes('document-analysis-history-v1')===true);}).catch(()=>{});return()=>{active=false;};},[]);
-  useEffect(() => { let active = true; void api.systemIdentity().then(identity => { if (active) { setCollectionsReady(identity.capabilities?.includes('knowledge-collections-v1')===true); setRetentionReady(identity.capabilities?.includes('knowledge-retention-v1') === true); setScopedReady(identity.capabilities?.includes('scoped-knowledge-chat-v1') === true); setDurableImports(identity.capabilities?.includes('document-imports-v1') === true); } }).catch(() => {}); return () => { active = false; }; }, []);
+  useEffect(() => {
+    let active = true;
+    void api.systemIdentity().then(identity => {
+      if (!active) return;
+      const capabilities = new Set(identity.capabilities);
+      setSynthesisReady(capabilities.has('document-synthesis-candidates-v1'));
+      setComparisonReady(capabilities.has('document-comparison-jobs-v1') && capabilities.has('document-analysis-history-v1'));
+      setCollectionsReady(capabilities.has('knowledge-collections-v1'));
+      setRetentionReady(capabilities.has('knowledge-retention-v1'));
+      setScopedReady(capabilities.has('scoped-knowledge-chat-v1'));
+      setDurableImports(capabilities.has('document-imports-v1'));
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
   const [status, setStatus] = useState<RAGStatus | null>(null);
   const [catalog, setCatalog] = useState<CatalogModel[]>([]);
   const [embeddingModel, setEmbeddingModel] = useState('');
   const [busy, setBusy] = useState(true);
+  const [initialRead, setInitialRead] = useState(true);
   const [setupBusy, setSetupBusy] = useState(false);
   const [error, setError] = useState('');
   const [reindexing, setReindexing] = useState('');
@@ -99,7 +113,8 @@ function KnowledgeWorkspace({ models, onModelsChanged, onOpenModels }: Props) {
   const collectionRevision=useRef(0);
   const refreshCollections=async()=>{const revision=++collectionRevision.current;try{const list=await api.collections.list();if(revision!==collectionRevision.current)return;setCollections(list);setCollectionError('');setCollection(current=>list.some(item=>item.id===current)?current:'');}catch{if(revision===collectionRevision.current){setCollections([]);setCollectionError(collectionErrorMessage());}}};
   useEffect(()=>{if(collectionsReady)void refreshCollections();return()=>{collectionRevision.current++;};},[collectionsReady]);
-  const collectionsChanged=()=>{void refreshCollections();void refresh();};
+  const collectionsChanged=async()=>{await Promise.all([refreshCollections(),refresh()]);};
+  const chooseCollection=(id:string)=>{setSelection([]);setCollection(id);};
   const installedEmbeddings = useMemo(() => models.filter(model => model.type === 'embedding'), [models]);
   const embeddingCatalog = useMemo(() => catalog.filter(model => model.type === 'embedding'), [catalog]);
   const selectedInstalled = installedEmbeddings.some(model => model.id === embeddingModel);
@@ -113,11 +128,13 @@ function KnowledgeWorkspace({ models, onModelsChanged, onOpenModels }: Props) {
       if (revision !== refreshRevision.current) return;
       if (list.status === 'fulfilled') {
         setDocuments(list.value.documents);
+        setSourceID(current => list.value.documents.some(doc => doc.id === current && doc.source_retained) ? current : '');
         setSelection(current => current.filter(id => list.value.documents.some(doc => doc.id === id)));
       } else {
         // Failed refresh must not keep inaccessible titles or actionable stale
         // source selections visible from a previous successful request.
         setDocuments([]);
+        setSourceID('');
         setSelection([]);
       }
       const nextStatus = state.status === 'fulfilled' ? state.value : null;
@@ -149,7 +166,7 @@ function KnowledgeWorkspace({ models, onModelsChanged, onOpenModels }: Props) {
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : text.common.error);
     } finally {
-      if (revision === refreshRevision.current) setBusy(false);
+      if (revision === refreshRevision.current) { setInitialRead(false); setBusy(false); }
     }
   };
 
@@ -200,7 +217,14 @@ function KnowledgeWorkspace({ models, onModelsChanged, onOpenModels }: Props) {
     setSetupBusy(true);
     setError('');
     try {
-      const model = embeddingCatalog.find(item => item.id === embeddingModel) ?? (selectedInstalled ? { id: embeddingModel, repo: '', file: `${embeddingModel}.gguf`, quant: '', size_bytes: 0 } : undefined);
+      if (selectedInstalled) {
+        const receipt = await api.enableRAG(embeddingModel);
+        if (!receipt.success) throw new Error(text.knowledgeSetup.failed);
+        await refresh();
+        setSetupBusy(false);
+        return;
+      }
+      const model = embeddingCatalog.find(item => item.id === embeddingModel);
       if (!model) throw new Error(clientMessage('embedding'));
       const accepted = await api.downloadModel(model, true);
       preparing.current = false;
@@ -228,6 +252,11 @@ function KnowledgeWorkspace({ models, onModelsChanged, onOpenModels }: Props) {
   };
 
   const enabled = status?.enabled === true;
+  const hasFormats = permissions.admin && !!status?.document_formats?.length;
+  const hasScanSetup = hasFormats && !!status?.document_formats?.some(format => format.ocr_state && format.ocr_state !== 'unavailable');
+  const showFilters = documents.length > 0 || !!query || !!collection;
+  const openSource = documents.find(doc => doc.id === sourceID && doc.source_retained);
+  const collectionDocuments = documents.filter(doc => doc.collection_id === collection && doc.index_status === 'ready');
   const shownDocuments = documents.filter(document => (!collection||document.collection_id===collection)&&document.name.toLocaleLowerCase(language).includes(query.trim().toLocaleLowerCase(language)));
   useEffect(()=>{
     if(previousFilter.current.query!==query||previousFilter.current.collection!==collection)setLibraryPage(1);
@@ -242,29 +271,36 @@ function KnowledgeWorkspace({ models, onModelsChanged, onOpenModels }: Props) {
     {managing&&<CollectionManager key={JSON.stringify(["collections",permissions.scope,permissions.workspace])} close={()=>setManaging(false)} changed={collectionsChanged} initial={collection}/>}
     {moving&&<DocumentMove key={JSON.stringify([permissions.scope,permissions.workspace,moving.id])} source={moving} close={()=>setMoving(null)} changed={collectionsChanged}/>}
     {retentionDocument && <DocumentRetentionDialog id={retentionDocument.id} name={retentionDocument.name} close={() => setRetentionDocument(null)} />}
-    {sourceID && <DocumentSourceDialog id={sourceID} close={() => setSourceID('')} />}
+    {openSource && <DocumentSourceDialog key={JSON.stringify([openSource.id,openSource.extraction_revision])} id={openSource.id} close={() => setSourceID('')}
+      askDocument={enabled && scopedReady && !busy && !status?.stats?.index_error && openSource.index_status === 'ready'
+        ? () => { setSourceID(''); handoff.askKnowledge([{id: openSource.id, name: openSource.name}]); } : undefined} />}
     {deleting && <ConfirmDialog title={deleting.name} body={copy.deleteDocument} close={() => setDeleting(null)} confirm={async () => { await api.deleteDocument(deleting.id); await refresh(); }} />}
-    <SectionHeading title={documents.length ? `${management.documents} · ${documents.length}` : management.documents} description={documents.length ? guidance.intro : libraryScope[locale]} actions={<>
+    <SectionHeading title={documents.length ? `${management.documents} · ${documents.length}` : management.documents} actions={<>
       {permissions.admin && <div ref={setImportActionTarget} className="knowledge-heading-import" />}
-      {enabled && <UtilityPopover compact label={management.manageKnowledge} trigger={<Icon name="more" />} triggerClassName="utility-button icon-button" panelClassName="knowledge-management-menu" align="end">
-        <div className="knowledge-menu-status"><span>{text.knowledgeSetup.active}</span><strong>{status?.embedding_model || presentation[locale].unknown}</strong></div>
-        {permissions.admin && <button className="secondary-button" disabled={busy || reindexing !== ''} onClick={() => { setBusy(true); void api.disableRAG().then(refresh).catch(reason => { setError(reason instanceof Error ? reason.message : text.common.error); setBusy(false); }); }}><Icon name="power" size={16} />{copy.disableKnowledge}</button>}
+      {!selection.length && enabled && !!documents.length && <button type="button" className="secondary-button library-ask-action" aria-describedby="knowledge-retrieval-scope"
+          disabled={busy || !!status?.stats?.index_error || !!collection && (!scopedReady || collectionDocuments.length===0 || collectionDocuments.length>16)} onClick={() => handoff.askKnowledge(collection ? collectionDocuments.map(({id,name})=>({id,name})) : undefined)}>{management.askKnowledge}</button>}
+      {(enabled || hasFormats || (permissions.admin && collectionsReady)) && <UtilityPopover compact label={management.manageKnowledge} trigger={<Icon name="more" />} triggerClassName="utility-button icon-button" panelClassName="knowledge-management-menu" align="end">
+        {permissions.admin && collectionsReady && <button type="button" className="text-button" data-popover-dismiss aria-haspopup="dialog" onClick={()=>setManaging(true)}><Icon name="collections" size={17}/>{collectionCopy.title}</button>}
+        {hasFormats && <button type="button" className="text-button" data-popover-dismiss aria-haspopup="dialog" onClick={()=>setDocumentTool('formats')}><Icon name="file" size={17}/>{knowledgeImport(locale).formats}</button>}
+        {hasScanSetup && <button type="button" className="text-button" data-popover-dismiss aria-haspopup="dialog" onClick={()=>setDocumentTool('scan')}><Icon name="file-search" size={17}/>{ocrSetup(locale).title}</button>}
+        {enabled && <div className="knowledge-menu-status"><span>{text.knowledgeSetup.active}</span>{status?.embedding_model && <strong title={status.embedding_model}>{readableModelName(status.embedding_model)}</strong>}</div>}
+        {enabled && permissions.admin && <button className="secondary-button" disabled={busy || reindexing !== ''} onClick={() => { setBusy(true); void api.disableRAG().then(refresh).catch(reason => { setError(reason instanceof Error ? reason.message : text.common.error); setBusy(false); }); }}><Icon name="power" size={16} />{copy.disableKnowledge}</button>}
       </UtilityPopover>}
     </>} />
-    {permissions.admin && !enabled && !busy && status !== null && <section className="knowledge-setup">
+    {permissions.admin && !enabled && status !== null && (!busy || !initialRead) && <section className="knowledge-setup">
       <div className="knowledge-setup-copy"><div className="model-glyph"><Icon name="knowledge" /></div><div><h2>{start.title}</h2><p>{start.body}</p></div></div>
       <div className="knowledge-setup-controls">
         {selectedInstalled || embeddingCatalog.some(model => model.id === embeddingModel) ? <>
         {!selectedInstalled && <p>{start.model}: <strong>{readableModelName(embeddingModel) || modelLibrary(locale).unknown}</strong></p>}
         {!selectedInstalled && <p>{text.models.catalog} · {(embeddingCatalog.find(model => model.id === embeddingModel)?.size_bytes ?? 0) > 0 ? formatBytes(embeddingCatalog.find(model => model.id === embeddingModel)!.size_bytes) : modelLibrary(locale).unknown}</p>}
-        <button className="primary-button" onClick={() => void prepare()} disabled={(!selectedInstalled && !embeddingCatalog.some(model => model.id === embeddingModel)) || setupBusy}>{setupBusy ? text.knowledgeSetup.preparing : selectedInstalled ? text.knowledgeSetup.enable : text.knowledgeSetup.installEnable}</button>
-        </> : <button className="primary-button" onClick={onOpenModels}>{text.knowledgeSetup.openModels}</button>}
+        <button className="primary-button" onClick={() => void prepare()} disabled={(!selectedInstalled && !embeddingCatalog.some(model => model.id === embeddingModel)) || setupBusy || busy}>{setupBusy ? text.knowledgeSetup.preparing : selectedInstalled ? text.knowledgeSetup.enable : text.knowledgeSetup.installEnable}</button>
+        </> : <button className="primary-button" disabled={busy} onClick={onOpenModels}>{text.knowledgeSetup.openModels}</button>}
         <details className="knowledge-search-options"><summary>{knowledgeImport(locale).changeModel}</summary>
         {selectedInstalled && <p>{start.model}: <strong>{readableModelName(embeddingModel)}</strong></p>}
         <ModelChoice label={start.model} placeholder={start.model} missing={modelLibrary(locale).unknown} value={embeddingModel} disabled={setupBusy} onChange={value => { setEmbeddingModel(value); setDownload(null); setError(''); }}
           options={[
-            ...installedEmbeddings.map(model => ({ id: model.id, name: readableModelName(model.id), details: `${text.models.installed} · ${model.loaded ? modelLibrary(locale).loaded : modelLibrary(locale).unchecked}` })),
-            ...embeddingCatalog.filter(model => !installedEmbeddings.some(local => local.id === model.id)).map(model => ({ id: model.id, name: model.name, details: `${text.models.catalog} · ${model.size_bytes > 0 ? formatBytes(model.size_bytes) : modelLibrary(locale).unknown}${model.license ? ` · ${model.license}` : ''}` })),
+            ...installedEmbeddings.map(model => ({ identity:model, id: model.id, name: readableModelName(model.id), details: `${text.models.installed} · ${model.loaded ? modelLibrary(locale).loaded : modelLibrary(locale).unchecked}` })),
+            ...embeddingCatalog.filter(model => !installedEmbeddings.some(local => local.id === model.id)).map(model => ({ identity:{...model,repository:model.repo}, id: model.id, name: model.name, details: `${text.models.catalog} · ${model.size_bytes > 0 ? formatBytes(model.size_bytes) : modelLibrary(locale).unknown}${model.license ? ` · ${model.license}` : ''}` })),
           ]} />
         <button className="text-button" onClick={onOpenModels}>{text.knowledgeSetup.openModels}</button>
         </details>
@@ -274,25 +310,68 @@ function KnowledgeWorkspace({ models, onModelsChanged, onOpenModels }: Props) {
 
     {!enabled && documents.length > 0 && <p>{copy.offlineLibrary}</p>}
     {error && <div className="inline-error" role="alert">{error}<button onClick={() => void refresh()}>{text.common.retry}</button></div>}
-    {permissions.admin && <KnowledgeImport key={JSON.stringify([permissions.scope,permissions.workspace])} status={status} disabled={busy || !enabled || reindexing !== ''} setupDisabled={busy || reindexing !== ''} refresh={refresh} durable={durableImports} actionTarget={importActionTarget} />}
-    <div className="action-card-grid knowledge-workflows">
-      {comparisonReady&&<ActionCard icon="compare" title={documentComparison(locale).title} description={documentComparison(locale).choose} onClick={()=>setComparing(true)}/>}
-      {synthesisReady&&<ActionCard icon="file-search" title={documentSynthesis(locale).title} description={`${documentSynthesis(locale).summary} · ${documentSynthesis(locale).requirements}`} onClick={()=>setAnalysing(true)}/>}
-    </div>
-
+    {permissions.admin && <KnowledgeImport key={JSON.stringify([permissions.scope,permissions.workspace])} status={status} collection={collection} empty={!documents.length && !initialRead && !error} disabled={!enabled || reindexing !== ''} setupDisabled={reindexing !== ''} refresh={collectionsReady ? collectionsChanged : refresh} durable={durableImports} actionTarget={importActionTarget} tool={documentTool} setTool={setDocumentTool} />}
+    <section className="knowledge-file-list" aria-label={management.documents} hidden={!showFilters && !initialRead && !collectionError && permissions.admin}>
     <div className="knowledge-library-toolbar">
-    {collectionsReady&&<div className="collection-library-controls"><label>{collectionCopy.title}<select value={collection} onChange={event=>setCollection(event.target.value)}><option value="">{collectionCopy.all}</option>{collections.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>{permissions.admin&&<button className="icon-button" aria-label={collectionCopy.title} title={collectionCopy.title} onClick={()=>setManaging(true)}><Icon name="collections" size={19}/></button>}{collectionError&&<p role="status">{collectionError}<button className="text-button" onClick={()=>void refreshCollections()}>{text.common.retry}</button></p>}</div>}
     {documents.length > 0 && <ListSearch id="knowledge-document-search" label={management.searchDocuments} value={query} onChange={setQuery} />}
-    {enabled && !!documents.length && !selection.length && <button className="secondary-button" aria-describedby="knowledge-retrieval-scope" disabled={busy || !!status?.stats?.index_error} onClick={() => handoff.askKnowledge()}>{management.askKnowledge}</button>}
+    {collectionsReady && showFilters && <div className="collection-library-controls"><label>{collectionCopy.title}<select value={collection} onChange={event=>chooseCollection(event.target.value)}><option value="">{collectionCopy.all}</option>{collections.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label></div>}
+    </div>
+    {collectionError && <p role="status">{collectionError}<button className="text-button" onClick={()=>void refreshCollections()}>{text.common.retry}</button></p>}
     {selection.length > 0 && <div className="knowledge-selection">
-      <button className="primary-button" disabled={busy || !enabled || !scopedReady || !!status?.stats?.index_error || selection.some(id => !documents.some(doc => doc.id === id && doc.index_status === 'ready'))} onClick={() => handoff.askKnowledge(selection.map(id => ({ id, name: documents.find(doc => doc.id === id)!.name })))}>{scopeCopy.ask} · {selection.length}/16</button>
+      <span>{scopeCopy.selected} · {selection.length}/16</span>
+      <button type="button" className="secondary-button library-ask-action"
+        disabled={busy || !enabled || !scopedReady || !!status?.stats?.index_error || selection.some(id => !documents.some(doc => doc.id === id && doc.index_status === 'ready' && (!collection || doc.collection_id===collection)))}
+        onClick={() => handoff.askKnowledge(selection.map(id => ({id,name:documents.find(doc => doc.id === id)!.name})))}>
+        {scopeCopy.ask}</button>
       <button className="text-button" onClick={() => setSelection([])}>{text.models.cancel}</button>
       {!scopedReady && <p role="status">{scopeCopy.unsupported}</p>}
     </div>}
-    </div>
-    {enabled && documents.length > 0 && !selection.length && <p id="knowledge-retrieval-scope" className="workspace-secondary knowledge-scope-hint">{guidance.scope}</p>}
-    {busy && documents.length === 0 ? <SkeletonCards /> : shownDocuments.length === 0 ? !error && enabled && <EmptyState title={query||collection ? management.noDocuments : text.knowledge.empty} action={query||collection ? <button type="button" className="secondary-button" onClick={() => { setQuery(''); setCollection(''); document.getElementById('knowledge-document-search')?.focus(); }}>{workspaceRefinement[locale].clear}</button> : undefined} /> : <div className="knowledge-documents">{visibleDocuments.map(document => <article className="resource-card" data-selected={selection.includes(document.id)} key={document.id}><div className="file-icon"><Icon name="knowledge" /></div><div className="resource-body"><h3>{document.name}</h3><div className="knowledge-document-meta"><p>{document.content_type || text.common.document} · {formatBytes(document.size)}</p><p className="document-readiness">{readiness(document)}</p></div><DocumentEvidenceNotice evidence={document.evidence}/>{document.last_error && <p role="status">{document.last_error}</p>}<div className="resource-actions"><label className="knowledge-source-select"><input type="checkbox" checked={selection.includes(document.id)} disabled={!selection.includes(document.id) && (!document.extraction_revision && document.index_status !== 'ready' || selection.length >= 16)} onChange={event => setSelection(current => event.target.checked ? [...current, document.id] : current.filter(id => id !== document.id))} aria-label={scopeCopy.select + ': ' + document.name} />{scopeCopy.select}</label><button className="text-button" disabled={!document.source_retained} title={!document.source_retained ? copy.sourceMissing : undefined} onClick={() => setSourceID(document.id)}>{copy.viewSource}</button><UtilityPopover compact align="end" label={`${management.manageDocument}: ${document.name}`} trigger={<Icon name="more" size={18} />} triggerClassName="utility-button icon-button"><span className={document.source_retained ? 'source-state retained' : 'source-state'}>{document.source_retained ? text.knowledge.retained : text.knowledge.legacy}</span><p>{document.chunk_count} {text.knowledge.chunks}</p><button className="secondary-button" disabled={!permissions.admin || !document.source_retained || !enabled || reindexing !== ''} onClick={() => void reindex(document)}>{reindexing === document.id ? text.knowledge.reindexing : text.knowledge.reindex}</button>{permissions.admin&&collectionsReady&&<button className="text-button" disabled={busy} onClick={()=>setMoving(document)}>{collectionCopy.move}</button>}{permissions.admin && retentionReady && <button className="text-button" onClick={() => setRetentionDocument(document)}>{documentRetention(locale).title}</button>}<button className="danger-button" disabled={!permissions.admin || busy || reindexing !== ''} onClick={() => setDeleting(document)}>{text.models.delete}</button></UtilityPopover></div>{!document.source_retained && <p className="workspace-secondary">{copy.sourceMissing}</p>}</div></article>)}</div>}
+    {enabled && documents.length > 0 && !selection.length && <p id="knowledge-retrieval-scope" className="workspace-secondary knowledge-scope-hint">{collection ? `${collections.find(item=>item.id===collection)?.name ?? collectionCopy.title} · ${collectionDocuments.length>16 ? scopeCopy.select+' (1–16)' : collectionDocuments.length}` : guidance.scope}</p>}
+    {initialRead && busy && documents.length === 0 ? <SkeletonCards /> : shownDocuments.length === 0 ? !error && enabled && (documents.length>0 || !!query || !!collection || !permissions.admin) && <EmptyState
+      title={query || collection ? management.noDocuments : text.knowledge.empty}
+      action={query || collection ? <button type="button" className="secondary-button" onClick={() => {
+        setQuery(''); chooseCollection(''); document.getElementById('knowledge-document-search')?.focus();
+      }}>{workspaceRefinement[locale].clear}</button> : undefined} /> :
+      <div className="knowledge-documents">{visibleDocuments.map(doc => {
+        const selected = selection.includes(doc.id);
+        const viewID = 'library-view-' + doc.id;
+        const nameID = 'library-name-' + doc.id;
+        return <article className="resource-card" data-selected={selected} key={doc.id} aria-labelledby={nameID}>
+          <label className="knowledge-source-select" title={scopeCopy.select}>
+            <input type="checkbox" checked={selected} aria-label={scopeCopy.select + ': ' + doc.name}
+              disabled={!selected && ((!doc.extraction_revision && doc.index_status !== 'ready') || selection.length >= 16)}
+              onChange={event => setSelection(current => event.target.checked ? [...current, doc.id] : current.filter(id => id !== doc.id))}/>
+          </label>
+          <div className="resource-body">
+            <div className="knowledge-document-identity"><DocumentFileIcon name={doc.name}/><div>
+              <h3 id={nameID} dir="auto">{doc.source_retained ? <button className="library-source-name" type="button" onClick={()=>setSourceID(doc.id)}>{doc.name}</button> : doc.name}</h3>
+              <div className="knowledge-document-meta"><span>{formatBytes(doc.size)}</span><span className="document-readiness">{readiness(doc)}</span></div>
+            </div></div>
+            <DocumentEvidenceNotice evidence={doc.evidence}/>
+            {doc.last_error && <p role="status">{doc.last_error}</p>}
+            {!doc.source_retained && <p className="workspace-secondary">{copy.sourceMissing}</p>}
+          </div>
+          <div className="resource-actions">
+            <button type="button" id={viewID} className="text-button" aria-label={copy.viewSource} aria-describedby={nameID}
+              disabled={!doc.source_retained} title={!doc.source_retained ? copy.sourceMissing : undefined}
+              onClick={() => setSourceID(doc.id)}>{copy.viewSource}</button>
+            <UtilityPopover compact align="end" label={`${management.manageDocument}: ${doc.name}`} trigger={<Icon name="more" size={18}/>} triggerClassName="utility-button icon-button">
+              <span className={doc.source_retained ? 'source-state retained' : 'source-state'}>{doc.source_retained ? text.knowledge.retained : text.knowledge.legacy}</span>
+              <p>{doc.chunk_count} {text.knowledge.chunks}</p>
+              <button className="secondary-button" disabled={!permissions.admin || !doc.source_retained || !enabled || reindexing !== ''} onClick={() => void reindex(doc)}>{reindexing === doc.id ? text.knowledge.reindexing : text.knowledge.reindex}</button>
+              {permissions.admin && collectionsReady && <button className="text-button" disabled={busy} onClick={() => setMoving(doc)}>{collectionCopy.move}</button>}
+              {permissions.admin && retentionReady && <button className="text-button" onClick={() => setRetentionDocument(doc)}>{documentRetention(locale).title}</button>}
+              <button className="danger-button" disabled={!permissions.admin || busy || reindexing !== ''} onClick={() => setDeleting(doc)}>{text.models.delete}</button>
+            </UtilityPopover>
+          </div>
+        </article>;
+      })}</div>}
     <LibraryPagination page={currentPage} pages={pageCount} onChange={setLibraryPage}/>
+    </section>
+    {documents.length>0 && (comparisonReady || synthesisReady) && <div className="knowledge-workflows settings-related">
+      {comparisonReady && documents.length>1 && <button type="button" className="text-button" onClick={()=>setComparing(true)}><Icon name="compare" size={16}/>{documentComparison(locale).title}</button>}
+      {synthesisReady && <button type="button" className="text-button" onClick={()=>setAnalysing(true)}><Icon name="file-search" size={16}/>{documentSynthesis(locale).title}</button>}
+    </div>}
   </div>{comparing&&<DocumentComparison key={JSON.stringify(['comparison',permissions.scope,permissions.workspace])} initial={selection.slice(0,2)} close={()=>{setComparing(false);location.hash='#/knowledge';}}/>}
 {analysing&&<DocumentSynthesis key={JSON.stringify(['synthesis',permissions.scope,permissions.workspace])} models={models} initial={selection} close={()=>{setAnalysing(false);location.hash='#/knowledge';}}/>}
 </>;

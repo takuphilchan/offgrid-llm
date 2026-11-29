@@ -4,9 +4,11 @@ import { modelChoiceText } from '../i18n/model-choice';
 import { SearchField } from './SearchField';
 import './model-choice.css';
 import { Icon } from './Icon';
+import { ModelMark } from './ModelMark';
+import type { ModelMarkHints } from '../features/models/model-marks';
 import { presentation } from '../i18n/presentation';
 
-export type ModelChoiceOption = { id: string; name: string; details?: string; disabled?: boolean; technical?: string; variant?: string };
+export type ModelChoiceOption = { id: string; name: string; details?: string; disabled?: boolean; technical?: string; variant?: string; identity?: ModelMarkHints };
 
 /** Inline disclosure, safe inside an existing utility popover or form. */
 export function ModelChoice({ label, value, options, placeholder, missing, summary, triggerName, disabled = false, defaultOpen = false, onChange }: {
@@ -43,7 +45,7 @@ export function ModelChoice({ label, value, options, placeholder, missing, summa
   }}>
     <span className="model-choice-label">{label}</span>
     <button ref={trigger} type="button" className="secondary-button model-choice-trigger" aria-label={label} title={selected?.name} aria-expanded={open} aria-controls={`${id}-choices`} disabled={disabled} onClick={() => { setOpen(!open); setQuery(''); }}>
-      <span>{triggerName ?? selected?.name ?? (value ? missing ?? value : placeholder)}</span><Icon name="chevron-down" size={16}/>
+      {selected?.identity && <ModelMark {...selected.identity}/>}<span>{triggerName ?? selected?.name ?? (value ? missing ?? value : placeholder)}</span><Icon name="chevron-down" size={16}/>
     </button>
     {value && !selected && <small className="model-choice-missing" dir="auto">{value} · {missing}</small>}
     {!open && !disabled && summary && <small className="model-choice-summary">{summary}</small>}
@@ -52,7 +54,7 @@ export function ModelChoice({ label, value, options, placeholder, missing, summa
       <div className="model-choice-options" role="radiogroup" aria-label={label}>
         {matches.map(option => <label key={option.id} className={`model-choice-option${option.disabled ? ' unavailable' : ''}`}>
           <input type="radio" name={id} value={option.id} checked={value === option.id} disabled={disabled || option.disabled} onChange={() => choose(option)} onClick={() => { if (value === option.id) { setOpen(false); trigger.current?.focus(); } }} />
-          <span><span className="model-choice-name"><strong>{option.name}</strong>{option.variant && <small className="model-choice-variant" dir="auto">{option.variant}</small>}</span>{option.details && <small>{option.details}</small>}{showDetails && <span className="model-choice-technical">{option.technical && <small>{option.technical}</small>}{option.id && <code dir="auto">{option.id}</code>}</span>}</span>
+          <span><span className="model-choice-name">{option.identity && <ModelMark {...option.identity}/>}<strong>{option.name}</strong>{option.variant && <small className="model-choice-variant" dir="auto">{option.variant}</small>}</span>{option.details && <small>{option.details}</small>}{showDetails && <span className="model-choice-technical">{option.technical && <small>{option.technical}</small>}{option.id && <code dir="auto">{option.id}</code>}</span>}</span>
           <span className="model-choice-check" aria-hidden="true"><Icon name="check" size={16}/></span>
         </label>)}
       </div>

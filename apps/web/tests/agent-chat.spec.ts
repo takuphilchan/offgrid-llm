@@ -91,7 +91,8 @@ for(const locale of Object.keys(executionWorkspaceText) as LocaleCode[]) test(`i
   f.setStatus('interrupted',{steps:[{id:1,type:'action',tool_name:'workspace_write_from_input',tool_args:JSON.stringify({path:'result.txt',input:'request',after:'<content>',before:'</content>'}),tool_result:JSON.stringify({operation:'file_write',receipt:{state:'complete',result:{verified:true,bytes:45}},source_input:{version:1,input:'request',start_byte:10,end_byte:55},text:'Selected user-input bytes written and independently read back exactly.'})}]});
   await page.goto('/ui/#/chat');const details=page.locator('.conversation-work-details');await details.locator(':scope > summary').click();
   const step=details.locator('.execution-step');await expect(step.locator('strong')).toContainText(executionWorkspaceText[locale].edit);await expect(step.getByText('result.txt',{exact:true})).toBeVisible();
-  await expect(step.locator('details')).not.toHaveAttribute('open');
+  await expect(step.getByRole('button',{name:/workspace_write_from_input/})).toBeVisible();
+  await expect(page.locator('.inspect-text-dialog')).toHaveCount(0);
   expect(f.submissions).toEqual([]);expect(f.commands).toEqual([]);
 });
 
@@ -204,6 +205,11 @@ test('small upward scroll stays put when output grows and Latest resumes followi
   await expect.poll(distance).toBeLessThan(2);
   await pane.focus(); await page.keyboard.press('Home');
   await expect.poll(()=>pane.evaluate(el=>el.scrollTop)).toBe(0);
+  await expect(pane).toBeFocused();
+  await expect(pane).toHaveCSS('outline-style', 'none');
+  await expect(pane).toHaveCSS('background-size', '32px 2px');
+  await page.keyboard.press('End');
+  await expect.poll(distance).toBeLessThan(2);
 });
 
 test('Chat follows growing activity without scrolling the page or stealing a manual scroll-up', async ({page}) => {
@@ -220,7 +226,7 @@ test('Chat follows growing activity without scrolling the page or stealing a man
   });
   await expect.poll(()=>pane.evaluate(el=>el.scrollHeight-el.clientHeight-el.scrollTop)).toBeLessThan(2);
   expect(await page.evaluate(()=>document.documentElement.scrollHeight-document.documentElement.clientHeight)).toBeLessThanOrEqual(1);
-  expect(await pane.evaluate(el=>getComputedStyle(el).scrollbarWidth)).toBe('none');
+  expect(await pane.evaluate(el=>getComputedStyle(el,'::-webkit-scrollbar').width)).toBe('10px');
   await pane.hover(); await page.mouse.wheel(0,-1500);
   await expect.poll(()=>pane.evaluate(el=>el.scrollHeight-el.clientHeight-el.scrollTop)).toBeGreaterThan(1000);
   const pausedAt=await pane.evaluate(el=>el.scrollTop);
@@ -729,9 +735,14 @@ test('response actions align and agent notices, results and steps share readable
       // Capture all geometry in one browser turn. Follow-latest can change the
       // scroll offset between separate boundingBox calls; comparing those would
       // report misalignment even when the controls share the same row.
-      const positions=await actions.locator(':scope > button, :scope > a').evaluateAll(elements=>elements.map(el=>{const box=el.getBoundingClientRect();return {tag:el.tagName,label:el.getAttribute('aria-label'),text:el.textContent?.trim(),top:box.top,bottom:box.bottom,left:box.left,right:box.right};}));
+      const details=actions.locator('.response-details > button');
+      await details.click();
+      await expect(actions.getByRole('link',{name:'Inspect work'})).toHaveAttribute('href',`#/agents/task/run-${'a'.repeat(32)}`);
+      await page.keyboard.press('Escape');
+      await expect(details).toBeFocused();
+      const positions=await actions.locator(':scope > button, :scope > a, :scope > .utility-popover > button').evaluateAll(elements=>elements.map(el=>{const box=el.getBoundingClientRect();return {tag:el.tagName,label:el.getAttribute('aria-label'),top:box.top,bottom:box.bottom,left:box.left,right:box.right};}));
       expect(positions.length).toBeGreaterThanOrEqual(2);
-      const inspect=positions.find(position=>position.tag==='A'&&position.text==='Inspect work');
+      const inspect=positions.find(position=>position.label==='Response details');
       const copy=positions.find(position=>position.tag==='BUTTON'&&position.label==='Copy response');
       expect(inspect).toBeDefined(); expect(copy).toBeDefined();
       if(width===1280) expect(Math.abs(inspect!.top-copy!.top)).toBeLessThan(1);
@@ -753,9 +764,13 @@ test('response actions align and agent notices, results and steps share readable
       const context=activity.locator('details').filter({has:page.locator('summary',{hasText:'Context usage'})}).first();
       if(!await context.evaluate(el=>(el as HTMLDetailsElement).open)) await context.locator('summary').click();
       expect(await context.locator('button').evaluate(el=>el.getBoundingClientRect().top-el.previousElementSibling!.getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(12);
-      const step=activity.locator('details').filter({has:page.locator('summary',{hasText:'read_document'})});
-      if(!await step.evaluate(el=>(el as HTMLDetailsElement).open)) await step.locator('summary').click();
-      expect(await step.locator('pre').evaluate(el=>el.getBoundingClientRect().top-el.previousElementSibling!.getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(12);
+      const step=activity.getByRole('button',{name:'read_document'});
+      await step.click();
+      const inspector=page.getByRole('dialog',{name:'read_document'});
+      await expect(inspector.locator('pre')).toHaveText('A recorded observation, not a new action.');
+      expect(await inspector.locator('pre').evaluate(el=>el.getBoundingClientRect().top-el.previousElementSibling!.getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(12);
+      await page.keyboard.press('Escape');
+      await expect(step).toBeFocused();
       await step.scrollIntoViewIfNeeded();
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       await page.screenshot({path:info.outputPath(`response-details-${width}-${theme}.png`)});

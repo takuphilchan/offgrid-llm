@@ -745,7 +745,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Load the selected installed GGUF chat model through normal chat permission, memory admission and the shared scheduler. No generation, tool execution, default-model change or workflow qualification. Cancellation releases this caller's demand; preparation still required by live callers is retained. Native provider preparation is not supported by this endpoint yet. */
+        /** @description Load the selected installed GGUF chat model through normal chat permission, memory admission and the shared scheduler. Supporting runtimes also evaluate the shared default foreground instruction/tool prefix with at most one discarded probe token; prefix_prepared distinguishes this from loading alone. Custom instructions, history, attachments and runtime eviction may require further processing. Requires an installed runtime; no implicit runtime or model download. No answer generation, saved conversation, tool execution, default-model change or workflow qualification. Cancellation releases this caller's demand; model loading still required by live callers is retained. Native provider preparation is not supported by this endpoint yet. Advertised by selected-model-preparation-v1. */
         post: operations["prepareInferenceModel"];
         delete?: never;
         options?: never;
@@ -1109,6 +1109,23 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["downloadModel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/models/download/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Review GGUF artifact sizes and available space on the model volume */
+        get: operations["estimateModelDownload"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3487,6 +3504,18 @@ export interface components {
             /** Format: int64 */
             created?: number;
             owned_by?: string;
+            /** @description Model architecture reported by the local artifact when available. */
+            architecture?: string;
+            /** @description Optional display identity declared by the local model header. */
+            artifact_name?: string;
+            /** @description Organization named by the artifact. This is a display hint and does not authenticate its publisher. */
+            artifact_organization?: string;
+            /** @description License declared in the local GGUF header. */
+            artifact_license?: string;
+            /** @description Repository recorded by the validated local bundle receipt. */
+            source_repository?: string;
+            /** @description Source revision recorded by the validated local bundle receipt. */
+            source_revision?: string;
             type?: string;
             /** Format: int64 */
             size?: number;
@@ -4081,7 +4110,14 @@ export interface components {
             page?: number;
             block_ids?: string[];
         };
+        /** @description Preferences for ordinary foreground chat. Profile conversations keep their own instructions and settings. Native text-only workers use their own sampling defaults. */
+        ChatGenerationOptions: {
+            temperature?: number;
+            top_p?: number;
+            instructions?: string;
+        };
         ConversationInboxInput: {
+            generation?: components["schemas"]["ChatGenerationOptions"];
             /**
              * @description Requires conversation-input-options-v1. Pin this context profile before model qualification; omitted preserves legacy canonical allocation.
              * @enum {string}
@@ -4527,6 +4563,8 @@ export interface components {
         };
         ChatCompletionRequest: {
             model: string;
+            /** @description Set to none to request an immediate visible answer from a supported local chat template for a turn without tools. Omit to use the model default. */
+            reasoning_effort?: string;
             /** Format: int64 */
             seed?: number;
             messages: components["schemas"]["ChatMessage"][];
@@ -5982,7 +6020,7 @@ export interface components {
             /** Format: date-time */
             archived_at?: string;
             /** @enum {string} */
-            protection?: "unknown_effects" | "pending_approval" | "unsettled_action" | "recovery_checkpoint" | "active_work" | "child_work" | "ownership";
+            protection?: "unknown_effects" | "pending_approval" | "unsettled_action" | "recovery_checkpoint" | "active_work" | "child_work" | "ownership" | "canonical_work";
             origin?: {
                 workspace: string;
                 conversation: string;
@@ -6000,6 +6038,8 @@ export interface components {
             };
             /** @description Eligible items matching the current bucket and search across all pages. */
             removable_count: number;
+            /** @description Finished unarchived items eligible for archive matching this bucket and search across all pages. */
+            archivable_history_count?: number;
             next_cursor?: string;
             has_more: boolean;
             /** @enum {string} */
@@ -7592,6 +7632,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description The model drive has insufficient free space for the selected file. */
+            507: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     pairExecutionHost: {
@@ -7694,6 +7741,18 @@ export interface operations {
             content: {
                 "application/json": {
                     model: string;
+                    /** @description With agent-prefix-preparation-v1, prepare the initial template for this accessible profile revision. Input-dependent tools, history and host grants are resolved when the recipient submits a real turn. */
+                    agent?: {
+                        id: string;
+                        revision: number;
+                    };
+                    /** @description With an agent profile, include the normal workspace-request schema when available. Preparation does not open or grant a workspace. */
+                    request_workspace?: boolean;
+                    /**
+                     * @description Match the context allocation of the upcoming chat. Defaults to interactive. Requires model-preparation-profile-v1.
+                     * @enum {string}
+                     */
+                    response_profile?: "interactive" | "extended";
                 };
             };
         };
@@ -7707,6 +7766,9 @@ export interface operations {
                     "application/json": {
                         model: string;
                         prepared: boolean;
+                        /** @description Whether the default foreground prefix was evaluated with at most one discarded probe token. Absent on older services. */
+                        prefix_prepared?: boolean;
+                        prefix_tokens?: number;
                         context_window: number;
                         /** Format: int64 */
                         elapsed_ms: number;
@@ -8512,6 +8574,42 @@ export interface operations {
                 };
             };
             409: components["responses"]["Error"];
+        };
+    };
+    estimateModelDownload: {
+        parameters: {
+            query: {
+                model_id: string;
+                repository: string;
+                file: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pinned weights and companion sizes, additional artifact bytes after retained files, and current model volume availability */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: int64 */
+                        total_bytes: number;
+                        /** Format: int64 */
+                        required_free_bytes: number;
+                        /** Format: int64 */
+                        available_bytes: number;
+                        revision: string;
+                        /** @description Whether the resolved total includes a vision projector. */
+                        includes_projector?: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["Error"];
+            503: components["responses"]["Error"];
         };
     };
     getDownloadProgress: {
@@ -10406,7 +10504,10 @@ export interface operations {
     createChatCompletion: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Interactive uses the same local model allocation as interactive preparation. Omit or use extended for the full service context. */
+                "X-OffGrid-Response-Profile"?: "interactive" | "extended";
+            };
             path?: never;
             cookie?: never;
         };

@@ -46,8 +46,9 @@ test('model discovery is explicit, offers large quantizations, and downloads onl
   await expect(search.getByRole('radio', { name: /model-00001/ })).toBeDisabled();
   await chooseModel(search, 'GGUF file / quantization', 'model-q8-bbb');
   expect(downloads).toBe(0);
-  await expect(search.getByText('Required free space', { exact: true })).toBeVisible();
-  await expect(search.getByText('Unpinned revision', { exact: false })).toBeVisible();
+  await expect(search.locator('.review-facts')).toContainText('80.0 GB');
+  await expect(search.locator('.legacy-download-review')).toContainText('disk-space preflight');
+  await expect(search.locator('.review-source')).not.toContainText('Unpinned revision');
   await search.getByRole('button', { name: 'Download', exact: true }).dblclick();
   await expect.poll(() => downloads).toBe(1);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -82,7 +83,8 @@ test('complete-model services expose explicit repair without silently downloadin
   await search.getByRole('searchbox').fill('vision');
   await search.getByRole('button', { name: 'Search', exact: true }).click();
   await search.getByRole('button', { name: 'Review download' }).click();
-  await expect(search.getByText(/Required vision files are included/)).toBeVisible();
+  await expect(search.getByText('Disk space isn’t checked by this service.')).toBeVisible();
+  await expect(search.locator('.legacy-download-review')).not.toContainText('Includes the vision projector.');
   await expect(search.getByRole('button', { name: 'Check and repair files' })).toBeVisible();
   expect(downloads).toBe(0);
   await search.getByRole('button', { name: 'Check and repair files' }).click();

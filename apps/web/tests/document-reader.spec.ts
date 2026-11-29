@@ -61,6 +61,11 @@ for (const chromeHeight of [0, 32, 32 / 1.5, 16]) test(`expanded reader clears d
  const reader=page.locator('.document-reader');
  await reader.getByRole('button',{name:'Expand document',exact:true}).click();
  const bounds=(await reader.boundingBox())!,header=(await reader.locator(':scope > header').boundingBox())!;
+ await page.keyboard.press('Tab');
+ const readingSurface = reader.locator('.document-reader-surface');
+ await readingSurface.focus();
+ await expect(readingSurface).toHaveCSS('outline-style','none');
+ await expect(readingSurface).toHaveCSS('background-size','32px 2px');
  expect(bounds.y).toBeCloseTo(chromeHeight,1);
  expect(header.y).toBeGreaterThanOrEqual(chromeHeight-.1);
  expect(bounds.y+bounds.height).toBeCloseTo(960,0);

@@ -138,3 +138,9 @@ test('late capture phase cannot restore transcribing after its final transcript 
   await page.evaluate(()=>(window as any).oldPhase('transcribing'));
   await expect(page.locator('output')).toHaveText('thinking');
 });
+
+test('continuous admission state wins over a stale recorder effect before React renders',async({page})=>{
+  await mountTalk(page);await startTalk(page);
+  await page.evaluate(()=>{const talk=(window as any).talk,oldPhase=talk.capturePhase;talk.setState('thinking');oldPhase('transcribing');});
+  await expect(page.locator('output')).toHaveText('thinking');
+});

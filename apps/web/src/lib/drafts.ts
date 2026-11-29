@@ -2,8 +2,19 @@ import { useCallback, useSyncExternalStore } from 'react';
 
 const values = new Map<string, string>();
 const failed = new Set<string>();
-const listeners = new Set<() => void>();
-const notify = () => listeners.forEach(listener => listener());
+// Cache storage reads only while a key has observers. Keep these separate
+// from local writes because an observed empty slot may still be restored.
+const observed = new Map<string, string>();
+const listeners = new Map<string, Set<() => void>>();
+function notify(key?: string) {
+  if (key !== undefined) {
+    observed.delete(key);
+    listeners.get(key)?.forEach(listener => listener());
+  } else {
+    observed.clear();
+    listeners.forEach(group => group.forEach(listener => listener()));
+  }
+}
 
 // Other tabs can edit a draft while its composer is unmounted for setup. Keep
 // the cache invalidation listener alive independently of current subscribers.
@@ -12,7 +23,7 @@ window.addEventListener('storage', event => {
   else if (event.key.startsWith('offgrid.draft.')) {
     const key = event.key.replace('offgrid.draft.recovered.v2:', 'offgrid.draft.v2:');
     if (!failed.has(key)) values.delete(key);
-    notify();
+    notify(key);
   }
 });
 
@@ -34,17 +45,19 @@ export function writeDraft(key: string, value: string): void {
   values.set(key, value);
   // Deliberate session-only mode is disclosed by DraftRecoveryNotice, not
   // reported a second time as a failed browser-storage write.
-  if (!persistent(key)) { notify(); return; }
+  if (!persistent(key)) { notify(key); return; }
   try {
     // A cleared v2 draft is a tombstone: never resurrect an older restored copy.
     if (value || key.startsWith('offgrid.draft.v2:')) localStorage.setItem(key, value); else localStorage.removeItem(key);
     failed.delete(key);
+    window.dispatchEvent(new Event('offgrid-draft-persisted'));
   } catch { failed.add(key); }
-  notify();
+  notify(key);
 }
 
 export function forgetDraftMemory(scope: string) {
   const prefix = draftKey(scope, '').slice(0, -1);
+  for (const key of observed.keys()) if (key.startsWith(prefix)) observed.delete(key);
   for (const key of values.keys()) if (key.startsWith(prefix)) { values.delete(key); failed.delete(key); }
 }
 
@@ -82,6 +95,7 @@ export function resolveLegacyDrafts(actor: string, workspace: string, restore: b
   // No acknowledgment on partial storage failure. Retrying preserves both the
   // source and successful copies; no request/approval records are migrated.
   localStorage.setItem(restorationKey(actor, workspace), restore ? 'restored' : 'separate');
+  window.dispatchEvent(new Event('offgrid-draft-persisted'));
   notify();
 }
 
@@ -89,17 +103,29 @@ export function clearSubmittedDraft(key: string, submitted: string): void {
   if (readDraft(key) === submitted) writeDraft(key, '');
 }
 
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => { listeners.delete(listener); };
+function subscribe(key: string, listener: () => void) {
+  const group = listeners.get(key) ?? new Set<() => void>();
+  listeners.set(key, group);
+  group.add(listener);
+  return () => {
+    group.delete(listener);
+    if (!group.size) { listeners.delete(key); observed.delete(key); }
+  };
+}
+
+function observedDraft(key: string) {
+  if (!listeners.has(key)) return readDraft(key);
+  if (!observed.has(key)) observed.set(key, readDraft(key));
+  return observed.get(key)!;
 }
 
 // Writes happen during editing, not unmount cleanup. A failed send retains the
 // exact text, and a late response cannot clear a newer draft or another account.
 export function useDraft(scope: string, kind: string, id = '') {
   const key = draftKey(scope, kind, id);
-  const value = useSyncExternalStore(subscribe, () => readDraft(key));
-  const unsaved = useSyncExternalStore(subscribe, () => failed.has(key));
+  const subscribeKey = useCallback((listener: () => void) => subscribe(key, listener), [key]);
+  const value = useSyncExternalStore(subscribeKey, () => observedDraft(key));
+  const unsaved = useSyncExternalStore(subscribeKey, () => failed.has(key));
   const setValue = useCallback((next: string) => writeDraft(key, next), [key]);
   return { key, value, setValue, unsaved };
 }

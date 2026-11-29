@@ -18,10 +18,10 @@ export function ConversationHistory({ sessions, activeName, busy, loading, locke
   const [limit, setLimit] = useWorkspaceState('chat.historyLimit', 20);
   const filtered = sessions.filter(session => visibleSessionTitle(session).toLocaleLowerCase(language).includes(query.trim().toLocaleLowerCase(language)));
   const item = (session: ChatSession) => ({ id: session.name, label: visibleSessionTitle(session), canonicalId: session.canonical_id, revision: session.control_revision });
-  return <section id="conversation-history" className="conversation-history" aria-label={text.chat.conversations}>
+  return <section id="conversation-history" className="conversation-history" aria-label={text.chat.conversations} aria-busy={loading || undefined}>
     <HistoryToolbar query={query} onQuery={value => { setQuery(value); setLimit(20); }} searchLabel={text.history.searchChats} title={text.chat.conversations} count={sessions.length} busy={busy || loading || locked} refresh={refresh} clearLabel={text.history.clearChats} clearDisabled={!filtered.length} clear={() => remove(filtered.map(item))} />
     {notice && <p className="history-notice" role="status">{notice}</p>}
-    {loading ? <div className="history-empty" role="status">{text.common.loading}</div> : sessions.length === 0 ? <EmptyState className="history-empty" title={text.chat.noConversations} /> : <div className="history-list">
+    {loading && sessions.length === 0 ? <div className="history-empty" role="status">{text.common.loading}</div> : sessions.length === 0 ? <EmptyState className="history-empty" title={text.chat.noConversations} /> : <div className="history-list">
       {filtered.length === 0 && <div className="history-empty">{text.history.noMatches}</div>}
       {filtered.slice(0, limit).map(session => <div className={activeName === session.name ? 'history-row active' : 'history-row'} key={session.name}>
         <button className="history-open" disabled={locked} aria-current={activeName === session.name ? 'true' : undefined} onClick={() => select(session)} title={`${visibleSessionTitle(session)} · ${new Date(session.updated_at).toLocaleDateString(language)}`}><strong>{visibleSessionTitle(session)}</strong></button>

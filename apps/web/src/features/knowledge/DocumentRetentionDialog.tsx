@@ -52,7 +52,7 @@ export function DocumentRetentionDialog({ id, name, close }: { id: string; name:
       }
     } finally { if (alive.current) setBusy(false); }
   };
-  return <dialog ref={dialog} className="document-retention-dialog" aria-labelledby="retention-title" onCancel={event => { event.preventDefault(); if (!busy) close(); }}>
+  return <dialog closedby="any" ref={dialog} className="document-retention-dialog" aria-labelledby="retention-title" onCancel={event => { event.preventDefault(); if (!busy) close(); }}>
     <header><h2 id="retention-title">{copy.title}</h2><p>{name}</p></header>
     {error && <div role="alert"><p>{error}</p><button type="button" className="text-button" disabled={busy} onClick={() => setReload(value => value + 1)}>{copy.reload}</button></div>}
     {!policy && !error && <p role="status">{text.common.loading}</p>}

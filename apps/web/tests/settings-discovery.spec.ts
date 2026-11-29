@@ -14,7 +14,7 @@ test('search presents complete result rows and returns to the chosen setting',as
  const theme=results.locator('a[href="#/settings/theme"]');await expect(theme).toContainText('Appearance');await expect(theme).toHaveCSS('text-decoration-line','none');
  await page.screenshot({path:info.outputPath('settings-search-results.png')});
  await theme.focus();await page.keyboard.press('Enter');await expect(page.locator('#setting-theme button[aria-pressed="true"]')).toBeFocused();await expect(search).toHaveValue('');
- await search.fill('Dracula');await expect(search).toBeInViewport();await expect(results.locator('a[href="#/settings/appearance"]')).toBeVisible();await results.locator('a').click();await expect(page.locator('#setting-appearance')).toBeFocused();
+ await search.fill('Dracula');await expect(search).toBeInViewport();await expect(results.locator('a[href="#/settings/appearance"]')).toBeVisible();await results.locator('a').click();await expect(page.locator('#appearance-title')).toBeFocused();
  await search.fill('unmatched-xyz');await expect(page.getByText('No matching settings.',{exact:true})).toBeVisible();await expect(page.locator('.settings-groups')).toBeHidden();
  await search.fill('');await expect(page.locator('#setting-appearance')).toBeVisible();
  await search.fill('Local storage');await results.locator('a[href="#/settings/storage"]').click();await expect(page.locator('#storage-settings-title')).toBeFocused();expect(state.writes).toEqual([]);
@@ -38,14 +38,20 @@ test('response search focuses the requested field without changing its value or 
 
 test('recognition model is searchable and its link leaves the picker closed', async ({ page }) => {
   const state = await craftFixture(page, 'en', 'dark');
-  await page.route('**/v1/audio/status', route => route.fulfill({ json: { profiles: [], asr: { available: true }, tts: { available: false } } }));
+  let reads = 0;
+  await page.route('**/v1/audio/status', route => { reads++; return route.fulfill({ json: { profiles: [], asr: { available: true }, tts: { available: false } } }); });
   await page.goto('/ui/#/settings');
+  await expect(page.locator('#settings-language')).toBeVisible();
+  const initialReads = reads;
   await page.locator('.settings-search input').fill(voiceSettingsText('en').recognition);
   const result = page.locator('.settings-results a[href="#/settings/recognition-model"]');
   await expect(result).toBeVisible();
-  await expect(page.locator('.voice-settings-inline .model-choice').first().locator('button')).toBeEnabled();
+  await expect(page.locator('.voice-settings-inline')).toHaveCount(0);
+  expect(reads).toBe(initialReads);
   await result.click();
+  await expect(page.locator('.voice-settings-inline .model-choice').first().getByRole('button')).toBeEnabled();
   await expect(page.locator('.voice-settings-inline .model-choice').first().getByRole('button')).toBeFocused();
+  expect(reads).toBeGreaterThan(initialReads);
   await expect(page.getByRole('radio')).toHaveCount(0);
   expect(state.writes).toEqual([]);
 });
@@ -93,7 +99,7 @@ test('individual routes preserve response values through browser history and foc
   await expect(page.locator('.settings-diagnostics > summary')).toBeFocused();
   await expect(page.locator('.settings-diagnostics')).not.toHaveAttribute('open');
   await page.evaluate(() => location.hash = '#/settings/setup-guide');
-  await expect(page.locator('section[aria-labelledby="preferences-title"] > .action-card')).toBeFocused();
+  await expect(page.locator('.general-guide')).toBeFocused();
   await expect(page.locator('.workspace-setup')).toHaveCount(0);
   expect(state.writes).toEqual([]);
 });
@@ -111,7 +117,7 @@ test('desktop shortcut search focuses its existing control without changing or o
   });
   await page.goto('/ui/#/settings');
   await page.locator('.settings-search input').fill(desktopCommand('en').shortcut);
-  await expect(page.locator('#desktop-command-shortcut')).toBeEnabled();
+  await expect(page.locator('#desktop-command-shortcut')).toHaveCount(0);
   await page.locator('.settings-results a[href="#/settings/shortcut"]').click();
   await expect(page.locator('#desktop-command-shortcut')).toBeFocused();
   await expect(page.locator('#desktop-command-shortcut')).toHaveValue('Alt+Space');
@@ -132,7 +138,7 @@ for (const locale of Object.keys(languageRegistry) as LanguageCode[]) test(`loca
   await page.evaluate(() => location.hash = '#/settings');
   const search = page.locator('.settings-search input');
   await search.fill(voiceSettingsText(locale).synthesis);
-  await expect(page.locator('[data-setting="speech-model"] button')).toBeEnabled();
+  await expect(page.locator('[data-setting="speech-model"] button')).toHaveCount(0);
   const result = page.locator('.settings-results a[href="#/settings/speech-model"]');
   await result.focus(); await page.keyboard.press('Enter');
   await expect(page.locator('[data-setting="speech-model"] button')).toBeFocused();

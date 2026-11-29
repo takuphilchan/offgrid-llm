@@ -2,7 +2,8 @@ import {recognitionWav} from './voice-pcm';
 
 // Decode browser codecs at the ASR input rate, then mix to mono PCM16. A device's
 // 48/96kHz stereo default must not multiply a bounded recording's upload size.
-export async function recordingWav(blob: Blob): Promise<Blob> {
+export async function recordingWav(blob: Blob): Promise<Blob | null> {
+  if (!blob.size) return null;
   const Context = window.AudioContext ?? (window as typeof window & {webkitAudioContext?: typeof AudioContext}).webkitAudioContext;
   if (!Context || blob.type.includes('wav')) return blob;
   const context = new Context({sampleRate: 16000});
@@ -14,6 +15,9 @@ export async function recordingWav(blob: Blob): Promise<Blob> {
       const samples = decoded.getChannelData(channel);
       for (let index = 0; index < mono.length; index++) mono[index] += samples[index] / decoded.numberOfChannels;
     }
-    return recognitionWav(mono, decoded.sampleRate);
+    // A muted input can still produce a nonempty Opus recording. Skip only
+    // digital silence, so quiet speech still reaches the recognizer.
+    const hasAudio = mono.some(sample => sample <= -1 / 32768 || sample >= 1 / 32767);
+    return hasAudio ? recognitionWav(mono, decoded.sampleRate) : null;
   } finally {await context.close();}
 }

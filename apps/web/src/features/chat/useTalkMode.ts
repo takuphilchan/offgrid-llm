@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { api } from '../../api/client';
+import { api, type AudioStatus } from '../../api/client';
 import { selectSpeech, type VoicePreferences } from '../../lib/voice-preferences';
 import { writeDraft } from '../../lib/drafts';
 
 export type TalkState = 'off' | 'checking' | 'listening' | 'transcribing' | 'thinking' | 'speaking' | 'needs_attention';
 
 export function useTalkMode() {
-  const [state, setState] = useState<TalkState>('off');
+  const [state, updateState] = useState<TalkState>('off');
+  const currentState = useRef<TalkState>('off');
+  const setState = (next: TalkState) => {currentState.current=next;updateState(next);};
   const [cycle, setCycle] = useState(0);
   const active = useRef(false);
   const session = useRef('');
+  const speechStatus = useRef<AudioStatus | undefined>(undefined);
   const revision = useRef(0);
   const submission = useRef(0);
   const capture = useRef({accepted: false});
@@ -23,6 +26,7 @@ export function useTalkMode() {
     check.current?.abort();
     active.current = false;
     session.current = '';
+    speechStatus.current = undefined;
     revision.current++;
     setState('off');
   };
@@ -58,12 +62,14 @@ export function useTalkMode() {
     check.current?.abort(); check.current = pending;
     const current = ++revision.current;
     session.current = crypto.randomUUID();
+    speechStatus.current = undefined;
     setState('checking'); setError('');
     try {
       const status = await api.audioStatus(pending.signal);
       if (pending.signal.aborted || current !== revision.current) return;
       selectSpeech(status, preferences, 'asr', locale);
       selectSpeech(status, preferences, 'tts', locale);
+      speechStatus.current = status;
       active.current = true;
       setState('listening'); nextCycle();
     } catch (reason) {
@@ -111,9 +117,12 @@ export function useTalkMode() {
     active.current = false; setError(message); setState('needs_attention');
   };
   const capturePhase = (phase: string) => {
-    if (active.current && capture.current === captureOwner && !captureOwner.accepted && phase === 'transcribing') setState('transcribing');
+    // Continuous/fallback admission has its own ownership map. A recorder's
+    // delayed React effect must not overwrite thinking/speaking after admission
+    // and accidentally re-arm a microphone that cancels the answer's audio.
+    if (active.current && currentState.current === 'listening' && capture.current === captureOwner && !captureOwner.accepted && phase === 'transcribing') setState('transcribing');
   };
-  return { state, setState, cycle, nextCycle, active, session, revision, reset, start, acceptTranscript, speakAgain, resumeAfterInput, fail, silence, capturePhase };
+  return { state, setState, cycle, nextCycle, active, session, speechStatus, revision, reset, start, acceptTranscript, speakAgain, resumeAfterInput, fail, silence, capturePhase };
 }
 
 export function useTalkIdentity(identity: string, cancel: () => void) {

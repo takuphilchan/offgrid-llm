@@ -38,14 +38,14 @@ for (const locale of ['en', 'fr', 'de', 'es', 'ar', 'sw', 'sn', 'nd', 'zu'] as L
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/#\/models\/import$/);
     const panel = page.locator('.offline-model-import');
-    await expect(panel).toHaveAttribute('open', '');
-    await expect(panel.locator('summary')).toBeFocused();
-    await expect(panel.getByLabel(modelImport(locale).choose, { exact: true })).toBeAttached();
+    await expect(panel).toBeVisible();
+    await expect(panel.locator('button').first()).toBeFocused();
+    await expect(panel.getByLabel(modelImport(locale).title, { exact: true })).toBeAttached();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect(await page.evaluate(() => localStorage.getItem('offgrid.model'))).toBe('saved-unavailable');
     await page.reload();
     await expect(page.locator('.workspace-setup')).toHaveCount(0);
-    await expect(panel).toHaveAttribute('open', '');
+    await expect(panel).toBeVisible();
     expect(fixture.writes).toEqual([]);
   });
 }
@@ -70,8 +70,8 @@ test('import destination replaces a retained speech category without reopening s
   await expect(page.locator('.offline-model-import')).toHaveCount(0);
   await page.evaluate(() => { location.hash = '#/models'; });
   await page.evaluate(() => { location.hash = '#/models/import'; });
-  await expect(page.locator('.offline-model-import')).toHaveAttribute('open', '');
-  await expect(page.locator('.offline-model-import summary')).toBeFocused();
+  await expect(page.locator('.offline-model-import')).toBeVisible();
+  await expect(page.locator('.offline-model-import button')).toBeFocused();
   expect(fixture.writes).toEqual([]);
 });
 
@@ -90,7 +90,7 @@ test('first-use import ends with explicit model choice and returns to the retain
   await page.locator('.composer textarea').fill('Keep my first question');
   await page.evaluate(() => { location.hash = '#/models/import'; });
   const panel = page.locator('.offline-model-import');
-  await panel.getByLabel('Choose GGUF file', { exact: true }).setInputFiles({ name: 'offline.gguf', mimeType: 'application/octet-stream', buffer: Buffer.alloc(1024 ** 2) });
+  await panel.getByLabel('Import a model file', { exact: true }).setInputFiles({ name: 'offline.gguf', mimeType: 'application/octet-stream', buffer: Buffer.alloc(1024 ** 2) });
   await panel.getByRole('button', { name: 'Import file', exact: true }).click();
   const select = page.locator('.installed-model').getByRole('button', { name: 'Select model', exact: true });
   await expect(select).toBeEnabled();

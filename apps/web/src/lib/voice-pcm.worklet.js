@@ -21,7 +21,9 @@ class OffGridPCM extends AudioWorkletProcessor {
       const sequence = this.sequence++;
       // Bound the port queue while the renderer is busy. A sequence gap is
       // explicit and invalidates a partial utterance rather than hiding loss.
-      if (this.outstanding < 4) {
+      // At 16 kHz, 25 frames retain half a second in about 32 KiB. A short
+      // renderer stall during model startup must not cut a word after 80 ms.
+      if (this.outstanding < 25) {
         this.port.postMessage({sequence, samples: this.frame}, [this.frame.buffer]);
         this.outstanding++;
         this.frame = new Float32Array(Math.round(sampleRate * .02));

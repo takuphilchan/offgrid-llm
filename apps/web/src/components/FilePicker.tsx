@@ -2,8 +2,8 @@ import { useId, useRef, useState } from 'react';
 import { Icon } from './Icon';
 import './file-picker.css';
 
-export function FilePicker({ label, accept, multiple = false, directory = false, disabled = false, onFiles }: {
-  label: string; accept?: string; multiple?: boolean; directory?: boolean; disabled?: boolean;
+export function FilePicker({ label, accept, multiple = false, directory = false, disabled = false, showSelection = true, onFiles }: {
+  label: string; accept?: string; multiple?: boolean; directory?: boolean; disabled?: boolean; showSelection?:boolean;
   onFiles: (files: File[]) => void | Promise<void>;
 }) {
   const input = useRef<HTMLInputElement>(null), id = useId();
@@ -21,6 +21,6 @@ export function FilePicker({ label, accept, multiple = false, directory = false,
     <button type="button" className="secondary-button file-picker-trigger" disabled={disabled} aria-controls={id} onClick={() => input.current?.click()}>
       <Icon name="upload" size={16}/><span>{label}</span>
     </button>
-    {selection && <span className="file-picker-selection" role="status" title={selection}>{selection}</span>}
+    {showSelection && selection && <span className="file-picker-selection" role="status" title={selection}>{selection}</span>}
   </div>;
 }

@@ -31,10 +31,17 @@ export function ActivityPage({ health, taskFirst = false }: { health: Health; ta
   const { locale, messages: text , language} = useI18n();
   const [inspecting, setInspecting] = useState(() => !!taskFromLocation());
   const [diagnostics, setDiagnostics] = useWorkspaceState('activity.diagnostics', false);
-  const [view, setView] = useWorkspaceState<'work' | 'schedules'>('activity.view', 'work');
+  const [view, setView] = useState<'work' | 'schedules'>(() => location.hash === '#/activity/schedules' ? 'schedules' : 'work');
   const [schedulesVisited, setSchedulesVisited] = useState(view === 'schedules');
+  const [workVisited, setWorkVisited] = useState(view === 'work');
   useEffect(() => {
-    const changed = () => { setInspecting(!!taskFromLocation()); if (/^#\/activity\/(attention|running|history|all|archived)$/.test(window.location.hash)) setView('work'); };
+    const changed = () => {
+      const schedules = location.hash === '#/activity/schedules';
+      setInspecting(!!taskFromLocation());
+      setView(schedules ? 'schedules' : 'work');
+      if (schedules) setSchedulesVisited(true);
+      else setWorkVisited(true);
+    };
     changed();
     window.addEventListener('hashchange', changed);
     return () => window.removeEventListener('hashchange', changed);
@@ -43,10 +50,10 @@ export function ActivityPage({ health, taskFirst = false }: { health: Health; ta
   return <div className="stack activity-page">
     {!inspecting && <p className="model-search-hint">{text.guidance.activity}</p>}
     {!inspecting && <div className="model-library-tabs workspace-view-nav" role="group" aria-label={text.nav.activity}>
-      <button className="secondary-button" aria-pressed={view === 'work'} onClick={() => setView('work')}>{text.shell.work}</button>
-      <button className="secondary-button" aria-pressed={view === 'schedules'} onClick={() => { setSchedulesVisited(true); setView('schedules'); }}>{agentSchedulesText[locale].title}</button>
+      <button className="secondary-button" aria-pressed={view === 'work'} onClick={() => { if (view !== 'work') location.hash = '#/activity'; }}>{text.shell.work}</button>
+      <button className="secondary-button" aria-pressed={view === 'schedules'} onClick={() => { if (view !== 'schedules') location.hash = '#/activity/schedules'; }}>{agentSchedulesText[locale].title}</button>
     </div>}
-    <div hidden={!inspecting && view !== 'work'}><TaskWorkspace scope={scope} workspace={workspace} /></div>
+    {workVisited && <div hidden={!inspecting && view !== 'work'}><TaskWorkspace scope={scope} workspace={workspace} active={inspecting || view === 'work'} /></div>}
     {schedulesVisited && <div hidden={inspecting || view !== 'schedules'}><AgentSchedules key={`${scope}:${workspace}`} /></div>}
     {!inspecting && view === 'work' && admin && <details className="activity-diagnostics activity-archive" open={diagnostics} onToggle={event => setDiagnostics(event.currentTarget.open)}><summary>{workspaceManagement(locale).diagnostics}</summary>{diagnostics && <LegacyActivity health={health} />}</details>}
   </div>;

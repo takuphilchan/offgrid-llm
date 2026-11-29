@@ -8,6 +8,7 @@ import {documentComparison} from '../../i18n/document-comparison';
 import {documentReader} from '../../i18n/document-reader';
 import {restoreFocus} from '../../lib/restore-focus';
 import {useWorkspaceState} from '../../lib/workspace-context';
+import {ModelChoice} from '../../components/ModelChoice';
 import {Icon} from '../../components/Icon';
 import {SynthesisSections} from './SynthesisSections';
 import {useReviewDrafts} from './review-drafts';
@@ -57,7 +58,8 @@ export function DocumentSynthesis({initial=[],models,close}:{initial?:string[];m
    {view==='new'&&<form className="synthesis-start" onSubmit={event=>{event.preventDefault();void start();}}>
     <div className="synthesis-intro"><h3>{copy.title}</h3><p>{copy.help}</p></div>
     <fieldset className="synthesis-modes"><legend className="sr-only">{copy.title}</legend>{(['summary','requirements'] as const).map(value=><label key={value} data-selected={workflow===value}><input type="radio" name="document-workflow" checked={workflow===value} onChange={()=>setWorkflow(value)}/><span className="action-card-icon"><Icon name={value==='summary'?'file':'knowledge'} size={22}/></span><span>{copy[value]}</span><Icon name="check" size={16}/></label>)}</fieldset>
-    <label className="synthesis-model">{messages.nav.models}<select value={model} onChange={e=>setModel(e.target.value)} disabled={busy}><option value="">{messages.nav.models}</option>{models.filter(m=>!m.type||m.type==='llm'||m.type==='chat'||m.type==='vlm').map(m=><option key={m.id} value={m.id}>{m.id}</option>)}</select></label>
+    <div className="synthesis-model"><ModelChoice label={messages.nav.models} placeholder={messages.nav.models} disabled={busy} value={model} onChange={setModel}
+      options={models.filter(m=>!m.type||m.type==='llm'||m.type==='chat'||m.type==='vlm').map(m=>({id:m.id,name:m.id,identity:m}))}/></div>
     <fieldset className="synthesis-documents"><legend>{reader.document}<span>{number(selected.length)} / {number(16)}</span></legend>{documents.filter(d=>d.extraction_revision).map(d=><label key={d.id}><input type="checkbox" checked={selected.includes(d.id)} disabled={busy||(!selected.includes(d.id)&&selected.length>=16)} onChange={e=>setSelected(ids=>e.target.checked?[...ids,d.id]:ids.filter(id=>id!==d.id))}/><Icon name="file" size={18}/><span><bdi>{d.name}</bdi></span></label>)}</fieldset>
     <div className="synthesis-start-footer"><button className="primary-button" disabled={busy||loading||error||uncertain||!model||!selected.length}>{busy?messages.common.loading:copy.create}<Icon name="chevron-right" size={16}/></button></div>
    </form>}

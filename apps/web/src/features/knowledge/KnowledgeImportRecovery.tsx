@@ -5,7 +5,6 @@ import { useI18n } from '../../i18n';
 import { knowledgeImport } from '../../i18n/knowledge-import';
 import { knowledgeRecovery } from '../../i18n/knowledge-recovery';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { openOCRLanguageSetup } from './OCRLanguageSetup';
 import { ocrSetup } from '../../i18n/ocr-setup';
 import { ImportExtractionDialog } from './ImportExtractionDialog';
 import { workflow } from '../../i18n/workflow';
@@ -17,7 +16,7 @@ import {ocrProgress} from '../../i18n/ocr-progress';
 
 const active = (item: DocumentImport) => ['queued', 'extracting', 'indexing'].includes(item.state);
 
-export function KnowledgeImportRecovery({ revision, disabled, refresh, ocrSetupNeeded = false }: { revision: number; disabled: boolean; refresh: () => Promise<void>; ocrSetupNeeded?: boolean }) {
+export function KnowledgeImportRecovery({ revision, disabled, refresh, openScanSetup }: { revision: number; disabled: boolean; refresh: () => Promise<void>; openScanSetup?: () => void }) {
   const { locale, messages } = useI18n(), copy = knowledgeRecovery(locale), imports = knowledgeImport(locale);
   const [records, setRecords] = useState<DocumentImport[]>([]), [error, setError] = useState('');
   const [working, setWorking] = useState(''), [removing, setRemoving] = useState<DocumentImport | null>(null);
@@ -80,7 +79,7 @@ export function KnowledgeImportRecovery({ revision, disabled, refresh, ocrSetupN
         {documentRecovery(locale, item.error_code) && <p>{documentRecovery(locale, item.error_code)}</p>}
         <DocumentEvidenceNotice evidence={item.evidence} />
         {!!item.ocr_completed_pages && <p className="workspace-secondary">{ocrProgress(locale,item.ocr_completed_pages)}</p>}
-        {ocrSetupNeeded && ['document_ocr_language_missing', 'document_ocr_language_invalid'].includes(item.error_code ?? '') && <button type="button" className="text-button" onClick={openOCRLanguageSetup}>{ocrSetup(locale).title}</button>}
+        {openScanSetup && ['document_ocr_language_missing', 'document_ocr_language_invalid'].includes(item.error_code ?? '') && <button type="button" className="text-button" onClick={openScanSetup}>{ocrSetup(locale).title}</button>}
       </div>
       <div className="knowledge-recovery-actions">
         {item.review_available && <button type="button" className="text-button" onClick={() => setReview(item)}>{workflow[locale].viewSource}</button>}

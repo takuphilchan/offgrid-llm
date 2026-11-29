@@ -1,0 +1,5 @@
+.inspect-text-trigger { max-inline-size:100%; justify-self:start; overflow-wrap:anywhere; text-align:start; }
+.inspect-text-dialog { max-inline-size:min(44rem,calc(100vw - 2rem)); }
+.inspect-text-dialog header { display:flex; align-items:center; justify-content:space-between; gap:1rem; }
+.inspect-text-dialog header h2 { overflow-wrap:anywhere; }
+.inspect-text-dialog pre { white-space:pre-wrap; overflow-wrap:anywhere; max-block-size:55vh; overflow:auto; }

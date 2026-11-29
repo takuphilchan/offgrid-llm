@@ -1,4 +1,4 @@
-import {useDeferredValue, useEffect, useMemo, useRef} from 'react';
+import {useEffect, useRef} from 'react';
 import {useI18n} from '../../i18n';
 import {useTaskRun} from '../agents/useTaskRun';
 import {MarkdownMessage} from '../../components/MarkdownMessage';
@@ -7,17 +7,33 @@ import {pendingCanonicalInputs} from './CanonicalInputActivity';
 
 // Subscribe only to the active input's existing run. Reading never starts work.
 // Source-checked server snapshots explicitly opt in; older services stay buffered.
-export function CanonicalResponsePreview({inputs, messages, onChange}: {inputs:CanonicalInput[]; messages:readonly {role:string;job_id?:string}[]; onChange:()=>void}) {
-  const input = pendingCanonicalInputs(inputs).find(item=>item.run_id && !item.context_unavailable);
+export function CanonicalResponsePreview({inputs, messages, onSettled, onPreview, onRevoked}: {inputs:CanonicalInput[]; messages:readonly {role:string;job_id?:string}[]; onSettled?:()=>void; onPreview?:(text:string,input:CanonicalInput)=>void; onRevoked?:(input:CanonicalInput)=>void}) {
+  const visibleRun = useRef('');
+  const input = pendingCanonicalInputs(inputs).find(item=>item.run_id && !item.context_unavailable)
+    ?? inputs.find(item=>item.run_id===visibleRun.current && !item.context_unavailable && !item.stopped_at && item.run_status==='completed');
   const id = input?.run_id ?? '';
-  const {run} = useTaskRun(id);
+  const {run,error} = useTaskRun(id);
   const {messages:text} = useI18n();
   const saved = messages.some(message=>message.role==='assistant' && message.job_id===id);
-  const content = !saved && !input?.context_unavailable && run?.response_preview_allowed && run.status==='running' ? run.progress?.preview ?? '' : '';
-  const preview = useMemo(()=>({id, content}),[id,content]);
-  const deferred = useDeferredValue(preview), follow = useRef(onChange); follow.current=onChange;
-  useEffect(()=>{if(content)follow.current();},[content]);
-  // Immediately conceal revoked/settled text instead of retaining deferred data.
+  // A completed, source-checked job already carries its committed output. Use
+  // that during the conversation readback, rather than blanking the answer for
+  // a poll interval. Never retain provisional text after failure or revocation.
+  if (run?.status==='running') visibleRun.current = run.response_preview_allowed ? id : '';
+  const content = saved || input?.context_unavailable ? ''
+    : run?.status==='running' && run.response_preview_allowed ? run.progress?.preview ?? ''
+    : run?.status==='completed' && visibleRun.current===id ? run.output ?? '' : '';
+  const settled = useRef(onSettled); settled.current=onSettled;
+  const spoken=useRef(onPreview);spoken.current=onPreview;
+  const revoked=useRef(onRevoked);revoked.current=onRevoked;
+  const spokenRun=useRef('');
+  useEffect(()=>{if(run && ['completed','failed','cancelled'].includes(run.status))settled.current?.();},[id,run?.status]);
+  useEffect(()=>{
+    if(content&&input){spokenRun.current=id;spoken.current?.(content,input);}
+    else if(input&&spokenRun.current===id&&(!run&&error || run?.status==='running'&&run.response_preview_allowed===false || run&&['failed','cancelled'].includes(run.status))){
+      spokenRun.current='';revoked.current?.(input);
+    }
+  },[id,content,error,run?.status,run?.response_preview_allowed]);
+  // Immediately conceal revoked text instead of retaining deferred data.
   if (!content) return null;
-  return <article className="message assistant canonical-live-response"><div className="message-heading"><div className="message-label">{text.chat.assistant}</div><small>{text.agentLive.provisional}</small></div><div className="message-body"><MarkdownMessage content={deferred.id === id ? deferred.content : content} streaming /></div>{run?.progress?.truncated && <small>{text.agentLive.previewLimit}</small>}</article>;
+  return <article className="message assistant canonical-live-response"><div className="message-heading"><div className="message-label">{text.chat.assistant}</div></div><div className="message-body" dir="auto"><MarkdownMessage content={content} streaming /></div>{run?.status==='running' && run.progress?.truncated && <small>{text.agentLive.previewLimit}</small>}<div className="message-actions" aria-hidden="true"/></article>;
 }

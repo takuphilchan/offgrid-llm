@@ -80,7 +80,7 @@ test('model picker searches exact identifiers, shows actual readiness and preser
   await expect(picker).toHaveAttribute('aria-expanded', 'false');
   expect(state.writes).toEqual([]);
   await picker.click();
-  await expect(page.locator('.model-select-panel').getByRole('option', { selected: true })).toContainText(models[1].id);
+  await expect(page.locator('.model-select-panel').getByRole('option', { selected: true })).toHaveAttribute('title',models[1].id);
   await page.keyboard.press('Escape');
   await expect(picker).toBeFocused();
 });

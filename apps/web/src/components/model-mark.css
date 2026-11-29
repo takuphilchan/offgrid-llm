@@ -1,0 +1,11 @@
+.model-mark { display:inline-block; inline-size:20px; block-size:20px; flex:0 0 auto; object-fit:contain; vertical-align:middle; }
+.model-mark + bdi { overflow-wrap:anywhere; }
+.model-search-repo h3:has(.model-mark), .endpoint-model p:has(.model-mark) { display:flex; align-items:center; gap:8px; }
+.model-search-source { display:inline-flex; align-items:center; gap:6px; }
+.model-search-source .model-mark { inline-size:16px; block-size:16px; }
+.model-mark.model-owner-initials { display:inline-grid; place-items:center; border-radius:5px; background:var(--surface-2); color:var(--text); font:600 10px/1 system-ui,sans-serif; }
+:root[data-theme=dark] .model-mark[data-ink=true] { filter:invert(1); }
+.model-select-trigger .model-mark,.composer-pinned-model .model-mark { inline-size:16px; block-size:16px; }
+.model-choice-trigger .model-mark { margin-inline-end:-4px; }
+.model-choice-trigger .model-mark + span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.model-choice-name .model-mark { align-self:center; inline-size:18px; block-size:18px; }

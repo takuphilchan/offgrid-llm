@@ -6,6 +6,7 @@ import { SkillLibrary, sameSkill } from './SkillLibrary';
 import { skillLibraryText } from '../../i18n/skill-library';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { FilePicker } from '../../components/FilePicker';
+import { InspectText } from '../../components/InspectText';
 
 function decoded(content:string) {
   try {const text=new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(content),char=>char.charCodeAt(0)));return text.includes('\0')?`base64: ${content}`:text;}
@@ -15,6 +16,7 @@ function decoded(content:string) {
 export function AgentContextResources({profile,selected,onChange,disabled=false}:{profile?:string;selected:AgentSkillReference[];onChange:(refs:AgentSkillReference[])=>void;disabled?:boolean}) {
   const {locale,messages}=useI18n(),copy=agentContextText[locale],library=skillLibraryText[locale];
   const formId=useId();
+  const [inspectedFile,setInspectedFile]=useState('');
   const [supported,setSupported]=useState<boolean>(),[skills,setSkills]=useState<AgentSkill[]>([]),[inspection,setInspection]=useState<AgentSkillInspection>();
   const [memory,setMemory]=useState<Awaited<ReturnType<typeof api.agentMemory>>>(),[editing,setEditing]=useState<AgentMemoryEntry>();
   const [label,setLabel]=useState(''),[content,setContent]=useState(''),[deleting,setDeleting]=useState<AgentMemoryEntry>();
@@ -51,7 +53,7 @@ export function AgentContextResources({profile,selected,onChange,disabled=false}
     }
     await api.importAgentSkill(payload);await refreshSkills();
   };
-  const inspect=async(ref:AgentSkillReference)=>{setInspection(undefined);const value=await api.inspectAgentSkill(ref);if(alive.current)setInspection(value);};
+  const inspect=async(ref:AgentSkillReference)=>{setInspection(undefined);const value=await api.inspectAgentSkill(ref);if(alive.current){setInspectedFile((value.bundle.files.find(file=>file.path==='SKILL.md')??value.bundle.files[0])?.path??'');setInspection(value);}};
   const edit=(entry?:AgentMemoryEntry)=>{setEditing(entry);setLabel(entry?.label??'');setContent(entry?.content??'');writeIdentity.current=undefined;};
   const saveMemory=async()=>{
     if(!profile)return;
@@ -71,15 +73,16 @@ export function AgentContextResources({profile,selected,onChange,disabled=false}
         <button type="button" className="secondary-button" onClick={()=>void run(refreshSkills)}>{copy.refresh}</button>
         </div>
         <SkillLibrary skills={skills} selected={selected} onChange={onChange} inspect={ref=>void run(()=>inspect(ref))}/>
-        {inspection&&<section className="skill-inspection" aria-label={copy.inspect}><h4>{inspection.skill.name} · v{inspection.skill.revision}</h4><p>{copy.inert}</p><details className="skill-revision"><summary>{library.details}</summary><p>{inspection.skill.id} · v{inspection.skill.revision}</p><p>{inspection.skill.digest}</p></details>
+        {inspection&&<section className="skill-inspection" aria-label={copy.inspect}><h4>{inspection.skill.name} · v{inspection.skill.revision}</h4><p>{copy.inert}</p><InspectText label={library.details} title={inspection.skill.name} value={`${inspection.skill.id} · v${inspection.skill.revision}\n${inspection.skill.digest}`}/>
           <div className="skill-example"><strong>{library.example}</strong><p>{library.prompt.replace('{name}',inspection.skill.name)}</p></div>
           {!inspection.skill.draft&&(selected.some(ref=>sameSkill(ref,inspection.skill))?<p role="status">{library.attached}</p>:<button type="button" className="secondary-button" disabled={selected.length>=16} onClick={()=>onChange([...selected.filter(ref=>ref.id!==inspection.skill.id),{id:inspection.skill.id,revision:inspection.skill.revision,digest:inspection.skill.digest}])}>{library.attach}</button>)}
-          <details open><summary>{copy.files}</summary>{inspection.bundle.files.map(file=><details key={file.path} open={file.path==='SKILL.md'}><summary>{file.path}</summary><pre className="tool-output">{decoded(file.content)}</pre></details>)}</details>
+          {!!inspection.bundle.files.length&&<><label>{copy.files}<select value={inspectedFile} onChange={event=>setInspectedFile(event.target.value)}>{inspection.bundle.files.map(file=><option key={file.path} value={file.path}>{file.path}</option>)}</select></label>
+          <pre className="tool-output" tabIndex={0}>{decoded(inspection.bundle.files.find(file=>file.path===inspectedFile)?.content??'')}</pre></>}
           {inspection.skill.draft&&<button type="button" className="secondary-button" onClick={()=>void run(async()=>{const reviewed=await api.reviewAgentSkill(inspection.skill);await refreshSkills();await inspect(reviewed);})}>{copy.review}</button>}
         </section>}
       </fieldset>
     </details>
-    <details onToggle={event=>{if(event.currentTarget.open)void refreshMemory();}}><summary>{copy.memory}</summary><p className="profile-hint">{copy.memoryHint}</p><p className="profile-hint">{copy.retention}</p>
+    <details onToggle={event=>{if(event.target===event.currentTarget&&event.currentTarget.open)void refreshMemory();}}><summary>{copy.memory}</summary><p className="profile-hint">{copy.memoryHint}</p><p className="profile-hint">{copy.retention}</p>
       {!profile?<p>{copy.saveFirst}</p>:<fieldset disabled={disabled||busy||!supported}><legend>{copy.memory}</legend>
         <label className="profile-option"><input type="checkbox" checked={memory?.consent.enabled??false} disabled={!memory} onChange={event=>{const enabled=event.target.checked,revision=memory!.consent.revision;void run(async()=>{const consent=await api.changeAgentMemoryConsent(profile,revision,enabled);if(alive.current)setMemory(current=>current&&({...current,consent}));});}}/><span>{copy.enabled}</span></label>
         <button type="button" className="secondary-button" onClick={()=>void run(refreshMemory)}>{copy.refresh}</button>

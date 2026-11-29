@@ -1,3 +1,4 @@
+import {openWorkspaceHelp} from './helpers/workspace-actions';
 import {expect,test} from '@playwright/test';
 import {craftFixture} from './helpers/craft-fixture';
 import {helpCenter} from '../src/i18n/help-center';
@@ -29,7 +30,7 @@ test('settings use nine distinct semantic icons and searchable Help keeps real s
  const items:HelpArticle[]=[{id:'test',title:'Café 日本語 हिंदी',icon:'info',sections:[],links:[]}];
  expect(findHelpArticles(items,'CAFE')).toHaveLength(1);expect(findHelpArticles(items,'日本語')).toHaveLength(1);expect(findHelpArticles(items,'हिंदी')).toHaveLength(1);expect(findHelpArticles(items,'[')).toHaveLength(0);
  await page.emulateMedia({forcedColors:'active'});const select=page.locator('#settings-language');await select.focus();await expect(select).toHaveCSS('appearance','auto');await expect(select).toHaveCSS('outline-width','2px');
- await page.emulateMedia({forcedColors:'none'});await page.locator('.help-trigger').click();
+ await page.emulateMedia({forcedColors:'none'});await openWorkspaceHelp(page);
  await expect(page.locator('.help-topics button')).toHaveCount(11);
  await page.locator('.help-topics').getByRole('button',{name:'Quick window',exact:true}).click();await expect(page.locator('.help-article')).toContainText('system tray');
  await page.screenshot({path:info.outputPath('help-desktop.png')});

@@ -1,3 +1,4 @@
+import {openWorkspaceHelp} from './helpers/workspace-actions';
 import { openSettings, changePreferences, refreshWorkspace } from './helpers/workspace-actions';
 import { expect, test, type Page } from '@playwright/test';
 import { workspaceShell } from '../src/i18n/workspace-shell';
@@ -40,6 +41,9 @@ test('navigation labels stay readable without covering adjacent controls', async
   await fixture(page);
   const chat = page.locator('.primary-nav').getByRole('link', {name:'Chat',exact:true});
   const label = chat.locator('span');
+  await expect(label).toBeVisible();
+  await page.locator('.sidebar-collapse').click();
+  await expect(label).toBeHidden();
   await chat.hover();
   await expect(label).toBeVisible();
   await expect(chat).not.toHaveAttribute('title');
@@ -68,7 +72,8 @@ test('compact shell preserves a draft across navigation layout, preferences, and
     await expect(page.locator('.sidebar').getByRole('link', { name, exact: true })).toBeVisible();
   }
   await expect(page.locator('.primary-nav').getByRole('group', { name: 'Work' }).locator('a').first()).toHaveAttribute('href', '#/chat');
-  await expect(page.locator('.primary-nav').getByRole('group', { name: 'Work' }).locator('.nav-link')).toHaveCount(4);
+  await expect(page.locator('.primary-nav').getByRole('link', {name:'Agents',exact:true})).toHaveAttribute('href','#/agents');
+  await expect(page.locator('.primary-nav').getByRole('group', { name: 'Work' }).locator('.nav-link')).toHaveCount(5);
   await expect(page.locator('.primary-nav').getByRole('group', { name: 'Library' })).toHaveCount(0);
   await expect(page.locator('.sidebar').getByRole('link', { name: 'Chat', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(page.locator('.workspace-options')).toHaveCount(0);
@@ -202,7 +207,7 @@ test('Help topics remain keyboard reachable and localized across all UI language
   for (const locale of Object.keys(locales) as LocaleCode[]) {
     await page.evaluate(locale => localStorage.setItem('offgrid.locale', locale), locale);
     await page.reload();
-    await page.locator('.help-trigger').click();
+    await openWorkspaceHelp(page);
     const dialog = page.locator('.workspace-help');
     await expect(dialog).toBeVisible();
     const summaries = dialog.locator('.help-topics button:not(.help-setup)');

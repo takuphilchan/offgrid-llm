@@ -30,7 +30,7 @@ function ThemeChooser({initial,initialMode,onApply,onClose}:{initial:Appearance;
  const name=(id:Palette)=>id==='contrast'?c[12]:paletteLabel(id,mode);
  const matches=availablePalettes(mode).filter(id=>name(id).toLocaleLowerCase(language).includes(query.trim().toLocaleLowerCase(language)));
  function switchMode(next:PaletteMode){setMode(next);setQuery('');}
- return <dialog ref={dialog} className="theme-chooser" aria-labelledby="theme-chooser-title" aria-describedby="theme-chooser-hint" onCancel={event=>{event.preventDefault();onClose();}}>
+ return <dialog closedby="any" ref={dialog} className="theme-chooser" aria-labelledby="theme-chooser-title" aria-describedby="theme-chooser-hint" onCancel={event=>{event.preventDefault();onClose();}}>
   <header className="theme-chooser-heading"><div><h2 id="theme-chooser-title">{copy.title}</h2><p id="theme-chooser-hint">{copy.hint}</p></div></header>
   <div className="theme-chooser-toolbar">
    <div className="theme-mode-tabs" role="tablist" aria-label={c[0]}>{(['light','dark'] as const).map(item=><button type="button" key={item} id={'theme-tab-'+item} role="tab" aria-selected={mode===item} aria-controls="theme-chooser-panel" tabIndex={mode===item?0:-1} onClick={()=>switchMode(item)} onKeyDown={event=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(event.key)){event.preventDefault();const next=event.key==='Home'?'light':event.key==='End'?'dark':mode==='light'?'dark':'light';switchMode(next);document.getElementById('theme-tab-'+next)?.focus();}}}>{c[item==='light'?1:2]}</button>)}</div>
@@ -57,15 +57,14 @@ export function AppearanceSettings() {
   saveAppearance(next);setAttempted(true);setValue(next);setPicker(null);
  }
  return <div className="appearance-settings" id="setting-appearance" tabIndex={-1}>
-  <p className="appearance-scope">{c[9]}</p>
   <div className="settings-card appearance-values">
   <div className="theme-summaries">{(['light','dark'] as const).map(mode=><div className="appearance-preference-row" key={mode}><span>{c[mode==='light'?1:2]}</span><button type="button" className="theme-summary" data-setting={mode+'-theme'} aria-haspopup="dialog" aria-label={c[mode==='light'?1:2]+': '+(value[mode]==='contrast'?c[12]:paletteLabel(value[mode],mode))} onClick={()=>setPicker(mode)}>
    <ThemeSample id={value[mode]} mode={mode}/><strong>{value[mode]==='contrast'?c[12]:paletteLabel(value[mode],mode)}</strong><Icon name="chevron-down" size={16}/>
   </button></div>)}</div>
   <div className="appearance-preference-row"><label htmlFor="appearance-text-size">{c[3]}</label><select id="appearance-text-size" value={value.textSize} onChange={event=>commit({...value,textSize:Number(event.target.value)})}>{[100,110,125,150].map(n=><option key={n} value={n}>{n}%</option>)}</select></div>
-  <div className="appearance-preference-row"><label htmlFor="appearance-motion">{c[4]}</label><input id="appearance-motion" type="checkbox" checked={value.reduceMotion} onChange={event=>commit({...value,reduceMotion:event.target.checked})}/></div>
+  <div className="appearance-preference-row"><label htmlFor="appearance-motion">{c[4]}</label><input id="appearance-motion" type="checkbox" role="switch" className="settings-switch" checked={value.reduceMotion} onChange={event=>commit({...value,reduceMotion:event.target.checked})}/></div>
   </div>
-  <div className="appearance-footer"><p role="status">{failed?c[10]:attempted?(pending?messages.common.loading:c[11]):''}</p><button type="button" className="text-button" onClick={()=>commit({...appearanceDefaults})}>{c[8]}</button></div>
+  <div className="appearance-footer"><div><p className="appearance-scope">{c[9]}</p><p role="status">{failed?c[10]:attempted?(pending?messages.common.loading:c[11]):''}</p></div><button type="button" className="text-button" onClick={()=>commit({...appearanceDefaults})}>{c[8]}</button></div>
   {picker&&<ThemeChooser initial={value} initialMode={picker} onApply={commit} onClose={()=>setPicker(null)}/>}
  </div>;
 }

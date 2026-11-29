@@ -1,5 +1,6 @@
 import {expect,test,type Page} from '@playwright/test';
 import {craftFixture} from './helpers/craft-fixture';
+import {openLibraryTool} from './helpers/workspace-actions';
 import {collectionManagement} from '../src/i18n/collection-management';
 import {collectionDestination} from '../src/i18n/collection-destination';
 import {documentReader} from '../src/i18n/document-reader';
@@ -31,7 +32,7 @@ async function setup(page:Page,locale:LocaleCode='en',theme='light',owner='local
  await page.goto('/ui/#/knowledge');return state;
 }
 async function openManager(page:Page,locale:LocaleCode='en'){
- await page.getByRole('button',{name:collectionManagement(locale).title,exact:true}).click();
+ await openLibraryTool(page,collectionManagement(locale).title,locale);
  const dialog=page.getByRole('dialog');await expect(dialog.locator('.collection-manager-list').getByRole('button',{name:'Records',exact:true})).toBeEnabled();
  await dialog.locator('.collection-manager-list').getByRole('button',{name:'Records',exact:true}).click();await expect(dialog.locator('.collection-editor')).toBeVisible();return dialog;
 }

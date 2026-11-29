@@ -6,24 +6,26 @@ import { useI18n } from '../../i18n';
 import { knowledgeImport } from '../../i18n/knowledge-import';
 import './knowledge-import.css';
 import { KnowledgeImportRecovery } from './KnowledgeImportRecovery';
-import { OCRLanguageSetup } from './OCRLanguageSetup';
+import { LibraryDocumentTools, type LibraryDocumentTool } from './LibraryDocumentTools';
 import { documentRecovery } from '../../i18n/document-recovery';
 import { documentProgress } from '../../i18n/document-progress';
 import { runDocumentImport } from './import-progress';
-import { knowledgeOptions } from '../../i18n/knowledge-options';
 import type {CollectionPolicy} from '../../api/collections';
 import {KnowledgeImportReview} from './KnowledgeImportReview';
 import {collectionErrorMessage} from '../../i18n/collection-errors';
+import {libraryEntry,libraryFirst} from '../../i18n/library-entry';
 
 type Result = { name: string; state: 'pending' | 'importing' | 'added' | 'failed' | 'unknown'; detail?: string };
-type Props = { status: RAGStatus | null; disabled: boolean; setupDisabled?: boolean; refresh: () => Promise<void>; durable?: boolean; actionTarget?: HTMLElement | null };
+type Props = { status: RAGStatus | null; disabled: boolean; setupDisabled?: boolean; refresh: () => Promise<void>; durable?: boolean; actionTarget?: HTMLElement | null; tool: LibraryDocumentTool | null; setTool: (value: LibraryDocumentTool | null) => void; collection:string; empty:boolean };
 
 // These are acknowledgments for this selection, not a second durable job store.
 // A lost response is never retried automatically: the service may have committed.
-export function KnowledgeImport({ status, disabled, setupDisabled = disabled, refresh, durable = false, actionTarget }: Props) {
+export function KnowledgeImport({ status, disabled, setupDisabled = disabled, refresh, durable = false, actionTarget, tool, setTool, collection, empty }: Props) {
   const { locale, messages } = useI18n();
   const copy = knowledgeImport(locale);
   const input = useRef<HTMLInputElement>(null);
+  const chooseButton = useRef<HTMLButtonElement>(null);
+  const section = useRef<HTMLElement>(null);
   const locked = useRef(false);
   const blocked = useRef(disabled);
   blocked.current = disabled;
@@ -35,7 +37,43 @@ export function KnowledgeImport({ status, disabled, setupDisabled = disabled, re
   const [notice, setNotice] = useState('');
   const [revision, setRevision] = useState(0);
   const [pending,setPending]=useState<File[]>([]);
+  const [dragging,setDragging]=useState(false);
+  const canChoose = !!status && !setupDisabled && !busy && !pending.length;
+  const chooseFiles = (files:File[]) => {
+    if(busy || pending.length || locked.current || !files.length)return;
+    if(files.length>20){setNotice(copy.batchLimit);return;}
+    setNotice('');setPending(files);
+  };
   const formats = status?.document_formats;
+  const onDropFiles = useRef(chooseFiles);
+  onDropFiles.current = chooseFiles;
+  useEffect(() => {
+    const workspace = section.current?.closest<HTMLElement>('.knowledge-workspace');
+    if (!workspace) return;
+    const over = (event: DragEvent) => {
+      if (!event.dataTransfer?.types.includes('Files')) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'copy';
+      setDragging(true);
+    };
+    const leave = (event: DragEvent) => {
+      if (!(event.relatedTarget instanceof Node) || !workspace.contains(event.relatedTarget)) setDragging(false);
+    };
+    const drop = (event: DragEvent) => {
+      if (!event.dataTransfer?.types.includes('Files')) return;
+      event.preventDefault();
+      setDragging(false);
+      onDropFiles.current(Array.from(event.dataTransfer.files));
+    };
+    workspace.addEventListener('dragover', over);
+    workspace.addEventListener('dragleave', leave);
+    workspace.addEventListener('drop', drop);
+    return () => {
+      workspace.removeEventListener('dragover', over);
+      workspace.removeEventListener('dragleave', leave);
+      workspace.removeEventListener('drop', drop);
+    };
+  }, []);
   const accept = formats?.filter(format => ['available', 'installed_unchecked'].includes(format.runtime_state)).flatMap(format => format.extensions).join(',');
 
   const add = async (files: File[],destination:CollectionPolicy,language?:string) => {
@@ -86,27 +124,32 @@ export function KnowledgeImport({ status, disabled, setupDisabled = disabled, re
     } finally { locked.current = false; operation.current = null; if (mounted.current) { setBusy(false); setRevision(value => value + 1); } }
   };
 
-  const actions=(status?.enabled || status === null) && <div className="knowledge-import-actions">
-      <input hidden ref={input} type="file" multiple disabled={disabled || busy || pending.length>0} accept={accept} data-knowledge-import onChange={event => { const files = [...event.target.files ?? []]; event.target.value = ''; if(disabled||locked.current||!files.length)return;if(files.length>20){setNotice(copy.batchLimit);return;}setNotice('');setPending(files); }} />
-      <button type="button" className="secondary-button library-create-action" disabled={disabled || busy} onClick={() => input.current?.click()}><Icon name="plus" size={17} />{busy ? copy.importing : messages.knowledge.add}</button>
+  const discardSelection = () => {
+    setPending([]);
+    requestAnimationFrame(() => chooseButton.current?.focus());
+  };
+  const actions=<div className="knowledge-import-actions">
+      <button ref={chooseButton} type="button" className="primary-button library-create-action" disabled={!canChoose} onClick={() => input.current?.click()}><Icon name="plus" size={17} />{busy ? copy.importing : messages.knowledge.add}</button>
       {busy && <button type="button" className="text-button" onClick={() => operation.current?.abort()}>{messages.models.cancel}</button>}
     </div>;
-  return <section className="knowledge-import" aria-label={messages.knowledge.add}>
-    {pending.length>0&&<KnowledgeImportReview files={pending} disabled={disabled} close={()=>setPending([])} confirm={(destination,language)=>void add(pending,destination,language)}/>}
-    {actionTarget ? createPortal(actions,actionTarget) : actions}
+  return <section ref={section} className="knowledge-import" aria-label={messages.knowledge.add}>
+    <input hidden ref={input} type="file" multiple accept={accept} data-knowledge-import onChange={event=>{chooseFiles([...event.target.files??[]]);event.target.value='';}}/>
+    {pending.length>0 && status?.enabled && <KnowledgeImportReview collection={collection} files={pending} disabled={disabled} close={discardSelection} confirm={(destination,language)=>void add(pending,destination,language)}/>}
+    {pending.length>0 && !status?.enabled && <div className="library-pending"><p role="status">{status ? libraryEntry[locale].pending : messages.common.loading}</p><ul>{pending.map((file,i)=><li key={i}><bdi>{file.name}</bdi></li>)}</ul><button className="text-button" onClick={discardSelection}>{messages.models.cancel}</button></div>}
+    {empty && !pending.length && <div className="library-first-document" data-dragging={dragging||undefined}>
+      <div className="library-paper" aria-hidden="true"><Icon name="file" size={32}/></div>
+      <h3>{libraryFirst[locale].title}</h3><p>{libraryFirst[locale].hint}</p>
+      {actions}
+    </div>}
+    {!empty && dragging && <div className="library-drop-strip" role="status">{libraryEntry[locale].drop}</div>}
+    {!empty && !pending.length && (actionTarget ? createPortal(actions,actionTarget) : actions)}
     {notice && <p role="alert">{notice}</p>}
     {!!results.length && <div className="knowledge-import-results">
       <div className="knowledge-import-heading"><h3>{copy.recent}</h3>{!busy && <button type="button" className="text-button" onClick={() => { setResults([]); setNotice(''); }}>{copy.clear}</button>}</div>
       <ul aria-label={copy.recent}>{results.map((result, index) => <li key={index} data-state={result.state}><bdi title={result.name}>{result.name}</bdi><span>{copy[result.state]}</span>{result.detail && <p>{result.detail}</p>}</li>)}</ul>
       <p role="status" className="workspace-secondary">{busy ? copy.importing : `${copy.added}: ${results.filter(result => result.state === 'added').length} / ${results.length}`}</p>
     </div>}
-    {durable && !busy && <KnowledgeImportRecovery revision={revision} disabled={disabled} refresh={refresh} ocrSetupNeeded={formats?.some(format => ['language_missing', 'language_invalid'].includes(format.ocr_state ?? ''))} />}
-    {!!formats?.length && <details className="knowledge-document-options">
-      <summary>{knowledgeOptions(locale)}</summary>
-      <div>
-        <details className="knowledge-format-details"><summary>{copy.formats}</summary><ul>{formats.map(format => <li key={format.id}><strong>{format.extensions.join(', ')}</strong><span>{format.runtime_state === 'unavailable' ? copy.unavailable : format.runtime_state === 'installed_unchecked' ? copy.unchecked : copy.available}</span>{['pdf','image_document','tiff'].includes(format.id) && !format.ocr_available && format.ocr_state !== 'installed_unchecked' && <span>{['language_missing', 'language_invalid'].includes(format.ocr_state ?? '') ? documentRecovery(locale, 'document_ocr_language_missing') : copy.ocr}</span>}</li>)}</ul></details>
-        {formats.some(format => format.ocr_state && format.ocr_state !== 'unavailable') && <OCRLanguageSetup disabled={setupDisabled || busy} refresh={refresh} />}
-      </div>
-    </details>}
+    {durable && !busy && <KnowledgeImportRecovery revision={revision} disabled={disabled} refresh={refresh} openScanSetup={formats?.some(format => ['language_missing', 'language_invalid'].includes(format.ocr_state ?? '')) ? ()=>setTool('scan') : undefined} />}
+    <LibraryDocumentTools tool={tool} close={()=>setTool(null)} formats={formats} disabled={setupDisabled || busy} refresh={refresh}/>
   </section>;
 }

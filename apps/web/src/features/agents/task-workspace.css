@@ -31,7 +31,6 @@
     display: grid;
     gap: .2rem;
   }
-  .task-list ul::-webkit-scrollbar { display: none; }
   .task-list li { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; column-gap: .5rem; }
   .task-list-item { min-width: 0; }
   .task-delete { width: 2.25rem; min-height: 2.25rem; border: 0; border-radius: .6rem; flex-shrink: 0; color: var(--muted); background: transparent; }
@@ -89,7 +88,7 @@
   .agent-management-page { display: grid; gap: 1.5rem; max-width: 72rem; width: 100%; container-type: inline-size; container-name: agent-management; }
   .agent-management-page .runtime-panel { padding: 0; border: 0; border-radius: 0; background: transparent; }
   .agent-management-page .tool-list { display: grid; grid-template-columns: minmax(0,1fr); gap: 0; max-height: none; overflow: visible; border: 0; margin-block-start: .75rem; }
-  .agent-management-page .tool-list article { padding: 1rem 0; border: 0; border-block-end: 1px solid var(--separator); border-radius: 0; align-items: start; }
+  .agent-management-page .tool-list article { padding: 1rem 0; border: 0; border-block-end:0; border-radius: 0; align-items: start; }
   .agent-management-page .tool-list strong, .agent-management-page .connector-list strong { font-size: 1rem; overflow-wrap: anywhere; }
   .agent-management-page .tool-list p { font-size: var(--type-ui); line-height: 1.6; margin-block: .25rem; max-width: 72ch; }
   .agent-management-page .tool-list small, .agent-management-page .connector-list small { font-size: .8rem; line-height: 1.5; }
@@ -126,7 +125,7 @@
   }
   .activity-history-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
   .activity-history-heading h2 { font-size: 1.1rem; margin: 0; }
-  .activity-history-row { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; border-block-end: 1px solid var(--separator); padding-inline-end: .5rem; }
+  .activity-history-row { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; border-block-end:0; padding-inline-end: .5rem; }
   .activity-history-row .run-row { min-width: 0; border: 0; }
   .activity-history-row .run-row > span { min-width: 0; }
   .activity-page .run-list { max-height: 65vh; overflow-y: auto; }
@@ -231,5 +230,5 @@
  .task-list-item span { font-size:var(--type-ui); line-height:var(--leading-prose); }
  .task-list-item :is(small,time) { font-size:var(--type-meta); }
  .task-list-item:focus-visible { outline:2px solid var(--text); outline-offset:2px; }
- .task-list li + li { border-block-start:1px solid var(--separator); }
+ .task-list li + li { border-block-start:0; }
 }

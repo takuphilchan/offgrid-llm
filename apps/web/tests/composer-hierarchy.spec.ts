@@ -56,6 +56,17 @@ for (const locale of ['en', 'ar'] as const) for (const width of [320, 768, 1280]
     ]);
   });
   expect(problems).toEqual([]); expect(state.writes).toEqual([]);
+  const context=await page.locator('.composer-active-context').boundingBox();
+  await expect(page.locator('.composer-active-context')).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+  const chip=await page.locator('.composer-active-agent').boundingBox();
+  expect(chip!.width).toBeLessThan(context!.width * .8);
+  expect(context!.y+context!.height).toBeLessThanOrEqual((await editor.boundingBox())!.y+1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   await page.screenshot({ path: info.outputPath(`composer-${locale}-${width}.png`), fullPage: true });
+  await page.locator('.composer-active-agent button').click();
+  await expect(page.locator('.composer-active-agent')).toHaveCount(0);
+  await expect(page.locator('.composer-actions .model-select-trigger')).toBeVisible();
+  await expect(editor).toBeFocused();
+  await expect(editor).toHaveValue('Keep this exact draft — café 日本語');
+  expect(state.writes).toEqual([]);
 });

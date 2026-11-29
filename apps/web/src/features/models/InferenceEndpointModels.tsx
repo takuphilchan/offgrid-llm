@@ -9,9 +9,11 @@ import { workspaceOrder } from '../../i18n/workspace-order';
 import { workspaceAudit } from '../../i18n/workspace-audit';
 import { useWorkspace } from '../../lib/workspace-context';
 import { useWorkspaceRefresh } from '../../lib/workspace-refresh';
+import {ModelMark} from '../../components/ModelMark';
 
-export function InferenceEndpointModels({ models, filter, selected, setSelected, onChanged, refreshToken = 0 }: {models:Model[];filter:string;selected:string;setSelected:(value:string)=>void;onChanged:()=>Promise<void>;refreshToken?:number}) {
- const {admin}=useWorkspace(); const {locale,messages:text}=useI18n(); const copy=inferenceEndpoints[locale];
+export function InferenceEndpointModels({ models, filter, selected, setSelected, onChanged, refreshToken = 0, management }: {models:Model[];filter:string;selected:string;setSelected:(value:string)=>void;onChanged:()=>Promise<void>;refreshToken?:number;management:boolean}) {
+ const {admin:canManage}=useWorkspace(); const admin=canManage && management;
+ const {locale,messages:text}=useI18n(); const copy=inferenceEndpoints[locale];
  const [snapshot,setSnapshot]=useState<InferenceEndpointManagement|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[success,setSuccess]=useState('');
  const [unsupported,setUnsupported]=useState(false);
  const [review,setReview]=useState<{item:InferenceEndpointStatus;action:'enable'|'disable'|'probe';policy:string}|null>(null);
@@ -39,7 +41,7 @@ export function InferenceEndpointModels({ models, filter, selected, setSelected,
  if(!admin&&!publicModels.length)return null;
  const select=(id:string)=>{const model=models.find(value=>value.id===id);return model&&<button className="text-button" disabled={!chatAvailable(model)} aria-pressed={selected===id} onClick={()=>setSelected(id)}>{selected===id?workspaceAudit(locale).selected:workspaceOrder(locale).selectModel}</button>;};
  return <section className="model-section inference-endpoint-section" aria-label={copy.title} aria-busy={busy}>
-  <SectionHeading title={copy.title}/>
+  {!management && <SectionHeading title={copy.title}/>}
   {admin&&<p className="model-search-hint" role={unsupported?'status':undefined}>{unsupported?copy.unsupported:copy.hint}</p>}
   {error&&<div className="inline-error" role="alert">{error}<button onClick={()=>void load()} disabled={busy}>{text.common.refresh}</button></div>}
   {success&&<p role="status">{success}</p>}
@@ -47,7 +49,7 @@ export function InferenceEndpointModels({ models, filter, selected, setSelected,
   {admin&&snapshot&&!snapshot.items.length&&<p>{copy.empty}</p>}
   <div className="installed-models">
    {admin&&!unsupported?items.map(item=><article className="installed-model endpoint-model" key={item.model_id}>
-    <h3>{item.model_id}</h3><p>{item.provider} · {item.model}</p><p className="model-runtime-meta"><bdi>{item.url}</bdi></p>
+    <h3>{item.model_id}</h3><p><ModelMark id={item.model} engine={item.provider}/><bdi>{item.provider} · {item.model}</bdi></p><p className="model-runtime-meta"><bdi>{item.url}</bdi></p>
     <p>{item.review_required?copy.review:item.enabled?copy.enabled:copy.disabled}</p>
     {!item.current?<p>{copy.removed}</p>:!item.installed?<p>{copy.restart}</p>:null}
     {!item.credential_ready&&<p>{copy.credential}</p>}{item.managed&&<p>{copy.managed}</p>}
@@ -56,7 +58,7 @@ export function InferenceEndpointModels({ models, filter, selected, setSelected,
      <button className={item.enabled?'danger-button':'secondary-button'} disabled={busy||(!item.enabled&&(!item.installed||!item.current))} onClick={()=>setReview({item,action:item.enabled?'disable':'enable',policy:snapshot!.policy_revision})}>{item.enabled?copy.disable:copy.enable}</button>
      <button className="secondary-button" disabled={busy||!item.probe_allowed} onClick={()=>setReview({item,action:'probe',policy:snapshot!.policy_revision})}>{copy.probe}</button>
     </div>
-   </article>):publicModels.map(model=><article className="installed-model endpoint-model" key={model.id}><h3>{model.id}</h3><p>{model.engine}</p><div className="model-actions">{select(model.id)}</div></article>)}
+   </article>):publicModels.map(model=><article className="installed-model endpoint-model" key={model.id}><h3>{model.id}</h3><p><ModelMark {...model}/>{model.engine}</p><div className="model-actions">{select(model.id)}</div></article>)}
   </div>
   {review&&<ConfirmDialog title={review.item.model_id} tone={review.action==='disable'?'danger':'neutral'} body={`${review.item.url}\n\n${review.action==='enable'?copy.allowHint:review.action==='disable'?copy.stopHint:copy.probeHint}`} confirmLabel={copy[review.action]} close={()=>setReview(null)} confirm={perform}/>}
  </section>;

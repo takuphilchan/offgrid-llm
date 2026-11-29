@@ -15,6 +15,7 @@ export default defineConfig({
   use: {
     baseURL: externalURL ?? localURL,
     ...devices['Desktop Edge'],
+    ...(process.env.OFFGRID_DOC_CAPTURES === '1' ? { deviceScaleFactor: 2 } : {}),
     ...(channel ? { channel } : {}),
     trace: 'retain-on-failure'
   },

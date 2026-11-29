@@ -25,7 +25,8 @@ test('registry-defined providers use one setup flow and distinguish service from
   await expect(page.getByText('Setup on this computer has not been checked.', { exact: true })).toBeVisible();
   await expect(page.locator('.provider-card .status-pill')).toHaveCount(0);
   await page.locator('.provider-card summary').click();
-  await expect(page.getByText('Tool workflow: unverified', { exact: false })).toBeVisible();
+  await expect(page.locator('.provider-card details')).toContainText('32,768 / 8,192');
+  await expect(page.locator('.provider-card')).not.toContainText(/unverified|undefined/i);
   await page.locator('.provider-card button').click();
   await expect(page.locator('.provider-setup')).toBeVisible();
   await expect(page.getByText('{"manual":true}', { exact: true })).not.toBeVisible();

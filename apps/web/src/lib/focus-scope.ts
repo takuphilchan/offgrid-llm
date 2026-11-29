@@ -11,11 +11,12 @@ export function useFocusScope(ref: RefObject<HTMLElement | null>, open: boolean,
     candidates()[0]?.focus();
     const keydown = (event: KeyboardEvent) => {
       if (event.isComposing || event.keyCode === 229) return;
+      if (event.key === 'Escape' && event.target instanceof Element && event.target.closest('[data-local-escape]')) return;
       // A modal confirmation owns its own focus scope. A nonmodal utility in
       // this drawer owns Escape, but its controls still belong to the drawer's
       // Tab order; otherwise the final utility control can tab into browser UI.
-      const dialog = Array.from(document.querySelectorAll('dialog[open]')).find(item => item !== element);
-      if (dialog) return;
+      const modal = document.activeElement?.closest('dialog:modal');
+      if (modal && !modal.contains(element)) return;
       const utility = document.querySelector(':popover-open');
       if (utility && (event.key === 'Escape' || !element.contains(utility))) return;
       if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); latestClose.current(); }

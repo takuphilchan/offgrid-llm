@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { api } from '../api/client';
 import { Icon } from './Icon';
 import { useI18n } from '../i18n';
-import { voiceText, voiceSilenceText } from '../i18n/voice';
+import { voiceText } from '../i18n/voice';
 import { operationFeedback } from '../i18n/operation-feedback';
 import { spokenProse, stopSpeechEvent } from '../lib/response-speech';
 import { selectSpeech, SpeechSetupRequired, useVoicePreferences } from '../lib/voice-preferences';
@@ -18,16 +18,16 @@ import {microphoneText} from '../i18n/microphone';
 type RecordingWork = { controller: AbortController; stream?: MediaStream; recorder?: MediaRecorder; timer?: number; stopPause?: () => void; stopDevice?: () => void };
 type CapturePhase = 'idle' | 'checking' | 'permission' | 'recording' | 'transcribing' | 'monitoring';
 
-export type VoiceInputProps = {onTranscript: (text: string) => void; onFailure?: (message: string) => void; onSilence?: () => void; onPhaseChange?: (phase: CapturePhase) => void; onLevel?: (level: number) => void; autoStart?: boolean; contextKey: string; disabled?: boolean; compact?: boolean; continuous?: ContinuousVoiceConfig; onCaptureStart?: () => boolean};
+export type VoiceInputProps = {speechStatus?: import('../api/client').AudioStatus; onTranscript: (text: string) => void; onFailure?: (message: string) => void; onSilence?: () => void; onPhaseChange?: (phase: CapturePhase) => void; onLevel?: (level: number) => void; autoStart?: boolean; contextKey: string; disabled?: boolean; compact?: boolean; continuous?: ContinuousVoiceConfig; onCaptureStart?: () => boolean};
 
 export function VoiceInputButton(props: VoiceInputProps) {
   return props.continuous ? <ContinuousVoiceInput {...props} continuous={props.continuous} fallback={ManualVoiceInputButton}/> : <ManualVoiceInputButton {...props}/>;
 }
 
-function ManualVoiceInputButton({ onTranscript, onFailure, onSilence, onPhaseChange, onLevel, autoStart = false, contextKey, disabled = false, compact = false, onCaptureStart }: VoiceInputProps) {
+function ManualVoiceInputButton({ onTranscript, onFailure, onSilence, onPhaseChange, onLevel, autoStart = false, contextKey, disabled = false, compact = false, onCaptureStart, speechStatus }: VoiceInputProps) {
   const { preferences } = useVoicePreferences();
   const { locale, messages } = useI18n();
-  const copy = { ...voiceText(locale), silence: voiceSilenceText[locale] };
+  const copy = voiceText(locale);
   const feedback = operationFeedback(locale);
   const micCopy = microphoneText[locale];
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
@@ -44,7 +44,7 @@ function ManualVoiceInputButton({ onTranscript, onFailure, onSilence, onPhaseCha
     return () => window.clearInterval(timer);
   }, [phase]);
   useEffect(() => onPhaseChange?.(phase), [phase, onPhaseChange]);
-  const [failure, setFailure] = useState<{ key?: 'failed' | 'permission' | 'unsupported' | 'silence'; message?: string } | null>(null);
+  const [failure, setFailure] = useState<{ key?: 'failed' | 'permission' | 'unsupported'; message?: string } | null>(null);
   const error = failure?.key ? copy[failure.key] : failure?.message ?? '';
   const currentCopy = useRef(copy); currentCopy.current = copy;
   const [setupRequired, setSetupRequired] = useState(false);
@@ -52,9 +52,8 @@ function ManualVoiceInputButton({ onTranscript, onFailure, onSilence, onPhaseCha
   // Use the current draft callback, but never deliver a result to another composer.
   const target = useRef({ contextKey, onTranscript, onFailure, onSilence });
   target.current = { contextKey, onTranscript, onFailure, onSilence };
-  const silence = () => { if (target.current.onSilence) target.current.onSilence(); else failKnown('silence'); };
   const fail = (message: string) => { setFailure({ message }); target.current.onFailure?.(message); };
-  const failKnown = (key: 'failed' | 'permission' | 'unsupported' | 'silence') => { setFailure({ key }); target.current.onFailure?.(currentCopy.current[key]); };
+  const failKnown = (key: 'failed' | 'permission' | 'unsupported') => { setFailure({ key }); target.current.onFailure?.(currentCopy.current[key]); };
   const cancel = () => {
     const work = current.current;
     current.current = null;
@@ -105,7 +104,7 @@ function ManualVoiceInputButton({ onTranscript, onFailure, onSilence, onPhaseCha
     try {
       // Check the service before requesting a device permission. This prevents
       // a confusing microphone prompt when no local ASR runtime is installed.
-      const status = await api.audioStatus(work.controller.signal);
+      const status = speechStatus ?? await api.audioStatus(work.controller.signal);
       if (!active()) return;
       const selection = selectSpeech(status, preferences, 'asr', locale);
       setPhase('permission');
@@ -141,12 +140,12 @@ function ManualVoiceInputButton({ onTranscript, onFailure, onSilence, onPhaseCha
         setPhase('transcribing');
         try {
           const blob = new Blob(chunks, { type: next.mimeType || 'audio/webm' });
-          if (!blob.size) { silence(); return; }
           const wav = await recordingWav(blob);
           if (!active()) return;
+          if (!wav) { target.current.onSilence?.(); return; }
           const result = await api.transcribeAudio(wav, 'offgrid-recording.wav', work.controller.signal, selection);
           if (active() && result.text.trim()) target.current.onTranscript(result.text.trim());
-          else if (active()) silence();
+          else if (active()) target.current.onSilence?.();
         } catch (reason) {
           if (active()) {
             if (reason instanceof RangeError && reason.message === 'audio_capture_limit') failKnown('failed');
@@ -298,9 +297,9 @@ export function ReadAloudButton({ text }: { text: string }) {
     }
   };
   return <span className="voice-input-control message-speech" data-state={state}>
-    <button type="button" className="message-copy voice-speak-button" onClick={() => void speak()} aria-label={state === 'idle' ? copy.speak : copy.stopSpeaking} aria-pressed={state !== 'idle'} title={state === 'preparing' ? copy.preparingHint : undefined}>
+    <button type="button" className="message-copy voice-speak-button" onClick={() => void speak()} aria-label={state === 'idle' ? copy.speak : copy.stopSpeaking} aria-pressed={state !== 'idle'} title={state === 'preparing' ? copy.preparingHint : state === 'idle' ? copy.speak : copy.stopSpeaking}>
       {state === 'preparing' ? <span className="speech-preparing-indicator" aria-hidden="true" /> : <Icon name={state === 'playing' ? 'stop' : 'speaker'} size={14} />}
-      {state === 'idle' ? copy.speak : copy.stopSpeaking}
+      {state !== 'idle' && copy.stopSpeaking}
     </button>
     {state === 'preparing' && <small className="sr-only" role="status">{copy.preparingHint}</small>}
     {error && <small className="voice-error" role="alert">{error}</small>}

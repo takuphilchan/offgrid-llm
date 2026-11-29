@@ -1,3 +1,4 @@
+import {openWorkspaceHelp} from './helpers/workspace-actions';
 import {test,expect,type Page} from '@playwright/test';
 import {settingsNavigation} from '../src/i18n/settings-navigation';
 import {resolveMessages} from '../src/i18n/catalog';
@@ -60,7 +61,7 @@ test('every language updates open Help and preserves the unsent draft',async({pa
  await fixture(page);await page.goto('/ui/#/chat');
  const draft='Keep my words unchanged: café 日本語 مرحباً বাংলা';
  await page.locator('.composer textarea').fill(draft);
- await page.locator('.help-trigger').click();
+ await openWorkspaceHelp(page);
  const inventory=inputs();
  for(const language of Object.keys(registry)){
   await syncPreferences(page,{locale:language});

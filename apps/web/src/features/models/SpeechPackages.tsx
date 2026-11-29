@@ -1,75 +1,54 @@
 import { useEffect, useRef, useState } from 'react';
-import { api, type ModelCategory, type ModelPackageState } from '../../api/client';
-import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { api, type ModelCategory } from '../../api/client';
+import { FilePicker } from '../../components/FilePicker';
 import { useI18n } from '../../i18n';
 import { speechModels } from '../../i18n/speech-models';
-import { modelAcquisition } from '../../i18n/model-acquisition';
 import { useWorkspace } from '../../lib/workspace-context';
 import { formatBytes } from './model-format';
 import { packageMatchesCategory, preparePackageImport } from './package-import';
-import { FilePicker } from '../../components/FilePicker';
 
-export function SpeechPackages({ importOnly = false, category = 'speech_recognition', onChanged }: { importOnly?: boolean; category?: ModelCategory; onChanged?: () => Promise<void> }) {
-  const { locale, messages: text } = useI18n();
-  const copy = speechModels[locale];
+export function PackageFolderImport({ category, onChanged }: { category: ModelCategory; onChanged: () => Promise<void> }) {
+  const { locale, messages } = useI18n();
   const { admin } = useWorkspace();
-  const [open, setOpen] = useState(false);
-  const [items, setItems] = useState<ModelPackageState[]>([]);
+  const copy = speechModels[locale];
   const [prepared, setPrepared] = useState<Awaited<ReturnType<typeof preparePackageImport>> | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [remove, setRemove] = useState<ModelPackageState | null>(null);
-  const active = useRef<AbortController | null>(null);
-  const selection = useRef(0);
-  const load = async (signal?: AbortSignal) => setItems(await api.modelPackages(signal));
-  useEffect(() => {
-    if (!open) return;
-    const controller = new AbortController();
-    void load(controller.signal).catch(reason => { if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : text.common.error); });
-    return () => controller.abort();
-  }, [open]);
+  const selection = useRef(0), active = useRef<AbortController | null>(null);
   useEffect(() => () => { selection.current++; active.current?.abort(); }, []);
-
-  const perform = async (operation: (signal: AbortSignal) => Promise<unknown>) => {
-    if (active.current) return;
-    const controller = new AbortController(); active.current = controller; setBusy(true); setError('');
-    try { await operation(controller.signal); await load(controller.signal); await onChanged?.(); }
-    catch (reason) { if (!controller.signal.aborted) { setError(reason instanceof Error ? reason.message : text.common.error); await load(controller.signal).catch(() => {}); throw reason; } }
-    finally { active.current = null; setBusy(false); }
-  };
-
-  return <details className="model-section" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
-    <summary>{importOnly ? modelAcquisition[locale].advanced : copy.title}</summary>
-    <div className="stack">
-      {category.startsWith('speech_') && <p>{copy.hint}</p>}
-      {error && <div role="alert" className="inline-error">{error}</div>}
-      {!importOnly && <button className="secondary-button" disabled={busy} onClick={() => void perform(signal => load(signal)).catch(() => {})}>{text.common.refresh}</button>}
-      {!importOnly && items.map(item => <article className="catalog-card" key={`${item.id}/${item.revision}`}>
-        <h3>{item.manifest?.name ?? item.id}</h3>
-        <p>{item.id} · {item.revision}</p>
-        <p>{item.integrity === 'checked' ? copy.checked : item.integrity === 'failed' ? copy.failed : copy.unchecked}</p>
-        <p>{copy.runtime}</p>
-        {!!item.in_use && <p>{copy.inUse}: {item.in_use}</p>}
-        <div className="model-actions">
-          <button disabled={!admin || busy} onClick={() => void perform(signal => api.verifyModelPackage(item.id, item.revision, signal)).catch(() => {})}>{text.models.verify}</button>
-          <button disabled={!admin || busy || item.in_use > 0} onClick={() => setRemove(item)}>{text.models.delete}</button>
-        </div>
-      </article>)}
-      {admin && <>
-        <FilePicker label={copy.folder} directory disabled={busy} onFiles={async files => {
-          const version = ++selection.current; setPrepared(null); setError('');
-          if (!files.length) return;
-          try { const result = await preparePackageImport(files); if (version === selection.current) {
-            if (!packageMatchesCategory(result.manifest, category)) throw new Error('wrong_package_category');
-            setPrepared(result);
-          } }
-          catch { if (version === selection.current) setError(copy.invalid); }
-        }} />
-        {prepared && <p>{prepared.manifest.name} · {prepared.manifest.revision} · {formatBytes(prepared.manifest.artifacts.reduce((n, artifact) => n + artifact.size, 0), locale)}</p>}
-        <div className="model-actions"><button className="primary-button" disabled={!prepared || busy} onClick={() => void perform(async signal => { if (prepared) { await api.importModelPackage(prepared.body, signal); setPrepared(null); } }).catch(() => {})}>{busy ? text.common.loading : copy.import}</button>
-        {busy && <button onClick={() => active.current?.abort()}>{text.models.cancel}</button>}</div>
-      </>}
-      {remove && <ConfirmDialog title={remove.manifest?.name ?? remove.id} body={copy.remove} close={() => setRemove(null)} confirm={async () => { await perform(signal => api.removeModelPackage(remove.id, remove.revision, signal)); setRemove(null); }} />}
-    </div>
-  </details>;
+  if (!admin) return null;
+  async function choose(files: File[]) {
+    const revision = ++selection.current;
+    setPrepared(null); setError('');
+    try {
+      const result = await preparePackageImport(files);
+      if (revision !== selection.current) return;
+      if (!packageMatchesCategory(result.manifest, category)) throw Error(copy.invalid);
+      setPrepared(result);
+    } catch { if (revision === selection.current) setError(copy.invalid); }
+  }
+  async function install() {
+    if (!prepared || active.current) return;
+    const controller = new AbortController();
+    active.current = controller; setBusy(true); setError('');
+    try {
+      await api.importModelPackage(prepared.body, controller.signal);
+      setPrepared(null);
+    } catch (reason) {
+      if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : messages.common.error);
+    } finally {
+      try { await onChanged(); }
+      catch (reason) { if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : messages.common.error); }
+      active.current = null; setBusy(false);
+    }
+  }
+  return <section className="package-folder-import" aria-label={copy.import}>
+    <FilePicker label={copy.folder} directory disabled={busy} onFiles={choose}/>
+    {prepared && <div className="model-actions">
+      <span>{prepared.manifest.name} · {prepared.manifest.revision} · {formatBytes(prepared.manifest.artifacts.reduce((n, artifact) => n + artifact.size, 0), locale)}</span>
+      <button type="button" className="primary-button" disabled={busy} onClick={() => void install()}>{busy ? messages.common.loading : copy.import}</button>
+      {busy && <button type="button" className="text-button" onClick={() => active.current?.abort()}>{messages.models.cancel}</button>}
+    </div>}
+    {error && <p role="alert">{error}</p>}
+  </section>;
 }

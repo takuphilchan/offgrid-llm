@@ -20,7 +20,10 @@ export function ContinuousVoiceInput(props: VoiceInputProps & {continuous: Conti
   const alive = useRef(false);
   const [fallbackCycle, setFallbackCycle] = useState(0);
   const fallbackTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const rearm = () => { clearTimeout(fallbackTimer.current); fallbackTimer.current = setTimeout(() => setFallbackCycle(value => value + 1), 750); };
+  const rearm = () => { clearTimeout(fallbackTimer.current); fallbackTimer.current = setTimeout(() => {
+    const config=latest.current.continuous;
+    if(alive.current && config.monitoring && config.fallbackListening !== false && !config.playbackActive) setFallbackCycle(value => value + 1);
+  }, 750); };
 
   useEffect(() => {
     alive.current = true;
@@ -34,7 +37,7 @@ export function ContinuousVoiceInput(props: VoiceInputProps & {continuous: Conti
     document.addEventListener('visibilitychange', visibility);
     void (async () => {
       try {
-        const status = await api.audioStatus(pending.signal);
+        const status = props.speechStatus ?? await api.audioStatus(pending.signal);
         if (pending.signal.aborted || !mounted) return;
         const selection = selectSpeech(status, preferences, 'asr', locale);
         const capture = new VoiceCapture(props.continuous.sessionID, () => ({...latest.current.continuous, onCapability: value => {
@@ -44,11 +47,11 @@ export function ContinuousVoiceInput(props: VoiceInputProps & {continuous: Conti
           async (blob, signal) => (await api.transcribeAudio(blob, 'offgrid-recording.wav', signal, selection)).text,
           (next, level) => {
             if (!mounted || pending.signal.aborted) return;
-            setPhase(next);
             // Match dictation's display scale so ordinary quiet speech visibly
-            // responds. This affects the orb only, never detection thresholds.
+            // responds. The display level is independent of detection thresholds.
             latest.current.onLevel?.(Math.min(1, Math.sqrt(Math.max(0, level)) * 2.5));
             if (reportedPhase.current !== next) {
+              setPhase(next);
               reportedPhase.current = next;
               latest.current.onPhaseChange?.(next === 'closed' ? 'idle' : next);
             }
@@ -57,6 +60,11 @@ export function ContinuousVoiceInput(props: VoiceInputProps & {continuous: Conti
           });
         work.current = capture;
         const started = await capture.start();
+        if (started && status.transcription_preparation && selection.model && status.profiles?.some(p => p.architecture === 'whisper' && `${p.id}@${p.revision}` === selection.model)) {
+          // Capture continues while USB verification and native loading run.
+          // Actual transcription remains authoritative if optional preparation fails.
+          void api.prepareTranscription(selection.model, capture.controller.signal).catch(() => {});
+        }
         if (!started && mounted && !pending.signal.aborted && capture.unsupported) setFallback(true);
       } catch (reason) {
         if (mounted && !pending.signal.aborted) latest.current.onFailure?.(reason instanceof Error ? reason.message : copy.failed);

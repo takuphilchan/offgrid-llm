@@ -56,10 +56,11 @@ test('returning to the app reloads page data without resetting drafts or dispatc
   const writes = await fixture(page);
   const reads: string[] = [];
   page.on('request', request => { if (request.method() === 'GET') reads.push(new URL(request.url()).pathname); });
-  const refresh = async (paths: string[]) => {
+  const refresh = async (paths: string[], excluded: string[] = []) => {
     const start=reads.length;
     await refreshWorkspace(page);
     await expect.poll(()=>paths.every(path=>reads.slice(start).includes(path))).toBe(true);
+    for (const path of excluded) expect(reads.slice(start)).not.toContain(path);
     await expect(page.locator('.page-failure')).toHaveCount(0);
   };
   for (const [route, paths] of [
@@ -77,7 +78,9 @@ test('returning to the app reloads page data without resetting drafts or dispatc
     for (const view of ['Installed', 'Discover models']) {
       await page.locator('.model-library-navigation').getByRole('button', { name: view, exact: true }).click();
       await expect(page.locator('.model-library-navigation').getByRole('button',{name:view,exact:true})).toHaveAttribute('aria-current','page');
-      await refresh(category.startsWith('Speech') ? ['/api/v2/models', '/api/v2/models/catalog'] : ['/v1/models', '/v1/catalog']);
+      const [inventory, catalog] = category.startsWith('Speech') ? ['/api/v2/models', '/api/v2/models/catalog'] : ['/v1/models', '/v1/catalog'];
+      if (view === 'Installed') await refresh([inventory], [catalog]);
+      else await refresh([inventory, catalog]);
     }
   }
   for (const [route, selector] of [['chat', '.composer textarea']]) {
@@ -213,7 +216,7 @@ test('bounded history filtering and warm controls meet the fixture feedback budg
   test.setTimeout(120000);
   const writes = await fixture(page, 'en', 'light', 1000);
   const routes: Record<string, { cold: number; warm: number }> = {};
-  const ready: Record<string, string> = {chat: '.history-open', models: '.installed-model', settings: '#settings-language', agents: '.profile-empty', knowledge: '.knowledge-documents article', activity: '.task-list .workspace-empty'};
+const ready: Record<string, string> = {chat: '.history-open', models: '.installed-model', settings: '#settings-language', agents: '.profile-directory', knowledge: '.knowledge-documents article', activity: '.task-list .workspace-empty'};
   // A visible shell heading alone does not establish that route data rendered.
   for (const [route, selector] of Object.entries(ready)) {
     await page.goto(`/ui/#/${route}`);

@@ -2,7 +2,6 @@
    owns control geometry and states. Composite editors have explicit exceptions. */
 @layer controls {
   /* The primary composer action changes with the draft; dictation stays secondary. */
-  .primary-button:not(:disabled), .composer-actions > button:last-child:not(:disabled) { background-image: var(--gradient-primary); }
   :root {
     --control-height: 40px;
     --control-radius: 12px;
@@ -34,15 +33,15 @@
     transition: opacity var(--motion-press) ease, background-color var(--motion-press) ease, border-color var(--motion-press) ease, color var(--motion-press) ease;
     transform: none;
   }
-  :where(.primary-button, .composer-actions > button) {
-    color: var(--on-accent);
-    background: var(--accent-strong);
-    border-color: var(--accent-strong);
+  .primary-button, .composer-actions > .composer-submit {
+    color:var(--action-primary-label);
+    background:var(--action-primary-fill);
+    border-color:transparent;
     font-weight: var(--weight-heading);
   }
   /* Action weight is shared across routes: solid primary, tonal secondary,
      quiet text/utility. Input and floating-panel boundaries remain explicit. */
-  .secondary-button, .new-chat-button { background: var(--surface-2); border-color: transparent; }
+  .secondary-button, .new-chat-button { color:var(--action-ink); background:var(--action-secondary-fill); border-color:transparent; }
   .text-button, .message-copy { background: transparent; border-color: transparent; }
   .message-copy { opacity: 1; }
   .utility-button { color: var(--muted); background: transparent; border-color: transparent; padding-inline: 10px; }
@@ -67,17 +66,17 @@
   .message-heading, .message-actions { flex-wrap: wrap; }
   .message-actions { max-width: 100%; }
   .known-work-list :is(button, a) { justify-content: flex-start; text-align: start; }
-  .danger-button { color: var(--red); background: color-mix(in srgb, var(--red) 7%, var(--surface-1)); border-color: transparent; }
+  .danger-button { color:var(--action-danger-label); background:var(--action-danger-fill); border-color:transparent; }
   :where(.secondary-button, .text-button, .danger-button, .new-chat-button,
     .resource-actions button, .model-actions button, .voice-button, .message-copy,
     .inline-error button, .error-banner button):hover:not(:disabled) {
     background: var(--surface-2);
     border-color: var(--line-strong);
   }
-  :where(.primary-button, .composer-actions > button):hover:not(:disabled) { opacity: 1; background-color: var(--primary-hover); transform: none; }
-  :is(.secondary-button, .new-chat-button):hover:not(:disabled) { background: var(--accent-soft); border-color: transparent; }
+  :is(.primary-button, .composer-submit):hover:not(:disabled) { opacity:1; background-color:var(--action-primary-hover); transform:none; }
+  :is(.secondary-button, .new-chat-button):hover:not(:disabled) { background:var(--action-secondary-hover); border-color:transparent; }
   :is(.text-button, .message-copy):hover:not(:disabled) { color: var(--text); background: var(--surface-2); border-color: transparent; }
-  .danger-button:hover:not(:disabled) { background: color-mix(in srgb, var(--red) 13%, var(--surface-1)); border-color: transparent; }
+  .danger-button:hover:not(:disabled) { background:var(--action-danger-hover); border-color:transparent; }
   /* Selection belongs in the final control layer too: generic secondary-button
      styling must not hide the current library view or category. */
   :is(.model-library-tabs, .model-category-picker, .model-discovery-sources) > button { background: transparent; border-color: transparent; color: var(--muted); }
@@ -160,9 +159,12 @@
   .workspace-search-field .search-clear:hover { background: var(--surface-2); color: var(--text); }
   .message-actions :is(button, a), .response-details > button { background: transparent; border-color: transparent; color: var(--muted); padding-inline: 12px; font-size: 13px; }
   .message-actions :is(button, a):hover:not(:disabled), .response-details > button:hover:not(:disabled) { background: var(--surface-2); border-color: transparent; color: var(--text); }
-  .message-actions { column-gap: 4px; row-gap: 6px; }
+  .message-actions { column-gap: 4px; row-gap: 6px; min-block-size:32px; }
+  @media (pointer:coarse) { .message-actions { min-block-size:44px; } }
   .message-actions .message-speech { display: contents; }
   .message-actions :is(.message-copy, .response-details > button) { min-height: 32px; padding: 4px 8px; font-weight: var(--weight-regular); border-radius: 6px; }
+  .message-actions .message-copy { opacity:1; justify-content:center; min-width:32px; }
+  @media (pointer:coarse) { .message-actions .message-copy { min-width:44px; } }
   .message-actions :is(button, a):focus-visible { outline: 1px solid var(--muted); outline-offset: 2px; }
   .message-actions .voice-error { flex-basis: 100%; order: 1; padding-inline: 8px; max-width: 64ch; }
   .speech-preparing-indicator { flex: none; width: 14px; height: 14px; border: 1.5px solid var(--line-strong); border-top-color: currentColor; border-radius: 50%; animation: speech-preparing-spin 1s linear infinite; }
@@ -205,6 +207,13 @@
   .action-group, .settings-actions, .resource-actions, .model-actions, .catalog-actions,
   .connector-panel form > div {
     display: flex; align-items: center; flex-wrap: wrap; gap: var(--control-gap);
+  }
+  .workspace-section-heading > .action-group { align-items:center; gap:8px; max-width:100%; }
+  .workspace-section-heading > .action-group :is(button,a):not([popover] *) {
+    min-block-size:40px; box-sizing:border-box;
+  }
+  @media (any-pointer:coarse) {
+    .workspace-section-heading > .action-group :is(button,a):not([popover] *) { min-block-size:44px; }
   }
   .section-actions, .section-heading { flex-wrap: wrap; align-items: center; gap: 12px 20px; }
   .section-actions > *, .section-heading > *, .settings-panel > * { min-width: 0; max-width: 100%; }
@@ -301,8 +310,7 @@
 
 @layer controls {
   /* Activity has one navigation level and a quieter, secondary filter row. */
-  .library-create-action { min-height: 36px; padding: 6px 12px; border-color: transparent; border-radius: 9px; background: var(--surface-2); font-weight: var(--weight-medium); white-space: nowrap; }
-  .library-create-action:hover:not(:disabled) { border-color: transparent; background: var(--surface-3, var(--surface-2)); }
+  .library-create-action { min-height:36px; padding:6px 12px; border-radius:9px; font-weight:var(--weight-medium); white-space:nowrap; }
   .knowledge-workspace > .workspace-section-heading { align-items: flex-start; }
   .knowledge-workspace > .workspace-section-heading > .action-group { gap: 8px; }
   .knowledge-workspace > .workspace-section-heading p { max-width: 64ch; font-size: var(--type-ui); }
@@ -320,7 +328,7 @@
   .work-history .workspace-history-toolbar { grid-template-columns: minmax(12rem, 24rem) minmax(0, 1fr) auto; gap: 8px 12px; }
   .work-history .workspace-history-toolbar .history-tools { grid-column: 3; grid-row: 1; }
   .work-history .workspace-history-toolbar .history-clear-visible { grid-column: 2; grid-row: 1; justify-self: end; font-size: var(--type-caption); }
-  .work-history .history-clear-visible:disabled { display: none; }
+  .work-history .history-clear-visible[data-unavailable='true'] { display: none; }
   .work-history .work-history-empty { padding: 40px 24px; margin: 0; min-height: 220px; align-content: center; justify-items: center; text-align: center; gap: 8px; }
   .work-history-empty > p:first-child { color: var(--text); font-size: 18px; font-weight: var(--weight-medium); }
   .work-history-empty > .workspace-secondary { font-size: var(--type-ui); }
@@ -371,4 +379,26 @@
   .provider-manual summary { font-size: var(--type-ui); color: var(--muted); }
   .provider-manual section { margin-block-start: 16px; }
   @media (max-width: 600px) { .provider-setup-header { padding: 16px; } .provider-setup-body { padding: 0 16px 16px; } }
+}
+
+/* Reading panes take keyboard scrolling focus. Mark the reading edge without
+   painting a frame around a whole page. Child controls own their focus rings. */
+:is(.reading-surface, pre[tabindex="0"], .endpoint-maintenance-review):focus,
+:where(article, aside, section, [role="region"], .appearance-settings)[tabindex="-1"]:focus {
+  outline: none;
+  box-shadow: none;
+}
+:is(.reading-surface, pre, .endpoint-maintenance-review)[tabindex="0"]:focus-visible,
+:where(article, aside, section, [role="region"], .appearance-settings)[tabindex="-1"]:focus-visible {
+  background-image: linear-gradient(var(--muted), var(--muted));
+  background-size: 32px 2px;
+  background-position: center top;
+  background-repeat: no-repeat;
+}
+@media (forced-colors: active) {
+  :is(.reading-surface, pre, .endpoint-maintenance-review)[tabindex="0"]:focus-visible,
+  :where(article, aside, section, [role="region"], .appearance-settings)[tabindex="-1"]:focus-visible {
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
 }

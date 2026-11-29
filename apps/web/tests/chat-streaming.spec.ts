@@ -68,10 +68,18 @@ async function streamingWorkspace(page: Page, locale = 'en', streamResponses = t
 test('chat renders text before completion, decodes split UTF-8, then shows saved result and metrics', async ({ page }, info) => {
   await streamingWorkspace(page);
   await expect(page.locator('.composer-actions > button')).toHaveAccessibleName('Stop');
+  await expect(page.locator('.streaming-response .generation-status')).toHaveCount(0);
+  const composerBefore = await page.locator('.composer textarea').boundingBox();
+  await page.locator('.history-open[aria-current=true]').click();
+  await expect(page.locator('.streaming-response')).toContainText('Hello 世界');
+  await expect(page.locator('.composer-actions > button')).toHaveAccessibleName('Stop');
   expect(await page.evaluate(() => (window as any).generationRequest)).toMatchObject({ stream: true, profile: 'interactive', max_tokens: 1024 });
   await page.evaluate(() => (window as any).finishGeneration());
   await expect(page.locator('.message.assistant')).toContainText('Hello 世界 — finished');
   await expect(page.locator('.streaming-response')).toHaveCount(0);
+  await expect(page.locator('.message.assistant')).toHaveCount(1);
+  const composerAfter = await page.locator('.composer textarea').boundingBox();
+  expect(Math.abs(composerBefore!.y - composerAfter!.y)).toBeLessThanOrEqual(1);
   await expect(page.locator('.composer textarea')).toHaveValue('');
   const answer = page.locator('.message.assistant');
   const details = answer.locator('footer').getByRole('button', { name: 'Response details', exact: true });

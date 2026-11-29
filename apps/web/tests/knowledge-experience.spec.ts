@@ -104,9 +104,9 @@ test('installed search model remains the one-step default when the optional cata
   await page.route('**/v1/catalog', route => route.fulfill({ status: 503, json: { error: 'Catalog unavailable' } }));
   await page.route('**/v1/models/download/progress', route => route.fulfill({ status: 503, json: { error: 'Transfers unavailable' } }));
   const enabled: unknown[] = [];
-  await page.route('**/v1/models/download', route => {
+  await page.route('**/v1/rag/enable', route => {
     enabled.push(route.request().postDataJSON()); state.enabled = true;
-    return route.fulfill({ json: { exists: true } });
+    return route.fulfill({ json: { success: true } });
   });
   await page.goto('/ui/#/knowledge');
   await expect(page.getByRole('heading', { name: 'Search your documents' })).toBeVisible();
@@ -115,7 +115,7 @@ test('installed search model remains the one-step default when the optional cata
   await page.getByRole('button', { name: 'Enable knowledge', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Add document', exact: true })).toBeEnabled();
   expect(enabled).toHaveLength(1);
-  expect(enabled[0]).toMatchObject({ model_id: 'embedding-fixture', enable_knowledge: true });
+  expect(enabled[0]).toMatchObject({ embedding_model: 'embedding-fixture' });
 });
 
 test('first setup without any search model keeps catalog failure actionable', async ({ page }) => {

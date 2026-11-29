@@ -7,8 +7,7 @@
   .profile-library-header > button { flex-shrink: 0; }
   .profile-library-layout { display: grid; grid-template-columns: minmax(12rem, 17rem) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
   .profile-library-list, .profile-editor { min-width: 0; }
-  .profile-library-list ul { list-style: none; padding: var(--space-1); margin-block: var(--space-2); display: grid; gap: var(--space-1); max-height: 65vh; overflow: auto; scrollbar-width: thin; }
-  .profile-library-list ul::-webkit-scrollbar { width: 8px; }
+  .profile-library-list ul { list-style: none; padding: var(--space-1); margin-block: var(--space-2); display: grid; gap: var(--space-1); max-height: 65vh; overflow: auto; }
   .profile-list-item { display: grid; gap: var(--space-1); width: 100%; text-align: start; background: transparent; color: var(--text); border: 1px solid transparent; padding: var(--space-3); border-radius: var(--radius-sm); }
   .profile-list-item[aria-current="true"] { background: var(--surface-2); }
   .profile-list-item span { color: var(--muted); font-size: var(--type-meta); line-height: var(--leading-ui); }

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { craftFixture } from './helpers/craft-fixture';
+import {openLibraryTool} from './helpers/workspace-actions';
 import { knowledgeImport } from '../src/i18n/knowledge-import';
 import { documentRecovery } from '../src/i18n/document-recovery';
 import { knowledgeUnitLabels } from '../src/i18n/knowledge-locators';
@@ -40,8 +41,7 @@ test('batch import retains individual outcomes and rejects unavailable PDFs befo
   await expect(page.locator('.knowledge-import-results')).toContainText(knowledgeImport('en').missing);
   expect(uploaded).toHaveLength(2);
   expect(uploaded.join('')).not.toContain('Report.pdf');
-  await page.locator('.knowledge-document-options > summary').click();
-  await page.locator('.knowledge-format-details summary').click();
+  await openLibraryTool(page,knowledgeImport('en').formats);
   await expect(page.locator('.knowledge-format-details')).toContainText(knowledgeImport('en').ocr);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await page.screenshot({ path: info.outputPath('knowledge-import-narrow.png'), fullPage: true });
@@ -123,6 +123,43 @@ test('a failed library refresh preserves the import acknowledgment', async ({ pa
   await expect(page.getByRole('button', {name:'Add document',exact:true})).toBeDisabled();
 });
 
+test('an open file picker keeps the chosen file across a pending Library refresh', async ({page}) => {
+  const state = await setup(page);
+  await page.goto('/ui/#/knowledge');
+  const picker = page.waitForEvent('filechooser');
+  await page.getByRole('button', {name:'Add document',exact:true}).click();
+  const chooser = await picker;
+  let release!: () => void;
+  const waiting = new Promise<void>(resolve => { release=resolve; });
+  await page.route('**/v1/rag/status', async route => { await waiting; await route.fallback(); });
+  const refresh = page.waitForRequest('**/v1/rag/status');
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('offgrid:refresh-workspace',{detail:[]})));
+  await refresh;
+  try {
+    await chooser.setFiles(file('picked-during-refresh.txt'));
+    const dialog = page.locator('.library-import-review');
+    await expect(dialog).toContainText('picked-during-refresh.txt');
+    await expect(dialog.getByRole('combobox')).toHaveValue('workspace');
+    await expect(dialog.locator('.primary-button')).toBeDisabled();
+    expect(state.writes).toEqual([]);
+  } finally { release(); }
+});
+
+test('dropping on an existing document row stages files without opening or replacing the row', async ({page}) => {
+  const state = await setup(page);
+  await page.goto('/ui/#/knowledge');
+  const row=page.locator('.knowledge-documents article').first();
+  await expect(row).toBeVisible();
+  const transfer=await page.evaluateHandle(()=>{const transfer=new DataTransfer();transfer.items.add(new File(['new text'],'second.txt',{type:'text/plain'}));return transfer;});
+  await row.dispatchEvent('drop',{dataTransfer:transfer});
+  const dialog=page.locator('.library-import-review');
+  await expect(dialog).toContainText('second.txt');
+  await expect(dialog.getByRole('combobox')).toHaveValue('workspace');
+  await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
+  await expect(row).toBeVisible();
+  expect(state.writes).toEqual([]);
+});
+
 test('navigating away does not dispatch the rest of a batch', async ({ page }) => {
   await setup(page);
   let release: (() => void) | undefined;
@@ -159,9 +196,8 @@ for (const locale of Object.keys(knowledgeUnitLabels) as (keyof typeof knowledge
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/ui/#/knowledge');
   const copy = knowledgeImport(locale);
-  await expect(page.locator('.knowledge-format-details')).not.toHaveAttribute('open');
-  await page.locator('.knowledge-document-options > summary').click();
-  await page.getByText(copy.formats, { exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await openLibraryTool(page,copy.formats,locale);
   await expect(page.locator('.knowledge-format-details')).toContainText(copy.unavailable);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

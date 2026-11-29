@@ -1,3 +1,4 @@
+import {openWorkspaceHelp} from './helpers/workspace-actions';
 import {expect,test} from '@playwright/test';
 import {craftFixture} from './helpers/craft-fixture';
 import {workspaceHelp} from '../src/i18n/workspace-help';
@@ -7,7 +8,7 @@ for(const locale of Object.keys(workspaceHelp) as LocaleCode[]) test('Searchable
  const state=await craftFixture(page,locale,locale==='ar'?'dark':'light');
  await page.setViewportSize({width:390,height:760});await page.goto('/ui/#/chat');
  const editor=page.locator('.composer textarea');await editor.fill('Unsent — café 日本語');
- const trigger=page.locator('.help-trigger');await trigger.click();const help=page.locator('.workspace-help');
+ const trigger=await openWorkspaceHelp(page);const help=page.locator('.workspace-help');
  await expect(help).toBeVisible();await expect(page.locator('dialog[open]')).toHaveCount(0);await expect(editor).toBeHidden();
  const search=help.getByRole('searchbox',{name:helpCenter[locale].search});await expect(search).toBeFocused();
  await search.fill(workspaceHelp[locale].returning);await expect(help.locator('.help-article')).toContainText(workspaceHelp[locale].returning);
@@ -32,7 +33,7 @@ test('Help search, keyboard topics and destinations preserve a returning draft',
 });
 test('Help stays within a short app viewport',async({page})=>{
  await craftFixture(page,'en','dark');await page.setViewportSize({width:640,height:450});await page.goto('/ui/#/chat');
- await page.locator('.help-trigger').click();const help=page.getByRole('region',{name:'Help',exact:true});await expect(help).toBeVisible();
+ await openWorkspaceHelp(page);const help=page.getByRole('region',{name:'Help',exact:true});await expect(help).toBeVisible();
  const bounds=()=>help.boundingBox();let box=await bounds(),viewport=await page.evaluate(()=>({width:innerWidth,height:innerHeight}));
  expect(box).not.toBeNull();expect(box!.x).toBeGreaterThanOrEqual(0);expect(box!.y).toBeGreaterThanOrEqual(0);expect(box!.x+box!.width).toBeLessThanOrEqual(viewport.width+1);expect(box!.y+box!.height).toBeLessThanOrEqual(viewport.height+1);
  await help.locator('.help-scroll').evaluate(node=>{node.scrollTop=node.scrollHeight;});await expect(help.getByRole('button',{name:workspaceHelp.en.close,exact:true})).toBeInViewport();
@@ -41,7 +42,7 @@ test('Help stays within a short app viewport',async({page})=>{
 
 for(const [locale,theme,width,height]of [['en','light',754,560],['ar','dark',390,460]]as const)test(`Help content scrolls below its heading: ${locale}`,async({page},info)=>{
  const state=await craftFixture(page,locale,theme);await page.setViewportSize({width,height});await page.goto('/ui/#/chat');
- await page.locator('.composer textarea').fill('Keep this draft');await page.locator('.help-trigger').click();
+ await page.locator('.composer textarea').fill('Keep this draft');await openWorkspaceHelp(page);
  const help=page.locator('.workspace-help'),heading=help.locator('.help-heading');const initial=await heading.boundingBox();
  const geometry=await help.evaluate(root=>{
   const topic=root.querySelector('.help-topics')!;

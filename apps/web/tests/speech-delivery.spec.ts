@@ -48,6 +48,17 @@ const complete = (page: Page, n: number) => page.evaluate(n => (window as any).r
 const ended = (page: Page, n: number) => page.evaluate(n => (window as any).plays[n].player.dispatchEvent(new Event('ended')), n);
 const twoChunks = 'First sentence. ' + 'Second response '.repeat(12) + '.';
 
+test('a complete streamed sentence starts synthesis before commit without splitting decimals',async({page})=>{
+ await mount(page);
+ await page.evaluate(()=>{const w=window as any;w.begin('boundary').append('There are 3.');});
+ expect(await page.evaluate(()=>(window as any).requests.length)).toBe(0);
+ await page.evaluate(()=>(window as any).instances[0].append('14 metres.'));
+ await count(page,'requests',1);
+ expect(await page.evaluate(()=>(window as any).requests[0].text)).toBe('There are 3.14 metres.');
+ expect((await receipt(page)).committed).toBe(false);
+ await page.evaluate(()=>(window as any).chatSpeech.stopSpeech());
+});
+
 test('synthesis and play resolution do not establish device completion; ended re-arms the exact Talk turn', async ({page}) => {
   await mount(page);
   await page.evaluate(() => (window as any).begin('one').finish('Committed answer.'));

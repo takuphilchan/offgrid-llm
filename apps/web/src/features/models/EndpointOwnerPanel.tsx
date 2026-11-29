@@ -14,7 +14,7 @@ import './endpoint-owner.css';
 function OwnerDialog({ title, busy, close, children }: { title: string; busy: boolean; close: () => void; children: ReactNode }) {
  const dialog = useRef<HTMLDialogElement>(null); const { messages } = useI18n();
  useEffect(() => { const node = dialog.current!; const previous = document.activeElement as HTMLElement | null; node.showModal(); return () => { node.close(); restoreFocus(previous); }; }, []);
- return <dialog ref={dialog} className="history-delete-dialog endpoint-owner-dialog" aria-label={title} aria-busy={busy} onCancel={event => { event.preventDefault(); if (!busy) close(); }}><h2>{title}</h2>{children}<div className="history-dialog-actions"><button className="secondary-button" disabled={busy} onClick={close}>{messages.models.cancel}</button></div></dialog>;
+ return <dialog closedby="any" ref={dialog} className="history-delete-dialog endpoint-owner-dialog" aria-label={title} aria-busy={busy} onCancel={event => { event.preventDefault(); if (!busy) close(); }}><h2>{title}</h2>{children}<div className="history-dialog-actions"><button className="secondary-button" disabled={busy} onClick={close}>{messages.models.cancel}</button></div></dialog>;
 }
 
 /** This panel uses the owner protocol independently of the ordinary access-policy list. */

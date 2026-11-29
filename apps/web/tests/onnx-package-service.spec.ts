@@ -27,7 +27,6 @@ test('isolated service and renderer import, verify and remove ONNX metadata with
     await page.addInitScript(() => { localStorage.setItem('offgrid.onboarding.complete', 'true'); localStorage.setItem('offgrid.locale', 'en'); });
     await page.goto('/ui/#/models');
     await page.locator('.model-category-filter').selectOption({ label: 'Embeddings' });
-    await page.getByText('Advanced · offline import', { exact: true }).click();
     await page.getByLabel('Choose a package folder').setInputFiles(directory);
     await expect(page.getByRole('button', { name: 'Import package', exact: true })).toBeEnabled();
     await page.getByRole('button', { name: 'Import package', exact: true }).click();

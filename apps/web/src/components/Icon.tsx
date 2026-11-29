@@ -1,12 +1,16 @@
 import type { ReactNode } from 'react';
 
-export type IconName = 'browser' | 'calculator' | 'archive' | 'edit' | 'expand' | 'contract' | 'plug' | 'external' | 'tool' | 'palette' | 'quick-window' | 'shield' | 'drive' | 'info' | 'compare' | 'file-search' | 'collections' | 'home' | 'power' | 'warning' | 'image' | 'folder' | 'terminal' | 'arrow-up' | 'arrow-down' | 'download' | 'chevron-left' | 'chevron-right' | 'chevron-down' | 'file' | 'sliders' | 'help' | 'chat' | 'knowledge' | 'agents' | 'models' | 'activity' | 'settings' | 'send' | 'upload' | 'refresh' | 'plus' | 'trash' | 'check' | 'copy' | 'search' | 'menu' | 'close' | 'mic' | 'waveform' | 'stop' | 'speaker' | 'more' | 'sidebar';
+export type IconName = 'language' | 'browser' | 'calculator' | 'archive' | 'edit' | 'compose' | 'expand' | 'contract' | 'plug' | 'external' | 'tool' | 'palette' | 'quick-window' | 'shield' | 'drive' | 'info' | 'compare' | 'file-search' | 'collections' | 'home' | 'power' | 'warning' | 'image' | 'folder' | 'terminal' | 'arrow-up' | 'arrow-down' | 'download' | 'chevron-left' | 'chevron-right' | 'chevron-down' | 'file' | 'sliders' | 'help' | 'chat' | 'knowledge' | 'agents' | 'models' | 'activity' | 'settings' | 'send' | 'upload' | 'refresh' | 'plus' | 'trash' | 'check' | 'copy' | 'search' | 'menu' | 'close' | 'mic' | 'waveform' | 'stop' | 'speaker' | 'more' | 'sidebar' | 'sidebar-expand' | 'sidebar-collapse';
+
+const panelOutline = ['M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', 'M9 4v16'];
 
 const paths: Record<IconName, string[]> = {
+  language: ['M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20', 'M2 12h20', 'M12 2c5 5 5 15 0 20-5-5-5-15 0-20z'],
   browser: ['M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z', 'M3 8h18M7 5.5h.01M10 5.5h.01', 'm8 13 3 2-3 2M14 17h3'],
   calculator: ['M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z', 'M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15v4M8 19h.01M12 19h.01'],
   archive: ['M3 3h18v5H3zM5 8v13h14V8M10 12h4'],
   edit: ['m16 3 5 5-12 12-6 1 1-6L16 3z', 'm13 6 5 5'],
+  compose: ['M12 4H6a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h11a3 3 0 0 0 3-3v-6', 'm15.5 4.5 3 3M10 16l-3 1 1-4L17.5 3.5a2 2 0 0 1 3 3z'],
   expand: ['M8 3H3v5M16 21h5v-5'],
   contract: ['M3 8h5V3M21 16h-5v5'],
   plug: ['M8 2v5M16 2v5M5 7h14v3a7 7 0 0 1-14 0V7z','M12 17v5'],
@@ -37,7 +41,9 @@ const paths: Record<IconName, string[]> = {
   sliders: ['M4 7h3m6 0h7M4 17h9m6 0h1', 'M7 4h6v6H7zM13 14h6v6h-6z'],
   help: ['M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20', 'M9 9a3 3 0 0 1 6 0c0 2-3 2-3 5', 'M12 18h.01'],
   more: ['M5 12h.01M12 12h.01M19 12h.01'],
-  sidebar: ['M4 3h16v18H4z', 'M9 3v18'],
+  sidebar: panelOutline,
+  'sidebar-expand': [...panelOutline, 'm14 9 3 3-3 3'],
+  'sidebar-collapse': [...panelOutline, 'm17 9-3 3 3 3'],
   speaker: ['M11 4 6 8H3v8h3l5 4V4z', 'M15 8a6 6 0 0 1 0 8', 'M18 5a10 10 0 0 1 0 14'],
   chat: ['M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z'],
   knowledge: ['M4 19.5A2.5 2.5 0 0 1 6.5 17H20', 'M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z'],

@@ -44,6 +44,32 @@ for (const theme of ['light', 'dark']) test(`library location and category stay 
   expect(state.mutations).toEqual([]);
 });
 
+for(const theme of ['light','dark']) test(`category navigation keeps its active source at narrow and desktop widths in ${theme}`,async({page},info)=>{
+  await fixture(page);
+  await page.addInitScript(theme=>localStorage.setItem('offgrid.theme',theme),theme);
+  await page.goto('/ui/#/models');
+  const category=page.getByRole('combobox',{name:'Model category',exact:true});
+  const navigation=page.locator('.model-library-navigation');
+  for(const width of [390,1160]){
+    await page.setViewportSize({width,height:800});
+    await navigation.getByRole('button',{name:'Installed',exact:true}).click();
+    for(const kind of ['language','embeddings','speech_recognition','speech_generation']){
+      await category.selectOption(kind);
+      await expect(page.locator('.installed-model-toolbar h2')).toHaveText(/Installed · 1/);
+      await expect(page.locator('.installed-model-toolbar input[type=search]')).toBeVisible();
+    }
+    await category.focus();
+    if(width===390)await page.screenshot({path:info.outputPath('category-mobile.png')});
+    await navigation.getByRole('button',{name:'Search Hugging Face'}).click();
+    await category.selectOption('language');
+    await category.selectOption('speech_recognition');
+    await expect(navigation.locator('[aria-current=page]')).toHaveText('Search Hugging Face');
+    await expect(page.locator('#model-search-title')).toBeVisible();
+    await expect(page.locator('.model-search-form input')).toBeVisible();
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  }
+});
+
 test('all four categories keep Installed local and Discover explicit, with retained independent filters', async ({ page }) => {
   const state = await fixture(page); await page.goto('/ui/#/models');
   for (const [category, name] of [['Language', 'fixture-chat'], ['Embeddings', 'fixture-embed'], ['Speech recognition', 'recognition-fixture'], ['Speech generation', 'synthesis-fixture']]) {
@@ -125,12 +151,93 @@ test('curated legacy review keeps focus and downloads only after the explicit de
   await page.goto('/ui/#/models'); await page.locator('.model-library-navigation').getByRole('button', { name: 'Discover models', exact: true }).click();
   const card = page.locator('article').filter({ has: page.getByRole('heading', { name: 'Review chat', exact: true }) });
   const review = card.getByRole('button', { name: 'Review download', exact: true });
+  const height = (await card.boundingBox())!.height;
   await review.focus(); await page.keyboard.press('Enter');
-  await expect(card.getByRole('button', { name: 'Download', exact: true })).toBeFocused();
+  const dialog = card.getByRole('dialog');
+  await expect(dialog.getByRole('button', { name: 'Close', exact: true })).toBeFocused();
+  expect((await card.boundingBox())!.height).toBe(height);
+  await page.keyboard.press('Escape');
+  await expect(review).toBeFocused(); await expect(dialog).toBeHidden();
+  await review.click(); await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(review).toBeFocused(); await expect(dialog).toBeHidden();
+  await review.click(); await page.mouse.click(2,2);
+  await expect(dialog).toBeHidden(); expect(state.mutations).toEqual([]);
+  await review.click();
   await expect(card).toContainText('disk-space preflight'); expect(state.mutations).toEqual([]);
   await expect(card.getByRole('link', { name: 'Model card and license' })).toHaveAttribute('href', 'https://huggingface.co/publisher/chat');
   await card.getByRole('button', { name: 'Download', exact: true }).dblclick();
   expect(state.mutations.filter(path => path === '/v1/models/download')).toHaveLength(1);
+});
+
+test('a review with insufficient space stays dismissible and permits no transfer', async ({page}) => {
+  const state = await fixture(page);
+  await page.route('**/api/v2/system',route=>route.fulfill({json:{product:'offgrid',api_version:2,capabilities:['gguf-storage-estimate-v1']}}));
+  await page.route('**/v1/catalog',route=>route.fulfill({json:{models:[{id:'small',name:'Small chat',type:'llm',repo:'publisher/chat',file:'chat.gguf',size_bytes:4096}]}}));
+  await page.route('**/v1/models/download/estimate?*',route=>route.fulfill({json:{total_bytes:4096,required_free_bytes:4096,available_bytes:128,revision:'123456789abcdef'}}));
+  await page.goto('/ui/#/models');
+  await page.locator('.model-library-navigation').getByRole('button',{name:'Discover models',exact:true}).click();
+  const review=page.getByRole('button',{name:'Review download',exact:true});
+  await review.click();
+  const dialog=page.getByRole('dialog');
+  await expect(dialog).toContainText('128 B');
+  await expect(dialog.getByRole('status')).toContainText('Free up');
+  await expect(dialog).not.toContainText('Unpinned revision');
+  await expect(dialog).not.toContainText('vision projector');
+  await dialog.locator('.review-source summary').click();
+  await expect(dialog.locator('.review-source code')).toHaveText('123456789abcdef');
+  await expect(dialog.getByRole('button',{name:'Download',exact:true})).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await expect(review).toBeFocused();expect(state.mutations).toEqual([]);
+});
+
+test('Download accepts the first click while checking storage and respects dismissal and a shortfall', async ({page}) => {
+  const state = await fixture(page);
+  await page.route('**/api/v2/system', r => r.fulfill({json:{product:'offgrid',api_version:2,capabilities:['gguf-storage-estimate-v1']}}));
+  await page.route('**/v1/catalog', r => r.fulfill({json:{models:[{id:'review-chat',name:'Review chat',type:'llm',repo:'publisher/chat',file:'chat.gguf',size_bytes:4096}]}}));
+  let complete!: (available: number) => void;
+  await page.route('**/v1/models/download/estimate?*', async route => {
+    const available = await new Promise<number>(resolve => { complete = resolve; });
+    await route.fulfill({json:{total_bytes:4096,required_free_bytes:4096,available_bytes:available,revision:'a'.repeat(40)}});
+  });
+  await page.goto('/ui/#/models/discover');
+  const dialog = page.getByRole('dialog');
+  const button = dialog.getByRole('button', {name:'Download',exact:true});
+  const transfers = () => state.mutations.filter(path => path === '/v1/models/download');
+  for (const outcome of ['dismiss', 'shortfall', 'start']) {
+    const estimate = page.waitForRequest('**/v1/models/download/estimate?*');
+    await page.getByRole('button', {name:'Review download',exact:true}).click();
+    await estimate;
+    await expect(button).toBeEnabled();
+    await button.click();
+    await expect(button).toBeDisabled();
+    expect(transfers()).toHaveLength(0);
+    if (outcome === 'dismiss') await page.keyboard.press('Escape');
+    complete(outcome === 'shortfall' ? 8 : 4096);
+    if (outcome === 'shortfall') {
+      await expect(dialog.getByRole('status')).toContainText('Free up');
+      await expect(button).toBeDisabled();
+      await page.keyboard.press('Escape');
+    }
+    await expect(dialog).toBeHidden();
+  }
+  await expect.poll(transfers).toHaveLength(1);
+});
+
+test('failed download review retries the space check without starting a transfer',async({page})=>{
+  const state=await fixture(page);
+  await page.route('**/api/v2/system',r=>r.fulfill({json:{product:'offgrid',api_version:2,capabilities:['gguf-bundles-v1','gguf-storage-estimate-v1']}}));
+  await page.route('**/v1/catalog',r=>r.fulfill({json:{models:[{id:'vision',name:'Vision chat',type:'llm',repo:'publisher/vision',file:'v.gguf',size_bytes:1024}]}}));
+  let attempts=0;
+  await page.route('**/v1/models/download/estimate?*',r=>++attempts===1?r.fulfill({status:503,json:{error:'Cannot read model drive'}}):r.fulfill({json:{total_bytes:3072,required_free_bytes:2048,available_bytes:8192,revision:'a'.repeat(40),includes_projector:true}}));
+  await page.goto('/ui/#/models/discover');
+  await page.getByRole('button',{name:'Review download',exact:true}).click();
+  const dialog=page.getByRole('dialog');
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  await expect(dialog.getByRole('button',{name:'Download',exact:true})).toBeDisabled();
+  await dialog.getByRole('button',{name:'Try again'}).click();
+  await expect(dialog).toContainText('Includes the vision projector.');
+  await expect(dialog.getByRole('button',{name:'Download',exact:true})).toBeEnabled();
+  expect(attempts).toBe(2);expect(state.mutations).toEqual([]);
 });
 
 test('curated package alternatives resolve the selected identity in place, never transfer on review', async ({ page }) => {

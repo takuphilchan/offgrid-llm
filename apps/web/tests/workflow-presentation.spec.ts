@@ -70,6 +70,7 @@ test('completed download is not retrieval readiness and setup stays compact', as
   expect((await page.locator('#model-search-query').boundingBox())!.y).toBeLessThan(500);
   const card = page.locator('.catalog-card').filter({ has: page.getByRole('heading', { name: 'BGE M3', exact: true }) });
   await page.locator('.model-category-filter').selectOption({label:'Embeddings'});
+  await page.locator('.model-library-navigation').getByRole('button',{name:'Discover models',exact:true}).click();
   await expect(card.getByRole('status')).toHaveText('Installed');
   await expect(card.getByRole('progressbar')).toHaveCount(0);
   await expect(card.getByRole('button', { name: 'Installed', exact: true })).toHaveCount(0);
@@ -102,7 +103,7 @@ test('missing progress unlocks recovery instead of preparing forever', async ({ 
 
 test('settings distinguishes loading and failed requests from disabled features', async ({ page }) => {
   const state = await fixture(page); state.slowSettings = true; state.failSettings = true;
-  await page.goto('/ui/#/settings');
+  await page.goto('/ui/#/settings/access');
   await expect(page.locator('.settings-page')).toContainText('Loading…');
   await expect(page.locator('.settings-page')).not.toContainText('No platform driver installed');
   await expect(page.locator('.settings-page')).toContainText('Status unavailable');

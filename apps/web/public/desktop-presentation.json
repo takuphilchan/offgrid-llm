@@ -70,7 +70,15 @@
     "approvalPolicy": "Action approvals",
     "askEveryTime": "Ask every time",
     "scopedChanges": "Approve scoped changes",
-    "fullTask": "Full task access"
+    "fullTask": "Full task access",
+    "startupPreparing": "Preparing your model",
+    "startupPreparingBody": "Getting your first reply ready. Loading from USB can take about a minute.",
+    "startupOpenPreparing": "Open workspace while preparing",
+    "startupOpen": "Open workspace",
+    "startupRetryModel": "Retry preparation",
+    "startupOpeningBody": "Restoring your workspace and getting things ready.",
+    "startupSlowBody": "Still preparing. Larger models and USB drives can take longer.",
+    "startupModelFailed": "The model could not be prepared. You can retry or open your workspace."
   },
   "fr": {
     "trayBackgroundTitle": "OffGrid fonctionne toujours",
@@ -143,7 +151,15 @@
     "approvalPolicy": "Autorisations",
     "askEveryTime": "Toujours demander",
     "scopedChanges": "Approuver les changements limités",
-    "fullTask": "Accès complet à la tâche"
+    "fullTask": "Accès complet à la tâche",
+    "startupPreparing": "Préparation de votre modèle",
+    "startupPreparingBody": "Préparation de votre première réponse. Le chargement depuis une clé USB peut prendre environ une minute.",
+    "startupOpenPreparing": "Ouvrir l’espace pendant la préparation",
+    "startupOpen": "Ouvrir l’espace de travail",
+    "startupRetryModel": "Réessayer la préparation",
+    "startupOpeningBody": "Restauration et préparation de votre espace de travail.",
+    "startupSlowBody": "La préparation continue. Les grands modèles et les clés USB peuvent prendre plus de temps.",
+    "startupModelFailed": "Le modèle n’a pas pu être préparé. Réessayez ou ouvrez votre espace de travail."
   },
   "de": {
     "trayBackgroundTitle": "OffGrid läuft weiter",
@@ -216,7 +232,15 @@
     "approvalPolicy": "Aktionsfreigaben",
     "askEveryTime": "Immer fragen",
     "scopedChanges": "Begrenzte Änderungen erlauben",
-    "fullTask": "Voller Aufgabenzugriff"
+    "fullTask": "Voller Aufgabenzugriff",
+    "startupPreparing": "Dein Modell wird vorbereitet",
+    "startupPreparingBody": "Deine erste Antwort wird vorbereitet. Das Laden vom USB-Stick kann etwa eine Minute dauern.",
+    "startupOpenPreparing": "Arbeitsbereich währenddessen öffnen",
+    "startupOpen": "Arbeitsbereich öffnen",
+    "startupRetryModel": "Vorbereitung erneut versuchen",
+    "startupOpeningBody": "Dein Arbeitsbereich wird wiederhergestellt und vorbereitet.",
+    "startupSlowBody": "Die Vorbereitung läuft. Größere Modelle und USB-Sticks können länger brauchen.",
+    "startupModelFailed": "Das Modell konnte nicht vorbereitet werden. Versuche es erneut oder öffne deinen Arbeitsbereich."
   },
   "es": {
     "trayBackgroundTitle": "OffGrid sigue en ejecución",
@@ -289,7 +313,15 @@
     "approvalPolicy": "Aprobaciones",
     "askEveryTime": "Preguntar siempre",
     "scopedChanges": "Aprobar cambios limitados",
-    "fullTask": "Acceso completo a la tarea"
+    "fullTask": "Acceso completo a la tarea",
+    "startupPreparing": "Preparando tu modelo",
+    "startupPreparingBody": "Preparando tu primera respuesta. La carga desde USB puede tardar alrededor de un minuto.",
+    "startupOpenPreparing": "Abrir el espacio mientras se prepara",
+    "startupOpen": "Abrir el espacio de trabajo",
+    "startupRetryModel": "Reintentar preparación",
+    "startupOpeningBody": "Restaurando y preparando tu espacio de trabajo.",
+    "startupSlowBody": "La preparación continúa. Los modelos grandes y las unidades USB pueden tardar más.",
+    "startupModelFailed": "No se pudo preparar el modelo. Reintenta o abre tu espacio de trabajo."
   },
   "ar": {
     "trayBackgroundTitle": "لا يزال OffGrid قيد التشغيل",
@@ -362,7 +394,15 @@
     "approvalPolicy": "موافقات الإجراءات",
     "askEveryTime": "السؤال في كل مرة",
     "scopedChanges": "الموافقة على التغييرات المحدودة",
-    "fullTask": "وصول كامل للمهمة"
+    "fullTask": "وصول كامل للمهمة",
+    "startupPreparing": "جارٍ تجهيز النموذج",
+    "startupPreparingBody": "نجهّز ردك الأول. قد يستغرق التحميل من USB نحو دقيقة.",
+    "startupOpenPreparing": "فتح مساحة العمل أثناء التجهيز",
+    "startupOpen": "فتح مساحة العمل",
+    "startupRetryModel": "إعادة محاولة التجهيز",
+    "startupOpeningBody": "نستعيد مساحة عملك ونجهّزها.",
+    "startupSlowBody": "ما زال التجهيز جاريًا. قد تستغرق النماذج الكبيرة ووحدات USB وقتًا أطول.",
+    "startupModelFailed": "تعذّر تجهيز النموذج. يمكنك إعادة المحاولة أو فتح مساحة العمل."
   },
   "sw": {
     "trayBackgroundTitle": "OffGrid bado inaendelea",
@@ -435,7 +475,15 @@
     "approvalPolicy": "Idhini za vitendo",
     "askEveryTime": "Uliza kila mara",
     "scopedChanges": "Idhinisha mabadiliko yenye mipaka",
-    "fullTask": "Ufikiaji kamili wa kazi"
+    "fullTask": "Ufikiaji kamili wa kazi",
+    "startupPreparing": "Inaandaa modeli yako",
+    "startupPreparingBody": "Inaandaa jibu lako la kwanza. Kupakia kutoka USB kunaweza kuchukua karibu dakika moja.",
+    "startupOpenPreparing": "Fungua eneo la kazi wakati inaandaa",
+    "startupOpen": "Fungua eneo la kazi",
+    "startupRetryModel": "Jaribu kuandaa tena",
+    "startupOpeningBody": "Inarejesha na kuandaa eneo lako la kazi.",
+    "startupSlowBody": "Bado inaandaa. Modeli kubwa na hifadhi za USB zinaweza kuchukua muda zaidi.",
+    "startupModelFailed": "Modeli haikuweza kuandaliwa. Jaribu tena au fungua eneo lako la kazi."
   },
   "sn": {
     "trayBackgroundTitle": "OffGrid ichiri kushanda",
@@ -508,7 +556,15 @@
     "approvalPolicy": "Mvumo yezviito",
     "askEveryTime": "Bvunza nguva dzose",
     "scopedChanges": "Bvumira shanduko dzine muganhu",
-    "fullTask": "Mvumo yakazara yebasa"
+    "fullTask": "Mvumo yakazara yebasa",
+    "startupPreparing": "Kugadzirira modhi yako",
+    "startupPreparingBody": "Kugadzirira mhinduro yako yekutanga. Kurodha kubva paUSB kungatora miniti imwe chete.",
+    "startupOpenPreparing": "Vhura nzvimbo yebasa ichiri kugadzirira",
+    "startupOpen": "Vhura nzvimbo yebasa",
+    "startupRetryModel": "Edza kugadzirira zvakare",
+    "startupOpeningBody": "Kudzorera nekugadzirira nzvimbo yako yebasa.",
+    "startupSlowBody": "Ichiri kugadzirira. Modhi huru neUSB zvinogona kutora nguva yakareba.",
+    "startupModelFailed": "Modhi haina kugadzirirwa. Edza zvakare kana kuvhura nzvimbo yako yebasa."
   },
   "nd": {
     "trayBackgroundTitle": "I-OffGrid isasebenza",
@@ -581,7 +637,15 @@
     "approvalPolicy": "Imvumo zezenzo",
     "askEveryTime": "Buza isikhathi sonke",
     "scopedChanges": "Vumela izinguquko ezilinganiselweyo",
-    "fullTask": "Ukufinyelela okupheleleyo"
+    "fullTask": "Ukufinyelela okupheleleyo",
+    "startupPreparing": "Kulungiswa imodeli yakho",
+    "startupPreparingBody": "Kulungiswa impendulo yakho yokuqala. Ukulayisha ku-USB kungathatha umzuzu.",
+    "startupOpenPreparing": "Vula indawo yokusebenza kusalungiswa",
+    "startupOpen": "Vula indawo yokusebenza",
+    "startupRetryModel": "Zama ukulungisa futhi",
+    "startupOpeningBody": "Kubuyiselwa njalo kulungiswa indawo yakho yokusebenza.",
+    "startupSlowBody": "Kusalungiswa. Amamodeli amakhulu lama-USB kungathatha isikhathi eside.",
+    "startupModelFailed": "Imodeli ayilungisekanga. Zama futhi kumbe uvule indawo yokusebenza."
   },
   "zu": {
     "trayBackgroundTitle": "I-OffGrid isasebenza",
@@ -654,6 +718,14 @@
     "approvalPolicy": "Izimvume zezenzo",
     "askEveryTime": "Buza njalo",
     "scopedChanges": "Vumela izinguquko ezilinganiselwe",
-    "fullTask": "Ukufinyelela okuphelele"
+    "fullTask": "Ukufinyelela okuphelele",
+    "startupPreparing": "Kulungiswa imodeli yakho",
+    "startupPreparingBody": "Kulungiswa impendulo yakho yokuqala. Ukulayisha ku-USB kungathatha umzuzu.",
+    "startupOpenPreparing": "Vula indawo yokusebenza kusalungiswa",
+    "startupOpen": "Vula indawo yokusebenza",
+    "startupRetryModel": "Zama ukulungisa futhi",
+    "startupOpeningBody": "Kubuyiselwa futhi kulungiswa indawo yakho yokusebenza.",
+    "startupSlowBody": "Kusalungiswa. Amamodeli amakhulu nama-USB kungathatha isikhathi eside.",
+    "startupModelFailed": "Imodeli ayikwazanga ukulungiswa. Zama futhi noma uvule indawo yokusebenza."
   }
 }

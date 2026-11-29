@@ -17,7 +17,10 @@ for(const locale of Object.keys(languageRegistry) as LanguageCode[])test(`synthe
  await expect(dialog.locator('.synthesis-candidate-text')).toContainText(copy.review);await expect(dialog.locator('.synthesis-quote')).toContainText(source);
  await expect(dialog.locator('.comparison-export > button')).toHaveText(synthesisReviewCopy(locale).exportDraft);
  expect(state.requests[0].workflow).toBe('requirements');expect(state.requests[0].language).toBe(locale);expect(state.requests[0].sources).toEqual([{document_id:'policy',revision:'rev1'}]);
- await dialog.locator('.synthesis-quote').click();await expect(dialog.locator('.synthesis-source')).toBeFocused();await expect(dialog.locator('.synthesis-source blockquote')).toHaveText(source);
+ await dialog.locator('.synthesis-quote').press('Enter');
+ await expect(dialog.locator('.synthesis-source')).toBeFocused();
+ await expect(dialog.locator('.synthesis-source')).toHaveCSS('outline-style','none');
+ await expect(dialog.locator('.synthesis-source blockquote')).toHaveText(source);
  await dialog.locator('.synthesis-source').getByRole('button',{name:reader.close,exact:true}).click();await expect(dialog.locator('.synthesis-quote')).toBeFocused();
  const review=synthesisReviewCopy(locale);await expect(dialog.getByLabel(review.checked,{exact:true})).toBeDisabled();
  await dialog.locator('.synthesis-review-choice select').selectOption('keep');await dialog.getByLabel(review.note,{exact:true}).fill('Checked the deadline and its exception.');await dialog.getByLabel(review.checked,{exact:true}).check();

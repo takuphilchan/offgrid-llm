@@ -47,7 +47,7 @@ export function VoiceSettings({ children, compact = false, subtle = false, inlin
         return <section key={kind} data-setting={inline ? kind === 'asr' ? 'recognition-model' : 'speech-model' : undefined}>
           {status && !profiles.length && !status[kind]?.available ? <div className="field"><strong>{kind === 'asr' ? copy.recognition : copy.synthesis}</strong><p className="model-search-hint">{setup.missing}</p></div> : <SpeechModelChoice label={kind === 'asr' ? copy.recognition : copy.synthesis} profiles={profiles} value={preferences[kind]} disabled={loading || !!error}
           onChange={value => setPreferences({ ...preferences, [kind]: value, ...(kind === 'tts' ? { voice: '' } : {}) })} />}
-          {status && !profiles.some(profile => profile.available) && !status[kind]?.available && <a className="text-button" href="#/models" onClick={() => { setCategory(kind === 'asr' ? 'speech_recognition' : 'speech_generation'); setView(profiles.length ? 'installed' : 'discover'); }}>{kind === 'asr' ? setup.recognition : setup.synthesis}</a>}
+          {!inline && status && !profiles.some(profile => profile.available) && !status[kind]?.available && <a className="text-button" href="#/models" onClick={() => { setCategory(kind === 'asr' ? 'speech_recognition' : 'speech_generation'); setView(profiles.length ? 'installed' : 'discover'); }}>{kind === 'asr' ? setup.recognition : setup.synthesis}</a>}
         </section>;
       })}
       {!!tts?.voices?.length && <div className="field" data-setting={inline ? 'speech-voice' : undefined}><label htmlFor={`${id}-voice`}>{copy.voice}</label><select id={`${id}-voice`} disabled={loading || !!error} value={preferences.voice} onChange={e => setPreferences({ ...preferences, voice: e.target.value })}>
@@ -57,7 +57,21 @@ export function VoiceSettings({ children, compact = false, subtle = false, inlin
       <small className="voice-preference-scope">{copy.retention}</small>
       {loading && <small role="status">{messages.common.loading}</small>}
       {error && <div role="alert"><small>{error}</small><button className="secondary-button" onClick={() => void refresh()}>{messages.common.retry}</button></div>}
-      <ActionCard onClick={() => { setCategory('speech_recognition'); setView('installed'); }} href="#/models" title={copy.manage} description={`${copy.recognition} · ${copy.synthesis}`} icon="waveform" />
+      {inline ? status && <nav className="voice-model-links" aria-label={copy.manage}>
+        <h4>{copy.manage}</h4>
+        <div className="settings-related">
+          {(['asr','tts'] as const).map(kind => {
+            const recognition = kind === 'asr';
+            const installed = status.profiles?.some(profile => profile.capabilities.includes(recognition ? 'transcription' : 'speech_synthesis'));
+            const available = installed || status[kind]?.available;
+            const label = available ? (recognition ? copy.recognition : copy.synthesis) : (recognition ? setup.recognition : setup.synthesis);
+            return <a key={kind} href="#/models" onClick={() => {
+              setCategory(recognition ? 'speech_recognition' : 'speech_generation');
+              setView(available ? 'installed' : 'discover');
+            }}><Icon name={recognition ? 'mic' : 'speaker'} size={16}/>{label}<Icon name="chevron-right" size={14}/></a>;
+          })}
+        </div>
+      </nav> : <ActionCard onClick={() => { setCategory('speech_recognition'); setView('installed'); }} href="#/models" title={copy.manage} description={`${copy.recognition} · ${copy.synthesis}`} icon="waveform" />}
   </>;
   const changed = (expanded: boolean) => { if (expanded) void refresh(); else request.current?.abort(); };
   if (inline) return <section className="voice-settings-inline" aria-label={copy.title}><h3>{copy.title}</h3><div className="voice-settings-panel">{content}</div></section>;

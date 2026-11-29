@@ -1,6 +1,6 @@
 import {languageRegistry} from '../src/i18n/language';
 import {workspaceShell} from '../src/i18n/workspace-shell';
-import { openSettings } from './helpers/workspace-actions';
+import { chooseSettingsSection, openSettings } from './helpers/workspace-actions';
 import { expect, test, type Page } from '@playwright/test';
 
 const now = '2026-09-15T12:00:00Z';
@@ -137,7 +137,7 @@ test('denied browser storage does not blank the workspace or discard its draft',
   await composer.fill('Keep this unsent text');
   await expect(page.locator('.chat-workspace [role="alert"]')).toBeVisible();
   await openSettings(page);
-  await page.getByRole('button', { name: 'Appearance', exact: true }).click();
+  await chooseSettingsSection(page,'appearance');
   await page.getByRole('button', { name: 'Light', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await page.locator('.sidebar').getByRole('link', { name: 'Chat', exact: true }).click();
@@ -176,13 +176,13 @@ test('appearance choice survives reload and changes the whole shell', async ({ p
   await mockWorkspace(page, false);
   await page.addInitScript(() => localStorage.setItem('offgrid.onboarding.complete', 'true'));
   await page.goto('/ui/#/settings');
-  await page.getByRole('button', { name: 'Appearance', exact: true }).click();
+  await chooseSettingsSection(page,'appearance');
   await page.getByRole('button', { name: 'Light', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await expect(page.locator('.sidebar')).toHaveCSS('background-color', 'rgb(247, 247, 246)');
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await page.locator('.settings-navigation [data-section="appearance"]').click();
+  await chooseSettingsSection(page,'appearance');
   await page.getByRole('button', { name: 'Dark', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   if (process.env.OFFGRID_VISUAL_CAPTURE) await page.screenshot({ path: test.info().outputPath('settings.png') });
@@ -200,7 +200,7 @@ test('desktop diagnostics distinguish a compatible external service from an upgr
     } as unknown as NonNullable<Window['electron']>;
   });
   await page.goto('/ui/#/settings');
-  await page.getByRole('button', { name: 'About', exact: true }).click();
+  await chooseSettingsSection(page,'advanced');
   await page.getByText('Diagnostics', {exact:true}).click();
   await expect(page.getByText('Reviewed legacy build · 1', {exact:true})).toBeVisible();
   await expect(page.getByText('Separately managed service', {exact:true})).toBeVisible();
@@ -230,7 +230,7 @@ test('southern African languages are selectable and persistent', async ({ page }
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');
   await expect.poll(() => page.evaluate(() => localStorage.getItem('offgrid.locale'))).toBe('de');
   await page.reload();
-  await page.locator('[data-section="appearance"]').click();
+  await chooseSettingsSection(page,'general');
   await expect(page.locator('#settings-language')).toHaveValue('de');
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');
 });
@@ -252,6 +252,8 @@ test('command palette navigates and applies appearance with the keyboard', async
   await mockWorkspace(page, true);
   await page.addInitScript(() => localStorage.setItem('offgrid.onboarding.complete', 'true'));
   await page.goto('/ui/#/chat');
+  await expect(page.locator('.composer textarea')).toBeEnabled();
+  await expect(page.locator('#workspace-startup')).toHaveCount(0);
   await page.keyboard.press('Control+K');
   const palette = page.getByRole('dialog', { name: 'Quick actions' });
   await expect(palette).toBeVisible();

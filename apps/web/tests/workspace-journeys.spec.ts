@@ -1,5 +1,5 @@
 import { chooseModel } from './helpers/model-choice';
-import { openSettings } from './helpers/workspace-actions';
+import { chooseSettingsSection, openSettings } from './helpers/workspace-actions';
 import { createHash } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { installChatJob, openAgentChat, sendAgentMessage } from './fixtures/chat-job';
@@ -193,7 +193,7 @@ test('12 Activity opens canonical work; history deletion and preferences preserv
   const s=await workspace(page);s.run.prompt='Completed journey';await page.goto('/ui/#/chat');await page.locator('.composer textarea').fill('Keep my private draft');await nav(page,'activity');
   await page.getByRole('button',{name:/^Completed journey/}).click();await expect(page).toHaveURL(new RegExp(id));await nav(page,'activity');
   await page.getByRole('button',{name:'Manage history: Completed journey',exact:true}).click();await page.getByRole('button',{name:'Delete task',exact:true}).click();await page.getByRole('dialog').getByRole('button',{name:'Confirm delete',exact:true}).click();
-  await nav(page,'settings');await page.getByRole('button',{name:'Appearance',exact:true}).click();await page.getByRole('button',{name:'Dark',exact:true}).click();await expect(page.locator('html')).toHaveAttribute('data-theme','dark');await nav(page,'chat');await expect(page.locator('.composer textarea')).toHaveValue('Keep my private draft');
+  await nav(page,'settings');await chooseSettingsSection(page,'appearance');await page.getByRole('button',{name:'Dark',exact:true}).click();await expect(page.locator('html')).toHaveAttribute('data-theme','dark');await nav(page,'chat');await expect(page.locator('.composer textarea')).toHaveValue('Keep my private draft');
   expect(s.run.prompt).toBe('');expect(s.writes.map(w=>w.path)).toEqual([`/api/v2/jobs/${id}`]);
 });
 import { refreshWorkspace } from './helpers/workspace-actions';

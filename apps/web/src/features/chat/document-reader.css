@@ -75,7 +75,7 @@
 .document-page-tools { column-gap:8px; }
 .document-page-navigation { font-variant-numeric:tabular-nums; }
 .document-view-mode button { min-height:32px; font-weight:500; }
-.document-reader-surface { background:var(--surface-0); border-radius:10px; padding:16px; scrollbar-width:thin; }
+.document-reader-surface { background:var(--surface-0); border-radius:10px; padding:16px; }
 .document-reader-surface:has(pre) { padding:24px; background:var(--surface-1); }
 .document-reader-surface pre { max-width:72ch; margin-inline:auto; }
 .document-search-results { padding-block:8px; font-size:var(--type-meta); }

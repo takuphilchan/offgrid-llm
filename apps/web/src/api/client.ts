@@ -83,7 +83,7 @@ export type ExternalIntegration = components['schemas']['IntegrationStatus'];
 export type IntegrationSetup = components['schemas']['IntegrationSetup'];
 export type SystemConfig = { version: string; inference_slots: number; multi_user_mode: boolean; require_auth: boolean; guest_access: boolean; features: Record<string, boolean> };
 export type SpeechProfile = { id: string; revision: string; name: string; architecture: string; adapter: string; capabilities: string[]; languages?: string[]; voices?: { id: string; language: string }[]; available: boolean; smoke_tested: boolean; issue?: string };
-export type AudioStatus = { profiles?: SpeechProfile[]; asr?: { available: boolean; whisper_path?: string; issue?: string }; tts?: { available: boolean; piper_path?: string; voices?: number; issue?: string } };
+export type AudioStatus = { transcription_preparation?: boolean; profiles?: SpeechProfile[]; asr?: { available: boolean; whisper_path?: string; issue?: string }; tts?: { available: boolean; piper_path?: string; voices?: number; issue?: string } };
 
 export class APIError extends Error {
   constructor(message: string, readonly status: number, readonly data?: Record<string, any>) { super(message); }
@@ -108,6 +108,14 @@ async function request<T>(path: string, init?: RequestInit, timeout = 30_000, de
     signal: init?.signal ? AbortSignal.any([init.signal, deadline.signal]) : deadline.signal,
     headers: { ...(init?.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }), ...init?.headers }
   });
+  return await decodeResponse(path,response,decode);
+  } catch (reason) {
+    if (deadline.signal.aborted) throw new APIError(workflowText().timeout, 408);
+    throw reason;
+  } finally { clearTimeout(timer); }
+}
+
+async function decodeResponse<T>(path:string,response:Response,decode?: (response:Response)=>Promise<T>):Promise<T> {
   if (!response.ok) {
     const body = await response.text();
     let message = clientMessage('http',{status:response.status});
@@ -128,10 +136,31 @@ async function request<T>(path: string, init?: RequestInit, timeout = 30_000, de
   if (decode) return await decode(response);
   if (!response.headers.get('content-type')?.includes('application/json')) throw new APIError(clientMessage('response'), 502);
   return await response.json() as T;
-  } catch (reason) {
-    if (deadline.signal.aborted) throw new APIError(workflowText().timeout, 408);
-    throw reason;
-  } finally { clearTimeout(timer); }
+}
+
+type GGUFReceipt = operations['importOfflineGGUF']['responses'][201]['content']['application/json'];
+
+function importGGUF(file:File, signal:AbortSignal, progress:(bytes:number)=>void):Promise<GGUFReceipt> {
+  const path = '/api/v2/models/import/gguf?' + new URLSearchParams({filename:file.name,size:String(file.size)});
+  return new Promise((resolve,reject) => {
+    if (signal.aborted) { reject(signal.reason); return; }
+    const xhr = new XMLHttpRequest();
+    const abort = () => xhr.abort();
+    xhr.open('POST',path);
+    xhr.timeout = 30*60_000;
+    xhr.setRequestHeader('Content-Type','application/octet-stream');
+    xhr.upload.onprogress = event => progress(Math.min(file.size,event.loaded));
+    xhr.onload = () => {
+      const response = new Response(xhr.responseText,{status:xhr.status,headers:{'Content-Type':xhr.getResponseHeader('Content-Type') ?? ''}});
+      void decodeResponse<GGUFReceipt>(path,response).then(resolve,reject);
+    };
+    xhr.onerror = () => reject(new Error(clientMessage('response')));
+    xhr.ontimeout = () => reject(new APIError(workflowText().timeout,408));
+    xhr.onabort = () => reject(signal.reason ?? new DOMException('Aborted','AbortError'));
+    xhr.onloadend = () => signal.removeEventListener('abort',abort);
+    signal.addEventListener('abort',abort,{once:true});
+    xhr.send(file);
+  });
 }
 
 export const api = {
@@ -150,6 +179,7 @@ export const api = {
   conversations: conversationAPI(request),
   runtimeReadiness: (signal?: AbortSignal) => request<components['schemas']['InferenceRuntimeReadiness']>('/api/v2/runtime', { signal }),
   prepareRuntime: (signal: AbortSignal) => request<components['schemas']['InferenceRuntimeReadiness']>('/api/v2/runtime', { method: 'POST', body: '{}', signal }, 310_000),
+  prepareSelectedModel: (model: string, signal: AbortSignal, profile?:string) => request<operations['prepareInferenceModel']['responses'][200]['content']['application/json']>('/v1/inference/prepare', { method: 'POST', body: JSON.stringify({model,response_profile:profile}), signal }, 310_000),
   searchWork: (query: string, signal?: AbortSignal) => request<WorkSearchResponse>(`/api/v2/work/search?query=${encodeURIComponent(query)}`, { signal }),
   typedModels: async (category?: ModelCategory, signal?: AbortSignal) => (await request<{ models: InstalledTypedModel[] }>(`/api/v2/models?${new URLSearchParams(category ? { category } : {})}`, { signal })).models,
   typedCatalog: (category: ModelCategory, query?: string, signal?: AbortSignal) => request<{ models: TypedCatalogModel[]; repositories: { id: string; downloads: number; likes: number; size_bytes?: number }[] }>(`/api/v2/models/catalog?${new URLSearchParams(query === undefined ? { category } : { category, source: 'huggingface', q: query })}`, { signal }),
@@ -161,11 +191,13 @@ export const api = {
   controlModelOperation: (id: string, action: 'cancel' | 'resume' | 'discard') => request<ModelOperation>(`/api/v2/models/operations/${encodeURIComponent(id)}/${action}`, { method: 'POST', body: '{}' }),
   modelPackages: async (signal?: AbortSignal) => (await request<{ packages: ModelPackageState[] }>('/api/v2/models/packages', { signal })).packages,
   importModelPackage: (body: FormData, signal: AbortSignal) => request<ModelPackageState>('/api/v2/models/packages', { method: 'POST', body, signal }, 30 * 60_000),
-  importGGUF: (file: File, signal: AbortSignal) => request<operations['importOfflineGGUF']['responses'][201]['content']['application/json']>(`/api/v2/models/import/gguf?${new URLSearchParams({ filename: file.name, size: String(file.size) })}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file, signal }, 30 * 60_000),
+  importGGUF,
   verifyModelPackage: (id: string, revision: string, signal: AbortSignal) => request<ModelPackageState>(`/api/v2/models/packages/${encodeURIComponent(id)}/${encodeURIComponent(revision)}/verify`, { method: 'POST', body: '{}', signal }, 30 * 60_000),
   removeModelPackage: (id: string, revision: string, signal: AbortSignal) => request<{ removed: boolean }>(`/api/v2/models/packages/${encodeURIComponent(id)}/${encodeURIComponent(revision)}/remove`, { method: 'POST', body: '{}', signal }),
   searchModels: (query: string, signal: AbortSignal, category?: ModelCategory) => request<{ results: DiscoveredModel[]; total: number }>(`/v1/search?${new URLSearchParams(category ? { query, category } : { query })}`, { signal }),
   modelFiles: (repo: string, signal: AbortSignal) => request<{ repo: string; files: DiscoveredFile[] }>(`/v1/search/files?${new URLSearchParams({ repo })}`, { signal }),
+  modelDownloadEstimate: (model_id: string, repository: string, file: string, signal: AbortSignal) =>
+    request<operations['estimateModelDownload']['responses'][200]['content']['application/json']>(`/v1/models/download/estimate?${new URLSearchParams({model_id,repository,file})}`, {signal}),
   systemIdentity: async (signal?:AbortSignal) => {
     const identity = await request<components['schemas']['SystemIdentity']>('/api/v2/system',{signal});
     if (agentWorkspace !== (identity.workspace_id ?? '')) { agentCursors.clear(); agentReplayGeneration++; }
@@ -175,6 +207,7 @@ export const api = {
   },
   health: () => request<{ status: string; version?: string }>('/health'),
   audioStatus: (signal?: AbortSignal) => request<AudioStatus>('/v1/audio/status', { signal }),
+  prepareTranscription: (model: string, signal: AbortSignal) => request<void>(`/v1/audio/transcriptions/prepare?model=${encodeURIComponent(model)}`, {method: 'POST', signal}, 120_000, async () => undefined),
   transcribeAudio: async (blob: Blob, filename: string, signal?: AbortSignal, selection?: { model?: string }) => {
     const form = new FormData(); form.append('file', blob, filename); form.append('response_format', 'json');
     if (selection?.model) form.append('model', selection.model);
@@ -197,15 +230,15 @@ export const api = {
     method: 'POST', body: JSON.stringify({ username, password })
   }),
   logout: () => request<{ status: string }>('/v1/auth/logout', { method: 'POST', body: '{}' }),
-  models: async () => {
-    const result = await request<{ data: Model[] | null }>('/v1/models');
+  models: async (signal?: AbortSignal) => {
+    const result = await request<{ data: Model[] | null }>('/v1/models', {signal});
     return Array.isArray(result.data) ? result.data : [];
   },
   sessions: async () => {
     const result = await request<{ sessions: ChatSession[] | null }>('/v1/sessions');
     return Array.isArray(result.sessions) ? result.sessions : [];
   },
-  session: (name: string) => request<ChatSession>(`/v1/sessions/${encodeURIComponent(name)}`),
+  session: (name: string, signal?: AbortSignal) => request<ChatSession>(`/v1/sessions/${encodeURIComponent(name)}`, {signal}),
   sessionAttachments: (name: string, signal?: AbortSignal) => request<{ attachments: SessionAttachment[] }>(`/v1/sessions/${encodeURIComponent(name)}/attachments`, { signal }),
   uploadSessionAttachment: async (name: string, file: File, signal?: AbortSignal, language?: string) => {
     if(language){const identity=await api.systemIdentity(signal);if(!identity.capabilities?.includes(language.includes('+')?'document-ocr-mixed-languages-v1':'document-ocr-language-selection-v1'))throw new APIError(clientMessage('fileUpgrade'),409);}
@@ -303,8 +336,8 @@ export const api = {
     }
     return readSessionStream(response, onEvent);
   },
-  catalog: async () => {
-    const result = await request<{ models: CatalogModel[] | null }>('/v1/catalog');
+  catalog: async (signal?: AbortSignal) => {
+    const result = await request<{ models: CatalogModel[] | null }>('/v1/catalog', { signal });
     return Array.isArray(result.models) ? result.models : [];
   },
   downloadModel: (model: Pick<CatalogModel, 'id' | 'repo' | 'file' | 'quant'>, enableKnowledge = false) => request<{ success: boolean; exists?: boolean; status: string; file_name: string }>('/v1/models/download', {
@@ -331,7 +364,7 @@ export const api = {
   importOCRLanguage: (language: string, file: File, signal?: AbortSignal) => request<components['schemas']['OCRLanguageReadiness']>(`/v1/documents/ocr-languages?language=${encodeURIComponent(language)}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file, signal }, 60_000),
   enableRAG: (embeddingModel: string) => request<{ success: boolean; message: string }>('/v1/rag/enable', {
     method: 'POST', body: JSON.stringify({ embedding_model: embeddingModel })
-  }),
+  }, 5 * 60_000),
   disableRAG: () => request<{ success: boolean }>('/v1/rag/disable', { method:'POST',body:'{}' }),
   stats: async () => (await request<Record<string, any> | null>('/v1/stats')) ?? {},
   systemConfig: () => request<SystemConfig>('/v1/system/config'),

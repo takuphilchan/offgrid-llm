@@ -1,4 +1,4 @@
-import { api } from '../api/client';
+import { api, type AudioStatus } from '../api/client';
 import type { LocaleCode } from '../i18n';
 import { speechFeedback } from '../i18n/speech-feedback';
 import { defaultVoicePreferences, selectSpeech, type SpeechSelection, type VoicePreferences } from './voice-preferences';
@@ -28,6 +28,7 @@ export class ResponseSpeech {
   private player = new Audio();
   private url?: string;
   private raw = '';
+  private prose = '';
   private consumed = 0;
   private busy = false;
   private finished = false;
@@ -39,7 +40,7 @@ export class ResponseSpeech {
   private pending?: {chunk: SpeechChunk; work: Promise<{ blob?: Blob; error?: unknown }>};
   private sequence = 0;
   private ledger: SpeechDeliveryLedger;
-  constructor(private state: (state: SpeechState) => void, private error: (message: string) => void, private preferences: VoicePreferences = defaultVoicePreferences, private locale: LocaleCode = 'en', private completed?: () => void, delivery?: {owner: SpeechOwner; changed: (value: SpeechDelivery) => void}) {
+  constructor(private state: (state: SpeechState) => void, private error: (message: string) => void, private preferences: VoicePreferences = defaultVoicePreferences, private locale: LocaleCode = 'en', private completed?: () => void, delivery?: {owner: SpeechOwner; changed: (value: SpeechDelivery) => void}, private talkStatus?: AudioStatus) {
     this.ledger = new SpeechDeliveryLedger(delivery?.owner ?? {sessionKey: '', requestID: crypto.randomUUID()}, delivery?.changed);
     this.timer = setTimeout(() => this.fail(speechFeedback(this.locale).timeout), 300_000);
     this.state('waiting');
@@ -47,12 +48,24 @@ export class ResponseSpeech {
   delivery() { return this.ledger.snapshot(); }
   bindSource(source: SpeechSource) { return this.ledger.bind(source); }
   matchesSource(source: SpeechSource) { return sameSpeechSource(this.delivery().source, source); }
-  private trackText() { this.ledger.text(this.raw.length, Math.max(0, spokenProse(this.raw).length - this.consumed), this.finished); }
-  append(delta: string) {
+  preview(text: string) {
     if (this.controller.signal.aborted || this.finished) return;
+    // Job snapshots can repeat a prefix on reconnect. Do not replay audio, and
+    // never continue reading a revised/withdrawn answer as if it were committed.
+    if (this.raw.startsWith(text)) return;
+    if (!text.startsWith(this.raw)) {this.fail(speechFeedback(this.locale).changed);return;}
+    this.append(text.slice(this.raw.length));
+  }
+  private trackText() { this.ledger.text(this.raw.length, Math.max(0, this.prose.length - this.consumed), this.finished); }
+  append(delta: string) {
+    if (this.controller.signal.aborted || this.finished || !delta) return;
     this.raw += delta;
+    if (this.raw.length > 64_000) { this.fail(speechFeedback(this.locale).lag); return; }
+    // New tokens can close Markdown or reasoning delimiters in an older prefix.
+    // Normalize once per changed snapshot for the ledger, queue and player.
+    this.prose = spokenProse(this.raw);
     this.trackText();
-    if (this.raw.length > 64_000 || spokenProse(this.raw).length - this.consumed > 2400) {
+    if (this.prose.length - this.consumed > 2400) {
       this.fail(speechFeedback(this.locale).lag); return;
     }
     this.prepareNext(); void this.pump();
@@ -74,10 +87,13 @@ export class ResponseSpeech {
   private fail(message: string) { this.stop('failed'); this.error(message); }
   private prepareNext() {
     if (this.pending || this.controller.signal.aborted) return;
-    const rest = spokenProse(this.raw).slice(this.consumed);
+    const rest = this.prose.slice(this.consumed);
     const limit = this.first ? 160 : 280;
     const head = rest.slice(0, limit);
-    const boundary = [...head.matchAll(/[.!?。！？](?=\s)/g)].pop();
+    // A complete sentence may be the last received token. Waiting for the
+    // next word (or the conversation poll) adds silence to short replies.
+    // Keep an unfinished decimal such as "3." buffered until it is resolved.
+    const boundary = [...rest.slice(0, limit + 1).matchAll(/[.!?](?=\s|$)|[؟።፧。！？]/gu)].filter(match => match.index! < limit && !(match[0] === '.' && match.index === rest.length-1 && /\d/.test(rest[match.index!-1] ?? ''))).pop();
     let cut = boundary ? boundary.index! + 1 : rest.length > limit ? head.lastIndexOf(' ') : 0;
     if (cut <= 0 && rest.length > limit) cut = limit;
     if (!cut && this.finished) cut = Math.min(limit, rest.length);
@@ -93,7 +109,7 @@ export class ResponseSpeech {
     // while the previous audio chunk is still playing.
     this.pending = {chunk: item, work: (async () => {
       if (!this.ready) {
-        const status = await api.audioStatus(this.controller.signal);
+        const status = this.talkStatus ?? await api.audioStatus(this.controller.signal);
         this.selection = selectSpeech(status, this.preferences, 'tts', this.locale);
         this.ready = true;
       }

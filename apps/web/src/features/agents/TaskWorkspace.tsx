@@ -26,7 +26,7 @@ export function taskFromLocation() {
 }
 
 /** One canonical inspector, shared with Chat. Navigation never dispatches work. */
-export function TaskWorkspace({ scope, workspace }: { scope: string; workspace: string }) {
+export function TaskWorkspace({ scope, workspace, active = true }: { scope: string; workspace: string; active?: boolean }) {
   const { locale, messages: text , language} = useI18n();
   const { admin } = useWorkspace();
   const statusText = useTaskStatus();
@@ -46,6 +46,7 @@ export function TaskWorkspace({ scope, workspace }: { scope: string; workspace: 
   const generation = useRef(0), heading = useRef<HTMLHeadingElement>(null);
   const currentID = useRef(id); currentID.current = id;
   const refreshHistory = async () => {
+    if (!active) return;
     if (!admin) { setLoading(false); return; }
     if (known.compact && !id) { setLoading(false); return; }
     const attempt = ++generation.current;
@@ -60,12 +61,18 @@ export function TaskWorkspace({ scope, workspace }: { scope: string; workspace: 
     } finally { if (attempt === generation.current) setLoading(false); }
   };
   useEffect(() => {
-    let disposed=false;
-    let timer:ReturnType<typeof setTimeout>;
-    const poll=async()=>{if(disposed)return;await refreshHistory();if(!disposed)timer=setTimeout(()=>void poll(),5000);};
+    if (!active) return;
+    if (known.compact && !id) { setLoading(false); return; }
+    let disposed = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const poll = async () => {
+      if (disposed) return;
+      if (!document.hidden) await refreshHistory();
+      if (!disposed) timer = setTimeout(() => void poll(), 5000);
+    };
     queueMicrotask(()=>void poll());
     return () => { disposed=true;generation.current++; clearTimeout(timer); };
-  }, [scope, workspace, admin, known.compact, id]);
+  }, [scope, workspace, admin, known.compact, id, active]);
   useWorkspaceRefresh(refreshHistory);
   useEffect(() => {
     const changed = () => {
@@ -111,7 +118,7 @@ export function TaskWorkspace({ scope, workspace }: { scope: string; workspace: 
       {run ? <ConversationWork key={run.run_id} run={run} refresh={() => { refresh(); void refreshHistory(); }} connection={connection} readError={readError} outputSaved={false} recover={async () => {}} recoveryNeeded={false} inspector />
         : readError ? <ScopedNotice kind="error" action={<button className="secondary-button" onClick={refresh}>{text.common.retry}</button>}>{readError}</ScopedNotice>
         : <p role="status">{text.common.loading}</p>}
-    </section> : !admin ? <PermissionNotice /> : known.compact ? <WorkHistory/> : <section className="task-list" aria-label={text.agentRuntime.history}>
+    </section> : !admin ? <PermissionNotice /> : known.compact ? <WorkHistory active={active}/> : <section className="task-list" aria-label={text.agentRuntime.history}>
       <h2>{text.agentRuntime.history}</h2>
       {!!counts.all && <div className="work-state-filters" role="group" aria-label={text.nav.activity}>{(['attention','running','history','all'] as const).map(value => <button key={value} className="secondary-button" aria-pressed={filter === value} onClick={() => { setChoice(value); setLimit(20); setScroll(0); window.history.replaceState(null, '', `#/activity/${value}`); }}>{filterNames[value]} <span>{counts[value]}</span></button>)}</div>}
       <HistoryToolbar visibleClear query={query} onQuery={value => { setQuery(value); setLimit(20); setScroll(0); }} searchLabel={text.history.searchTasks} title={text.agentRuntime.history} count={tasks.length} refresh={() => void refreshHistory()} clearLabel={text.history.clearTasks} clearDisabled={!filtered.some(task => task.deletable)} clear={() => setDeleting(filtered.filter(task => task.deletable).map(task => ({id:task.id,label:task.prompt})))} protection={text.history.protectedTasks} />

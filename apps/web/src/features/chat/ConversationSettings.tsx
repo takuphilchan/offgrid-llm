@@ -3,6 +3,7 @@ import {api} from '../../api/client';
 import type {components} from '../../api/schema.generated';
 import {useI18n} from '../../i18n';
 import {agentProfilesText} from '../../i18n/agent-profiles';
+import {InspectText} from '../../components/InspectText';
 
 type Configuration = components['schemas']['EffectiveConversationPreferences'];
 type Project = components['schemas']['ConversationProject'];
@@ -26,11 +27,15 @@ export function ConversationSettings({id}: {id: string}) {
     } catch (reason) {if (!pending.signal.aborted) setError(reason instanceof Error ? reason.message : messages.common.error);}
     finally {if (!pending.signal.aborted) setBusy(false);}
   };
-  return <details className="conversation-settings" onToggle={event => {if (event.currentTarget.open) void refresh(); else {controller.current?.abort(); setCurrent(null);}}}>
+  return <details className="conversation-settings" onToggle={event => {
+    if (event.target !== event.currentTarget) return;
+    if (event.currentTarget.open) void refresh();
+    else {controller.current?.abort(); setCurrent(null);}
+  }}>
     <summary>{messages.agentRuntime.context}</summary>
     {busy && <p role="status">{messages.common.loading}</p>}
     {error && <p role="alert">{error}</p>}
-    {current && <><p className="conversation-project-name">{current.project.name}</p><details className="conversation-configuration-details"><summary>{agentProfilesText[locale].advanced}</summary><pre>{JSON.stringify(current.configuration, null, 2)}</pre></details></>}
+    {current && <><p className="conversation-project-name">{current.project.name}</p><InspectText label={agentProfilesText[locale].advanced} title={messages.agentRuntime.context} value={JSON.stringify(current.configuration, null, 2)}/></>}
     <button type="button" className="text-button" disabled={busy} onClick={() => void refresh()}>{messages.common.refresh}</button>
   </details>;
 }

@@ -3,6 +3,7 @@ import { settingsNavigation } from '../src/i18n/settings-navigation';
 import catalog from '../../desktop/theme-palettes.json' with { type: 'json' };
 import languagePacks from '../src/i18n/language-packs.json' with { type: 'json' };
 import {resolveLanguage} from '../src/i18n/language';
+import {chooseSettingsSection} from './helpers/workspace-actions';
 import {featureTranslations} from '../src/i18n/catalog';
 
 async function fixture(page: Page) {
@@ -34,7 +35,7 @@ async function fixture(page: Page) {
 }
 
 async function openTheme(page:Page,mode:'light'|'dark') {
- await page.locator('.settings-navigation [data-section=appearance]').click();
+ await chooseSettingsSection(page,'appearance');
  await page.locator('.theme-summary').nth(mode==='light'?0:1).click();
  await expect(page.getByRole('dialog',{name:'Choose a theme'})).toBeVisible();
 }
@@ -56,7 +57,7 @@ for(const [id,modes] of Object.entries(catalog.themes).filter(([id])=>Object.has
 }
 test('theme chooser supports search, keyboard, narrow layout and forced colors',async({page})=>{
  await fixture(page);await page.setViewportSize({width:390,height:844});await page.goto('/ui/#/settings');
- await page.locator('.settings-navigation [data-section=appearance]').click();
+ await chooseSettingsSection(page,'appearance');
  await page.getByLabel('Text size',{exact:true}).selectOption('150');
  await openTheme(page,'dark');
  const dialog=page.getByRole('dialog',{name:'Choose a theme'}),search=dialog.getByRole('searchbox',{name:'Search themes'});
@@ -103,7 +104,7 @@ test('Settings retains preview language and discloses its status',async({page})=
 for (const language of ['en','ar']) test(`theme chooser remains usable at 320 by 480: ${language}`,async({page})=>{
  await fixture(page);await page.addInitScript(code=>localStorage.setItem('offgrid.locale',code),language);
  await page.setViewportSize({width:320,height:480});await page.goto('/ui/#/settings');
- await page.locator('.settings-navigation [data-section=appearance]').click();
+ await chooseSettingsSection(page,'appearance');
  await page.locator('.theme-summary').nth(1).click();
  const dialog=page.locator('dialog.theme-chooser'),body=dialog.locator('.theme-chooser-body');
  await expect(dialog).toBeVisible();
@@ -194,9 +195,12 @@ for (const locale of Object.keys(settingsNavigation) as (keyof typeof settingsNa
     await search.fill('no-matching-setting-xyz');
     await expect(page.getByText(copy.empty, { exact: true })).toBeVisible();
     await search.fill('');
-    const voice = page.locator('.settings-navigation [data-section=voice]');
-    await voice.focus(); await page.keyboard.press('Enter');
-    await expect(voice).toHaveAttribute('aria-current', 'page');
+    const picker = page.locator('.settings-section-picker');
+    await picker.focus(); await page.keyboard.press('Space');
+    await page.keyboard.press('Home');
+    for (let index = 0; index < 3; index++) await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(picker).toHaveValue('voice');
     await expect(page.locator('.settings-content').getByRole('heading', { name: copy.sections[2], exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     if (locale === 'ar') await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
@@ -271,11 +275,11 @@ for(const [code,pack] of Object.entries(languagePacks))test(`preview language ${
  await page.reload();await expect(page.locator('#settings-language')).toHaveValue(code);
  // Selected-language feature copy now participates before per-message fallback.
  const navigation=settingsNavigation[code as keyof typeof settingsNavigation];
- await page.getByRole('button',{name:navigation.sections[2],exact:true}).click();
+ await chooseSettingsSection(page,'voice');
  await expect(page.getByRole('heading',{name:navigation.sections[2],exact:true})).toBeVisible();
- await page.getByRole('button',{name:navigation.sections[4],exact:true}).click();
+ await chooseSettingsSection(page,'access');
  await expect(page.getByRole('heading',{name:featureTranslations(code as keyof typeof languagePacks,'core')!['settings.computerUse'],exact:true})).toBeVisible();
- await page.getByRole('button',{name:navigation.sections[0],exact:true}).click();
+ await chooseSettingsSection(page,'general');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  expect(errors).toEqual([]);
  if(['zh-Hant','ur','hi','pt-BR'].includes(code))await page.screenshot({path:test.info().outputPath('language-'+code+'.png')});

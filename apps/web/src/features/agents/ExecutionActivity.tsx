@@ -3,6 +3,7 @@ import { useI18n } from '../../i18n';
 import { executionWorkspaceText,executionPolicyText } from '../../i18n/execution-workspace';
 import { conversationWorkText } from '../../i18n/conversation-work';
 import { useTaskStatus } from './useTaskStatus';
+import { InspectText } from '../../components/InspectText';
 
 export function ExecutionActivity({step}:{step:AgentStep}){
   const {locale}=useI18n(),copy=executionWorkspaceText[locale],policy=executionPolicyText[locale],work=conversationWorkText[locale],status=useTaskStatus();
@@ -22,7 +23,7 @@ export function ExecutionActivity({step}:{step:AgentStep}){
     {process&&Number.isInteger(result.exit_code)&&<p>{policy.exit}: {result.exit_code}</p>}
     {(result.output_truncated===true||result.complete===false)&&<p role="status">{policy.incomplete}</p>}
     {typeof envelope.text==='string'&&envelope.text&&<pre dir="auto">{envelope.text.slice(0,16384)}</pre>}
-    <details><summary>{work.details} · {step.tool_name}</summary><pre>{step.tool_result||step.content}</pre></details>
+    <InspectText label={`${work.details} · ${step.tool_name}`} value={step.tool_result||step.content||''}/>
   </div>;
 }
 

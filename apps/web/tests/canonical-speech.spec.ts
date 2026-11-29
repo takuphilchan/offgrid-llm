@@ -1,7 +1,8 @@
 import {expect, test} from '@playwright/test';
 import {craftFixture} from './helpers/craft-fixture';
 
-test('canonical acceptance binds speech to its input and poll reads only that committed answer', async ({page}) => {
+for (const mode of ['committed', 'streaming', 'revoked', 'denied']) test(`canonical speech owns its input: ${mode}`, async ({page}) => {
+  const streaming = mode !== 'committed';
   await craftFixture(page, 'en', 'dark');
   const model = 'Local-Research-7B-Instruct-Q4_K_M-long-model-name';
   const conversation: any = {id:'voice-conversation',revision:1,project_id:'default',configuration_known:true,preferences:{model,restrictions:{computer:false,tools:[]}}};
@@ -23,6 +24,19 @@ test('canonical acceptance binds speech to its input and poll reads only that co
     spoken.push(route.request().postDataJSON().input);
     return route.fulfill({contentType:'audio/wav',body:Buffer.alloc(100)});
   });
+  const run:any={run_id:'canonical-run',status:'running',steps:[],output:'',event_cursor:'1',response_preview_allowed:true,progress:{phase:'generating',preview:'First spoken sentence. Final',iteration:1}};
+  if(streaming)await page.addInitScript(() => {
+    const original=window.fetch.bind(window);
+    window.fetch=async(input,init)=>{
+      if(!String(input).endsWith('/canonical-run/events'))return original(input,init);
+      return new Response(new ReadableStream({start(controller){
+        (window as any).updateSpeechPreview=(snapshot:unknown)=>controller.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(snapshot)}\n\n`));
+        (window as any).disconnectSpeechPreview=()=>controller.close();
+        init?.signal?.addEventListener('abort',()=>controller.error(new DOMException('Aborted','AbortError')),{once:true});
+      }}),{headers:{'Content-Type':'text/event-stream'}});
+    };
+  });
+  if(streaming)await page.route('**/api/v2/jobs/canonical-run**',route=>route.fulfill(new URL(route.request().url()).pathname.endsWith('/events')?{contentType:'text/event-stream',body:`data: ${JSON.stringify({...run,type:'snapshot'})}\n\n`}:{json:run}));
   await page.route('**/api/v2/conversations**', route => {
     const path=new URL(route.request().url()).pathname;
     if(route.request().method()==='GET') {
@@ -50,6 +64,39 @@ test('canonical acceptance binds speech to its input and poll reads only that co
   await page.locator('.composer-submit').click();
   await expect.poll(()=>inputs.length).toBe(1);
   expect(spoken).toEqual([]);
+  if(streaming){
+    Object.assign(inputs[0],{state:'processing',run_status:'running',run_id:'canonical-run'});
+    await expect.poll(()=>spoken).toEqual(['First spoken sentence.']);
+    expect(inputs[0].run_status).toBe('running');
+    await expect.poll(()=>page.evaluate(()=>(window as any).players.length)).toBe(1);
+    if(mode==='revoked'||mode==='denied'){
+      await expect.poll(()=>page.evaluate(()=>typeof (window as any).updateSpeechPreview)).toBe('function');
+      if(mode==='denied'){
+        await page.route('**/api/v2/jobs/canonical-run',route=>route.fulfill({status:403,json:{error:{message:'Access removed'}}}));
+        await page.evaluate(()=>(window as any).disconnectSpeechPreview());
+      }else await page.evaluate(snapshot=>(window as any).updateSpeechPreview(snapshot),{...run,type:'snapshot',event_cursor:'2',response_preview_allowed:false});
+      await expect(page.locator('.canonical-live-response')).toHaveCount(0);
+      await expect(page.locator('.chat-speech-controls').getByRole('button',{name:'Stop reading'})).toHaveCount(0);
+      expect(spoken).toEqual(['First spoken sentence.']);
+      return;
+    }
+    await page.evaluate(()=>(window as any).players[0].dispatchEvent(new Event('ended')));
+    // Completion can precede the durable conversation readback on slow USB.
+    // The committed job output must remain visible throughout that interval.
+    await page.evaluate(snapshot=>(window as any).updateSpeechPreview(snapshot),{...run,type:'snapshot',event_cursor:'3',status:'completed',response_preview_allowed:false,output:'First spoken sentence. Final sentence.',progress:undefined});
+    await expect(page.locator('.canonical-live-response .message-body')).toHaveText('First spoken sentence. Final sentence.');
+    await expect(page.locator('.canonical-live-response .message-heading small')).toHaveCount(0);
+    await expect(page.locator('.message.assistant')).toHaveCount(1);
+    Object.assign(inputs[0],{state:'responded',run_status:'completed'});
+    session.messages.push({role:'assistant',content:'First spoken sentence. Final sentence.',turn_id:inputs[0].id,job_id:'canonical-run'});
+    await expect(page.locator('.canonical-live-response')).toHaveCount(0);
+    await expect(page.locator('.message.assistant')).toHaveCount(1);
+    await expect.poll(()=>spoken).toEqual(['First spoken sentence.','Final sentence.']);
+    await expect.poll(()=>page.evaluate(()=>(window as any).players.length)).toBe(2);
+    await page.evaluate(()=>(window as any).players[1].dispatchEvent(new Event('ended')));
+    await expect(page.locator('.chat-speech-controls').getByRole('button',{name:'Stop reading'})).toHaveCount(0);
+    return;
+  }
   Object.assign(inputs[0],{state:'responded',run_status:'completed',run_id:'canonical-run'});
   session.messages.push({role:'assistant',content:'Other input must remain silent.',turn_id:'other-input',job_id:'canonical-run'});
   // A run ID alone cannot make another input's answer speak.

@@ -62,7 +62,8 @@ for (const width of [390, 768, 1024, 1440]) {
     await page.goto('/ui/#/agents/task/run-cccccccccccccccccccccccccccccccc');
     await expect(page.locator('.task-result')).toContainText('Completed report');
     await expect(page.locator('.conversation-work-details')).not.toHaveAttribute('open','');
-    await expect(page.locator('.conversation-work-details > details').filter({has:page.locator('pre')})).toHaveCount(100);
+    await expect(page.locator('.conversation-work-details > .inspect-text-trigger')).toHaveCount(100);
+    await expect(page.locator('.inspect-text-dialog')).toHaveCount(0);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
     await page.locator('.conversation-work-details > summary').click();
     await expect(page.locator('.conversation-work-details')).toHaveAttribute('open','');

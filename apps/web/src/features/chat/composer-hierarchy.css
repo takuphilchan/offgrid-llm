@@ -27,10 +27,10 @@
   @media(max-width:380px) { .composer-actions .model-select,.composer.composer-compact .composer-actions > .composer-pinned-model { max-width:86px; } }
   .composer.composer-compact .composer-actions > .talk-controls { display: flex; gap: 4px; }
   .composer.composer-compact .composer-actions .talk-control { width: auto; min-height: 40px; border: 0; border-radius: 999px; padding-inline: 10px; background: transparent; color: var(--muted); font-size: var(--type-meta); white-space: nowrap; }
-  .composer.composer-compact .composer-actions .talk-toggle { display: inline-flex; align-items: center; justify-content: center; width: 40px; padding: 0; background: var(--text); color: var(--surface-1); }
+  .composer.composer-compact .composer-actions .talk-toggle { display:inline-flex; align-items:center; justify-content:center; width:40px; padding:0; background:var(--action-primary-fill); color:var(--action-primary-label); }
   .composer.composer-compact .composer-actions .talk-control:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
   .composer.composer-compact .composer-actions .talk-control[aria-pressed=true] { background: var(--surface-2); color: var(--text); }
-  .composer.composer-compact .composer-actions .talk-toggle:hover:not(:disabled) { background: var(--text); color: var(--surface-1); opacity: .85; }
+  .composer.composer-compact .composer-actions .talk-toggle:hover:not(:disabled) { background:var(--action-primary-hover); color:var(--action-primary-label); }
   .composer.composer-compact > .talk-status { grid-column: 1 / -1; padding-inline: 8px; color: var(--muted); font-size: var(--type-meta); }
   /* Files need a full-width reading area, not the narrow single-line input slot. */
   .composer.composer-compact:has(.file-attachments, .image-attachments, .attachment-preparing) > .composer-input { grid-column: 1 / -1; grid-row: 1; padding-inline: 6px; }
@@ -54,9 +54,14 @@
   .composer-settings-link { display:flex; align-items:center; gap:8px; padding:8px 6px; font-size:var(--type-meta); color:var(--muted); text-decoration:none; border-radius:6px; }
   .composer-settings-link:hover { background:var(--surface-2); color:var(--text); }
   .composer.composer-compact .composer-context .model-select { max-width: 100%; }
-  .composer.composer-compact > .composer-active-context { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; padding-inline: 8px; color: var(--muted); font-size: var(--type-meta); }
+  .composer-input > .composer-active-context {
+    display:flex; align-items:center; flex-wrap:wrap; gap:4px 12px; min-width:0;
+    margin-block-end:4px; color:var(--muted); font-size:var(--type-meta);
+  }
   .composer.composer-compact > .chat-speech-controls { grid-column: 1 / -1; padding-inline: 8px; }
-  .composer-active-agent { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; overflow-wrap: anywhere; }
+  :is(.composer-active-agent,.composer-active-folder) { display:inline-flex; align-items:center; gap:6px; min-width:0; max-width:min(100%, 24rem); padding-inline:8px 2px; border-radius:8px; background:var(--surface-2); }
+  :is(.composer-active-agent,.composer-active-folder) > bdi { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  :is(.composer-active-agent,.composer-active-folder) > :is(svg,button) { flex:none; }
   .composer.composer-compact .voice-input-compact { position: relative; }
   .composer.composer-compact .voice-input-compact > small { position: absolute; inset-inline-end: 0; bottom: calc(100% + 12px); width: max-content; max-width: min(240px, 65vw); padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-1); color: var(--text); box-shadow: var(--shadow); font-size: var(--type-meta); line-height: 1.4; }
   .composer-voice-recovery .utility-popover-content { display: grid; gap: 12px; }
@@ -78,7 +83,7 @@
   .voice-duration { font-variant-numeric: tabular-nums; direction: ltr; flex: none; }
   .voice-progress { width: 16px; height: 16px; flex: none; border: 2px solid var(--line-strong); border-block-start-color: var(--text); border-radius: 50%; animation: voice-progress .8s linear infinite; }
   .composer.composer-compact .voice-input-compact .voice-discard { color: var(--muted); background: transparent; border-color: transparent; }
-  .composer.composer-compact .voice-button.recording { background: var(--accent-strong); color: var(--on-accent); box-shadow: none; }
+  .composer.composer-compact .voice-button.recording { background:var(--action-primary-fill); color:var(--action-primary-label); box-shadow:none; }
   /* Finishing dictation is the primary action during capture. Sending an
      existing typed draft stays available, with a quieter visual treatment. */
   .composer.composer-compact:has([data-capture-phase='recording']) .composer-submit[data-generating='false'] { background: transparent; color: var(--muted); border: 1px solid var(--line); }
@@ -152,3 +157,10 @@
     .composer .composer-context-menu { flex: 0 1 auto; }
   }
 }
+.user-message-actions { justify-content:flex-end; }
+@media(hover:hover) and (pointer:fine) {
+ .message.user:not(:hover):not(:focus-within) .user-message-actions { opacity:0; pointer-events:none; }
+}
+.edit-message-dialog form { display:grid; gap:.85rem; }
+.edit-message-dialog textarea { box-sizing:border-box; min-height:7rem; max-height:45dvh; width:100%; resize:vertical; padding:.75rem; font:inherit; color:var(--text); background:var(--surface-0); border:1px solid var(--line); border-radius:8px; }
+.edit-message-dialog form > :is(h2,p) { margin:0; }

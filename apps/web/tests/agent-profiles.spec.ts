@@ -111,7 +111,8 @@ for (const [locale, theme, width] of [['en','light',1440],['en','dark',1440],['a
     await page.getByRole('button', {name:agentProfilesText[locale].create, exact:true}).click();
     const editor=page.locator('.profile-editor');
     const checkbox=page.locator('.profile-archive-filter input');
-    expect((await checkbox.boundingBox())!.width).toBeLessThanOrEqual(24);
+    if (width < 600) await expect(checkbox).toBeHidden();
+    else expect((await checkbox.boundingBox())!.width).toBeLessThanOrEqual(24);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     await expect(editor.locator('.profile-primary-actions')).toBeVisible();
     await expect(editor.locator('.profile-resource-settings')).not.toHaveAttribute('open');
@@ -165,7 +166,7 @@ test('a temporary capability withdrawal cannot restore task composition over the
   await page.getByRole('button',{name:/Researcher/}).click();
   await page.getByRole('textbox',{name:'Instructions',exact:true}).fill('Keep this draft.');
   f.withdraw();await refreshWorkspace(page);
-  await expect(page.getByRole('heading',{name:'Agent profiles',exact:true})).toBeVisible();
+  await expect(page.locator('.profile-back')).toHaveAccessibleName('Agent profiles');
   await expect(page.getByRole('textbox',{name:'Instructions',exact:true})).toHaveValue('Keep this draft.');
   await expect(page.getByRole('button',{name:'Start task',exact:true})).toHaveCount(0);
   expect(f.mutations).toEqual([]);
@@ -178,7 +179,7 @@ test('profile creation, revision editing, duplication and archive do not execute
   const editor = page.locator('.profile-editor');
   await editor.getByRole('textbox', { name: 'Name', exact: true }).fill('Writing assistant');
   await editor.getByRole('button', { name: 'Model', exact: true }).click();
-  await editor.getByRole('option').filter({ hasText: model }).click();
+  await editor.getByRole('option').filter({ hasText: 'installed local model' }).click();
   await editor.getByRole('textbox', { name: 'Instructions', exact: true }).fill('Use short paragraphs. Cite supporting documents.');
   await editor.locator('.profile-resource-settings > summary').click();
   await editor.locator('.profile-capability > summary').filter({hasText:agentProfilesText.en.tools}).click();
@@ -212,6 +213,7 @@ test('profile creation, revision editing, duplication and archive do not execute
 
 test('Enter in model search cannot submit the enclosing profile form', async ({ page }) => {
   const f = await fixture(page);
+  await page.route('**/v1/models',r=>r.fulfill({json:{data:[model,'alternative-3b'].map(id=>({id,type:'chat',context_window:8192}))}}));
   await page.goto('/ui/#/agents/profiles');
   await page.getByRole('button', { name: /Researcher/ }).click();
   await page.locator('.profile-advanced > summary').click();
@@ -295,7 +297,7 @@ test('unavailable model and changed tools stay explicit without substituting res
   await unavailable.click();
   await expect(unavailable).toHaveCount(0);
   await editor.getByRole('button', { name: 'Model', exact: true }).click();
-  await editor.getByRole('option').filter({ hasText: model }).click();
+  await editor.getByRole('option').filter({ hasText: 'installed local model' }).click();
   await editor.getByRole('button', { name: 'Save agent', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Agent saved' })).toBeVisible();
   expect(f.mutations[0].body.settings.tools).toEqual([]);
@@ -325,6 +327,47 @@ test('profile editor preserves unsaved work across navigation and fits narrow an
   expect(f.mutations).toEqual([]);
 });
 
+for (const width of [390, 1280]) test('directory fits the window and opens the chosen chat at ' + width, async ({page}, info) => {
+  const entries = [
+    profile('Drafting partner', {description:'Write and revise drafts'}),
+    profile('Source B analyst', {model:'NVIDIA-Nemotron-3.5-Bolt-E4B'}),
+    profile('Document analyst', {description:'Summarize and compare documents'}),
+    profile('Source A analyst', {model:'NVIDIA-Nemotron-3.5-Bolt-E4B'}),
+    profile('Demo coordinator'), profile('Brief writer'), profile('Everyday assistant')
+  ];
+  const state = await fixture(page, entries);
+  await page.setViewportSize({width, height:800});
+  await page.goto('/ui/#/agents');
+  await page.evaluate(theme => { document.documentElement.dataset.theme = theme; }, width === 1280 ? 'dark' : 'light');
+  const directory = page.locator('.profile-directory');
+  await expect(directory.getByRole('listitem')).toHaveCount(7);
+  const row = directory.getByRole('listitem').filter({hasText:'Document analyst'});
+  const frame = await directory.boundingBox(), bounds = await row.boundingBox();
+  expect(bounds!.width).toBeGreaterThan(frame!.width * .94);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({path:info.outputPath('directory-' + width + '.png')});
+  await row.getByRole('button', {name:/Document analyst/}).click();
+  await page.getByRole('textbox', {name:'Name', exact:true}).fill('Unsaved name');
+  await page.locator('.profile-back').click();
+  await page.getByRole('dialog').getByRole('button', {name:'Cancel'}).click();
+  await expect(page.getByRole('textbox', {name:'Name', exact:true})).toHaveValue('Unsaved name');
+  await page.locator('.profile-back').click();
+  await page.getByRole('dialog').getByRole('button').last().click();
+  await expect(row.locator('.profile-list-item')).toBeFocused();
+  await row.getByRole('button', {name:'Use in Chat'}).click();
+  await expect(page.locator('.chat-agent-selector > button')).toContainText('Document analyst');
+  expect(state.mutations).toEqual([]);
+});
+
+test('directory chat opens a profile needing attention and keeps the local workspace available', async ({page}) => {
+  const state = await fixture(page, [profile('Unavailable', {model:'missing-model'})]);
+  await page.goto('/ui/#/agents');
+  await page.getByRole('button', {name:'Use in Chat'}).click();
+  await expect(page.locator('.profile-editor .profile-issues')).toContainText('Select an installed model.');
+  await expect(page.locator('.profile-editor').getByRole('button', {name:'Use in Chat'})).toBeDisabled();
+  expect(state.mutations).toEqual([]);
+});
+
 test('profile search matches compact history controls and filters without submitting work', async ({ page }, info) => {
   const entries = Array.from({ length: 24 }, (_, i) => profile(`Research ${i + 1}`));
   const f = await fixture(page, [...entries, profile('Document specialist')]);
@@ -334,8 +377,9 @@ test('profile search matches compact history controls and filters without submit
   await expect(search).toHaveAttribute('placeholder', 'Search agents');
   await expect(page.locator('.profile-library-list .profile-search svg')).toBeVisible();
   const list = page.locator('.profile-library-list ul');
-  await expect.poll(() => list.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true);
-  expect(await list.evaluate(el => getComputedStyle(el).scrollbarWidth)).toBe('thin');
+  await expect(list).toHaveCSS('overflow-y','visible');
+  await page.getByRole('button', {name:/Document specialist/}).scrollIntoViewIfNeeded();
+  await expect(page.getByRole('button', {name:/Document specialist/})).toBeInViewport();
   await search.fill('Document');
   await expect(page.locator('.profile-list-item')).toHaveCount(1);
   await expect(page.getByRole('button', { name: /Document specialist/ })).toBeVisible();

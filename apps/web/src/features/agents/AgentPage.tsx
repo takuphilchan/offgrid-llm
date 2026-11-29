@@ -47,7 +47,7 @@ export function AgentPage({ models, model }: { models: Model[]; model: string })
   }, []);
   useEffect(() => {
     void refresh();
-    const timer = setInterval(() => void refresh(), 5000);
+    const timer = setInterval(() => { if (document.visibilityState === 'visible') void refresh(); }, 5000);
     return () => { request.current++; clearInterval(timer); };
   }, [admin]);
   useWorkspaceRefresh(refresh);
@@ -55,5 +55,5 @@ export function AgentPage({ models, model }: { models: Model[]; model: string })
     ? <AgentProfiles key={identity.workspace} models={models} preferredModel={model} />
     : identityError || identity ? <ScopedNotice kind="error" action={<button className="secondary-button" onClick={() => void refresh()}>{messages.common.retry}</button>}>{identityError ? copy.connection : agentProfilesText[locale].unsupported}</ScopedNotice> : <p role="status">{messages.common.loading}</p>}</div>;
   if (!admin) return <><AgentNavigation /><PermissionNotice /></>;
-  return <AgentManagement model={model} view={view} />;
+  return <AgentManagement models={models} model={model} view={view} />;
 }

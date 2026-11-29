@@ -1385,7 +1385,7 @@
       "transcribing": "Transcrevendo",
       "thinking": "Trabalhando na sua resposta",
       "speaking": "Falando",
-      "again": "Falar novamente",
+      "talkNow": "Falar agora",
       "attention": "Falar pausado. Revise seu rascunho e a última interação.",
       "draft": "Envie ou limpe seu rascunho atual antes de iniciar Falar."
     },
@@ -2057,7 +2057,7 @@
       "lost": "O microfone foi desconectado. Escolha um microfone e tente novamente. Seu rascunho não foi alterado."
     },
     "i18n/talk:interruption": {
-      "": "A interrupção por voz não está disponível para este microfone. Selecione Falar novamente para parar a reprodução e falar."
+      "": "Toque no microfone para interromper a reprodução."
     }
   },
   "pt-PT": {
@@ -3446,7 +3446,7 @@
       "transcribing": "A transcrever",
       "thinking": "A preparar a sua resposta",
       "speaking": "A falar",
-      "again": "Falar novamente",
+      "talkNow": "Falar agora",
       "attention": "Falar pausado. Reveja o seu rascunho e a última intervenção.",
       "draft": "Envie ou limpe o seu rascunho atual antes de iniciar Falar."
     },
@@ -4118,7 +4118,7 @@
       "lost": "O microfone foi desligado. Escolha um microfone e tente novamente. O seu rascunho não foi alterado."
     },
     "i18n/talk:interruption": {
-      "": "A interrupção por voz não está disponível para este microfone. Selecione Falar novamente para parar a reprodução e falar."
+      "": "Toque no microfone para interromper a reprodução."
     }
   },
   "it": {
@@ -5507,7 +5507,7 @@
       "transcribing": "Trascrizione",
       "thinking": "Lavoro sulla tua risposta",
       "speaking": "Parlando",
-      "again": "Parla di nuovo",
+      "talkNow": "Parla ora",
       "attention": "Talk in pausa. Rivedi la bozza e l'ultimo turno.",
       "draft": "Invia o cancella la bozza corrente prima di avviare Talk."
     },
@@ -6179,7 +6179,7 @@
       "lost": "Il microfono è stato scollegato. Scegli un microfono e riprova. La bozza non è stata modificata."
     },
     "i18n/talk:interruption": {
-      "": "L’interruzione vocale non è disponibile per questo microfono. Seleziona Parla di nuovo per interrompere la riproduzione e parlare."
+      "": "Tocca il microfono per interrompere la riproduzione."
     }
   },
   "ru": {
@@ -7564,7 +7564,7 @@
       "transcribing": "Транскрибирую",
       "thinking": "Формулирую ответ",
       "speaking": "Говорю",
-      "again": "Повторите",
+      "talkNow": "Начать говорить",
       "attention": "Разговор приостановлен. Просмотрите черновик и последний ход.",
       "draft": "Отправьте или очистите текущий черновик перед началом Разговора."
     },
@@ -8240,7 +8240,7 @@
       "lost": "Микрофон отключён. Выберите микрофон и повторите попытку. Ваш черновик не изменён."
     },
     "i18n/talk:interruption": {
-      "": "Прерывание голосом недоступно для этого микрофона. Выберите «Повторите», чтобы остановить воспроизведение и говорить."
+      "": "Нажмите на микрофон, чтобы прервать воспроизведение."
     }
   },
   "uk": {
@@ -9629,7 +9629,7 @@
       "transcribing": "Транскрибування",
       "thinking": "Формулюю відповідь",
       "speaking": "Говорю",
-      "again": "Повторіть",
+      "talkNow": "Почати говорити",
       "attention": "Розмова призупинена. Перегляньте свій чернетку та останній хід.",
       "draft": "Надішліть або очистіть поточну чернетку перед початком Розмови."
     },
@@ -10301,7 +10301,7 @@
       "lost": "Мікрофон від’єднано. Виберіть мікрофон і спробуйте ще раз. Вашу чернетку не змінено."
     },
     "i18n/talk:interruption": {
-      "": "Переривання голосом недоступне для цього мікрофона. Виберіть «Повторіть», щоб зупинити відтворення й говорити."
+      "": "Натисніть на мікрофон, щоб перервати відтворення."
     }
   },
   "tr": {
@@ -11690,7 +11690,7 @@
       "transcribing": "Metne dökülüyor",
       "thinking": "Yanıtınız üzerinde çalışılıyor",
       "speaking": "Konuşuluyor",
-      "again": "Tekrar konuş",
+      "talkNow": "Şimdi konuş",
       "attention": "Sohbet duraklatıldı. Taslağınızı ve en son dönüşü gözden geçirin.",
       "draft": "Sohbete başlamadan önce mevcut taslağınızı gönderin veya temizleyin."
     },
@@ -12362,7 +12362,7 @@
       "lost": "Mikrofonun bağlantısı kesildi. Bir mikrofon seçip yeniden deneyin. Taslağınız değişmedi."
     },
     "i18n/talk:interruption": {
-      "": "Bu mikrofonla sesli kesme kullanılamıyor. Oynatmayı durdurup konuşmak için Tekrar konuş seçeneğini seçin."
+      "": "Oynatmayı kesmek için mikrofona dokunun."
     }
   },
   "zh-Hans": {
@@ -13751,7 +13751,7 @@
       "transcribing": "正在转录",
       "thinking": "正在准备回复",
       "speaking": "正在说话",
-      "again": "请再说一遍",
+      "talkNow": "现在说话",
       "attention": "对话已暂停。请审阅您的草稿和最新轮次。",
       "draft": "在开始对话前，请发送或清除您当前的草稿。"
     },
@@ -14423,7 +14423,7 @@
       "lost": "麦克风已断开连接。请选择一个麦克风后重试。您的草稿未更改。"
     },
     "i18n/talk:interruption": {
-      "": "此麦克风无法通过语音打断播放。请选择“请再说一遍”来停止播放并开始说话。"
+      "": "点按麦克风可打断播放。"
     }
   },
   "zh-Hant": {
@@ -15812,7 +15812,7 @@
       "transcribing": "正在轉錄",
       "thinking": "正在準備您的回覆",
       "speaking": "正在說話",
-      "again": "再說一次",
+      "talkNow": "現在說話",
       "attention": "對話已暫停。請審閱您的草稿和最新的回合。",
       "draft": "在開始對話前，請傳送或清除您目前的草稿。"
     },
@@ -16484,7 +16484,7 @@
       "lost": "麥克風已中斷連線。請選擇一個麥克風後再試一次。您的草稿未變更。"
     },
     "i18n/talk:interruption": {
-      "": "此麥克風無法透過語音中斷播放。請選擇「再說一次」來停止播放並開始說話。"
+      "": "點選麥克風即可中斷播放。"
     }
   },
   "ja": {
@@ -17873,7 +17873,7 @@
       "transcribing": "文字起こし中",
       "thinking": "返答を処理中です",
       "speaking": "話しています",
-      "again": "もう一度話してください",
+      "talkNow": "今すぐ話す",
       "attention": "会話が一時停止しました。下書きと最新のターンを確認してください。",
       "draft": "会話を開始する前に、現在の下書きを送信するかクリアしてください。"
     },
@@ -18545,7 +18545,7 @@
       "lost": "マイクの接続が切れました。マイクを選択してもう一度お試しください。下書きは変更されていません。"
     },
     "i18n/talk:interruption": {
-      "": "このマイクでは音声による割り込みを利用できません。「もう一度話してください」を選択すると再生が停止し、話せるようになります。"
+      "": "マイクをタップすると再生が止まります。"
     }
   },
   "ko": {
@@ -19934,7 +19934,7 @@
       "transcribing": "전사 중",
       "thinking": "답변 작업 중",
       "speaking": "말하는 중",
-      "again": "다시 말하기",
+      "talkNow": "지금 말하기",
       "attention": "대화가 일시 중지되었습니다. 초안과 최신 턴을 검토하세요.",
       "draft": "대화를 시작하기 전에 현재 초안을 보내거나 지워주세요."
     },
@@ -20606,7 +20606,7 @@
       "lost": "마이크 연결이 끊어졌습니다. 마이크를 선택하고 다시 시도하세요. 초안은 변경되지 않았습니다."
     },
     "i18n/talk:interruption": {
-      "": "이 마이크에서는 음성으로 재생을 중단할 수 없습니다. 다시 말하기를 선택하여 재생을 멈추고 말하세요."
+      "": "재생을 중단하려면 마이크를 누르세요."
     }
   },
   "hi": {
@@ -21995,7 +21995,7 @@
       "transcribing": "ट्रांसक्राइब कर रहा है",
       "thinking": "आपके उत्तर पर काम कर रहा है",
       "speaking": "बोल रहा है",
-      "again": "फिर से बोलें",
+      "talkNow": "अभी बोलें",
       "attention": "बातचीत रोक दी गई है। अपने मसौदे और नवीनतम मोड़ की समीक्षा करें।",
       "draft": "बातचीत शुरू करने से पहले अपना वर्तमान मसौदा भेजें या साफ़ करें।"
     },
@@ -22667,7 +22667,7 @@
       "lost": "माइक्रोफ़ोन का कनेक्शन टूट गया। माइक्रोफ़ोन चुनें और फिर कोशिश करें। आपका ड्राफ़्ट नहीं बदला है।"
     },
     "i18n/talk:interruption": {
-      "": "इस माइक्रोफ़ोन से बोलकर बीच में रोकना उपलब्ध नहीं है। प्लेबैक रोकने और बोलने के लिए फिर से बोलें चुनें।"
+      "": "प्लेबैक रोकने के लिए माइक्रोफ़ोन पर टैप करें।"
     }
   },
   "bn": {
@@ -24023,7 +24023,7 @@
       "transcribing": "অনুবাদ করা হচ্ছে",
       "thinking": "আপনার উত্তরের উপর কাজ করা হচ্ছে",
       "speaking": "কথা বলছে",
-      "again": "আবার বলুন",
+      "talkNow": "এখন বলুন",
       "attention": "কথা বিরতি দেওয়া হয়েছে। আপনার খসড়া এবং সর্বশেষ পালা পর্যালোচনা করুন।",
       "draft": "কথা শুরু করার আগে আপনার বর্তমান খসড়া পাঠান বা পরিষ্কার করুন।"
     },
@@ -24728,7 +24728,7 @@
       "lost": "মাইক্রোফোনের সংযোগ বিচ্ছিন্ন হয়েছে। একটি মাইক্রোফোন বেছে নিয়ে আবার চেষ্টা করুন। আপনার খসড়া অপরিবর্তিত আছে।"
     },
     "i18n/talk:interruption": {
-      "": "এই মাইক্রোফোনে কথা বলে প্লেব্যাক থামানো যায় না। প্লেব্যাক থামিয়ে কথা বলতে আবার বলুন বেছে নিন।"
+      "": "প্লেব্যাক থামাতে মাইক্রোফোনে ট্যাপ করুন।"
     }
   },
   "ta": {
@@ -26117,7 +26117,7 @@
       "transcribing": "படியெடுக்கிறது",
       "thinking": "உங்கள் பதிலில் வேலை செய்கிறது",
       "speaking": "பேசுகிறது",
-      "again": "மீண்டும் பேசுங்கள்",
+      "talkNow": "இப்போது பேசுங்கள்",
       "attention": "பேச்சு இடைநிறுத்தப்பட்டது. உங்கள் வரைவையும் சமீபத்திய திருப்பத்தையும் மதிப்பாய்வு செய்யவும்.",
       "draft": "பேச்சைத் தொடங்குவதற்கு முன் உங்கள் தற்போதைய வரைவை அனுப்பவும் அல்லது அழிக்கவும்."
     },
@@ -26789,7 +26789,7 @@
       "lost": "மைக்ரோஃபோனின் இணைப்பு துண்டிக்கப்பட்டது. ஒரு மைக்ரோஃபோனைத் தேர்ந்தெடுத்து மீண்டும் முயற்சிக்கவும். உங்கள் வரைவு மாறவில்லை."
     },
     "i18n/talk:interruption": {
-      "": "இந்த மைக்ரோஃபோனில் பேசுவதன் மூலம் ஒலிப்பை இடைமறிக்க முடியாது. ஒலிப்பை நிறுத்திப் பேச, மீண்டும் பேசுங்கள் என்பதைத் தேர்ந்தெடுக்கவும்."
+      "": "ஒலிப்பை நிறுத்த மைக்ரோஃபோனைத் தட்டவும்."
     }
   },
   "ur": {
@@ -28159,7 +28159,7 @@
       "transcribing": "ترجمہ کر رہا ہے",
       "thinking": "آپ کے جواب پر کام کر رہا ہے",
       "speaking": "بول رہا ہے",
-      "again": "دوبارہ بولیں",
+      "talkNow": "اب بولیں",
       "attention": "باتچہ روک دیا گیا ہے۔ اپنے مسودے اور تازہ ترین موڑ کا جائزہ لیں۔",
       "draft": "بات شروع کرنے سے پہلے اپنا موجودہ مسودہ بھیجیں یا اسے صاف کریں۔"
     },
@@ -28850,7 +28850,7 @@
       "lost": "مائیکروفون کا رابطہ منقطع ہو گیا ہے۔ مائیکروفون منتخب کریں اور دوبارہ کوشش کریں۔ آپ کا مسودہ تبدیل نہیں ہوا۔"
     },
     "i18n/talk:interruption": {
-      "": "اس مائیکروفون سے بول کر پلے بیک روکنا دستیاب نہیں ہے۔ پلے بیک روکنے اور بولنے کے لیے دوبارہ بولیں منتخب کریں۔"
+      "": "آواز روکنے کے لیے مائیکروفون پر ٹیپ کریں۔"
     }
   },
   "fa": {
@@ -30239,7 +30239,7 @@
       "transcribing": "در حال رونویسی",
       "thinking": "در حال کار بر روی پاسخ شما",
       "speaking": "در حال صحبت کردن",
-      "again": "دوباره صحبت کنید",
+      "talkNow": "اکنون صحبت کنید",
       "attention": "گفتگو متوقف شد. پیش‌نویس و آخرین نوبت خود را مرور کنید.",
       "draft": "قبل از شروع گفتگو، پیش‌نویس فعلی خود را ارسال یا پاک کنید."
     },
@@ -30911,7 +30911,7 @@
       "lost": "اتصال میکروفون قطع شد. یک میکروفون انتخاب کنید و دوباره تلاش کنید. پیش‌نویس شما تغییری نکرده است."
     },
     "i18n/talk:interruption": {
-      "": "قطع پخش با صحبت کردن برای این میکروفون در دسترس نیست. برای توقف پخش و صحبت کردن، «دوباره صحبت کنید» را انتخاب کنید."
+      "": "برای قطع پخش، روی میکروفون بزنید."
     }
   },
   "he": {
@@ -32295,7 +32295,7 @@
       "checking": "בודק קול",
       "speaking": "מדבר",
       "listening": "מאזין",
-      "again": "דבר שוב"
+      "talkNow": "לדבר עכשיו"
     },
     "i18n/task-access:copy": {
       "0": "גישה למחשב",
@@ -32972,7 +32972,7 @@
       "lost": "המיקרופון התנתק. בחר מיקרופון ונסה שוב. הטיוטה שלך לא השתנתה."
     },
     "i18n/talk:interruption": {
-      "": "אי אפשר להפסיק את ההשמעה באמצעות דיבור במיקרופון הזה. בחר ״דבר שוב״ כדי לעצור את ההשמעה ולדבר."
+      "": "כדי לעצור את ההשמעה, יש להקיש על המיקרופון."
     }
   },
   "id": {
@@ -34361,7 +34361,7 @@
       "transcribing": "Menerjemahkan",
       "thinking": "Mengerjakan balasan Anda",
       "speaking": "Berbicara",
-      "again": "Bicara lagi",
+      "talkNow": "Bicara sekarang",
       "attention": "Percakapan dijeda. Tinjau draf Anda dan giliran terbaru.",
       "draft": "Kirim atau hapus draf Anda saat ini sebelum memulai Percakapan."
     },
@@ -35033,7 +35033,7 @@
       "lost": "Mikrofon terputus. Pilih mikrofon dan coba lagi. Draf Anda tidak berubah."
     },
     "i18n/talk:interruption": {
-      "": "Interupsi dengan suara tidak tersedia untuk mikrofon ini. Pilih Bicara lagi untuk menghentikan pemutaran dan berbicara."
+      "": "Ketuk mikrofon untuk menghentikan pemutaran."
     }
   },
   "vi": {
@@ -36422,7 +36422,7 @@
       "transcribing": "Đang phiên âm",
       "thinking": "Đang soạn câu trả lời cho bạn",
       "speaking": "Đang nói",
-      "again": "Nói lại",
+      "talkNow": "Nói ngay",
       "attention": "Trò chuyện tạm dừng. Xem lại bản nháp và lượt gần nhất.",
       "draft": "Gửi hoặc xóa bản nháp hiện tại của bạn trước khi bắt đầu Trò chuyện."
     },
@@ -37094,7 +37094,7 @@
       "lost": "Micrô đã ngắt kết nối. Chọn một micrô rồi thử lại. Bản nháp của bạn không thay đổi."
     },
     "i18n/talk:interruption": {
-      "": "Micrô này không hỗ trợ ngắt phát bằng giọng nói. Chọn Nói lại để dừng phát và nói."
+      "": "Nhấn vào micrô để ngắt phát âm thanh."
     }
   },
   "th": {
@@ -38483,7 +38483,7 @@
       "transcribing": "กำลังถอดเสียง",
       "thinking": "กำลังเตรียมคำตอบของคุณ",
       "speaking": "กำลังพูด",
-      "again": "พูดอีกครั้ง",
+      "talkNow": "พูดตอนนี้",
       "attention": "การสนทนาหยุดชั่วคราว ตรวจสอบฉบับร่างของคุณและการสนทนาล่าสุด",
       "draft": "ส่งหรือล้างฉบับร่างปัจจุบันของคุณก่อนเริ่มการสนทนา"
     },
@@ -39155,7 +39155,7 @@
       "lost": "ไมโครโฟนถูกตัดการเชื่อมต่อ เลือกไมโครโฟนแล้วลองอีกครั้ง ฉบับร่างของคุณยังไม่เปลี่ยนแปลง"
     },
     "i18n/talk:interruption": {
-      "": "ไมโครโฟนนี้ไม่รองรับการพูดแทรกเพื่อหยุดเสียง เลือก พูดอีกครั้ง เพื่อหยุดการเล่นเสียงแล้วพูด"
+      "": "แตะไมโครโฟนเพื่อหยุดการเล่นเสียง"
     }
   },
   "fil": {
@@ -40521,7 +40521,7 @@
       "transcribing": "Nagtatranscribe",
       "thinking": "Nagtatrabaho sa iyong tugon",
       "speaking": "Nagsasalita",
-      "again": "Magsalita muli",
+      "talkNow": "Magsalita ngayon",
       "attention": "Napatigil ang Pag-uusap. Balikan ang iyong draft at ang pinakahuling palitan.",
       "draft": "Ipadala o linisin ang iyong kasalukuyang draft bago magsimula ng Pag-uusap."
     },
@@ -41216,7 +41216,7 @@
       "lost": "Nadiskonekta ang mikropono. Pumili ng mikropono at subukang muli. Hindi nagbago ang iyong draft."
     },
     "i18n/talk:interruption": {
-      "": "Hindi magagamit ang pagputol gamit ang boses para sa mikroponong ito. Piliin ang Magsalita muli upang ihinto ang playback at magsalita."
+      "": "Pindutin ang mikropono para ihinto ang pag-play."
     }
   },
   "fr": {

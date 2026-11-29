@@ -24,14 +24,15 @@ test('a completed transfer stays cancellable while finalizing, then a failed pro
   await page.goto('/ui/#/models');
   await page.locator('.model-library-navigation').getByRole('button', { name: 'Discover models', exact: true }).click();
   const card = page.locator('.catalog-card').filter({ has: page.getByRole('heading', { name: 'TinyLlama', exact: true }) });
-  await expect(card.getByRole('status')).toHaveText('Preparing model · 100.0%');
+  await expect(card.getByRole('status')).toHaveText('Preparing model · 100% · 1,000 B / 1,000 B');
   await expect(card.getByRole('button', { name: 'Cancel', exact: true })).toBeVisible();
   await expect(card.getByRole('button', { name: 'Download', exact: true })).toHaveCount(0);
   state = 'failed';
-  await expect(card.getByText(/Downloaded data is kept/)).toBeVisible();
+  await expect(card.getByRole('status')).toHaveAttribute('title', /Downloaded data is kept/);
+  await expect(card.getByText('File temporarily in use')).toBeVisible();
   await card.getByRole('button', { name: 'Resume', exact: true }).dblclick();
   await expect.poll(() => downloads).toBe(1);
-  await expect(card.getByRole('status')).toHaveText('Preparing model · 100.0%');
+  await expect(card.getByRole('status')).toHaveText('Preparing model · 100% · 1,000 B / 1,000 B');
   installed = true; state = 'complete';
   await expect(card.getByRole('status')).toHaveText('Installed');
   await expect(card.getByRole('progressbar')).toHaveCount(0);

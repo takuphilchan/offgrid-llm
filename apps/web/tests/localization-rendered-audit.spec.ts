@@ -1,3 +1,4 @@
+import {openWorkspaceHelp} from './helpers/workspace-actions';
 import {test,expect,type Page} from '@playwright/test';
 import {craftFixture} from './helpers/craft-fixture';
 import registry from '../../desktop/language-registry.json' with {type:'json'};
@@ -151,14 +152,14 @@ for(const language of Object.keys(registry))test(`rendered text inventory: ${lan
    await page.locator('.model-category-filter').selectOption({index:category});await expand();await capture(`models/${view}/${category}`);
   }
  }
- await page.goto('/ui/#/settings/general');await page.keyboard.press('Control+k');await capture('quick-actions');await page.keyboard.press('Escape');await page.locator('.help-trigger').click();await expand();await capture('help/all-topics');await page.keyboard.press('Escape');
+ await page.goto('/ui/#/settings/general');await page.keyboard.press('Control+k');await capture('quick-actions');await page.keyboard.press('Escape');await openWorkspaceHelp(page);await expand();await capture('help/all-topics');await page.keyboard.press('Escape');
  await page.getByRole('button',{name:copy('core','settings.showGuide'),exact:true}).click();await expand();await capture('setup/expanded');
  await page.keyboard.press('Escape');await page.setViewportSize({width:390,height:844});
  for(const route of ['settings/general','settings/voice','settings/storage','models/discover']){
   await page.goto('/ui/#/'+route);await expand();await capture('narrow/'+route);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Horizontal overflow in '+language+' '+route).toBe(true);
  }
- await page.locator('.help-trigger').click();await expand();await capture('narrow/help');
+ await openWorkspaceHelp(page);await expand();await capture('narrow/help');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Horizontal overflow in '+language+' Help').toBe(true);
  expect(errors).toEqual([]);expect(state.writes).toEqual([]);
  const unresolved=screens.flatMap(screen=>screen.elements.filter(row=>['untranslated','unclassified'].includes(row.status)).map(row=>({state:screen.state,...row})));

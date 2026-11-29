@@ -38,7 +38,19 @@ test('startup stays continuous until models, history and the selected turn have 
   await expect(splash.locator('.startup-stage')).not.toContainText('Chat');
   history.release();await expect.poll(()=>turnRequested).toBe(true);
   await expect(splash).toBeVisible();await expect(page.locator('.composer textarea')).toBeDisabled();
-  turn.release();await expect(splash).toHaveCount(0);
+  // Sample the real handoff before the shell removes the entrance.
+  await splash.evaluate(el=>{
+    const recorded=new Promise<string>(resolve=>{
+      const observer=new MutationObserver(()=>{
+        if((el as HTMLElement).dataset.startupState==='leaving'){
+          observer.disconnect();resolve(getComputedStyle(el.querySelector('.startup-content')!).opacity);
+        }
+      });
+      observer.observe(el,{attributes:true,attributeFilter:['data-startup-state']});
+    });
+    Object.assign(window,{recordedHandoff:recorded});
+  });
+  turn.release();expect(await page.evaluate(()=>(window as Window & {recordedHandoff?:Promise<string>}).recordedHandoff)).toBe('0');await expect(splash).toHaveCount(0);
   await expect(page.locator('.composer textarea')).toBeVisible();await expect(page.locator('.composer textarea')).toBeEnabled();
   await expect(page.getByText('Prepare a concise briefing with an example.',{exact:true})).toBeVisible();
   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
@@ -66,22 +78,22 @@ test('capability discovery finishes before Chat is revealed',async({page})=>{
   await expect(page.locator('.composer textarea')).toBeEnabled();
 });
 
-for(const theme of ['light','dark']) for(const reduce of ['none','app','system']) test(`compact startup preserves the mark and honors motion preferences ${theme} ${reduce}`,async({page})=>{
+for(const theme of ['light','dark']) for(const reduce of ['none','app','system']) test(`startup preserves the mark and honors motion preferences ${theme} ${reduce}`,async({page})=>{
   await boot(page,theme,reduce==='app');await page.emulateMedia({reducedMotion:reduce==='system'?'reduce':'no-preference'});
   await page.route('**/v1/models',()=>{});
   await page.goto('/ui/#/chat');const splash=page.locator('#workspace-startup');
   await expect(splash).toBeVisible();const mark=splash.locator('.startup-brand svg');
-  await expect(mark).toHaveCSS('animation-name',reduce==='none'?'startup-breathe':'none');
-  await expect(mark).toHaveCSS('width','38px');
+  await expect(mark).toHaveCSS('animation-name','none');
+  await expect(mark).toHaveCSS('width','32px');
   for(const path of await mark.locator('path').all())await expect(path).toHaveCSS('transform','none');
   await expect(splash.locator('.startup-welcome,.startup-elapsed')).toHaveCount(0);
   await expect(splash.locator('.startup-stage')).toHaveText('Opening your workspace');
-  await expect(splash.locator('button')).toBeHidden();
-  if(reduce==='none') {
-    const opacity=await mark.evaluate(el=>getComputedStyle(el).opacity);
-    await expect.poll(()=>mark.evaluate(el=>getComputedStyle(el).opacity)).not.toBe(opacity);
-  }
-  const bounds=await splash.locator('.startup-content').boundingBox();expect(bounds!.height).toBeLessThan(100);
+  await expect(splash.getByRole('heading',{name:'Tic-tac-toe'})).toBeVisible();
+  const cell=splash.locator(".game-cell").first();
+  await cell.focus();await cell.press("Space");await expect(cell).toHaveText("X");
+  await expect(splash.locator('.startup-progress span')).toHaveCSS('animation-name',reduce==='none'?'startup-scan':'none');
+  await expect(splash.locator('.startup-message')).not.toBeEmpty();
+  const bounds=await splash.locator('.startup-content').boundingBox();expect(bounds!.height).toBeLessThanOrEqual(440);
   mkdirSync('../../build/ui-craft/startup',{recursive:true});
   await page.screenshot({path:`../../build/ui-craft/startup/compact-${theme}-${reduce}.png`});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.documentElement.scrollHeight<=innerHeight)).toBe(true);
@@ -92,7 +104,8 @@ test('access failure keeps the same entrance and Retry reaches the ready workspa
   await page.route('**/v1/users/me',async route=>failing?route.fulfill({status:503,json:{error:{message:'The workspace is temporarily unavailable.'}}}):route.fallback());
   await page.goto('/ui/#/home');const splash=page.locator('#workspace-startup');
   await expect(splash).toHaveAttribute('data-startup-state','recovery');
-  await expect(splash.locator('.startup-brand svg')).toHaveCSS('width','38px');
+  await expect(splash.locator('.startup-brand svg')).toHaveCSS('width','32px');
+  await expect(splash.locator('.game-board')).toBeHidden();
   await expect(splash.locator('.startup-brand svg')).toHaveCSS('animation-name','none');
   await expect(splash.locator('.startup-message')).toHaveText('The workspace is temporarily unavailable.');
   await expect(page.locator('#root')).toHaveAttribute('inert','');
@@ -118,22 +131,28 @@ test('all 29 startup languages fit narrow and short screens without a moving lay
   await page.route(/\/src\/main\.tsx(?:\?.*)?$/,route=>route.abort());await page.route(/\/ui\/assets\/index-[^/]+\.js(?:\?.*)?$/,route=>route.abort());
   await page.clock.install();await page.goto('/ui/#/chat');
   const splash=page.locator('#workspace-startup');
-  for(const [locale,definition] of Object.entries(languageRegistry)) {
-    const copy=startupCopy(locale as LanguageCode);
-    await page.evaluate(({locale,copy,direction})=>{
-      document.documentElement.dir=direction;
-      window.dispatchEvent(new CustomEvent('offgrid-workspace-startup',{detail:{locale,copy}}));
-    },{locale,copy,direction:definition.direction});
-    for(const size of [{width:360,height:740},{width:480,height:220}]) {
-      await page.setViewportSize(size);await expect(splash.locator('.startup-stage')).toHaveText(copy.opening);
-      expect(await splash.evaluate(el=>el.scrollWidth<=el.clientWidth&&el.scrollHeight<=el.clientHeight)).toBe(true);
+  for (const size of [{width:360,height:740},{width:480,height:220}]) {
+    await page.setViewportSize(size);
+    // Wait for the native resize and its media queries once per viewport.
+    // Each translation must fit immediately when rendered at that size.
+    await expect.poll(() => splash.evaluate(el => [el.scrollWidth, el.scrollHeight]),
+      {timeout: 750}).toEqual([size.width, size.height]);
+    for (const [locale, definition] of Object.entries(languageRegistry)) {
+      const copy = startupCopy(locale as LanguageCode);
+      await page.evaluate(({locale, copy, direction}) => {
+        document.documentElement.dir = direction;
+        window.dispatchEvent(new CustomEvent('offgrid-workspace-startup', {detail: {locale, copy}}));
+      }, {locale, copy, direction: definition.direction});
+      await expect(splash.locator('.startup-stage')).toHaveText(copy.opening);
+      const bounds = await splash.evaluate(el => [el.scrollWidth, el.scrollHeight]);
+      expect(bounds, `${locale} at ${size.width}×${size.height}`).toEqual([size.width, size.height]);
     }
   }
   await page.clock.fastForward(30001);
   await expect(splash.locator('.startup-stage')).toHaveText(startupCopy('fil').reconnecting);
-  await expect(splash.getByRole('button')).toBeVisible();
+  await expect(splash.locator('.startup-retry')).toBeVisible();
   await page.emulateMedia({forcedColors:'active'});
-  await page.keyboard.press('Tab');await expect(splash.getByRole('button')).toBeFocused();
+  await page.keyboard.press('Tab');await expect(splash.locator('.startup-retry')).toBeFocused();
 });
 
 test('pointer scrolling never outlines a message; transcript keyboard navigation stays visible',async({page})=>{
@@ -144,7 +163,8 @@ test('pointer scrolling never outlines a message; transcript keyboard navigation
   await page.goto('/ui/#/chat');const pane=page.locator('.conversation');
   await expect(page.locator('#workspace-startup')).toHaveCount(0);
   await page.keyboard.press('Tab');await pane.focus();
-  await expect(pane).toHaveCSS('outline-style','solid');
+  await expect(pane).toHaveCSS('outline-style','none');
+  await expect(pane).toHaveCSS('background-size','32px 2px');
   await page.keyboard.press('Home');
   await expect(page.locator('.conversation-content').locator(':scope > *').first()).toHaveCSS('outline-style','none');
   await pane.hover();await page.mouse.wheel(0,200);

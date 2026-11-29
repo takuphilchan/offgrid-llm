@@ -48,6 +48,7 @@ test('history thumb keeps its lane and scrolls without moving footer',async({pag
  await page.emulateMedia({forcedColors:'active'});await expect(list).toHaveCSS('scrollbar-color','auto');
 });
 
+
 test('coarse-pointer targets remain at least 44px',async({browser})=>{
  const context=await browser.newContext({hasTouch:true,viewport:{width:390,height:800}});const page=await context.newPage();
  await craftFixture(page,'en','light');await page.goto('/ui/#/agents/profiles');

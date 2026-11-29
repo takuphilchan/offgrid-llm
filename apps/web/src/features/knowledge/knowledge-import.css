@@ -1,11 +1,8 @@
 @layer components {
   .knowledge-import { min-width: 0; }
-  .knowledge-document-options { margin-block-start: 12px; font-size: var(--type-meta); max-width: 640px; }
-  .knowledge-document-options > summary { cursor: pointer; color: var(--muted); width: fit-content; padding-block: 8px; }
-  .knowledge-document-options > div { padding-inline-start: 16px; }
-  .knowledge-ocr-setup { margin-block: 12px; font-size: var(--type-meta); max-width: 640px; }
-  .knowledge-ocr-setup summary { cursor: pointer; color: var(--muted); width: fit-content; padding-block: 8px; }
-  .knowledge-ocr-setup > div { display: grid; gap: 8px; overflow-wrap: anywhere; }
+  .knowledge-ocr-setup { font-size: var(--type-ui); max-width: 42rem; }
+  .knowledge-ocr-setup label { display:grid; gap:.35rem; max-width:17rem; }
+  .knowledge-ocr-setup > div { display:grid; gap:.5rem; padding-block:.25rem .75rem; overflow-wrap:anywhere; }
   .knowledge-ocr-setup p { margin-block: 4px; }
   .knowledge-ocr-setup .file-picker { margin-block: 8px; }
   .knowledge-ocr-setup button { justify-self: start; }
@@ -19,10 +16,9 @@
   .knowledge-import-recovery li span, .knowledge-import-recovery li p { color: var(--muted); font-size: var(--type-meta); margin: 0; }
   .knowledge-recovery-actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .knowledge-format-details { color: var(--muted); font-size: var(--type-meta); min-width: 0; }
-  .knowledge-format-details[open] { flex-basis: 100%; }
-  .knowledge-format-details summary { cursor: pointer; width: fit-content; padding-block: 8px; }
-  .knowledge-format-details ul, .knowledge-import-results ul { list-style: none; padding: 0; margin: 12px 0; }
-  .knowledge-format-details li { display: grid; gap: 4px; padding-block: 8px; overflow-wrap: anywhere; }
+  .knowledge-format-details, .knowledge-import-results ul { list-style: none; padding: 0; margin: 12px 0; }
+  .knowledge-format-details li { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:4px 16px; padding-block:8px; overflow-wrap:anywhere; }
+  .knowledge-format-details li > small { grid-column:1/-1; color:var(--muted); font-size:var(--type-meta); }
   .knowledge-format-details strong { color: var(--text); font-weight: 500; }
   .knowledge-import-results { margin-block: 20px; padding-block: 16px; border-block: 0; }
   .knowledge-import-results li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding-block: 10px; }

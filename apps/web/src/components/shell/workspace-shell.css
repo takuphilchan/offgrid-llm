@@ -1,5 +1,7 @@
 /* Shared frame and contextual sidebar. No feature controllers live here. */
 @layer workspace {
+  /* Fade the entrance backdrop without superimposing game text on the workspace. */
+  #workspace-startup[data-startup-state=leaving] .startup-content { opacity:0; }
   .app-shell { --sidebar-width: 248px; --header-height: 60px; --page-gutter: clamp(16px, 2.5vw, 32px); --page-block-space: 24px; --mobile-nav-height: 0px; background: var(--surface-0); display: grid; grid-template-columns: var(--sidebar-width) minmax(0, 1fr); min-height: var(--workspace-viewport, 100dvh); }
   .app-shell.sidebar-collapsed { --sidebar-width: 64px; }
   .sidebar { position: sticky; inset-block-start: var(--native-chrome-height, 0px); height: var(--workspace-viewport, 100dvh); min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 12px; background: var(--surface-0); border-inline-end: 0; z-index: 25; }
@@ -38,13 +40,8 @@
   .sidebar-context { flex: 1; min-height: 0; display: flex; flex-direction: column; padding-block-start: var(--space-3); }
   .sidebar-context[hidden] { display: none; }
   .sidebar-context .conversation-history { position: static; inset: auto; width: 100%; height: 100%; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 0; border: 0; background: transparent; box-shadow: none; }
-  .sidebar-context .history-list { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: var(--faint) transparent; scrollbar-gutter: stable; overscroll-behavior-y: contain; padding-inline-end: 3px; }
-  .sidebar-context .history-list::-webkit-scrollbar { width: 8px; }
-  .sidebar-context .history-list::-webkit-scrollbar-track { background: transparent; }
-  .sidebar-context .history-list::-webkit-scrollbar-thumb { background: var(--faint); border-radius: 999px; border: 2px solid var(--surface-0); }
-  .sidebar-context .history-list::-webkit-scrollbar-button { display: none; }
+  .sidebar-context .history-list { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-gutter: stable; overscroll-behavior-y: contain; padding-inline-end: 3px; }
   .sidebar-context .history-empty { min-height: 0; padding: 12px 10px; text-align: start; }
-  @media (forced-colors: active) { .sidebar-context .history-list { scrollbar-color: auto; scrollbar-width: auto; } }
   .sidebar-context .history-row { min-height: 40px; gap: 0; border-radius: 7px; }
   .sidebar-context .history-open { min-height: 40px; text-align: start; padding: 8px 10px; }
   .sidebar-context .history-open strong { font-size: var(--type-meta); font-weight: var(--weight-regular); line-height: var(--leading-ui); white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
@@ -75,7 +72,7 @@
   .known-work .utility-popover-panel:popover-open { display: flex; }
   .known-work .utility-popover-content { display: flex; flex-direction: column; min-height: 0; gap: 12px; }
   .known-work .utility-popover-content > :not(.known-work-list) { flex-shrink: 0; }
-  .known-work .known-work-list { min-height: 0; overflow-y: auto; grid-auto-rows: max-content; scrollbar-width: thin; }
+  .known-work .known-work-list { min-height: 0; overflow-y: auto; grid-auto-rows: max-content; }
   .workspace-account { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-block-start: 12px; border-block-start: 1px solid var(--separator); }
   .page-content { max-width: 1440px; min-height: calc(var(--workspace-viewport, 100dvh) - var(--header-height)); margin: 0 auto; padding: var(--page-block-space) var(--page-gutter); }
   .workspace.chat-page { height: var(--workspace-viewport, 100dvh); display: flex; flex-direction: column; overflow: hidden; }
@@ -97,7 +94,7 @@
   .sidebar :is(.brand, .nav-link, .sidebar-foot), .topbar { user-select: none; }
   .sidebar .history-open { user-select: auto; }
   .sidebar-collapsed .sidebar { animation: rail-enter var(--motion-enter) var(--ease-enter); }
-  .sidebar.open { animation: workspace-enter var(--motion-enter) var(--ease-enter); }
+  .sidebar.open { animation: rail-enter var(--motion-enter) var(--ease-enter); }
   .navigation-scrim { animation: scrim-enter var(--motion-enter) var(--ease-enter); }
   @keyframes rail-enter { from { opacity: .6; } to { opacity: 1; } }
   @keyframes scrim-enter { from { opacity: 0; } to { opacity: 1; } }
@@ -134,8 +131,27 @@
 
 @layer workspace {
  /* Expose the existing command palette and shortcut on roomy workspaces. */
- @media(min-width:1200px) {
-  .topbar-actions > .command-trigger { width:auto; gap:12px; padding-inline:12px; border:1px solid var(--line); }
-  .topbar-actions > .command-trigger > span, .topbar-actions > .command-trigger > kbd { display:inline; }
+ @media(min-width:600px) {
+  .topbar-actions > .command-trigger { width:auto; max-inline-size:19rem; gap:8px; padding-inline:12px; background:var(--surface-2); }
+  .topbar-actions > .command-trigger > span { display:inline; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
  }
+ @media(min-width:1024px) {
+  .topbar-actions > .command-trigger > kbd { display:inline; }
+ }
+}
+
+@media (any-pointer:coarse) {
+  @layer workspace {
+    .topbar-actions > .command-trigger { min-inline-size:44px; min-block-size:44px; }
+  }
+}
+
+/* Keep page titles, list edges and header utilities on the same gutters. */
+.workspace:is([data-page=knowledge],[data-page=models],[data-page=agents],[data-page=activity]) > :is(.topbar,.page-content) {
+  --workspace-inset:var(--page-gutter);
+  box-sizing:border-box; width:100%; max-width:calc(var(--measure-workspace) + 2 * var(--workspace-inset));
+  margin-inline:auto; padding-inline:var(--workspace-inset);
+}
+@media (max-width:1023px) {
+  .workspace:is([data-page=knowledge],[data-page=models],[data-page=agents],[data-page=activity]) > :is(.topbar,.page-content) { --workspace-inset:16px; }
 }

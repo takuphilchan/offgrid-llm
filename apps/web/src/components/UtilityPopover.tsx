@@ -1,13 +1,14 @@
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
 /** Nonmodal utilities only. Consequential confirmations keep their dialog contract. */
-export function UtilityPopover({ label, trigger, children, className = '', triggerClassName = 'text-button', panelClassName = '', align = 'start', compact = false, panelTabIndex = 0, preferredHeight, onOpenChange, defaultOpen = false }: {
+export function UtilityPopover({ label, trigger, children, className = '', triggerClassName = 'text-button', panelClassName = '', align = 'start', compact = false, panelTabIndex = 0, anchorToTrigger = false, preferredHeight, onOpenChange, defaultOpen = false }: {
   label: string; trigger?: ReactNode; children: ReactNode; className?: string;
   triggerClassName?: string; panelClassName?: string; align?: 'start' | 'end';
   onOpenChange?: (open: boolean) => void;
   compact?: boolean;
   panelTabIndex?: 0 | -1;
   preferredHeight?: number;
+  anchorToTrigger?: boolean;
   defaultOpen?: boolean;
 }) {
   const id = useId();
@@ -25,7 +26,7 @@ export function UtilityPopover({ label, trigger, children, className = '', trigg
       // Composer utilities belong beside the editor, including nested menus.
       // Anchoring a submenu to a control inside its parent can otherwise cover
       // the draft and prevent outside-click dismissal in a centered new chat.
-      const verticalAnchor = button.current.closest('.composer')?.getBoundingClientRect() ?? anchor;
+      const verticalAnchor = anchorToTrigger ? anchor : button.current.closest('.composer')?.getBoundingClientRect() ?? anchor;
       const viewport = window.visualViewport;
       const left = viewport?.offsetLeft ?? 0, top = viewport?.offsetTop ?? 0;
       const width = viewport?.width ?? window.innerWidth, height = viewport?.height ?? window.innerHeight;
@@ -60,18 +61,22 @@ export function UtilityPopover({ label, trigger, children, className = '', trigg
       });
     };
     position();
-    const firstFrame = requestAnimationFrame(position);
-    const observer = new ResizeObserver(position);
+    let frame = 0;
+    const schedulePosition = () => {
+      if (!frame) frame = requestAnimationFrame(() => { frame = 0; position(); });
+    };
+    schedulePosition();
+    const observer = new ResizeObserver(schedulePosition);
     if (content.current) observer.observe(content.current);
     // Language/direction can change without changing the panel's dimensions.
-    const direction = new MutationObserver(position);
+    const direction = new MutationObserver(schedulePosition);
     direction.observe(document.documentElement, { attributes: true, attributeFilter: ['dir', 'data-native-terminal-visible'] });
-    window.addEventListener('resize', position);
+    window.addEventListener('resize', schedulePosition);
     // Scrolls from the panel/content must not recalculate placement. Otherwise
     // changing max-height/edges during wheel or keyboard scrolling can reset it.
     const scroll = (event: Event) => {
       if (event.target instanceof Node && panel.current?.contains(event.target)) return;
-      position();
+      schedulePosition();
     };
     window.addEventListener('scroll', scroll, true);
     const dismiss = () => panel.current?.hidePopover();
@@ -79,25 +84,25 @@ export function UtilityPopover({ label, trigger, children, className = '', trigg
     const escape = (event: KeyboardEvent) => {
       // A dialog opened from this popover owns Escape. Closing its ancestor
       // popover first hides the still-open modal and strands keyboard focus.
-      const modal = document.querySelector('dialog:modal');
+      const modal = document.activeElement?.closest('dialog:modal');
       if (modal && !modal.contains(panel.current)) return;
       if (event.key !== 'Escape' || event.defaultPrevented || !panel.current?.matches(':popover-open') || panel.current.querySelector(':popover-open')) return;
       event.preventDefault(); panel.current.hidePopover(); button.current?.focus();
     };
     window.addEventListener('keydown', escape);
-    window.visualViewport?.addEventListener('resize', position);
-    window.visualViewport?.addEventListener('scroll', position);
+    window.visualViewport?.addEventListener('resize', schedulePosition);
+    window.visualViewport?.addEventListener('scroll', schedulePosition);
     return () => {
-      cancelAnimationFrame(firstFrame);
+      cancelAnimationFrame(frame);
       observer.disconnect(); direction.disconnect();
-      window.removeEventListener('resize', position);
+      window.removeEventListener('resize', schedulePosition);
       window.removeEventListener('scroll', scroll, true);
       window.removeEventListener('hashchange', dismiss);
       window.removeEventListener('keydown', escape);
-      window.visualViewport?.removeEventListener('resize', position);
-      window.visualViewport?.removeEventListener('scroll', position);
+      window.visualViewport?.removeEventListener('resize', schedulePosition);
+      window.visualViewport?.removeEventListener('scroll', schedulePosition);
     };
-  }, [open, align, compact, preferredHeight]);
+  }, [open, align, compact, preferredHeight, anchorToTrigger]);
 
   return <div className={`utility-popover ${className}`}>
     <button ref={button} type="button" className={triggerClassName} title={label} aria-label={label}
@@ -113,6 +118,14 @@ export function UtilityPopover({ label, trigger, children, className = '', trigg
         if (top !== undefined) { event.preventDefault(); el.scrollTop = top; }
       }}
       onBeforeToggle={event => { if (event.target === event.currentTarget) setOpen(event.newState === 'open'); }}
+      onChangeCapture={event=>{
+        const input=event.target;
+        if(input instanceof HTMLInputElement && input.type==='file' && input.files?.length && input.closest('[popover]')===panel.current && panel.current?.matches(':popover-open')){
+          panel.current.hidePopover();
+          const composer=button.current?.closest('.composer')?.querySelector<HTMLTextAreaElement>('textarea');
+          (composer ?? button.current)?.focus({preventScroll:true});
+        }
+      }}
       onClick={event => { if ((event.target as Element).closest('a[href],[data-popover-dismiss]')) {panel.current?.hidePopover();if((event.target as Element).closest('[data-popover-dismiss]'))button.current?.focus();} }}
       onToggle={event => { if (event.target === event.currentTarget) onOpenChange?.(event.newState === 'open'); }}>
       <div ref={content} className="utility-popover-content">{children}</div>

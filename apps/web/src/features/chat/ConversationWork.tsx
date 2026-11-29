@@ -26,6 +26,7 @@ import { SpecialistActivity } from '../agents/SpecialistActivity';
 import {WorkChanges} from '../agents/WorkChanges';
 import {takeoverOwnedComputer,useBrowserHandoff} from '../agents/browser-handoff';
 import {browserManualText} from '../../i18n/browser-manual';
+import {InspectText} from '../../components/InspectText';
 
 export const workSettled = (status: string) => ['completed', 'failed', 'cancelled'].includes(status);
 
@@ -118,7 +119,7 @@ export function ConversationWork({ run, refresh, connection, readError, outputSa
       <AgentPreview run={run} showPreview={showPreview} />
       <TaskEvidence run={run} />
       <TaskDetails run={run} onError={setError} />
-      {run.computer_session ? <><BrowserActivity steps={run.steps} />{run.steps.filter(step=>step.tool_name?.startsWith('workspace_')).map((step,index)=><ExecutionActivity key={`${step.id??index}:${step.type}`} step={step}/>)}</> : run.steps.map((step, index) => step.tool_name?.startsWith('workspace_')?<ExecutionActivity key={`${step.id??index}:${step.type}`} step={step}/>:<details key={`${step.id ?? index}:${step.type}`}><summary>{step.tool_name || step.type}</summary><pre>{step.tool_result || step.content || presentation.unavailable}</pre></details>)}
+      {run.computer_session ? <><BrowserActivity steps={run.steps} />{run.steps.filter(step=>step.tool_name?.startsWith('workspace_')).map((step,index)=><ExecutionActivity key={`${step.id??index}:${step.type}`} step={step}/>)}</> : run.steps.map((step, index) => step.tool_name?.startsWith('workspace_')?<ExecutionActivity key={`${step.id??index}:${step.type}`} step={step}/>:<InspectText key={`${step.id ?? index}:${step.type}`} label={step.tool_name || step.type || copy.details} value={step.tool_result || step.content || presentation.unavailable}/>)}
       <p className="workspace-secondary">{messages.chat.model}: {run.model}</p>
     </details>
     {inspector && admin && <TaskContinuation key={run.run_id} run={run} scope={`${scope}:workspace:${workspace}`} refresh={refresh} />}

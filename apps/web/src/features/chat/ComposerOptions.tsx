@@ -6,6 +6,7 @@ import { responseBudgetHint } from '../../i18n/response-budget';
 import { useId } from 'react';
 
 import {responseDisplay} from '../../i18n/response-display';
+import {presentation as generalCopy} from '../../i18n/presentation';
 import type {readPreferences} from './chat-presentation';
 type Preferences = ReturnType<typeof readPreferences>;
 
@@ -21,10 +22,15 @@ export function ComposerResponseLimits({ preferences, busy, update, expanded = f
   const limitSelect = <select id={`${id}-limit`} aria-describedby={`${id}-limit-hint`} value={maxTokens} disabled={busy} onChange={event => update({ ...preferences, maxTokens: Number(event.target.value) })}>
       {[256, 1024, 4096].map(count => <option value={count} key={count}>{count.toLocaleString(language)}</option>)}
     </select>;
-  if (presentation === 'settings') return <div className="settings-card response-settings">
-    <div className="response-setting-row"><div><label htmlFor={`${id}-display`}>{display.label}</label><p id={`${id}-display-hint`}>{display.hint}</p></div><select id={`${id}-display`} aria-describedby={`${id}-display-hint`} value={preferences.streamResponses ? 'live' : 'complete'} onChange={event=>update({...preferences,streamResponses:event.target.value==='live'})}><option value="live">{display.live}</option><option value="complete">{display.complete}</option></select></div>
-    <div className="response-setting-row"><div><label htmlFor={`${id}-profile`}>{text.chatStreaming.profile}</label><p id={`${id}-profile-hint`}>{text.chatStreaming.profileHint}</p></div>{profileSelect}</div>
-    <div className="response-setting-row"><div><label htmlFor={`${id}-limit`}>{text.chatStreaming.responseLimit}</label><p id={`${id}-limit-hint`}>{responseBudgetHint[locale]}</p></div>{limitSelect}</div>
+  if (presentation === 'settings') return <div className="response-settings">
+    <div className="response-setting-row"><label htmlFor={`${id}-display`}>{display.label}</label><select id={`${id}-display`} aria-describedby={`${id}-display-hint`} disabled={busy} value={preferences.streamResponses ? 'live' : 'complete'} onChange={event=>update({...preferences,streamResponses:event.target.value==='live'})}><option value="live">{display.live}</option><option value="complete">{display.complete}</option></select></div>
+    <div className="response-setting-row"><label htmlFor={`${id}-profile`}>{text.chatStreaming.profile}</label>{profileSelect}</div>
+    <div className="response-setting-row"><label htmlFor={`${id}-limit`}>{text.chatStreaming.responseLimit}</label>{limitSelect}</div>
+    <details className="response-help"><summary>{generalCopy[locale].details}</summary><dl>
+      <dt>{display.label}</dt><dd id={`${id}-display-hint`}>{display.hint}</dd>
+      <dt>{text.chatStreaming.profile}</dt><dd id={`${id}-profile-hint`}>{text.chatStreaming.profileHint}</dd>
+      <dt>{text.chatStreaming.responseLimit}</dt><dd id={`${id}-limit-hint`}>{responseBudgetHint[locale]}</dd>
+    </dl></details>
   </div>;
   return <details className="response-advanced" open={expanded || undefined}>
     <summary>{agentProfilesText[locale].advanced}<small>{profile === 'extended' ? text.chatStreaming.extended : text.chatStreaming.interactive}</small></summary>

@@ -10,7 +10,7 @@ import './ocr-language.css';
 export function OCRLanguageDialog({value,onChange,close}:{value:string|undefined;onChange:(value:string)=>void;close:()=>void}) {
  const {locale}=useI18n(),copy=ocrSetup(locale),choice=ocrChoice(locale),dialog=useRef<HTMLDialogElement>(null),opener=useRef(document.activeElement as HTMLElement|null);
  useEffect(()=>{const node=dialog.current!,previous=opener.current;node.showModal();return()=>{node.close();restoreFocus(previous);};},[]);
- return createPortal(<dialog ref={dialog} className="history-delete-dialog ocr-language-dialog" aria-label={copy.title} onCancel={event=>{event.preventDefault();close();}}>
+ return createPortal(<dialog closedby="any" ref={dialog} className="history-delete-dialog ocr-language-dialog" aria-label={copy.title} onCancel={event=>{event.preventDefault();close();}}>
   <h2>{copy.title}</h2>
   <OCRLanguageChoice value={value} onChange={onChange} chat/>
   <p className="workspace-secondary">{copy.guidance}</p>

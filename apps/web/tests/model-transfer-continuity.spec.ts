@@ -37,12 +37,12 @@ test('GGUF progress and explicit recovery survive every model category and route
   const state = await fixture(page);
   await page.goto('/ui/#/models');
   const downloads = page.locator('.model-transfers');
-  const transfers = downloads.locator('article').filter({ has: page.getByRole('heading', { name: 'retained-chat.gguf', exact: true }) });
+  const transfers = downloads.locator('article').filter({ has: page.getByRole('heading', { name: 'retained chat', exact: true }) });
   await expect(downloads).toHaveCount(1);
   await expect(downloads.locator(':scope > summary')).toHaveText('Downloads · 2');
   for (const category of ['language', 'embeddings', 'speech_recognition', 'speech_generation']) {
     await page.locator('.model-category-filter').selectOption(category);
-    await expect(transfers).toContainText('retained-chat.gguf');
+    await expect(transfers.getByRole('heading')).toHaveAttribute('title','retained-chat.gguf');
     await expect(transfers.getByRole('button', { name: 'Cancel', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Discover models', exact: true }).click();
     await expect(transfers.getByRole('progressbar')).toBeVisible();
@@ -53,7 +53,8 @@ test('GGUF progress and explicit recovery survive every model category and route
   await transfers.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect.poll(() => state.legacy).toBe('cancelled');
   await expect(downloads).toHaveAttribute('open', '');
-  await expect(transfers).toContainText('Downloaded data is kept');
+  await expect(transfers.getByRole('status')).toContainText('2 KB / 8 KB');
+  await expect(transfers.getByRole('status')).toHaveAttribute('title',/Downloaded data is kept/);
   await transfers.getByRole('button', { name: 'Resume', exact: true }).dblclick();
   await expect.poll(() => state.mutations.length).toBe(2);
   expect(state.mutations[1]).toEqual({ path: '/v1/models/download', body: { model_id: 'retained-chat', repository: 'publisher/exact-source', file_name: 'weights/chat.Q4.gguf', quantization: 'Q4', enable_knowledge: false } });

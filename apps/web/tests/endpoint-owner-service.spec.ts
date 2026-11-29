@@ -7,6 +7,7 @@ async function restart(page:Page, directory:string) {
  const token=`owner-${Date.now()}`;await writeFile(join(directory,'restart-request'),token);
  await expect.poll(()=>readFile(join(directory,'restart-ack'),'utf8').catch(()=>''),{timeout:15_000}).toBe(token);
  await page.reload();
+ await page.locator('.model-endpoint-settings > summary').click();
 }
 async function reconcile(page:Page) {
  await page.locator('.endpoint-owner-record').getByRole('button',{name:'Reconcile recorded outcome',exact:true}).click();
@@ -22,7 +23,7 @@ test('actual service creates and updates owner configuration, survives a lost re
  const initial=await readState();expect(initial.write_available,initial.write_reason).toBe(true);expect(initial.entries).toEqual([]);
  const posts:string[]=[];page.on('request',request=>{if(request.method()==='POST')posts.push(new URL(request.url()).pathname);});
  await page.addInitScript(()=>{localStorage.setItem('offgrid.onboarding.complete','true');localStorage.setItem('offgrid.locale','en');});
- await page.goto('/ui/#/models');await page.getByRole('button',{name:'Configure endpoints',exact:true}).click();
+ await page.goto('/ui/#/models');await page.locator('.model-endpoint-settings > summary').click();await page.getByRole('button',{name:'Configure endpoints',exact:true}).click();
  await page.getByRole('button',{name:'Add endpoint',exact:true}).click();const dialog=page.getByRole('dialog');
  await dialog.getByLabel('Endpoint ID',{exact:true}).fill('isolated-owner');await dialog.getByLabel('New revision',{exact:true}).fill('r1');
  await dialog.getByLabel('HTTPS origin',{exact:true}).fill('https://fixture.example.test');await dialog.getByLabel('Allowed IP addresses (one per line)',{exact:true}).fill('192.0.2.9');
@@ -58,7 +59,7 @@ test('actual service creates and updates owner configuration, survives a lost re
  state=await readState();expect(state.records).toHaveLength(2);expect(state.records[1].state).toBe('published');expect(state.entries[0].revision).toBe('r2');
  expect((await request.get('/api/v2/inference-endpoints')).status()).toBe(503);
  const disabled=await request.post('/v1/chat/completions',{data:{model:'endpoint:isolated-owner@r1',messages:[{role:'user',content:'must not dispatch'}]}});expect(disabled.ok()).toBe(false);
- await page.reload();await page.getByRole('button',{name:'Configure endpoints',exact:true}).click();
+ await page.reload();await page.locator('.model-endpoint-settings > summary').click();await page.getByRole('button',{name:'Configure endpoints',exact:true}).click();
  await reconcile(page);await restart(page,fixture!);
  const next=page.locator('.endpoint-model').filter({hasText:'endpoint:isolated-owner@r2'});await expect(next).toContainText('Review required');
  await expect(next.getByRole('button',{name:'Check connection',exact:true})).toBeDisabled();
@@ -126,7 +127,7 @@ test('actual service creates and updates owner configuration, survives a lost re
  // must keep recovery discoverable without inventing a reset or enabling access.
  const journalPath=join(fixture!,'data','inference-endpoint-owner-journal.json');
  const damagedJournal='{fixture interrupted journal';await writeFile(journalPath,damagedJournal);
- await page.reload();await page.getByRole('button',{name:'Configure endpoints',exact:true}).click();
+ await page.reload();await page.locator('.model-endpoint-settings > summary').click();await page.getByRole('button',{name:'Configure endpoints',exact:true}).click();
  await expect(page.locator('.endpoint-owner-panel')).toContainText('Endpoint owner journal is unavailable');
  await expect(page.getByRole('button',{name:'Add endpoint',exact:true})).toBeDisabled();
  await page.getByRole('link',{name:'Workspace recovery',exact:true}).click();

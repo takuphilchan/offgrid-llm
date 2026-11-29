@@ -31,7 +31,7 @@ async function setup(page:Page,locale:LocaleCode='en',theme='light'){
 for(const [index,locale] of (Object.keys(languageRegistry) as LocaleCode[]).entries())test(`private batch review and results use the selected language: ${locale}`,async({page},info)=>{
  const writes=await setup(page,locale,index%2?'dark':'light');await page.setViewportSize({width:390,height:844});
  await page.locator('[data-knowledge-import]').setInputFiles(files.slice(0,2));
- const dialog=page.getByRole('dialog');await expect(dialog).toContainText(files[0].name);expect(writes).toEqual([]);
+ const dialog=page.locator('.library-import-review');await expect(dialog).toContainText(files[0].name);expect(writes).toEqual([]);
  await reviewKnowledgeImport(page,locale,policy.id);
  await expect(page.locator('.knowledge-import-results [data-state="added"]')).toHaveCount(2);
  expect(writes).toEqual(['accept import-1','retry import-1','accept import-2','retry import-2']);
@@ -43,10 +43,12 @@ test('dismissing review sends no files and a later selection needs fresh consent
  const writes=await setup(page),copy=collectionDestination('en');
  const [chooser]=await Promise.all([page.waitForEvent('filechooser'),page.getByRole('button',{name:'Add document',exact:true}).click()]);
  await chooser.setFiles(files[0]);
- const dialog=page.getByRole('dialog');await dialog.getByRole('combobox').selectOption(policy.id);await dialog.getByRole('checkbox',{name:copy.confirmFiles}).check();
- await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);expect(writes).toEqual([]);
+ const dialog=page.locator('.library-import-review');await dialog.getByRole('combobox').selectOption(policy.id);await dialog.getByRole('checkbox',{name:copy.confirmFiles}).check();
+ await page.keyboard.press('Escape');await expect(dialog).toContainText(files[0].name);expect(writes).toEqual([]);
+ await dialog.getByRole('button',{name:'Cancel',exact:true}).click();await expect(dialog).toHaveCount(0);expect(writes).toEqual([]);
  await expect(page.getByRole('button',{name:'Add document',exact:true})).toBeFocused();
- await page.locator('[data-knowledge-import]').setInputFiles(files[1]);await expect(dialog.getByRole('combobox')).toHaveValue('');
+ await page.locator('[data-knowledge-import]').setInputFiles(files[1]);await expect(dialog.getByRole('combobox')).toHaveValue('collection-records');
+ await expect(dialog.getByRole('checkbox').first()).not.toBeChecked();
  await expect(dialog.locator('button.primary-button')).toBeDisabled();expect(writes).toEqual([]);
 });
 
@@ -68,7 +70,7 @@ test('unavailable collections do not activate a legacy shared upload',async({pag
  await page.route('**/v1/collections',r=>r.fulfill({status:404,json:{error:'unsupported'}}));
  await page.route('**/v1/documents/ingest',r=>{legacy++;return r.abort();});
  await page.locator('[data-knowledge-import]').setInputFiles(files[0]);
- const dialog=page.getByRole('dialog');await expect(dialog.getByRole('alert')).toBeVisible();await expect(dialog.locator('button.primary-button')).toBeDisabled();
+ const dialog=page.locator('.library-import-review');await expect(dialog.getByRole('alert')).toBeVisible();await expect(dialog.locator('button.primary-button')).toBeDisabled();
  expect(writes).toEqual([]);expect(legacy).toBe(0);
 });
 

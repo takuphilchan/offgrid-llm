@@ -1,13 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { craftFixture } from './helpers/craft-fixture';
 import { accessGuidance } from '../src/i18n/access-guidance';
-import { profileSelectionPrompt } from '../src/i18n/agent-profiles';
 
-test('profile selection guidance and empty search preserve the selected draft',async({page})=>{
+test('the agent directory opens directly and empty search preserves the selected draft',async({page})=>{
  const state=await craftFixture(page,'en','light');
  await page.route('**/api/v2/agent-profiles/researcher/effective?*',r=>r.fulfill({json:{issues:[]}}));
  await page.goto('/ui/#/agents');
- await expect(page.locator('.profile-empty')).toHaveText(profileSelectionPrompt.en);
+ await expect(page.locator('.profile-directory .profile-start-chat')).toBeVisible();
+ await expect(page.locator('.profile-editor')).toHaveCount(0);
  await page.locator('.profile-list-item').click();const name=page.getByRole('textbox',{name:'Name',exact:true});
  await name.fill('Unsaved profile name');
  const search=page.getByRole('searchbox',{name:'Search agents'});await search.fill('absent profile');
@@ -27,14 +27,16 @@ for(const locale of ['en','fr','de','es','ar','sw','sn','nd','zu']) for(const wi
  const state=await craftFixture(page,locale,width===320?'light':'dark');await page.setViewportSize({width,height:700});
  await page.goto('/ui/#/settings');await expect(page.locator('#settings-language')).toBeVisible();
  await expect(page.locator('.settings-group:not([hidden]) h2')).toHaveCount(1);
- const fields=await page.locator('.settings-group .settings-panel').evaluateAll(rows=>rows.filter(row=>row.getClientRects().length>0&&row.children.length>1).map(row=>{
+ const fields=await page.locator('.general-preference-row').evaluateAll(rows=>rows.filter(row=>row.getClientRects().length>0&&row.children.length>1).map(row=>{
   const label=row.firstElementChild!.getBoundingClientRect(),control=row.lastElementChild!.getBoundingClientRect();
   return {label:{x:label.x,y:label.y,bottom:label.bottom,right:label.right},control:{x:control.x,y:control.y,width:control.width,right:control.right},columns:getComputedStyle(row).gridTemplateColumns};
  }));
  expect(fields.length).toBeGreaterThanOrEqual(1);
- if(width===1280){
-  for(const field of fields){expect(field.control.width).toBeLessThanOrEqual(321);const edge=locale==='ar'?'right':'x';expect(Math.abs(field.control[edge]-fields[0].control[edge])).toBeLessThanOrEqual(1);}
- }else for(const field of fields)expect(field.control.y).toBeGreaterThanOrEqual(field.label.bottom);
+ for(const field of fields){
+  expect(field.control.width).toBeLessThanOrEqual(321);
+  if(locale==='ar') expect(field.control.right).toBeLessThanOrEqual(field.label.x);
+  else expect(field.control.x).toBeGreaterThanOrEqual(field.label.right);
+ }
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
  await page.locator('#settings-language').focus();await expect(page.locator('#settings-language')).toBeFocused();
  expect(state.writes).toEqual([]);

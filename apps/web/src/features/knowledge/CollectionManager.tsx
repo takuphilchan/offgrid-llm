@@ -1,7 +1,7 @@
 import {useEffect,useId,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import {api,type PublicUser} from '../../api/client';
-import type {CollectionPolicy} from '../../api/collections';
+import {collectionActor,type CollectionPolicy} from '../../api/collections';
 import {useI18n} from '../../i18n';
 import {collectionDestination} from '../../i18n/collection-destination';
 import {collectionManagement} from '../../i18n/collection-management';
@@ -26,7 +26,7 @@ export function CollectionManager({close,changed,initial=''}:{close:()=>void;cha
  useEffect(()=>{
   const abort=new AbortController();operation.current=abort;setLoading(true);setError('');edit(undefined);
   void Promise.all([api.currentUser(),api.collections.list(abort.signal),api.collections.people(abort.signal).then(users=>({users,available:true})).catch(()=>({users:[],available:false}))]).then(([user,list,members])=>{
-   if(abort.signal.aborted)return;const owner=user.authenticated?user.user?.id??'':user.auth_required===false?'local':'';if(!owner)throw Error();
+   if(abort.signal.aborted)return;const owner=collectionActor(user);if(!owner)throw Error();
    setActor(owner);setCollections(list);setPeople(members.users);setDirectory(members.available);edit(list.find(p=>p.id===initial)??list[0]);setCreating(list.length===0);
   }).catch(()=>{if(!abort.signal.aborted)setError(collectionErrorMessage());}).finally(()=>{if(!abort.signal.aborted)setLoading(false);});
   return()=>abort.abort();
@@ -55,7 +55,7 @@ export function CollectionManager({close,changed,initial=''}:{close:()=>void;cha
   finally{lock.current=false;if(!abort.signal.aborted)setBusy(false);}
  };
  const users=[...new Set([...people.map(p=>p.id),...readers,...editors])].filter(user=>user!==selected?.owner&&(`${user} ${people.find(person=>person.id===user)?.username??''}`).toLocaleLowerCase(locale).includes(personQuery.toLocaleLowerCase(locale)));
- return createPortal(<dialog ref={dialog} className="history-delete-dialog collection-manager" aria-label={copy.title} onCancel={event=>{event.preventDefault();if(!busy)close();}}>
+ return createPortal(<dialog closedby="any" ref={dialog} className="history-delete-dialog collection-manager" aria-label={copy.title} onCancel={event=>{event.preventDefault();if(!busy)close();}}>
   <header className="collection-manager-heading"><div><Icon name="collections" size={22}/><h2>{copy.title}</h2></div><button type="button" className="icon-button" disabled={busy} aria-label={sourceClose[locale]} onClick={close}><Icon name="close" size={20}/></button></header>
   {loading&&<p role="status">{messages.common.loading}</p>}{error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
   <div className="collection-manager-layout"><nav className="collection-manager-list" aria-label={copy.title}>

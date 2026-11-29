@@ -36,6 +36,10 @@ export class VoiceCapture {
   private ended?: () => void;
   private automatic = false;
   private closed = false;
+  private watchdog?: ReturnType<typeof setInterval>;
+  private transcriptionTimer?: ReturnType<typeof setTimeout>;
+  private lastFrame = 0;
+  private lastTranscription = -Infinity;
   unsupported = false;
   private phase: ContinuousCapturePhase = 'permission';
 
@@ -74,7 +78,10 @@ export class VoiceCapture {
       this.automatic = settings.automatic;
       this.config().onCapability?.({...settings, reason: this.automatic ? undefined : 'echo_unverified'});
       if (!this.active()) { this.close(); return false; }
-      const context = new Context(); this.context = context;
+      // Recognition runtimes consume 16 kHz mono. Let Web Audio resample the
+      // device stream in its native audio graph, so captured WAVs can use the
+      // resident worker instead of falling back to a new CLI process each turn.
+      const context = new Context({sampleRate: 16_000}); this.context = context;
       try {
         if (!context.audioWorklet) throw new Error('AudioWorklet unavailable');
         await context.audioWorklet.addModule(pcmWorkletURL);
@@ -89,6 +96,7 @@ export class VoiceCapture {
       this.node.port.onmessage = event => {
         this.node?.port.postMessage('ack');
         if (!this.active()) return;
+        this.lastFrame = performance.now();
         try {
           const {sequence, samples} = event.data;
           if (!Number.isSafeInteger(sequence) || sequence < this.expected || !(samples instanceof Float32Array)) throw new Error('Invalid capture frame');
@@ -106,6 +114,12 @@ export class VoiceCapture {
       this.source = context.createMediaStreamSource(stream);
       this.silent = context.createGain(); this.silent.gain.value = 0;
       this.source.connect(this.node); this.node.connect(this.silent); this.silent.connect(context.destination);
+      // A suspended audio graph can leave resume() pending indefinitely. Also
+      // detect a live device that stops delivering frames without an ended event.
+      this.lastFrame = performance.now();
+      this.watchdog = setInterval(() => {
+        if (this.active() && performance.now() - this.lastFrame > 15_000) this.reject(new Error('Audio capture stopped delivering frames'));
+      }, 1000);
       await context.resume();
       if (!this.active()) return false;
       this.publish(); return true;
@@ -135,12 +149,22 @@ export class VoiceCapture {
       while (this.pending && this.active()) {
         const clip = this.pending; this.pending = undefined;
         try {
+          // A native lease can expire after 30 seconds of inactivity. A cold
+          // request includes USB verification and model loading even for one word.
+          const cold = performance.now() - this.lastTranscription >= 30_000;
+          const clipBudget = clip.samples.length / this.pcm!.sampleRate * 3000;
+          const deadline = Math.min(180_000, Math.max(30_000, clipBudget) + (cold ? 90_000 : 0));
+          this.transcriptionTimer = setTimeout(() => {
+            if (this.active()) this.reject(new DOMException('Speech recognition timed out', 'TimeoutError'));
+          }, deadline);
           const text = (await this.transcribe(recognitionWav(clip.samples, this.pcm!.sampleRate), this.controller.signal)).trim();
+          clearTimeout(this.transcriptionTimer);
           if (!this.active()) return;
+          this.lastTranscription = performance.now();
           if (text && !await this.config().onTranscript(text, clip.owner)) {
             this.reject(new Error('Voice input needs review before continuing')); return;
           }
-        } finally { if (this.active()) this.config().onSettled?.(clip.owner); }
+        } finally { clearTimeout(this.transcriptionTimer); if (this.active()) this.config().onSettled?.(clip.owner); }
       }
     } catch (reason) { if (this.active()) this.reject(reason); }
     finally { this.processing = false; this.publish(); }
@@ -156,6 +180,7 @@ export class VoiceCapture {
   close() {
     if (this.closed) return;
     this.closed = true; this.controller.abort();
+    clearInterval(this.watchdog); clearTimeout(this.transcriptionTimer);
     this.owner = undefined; this.pending = undefined; this.pcm?.reset();
     this.node?.port.postMessage('close');
     if (this.node) { this.node.port.onmessage = null; this.node.onprocessorerror = null; this.node.disconnect(); this.node.port.close(); }

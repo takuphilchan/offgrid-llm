@@ -1,6 +1,6 @@
 import {useEffect,useId,useRef,useState} from 'react';
 import {api} from '../../api/client';
-import type {CollectionPolicy} from '../../api/collections';
+import {collectionActor,type CollectionPolicy} from '../../api/collections';
 import {useI18n} from '../../i18n';
 import {collectionDestination} from '../../i18n/collection-destination';
 import {collectionErrorMessage} from '../../i18n/collection-errors';
@@ -9,7 +9,7 @@ import {CollectionAudience} from './CollectionAudience';
 
 // This review is local to one publication dialog. Never persist consent, infer
 // it from a remembered destination, or refresh the audience behind a checkmark.
-export function CollectionDestination({disabled,onChange,files=false}:{disabled:boolean;onChange:(policy:CollectionPolicy|undefined)=>void;files?:boolean}) {
+export function CollectionDestination({disabled,onChange,files=false,preferred}:{disabled:boolean;onChange:(policy:CollectionPolicy|undefined)=>void;files?:boolean;preferred?:string}) {
  const {locale,messages}=useI18n(),copy=collectionDestination(locale),id=useId();
  const [policies,setPolicies]=useState<CollectionPolicy[]>([]),[selected,setSelected]=useState<CollectionPolicy>();
  const [loading,setLoading]=useState(true),[error,setError]=useState(''),[name,setName]=useState(''),[confirmed,setConfirmed]=useState(false);
@@ -17,15 +17,25 @@ export function CollectionDestination({disabled,onChange,files=false}:{disabled:
  const reset=()=>{setSelected(undefined);setConfirmed(false);onChange(undefined);};
  const writable=(p:CollectionPolicy)=>p.id==='workspace'||p.owner===actor.current||p.editors.includes(actor.current);
  const load=async()=>{
-  if(disabled||locked.current)return;
+  if(locked.current)return;
   locked.current=true;reset();setLoading(true);setError('');
   operation.current?.abort();const abort=new AbortController();operation.current=abort;
   try {
    const [user,list]=await Promise.all([api.currentUser(),api.collections.list(abort.signal)]);
    if(abort.signal.aborted)return;
-   actor.current=user.authenticated?user.user?.id??'':user.auth_required===false?'local':'';
+   actor.current=collectionActor(user);
    if(!actor.current)throw Error();
-   setPolicies(list.filter(writable));
+   const available=list.filter(writable);
+   setPolicies(available);
+   if(preferred){
+    const initial=available.find(item=>item.id===preferred)??available.find(item=>item.id==='workspace')??(available.length===1?available[0]:undefined);
+    if(initial){
+     const current=await api.collections.get(initial.id,abort.signal);
+     if(abort.signal.aborted)return;
+     if(current.id!==initial.id||!writable(current))throw Error();
+     setSelected(current);
+    }
+   }
   }catch{if(!abort.signal.aborted){setPolicies([]);setError(collectionErrorMessage());}}
   finally{if(operation.current===abort){locked.current=false;if(!abort.signal.aborted)setLoading(false);}}
  };

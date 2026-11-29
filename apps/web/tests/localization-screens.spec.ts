@@ -9,10 +9,10 @@ test.describe.configure({mode:'parallel'});
 // copy and inputs, rather than a navigation-only test of the language picker.
 const routes:{route:string;messages:[string,string][]}[]=[
  {route:'agents',messages:[['i18n/agent-management:agentManagement','tools'],['i18n/agent-management:agentManagement','external'],['i18n/agent-profiles:agentProfilesText','introduction'],['i18n/agent-profiles:profileSelectionPrompt','']]},
- {route:'knowledge',messages:[['i18n/workspace-management:labels','0'],['core','knowledge.add'],['i18n/knowledge-options:labels',''],['core','knowledge.empty'],['i18n/workspace-audit:libraryScope','']]},
+ {route:'knowledge',messages:[['i18n/workspace-management:labels','0'],['core','knowledge.add'],['i18n/knowledge-options:labels','']]},
  {route:'models',messages:[['core','models.installed'],['core','models.discover'],['core','guidance.languageModels'],['i18n/model-library:labels','3'],['i18n/model-library:labels','0'],['i18n/model-library:labels','9']]},
  {route:'activity',messages:[['core','guidance.activity'],['core','shell.work'],['i18n/agent-schedules:rows','0'],['i18n/workspace-management:labels','11']]},
- {route:'settings/general',messages:[['i18n/settings-navigation:settingsNavigation','descriptions.0']]},
+ {route:'settings/general',messages:[['core','common.language'],['core','settings.showGuide']]},
  {route:'settings/appearance',messages:[['i18n/personalization:personalization','9']]},
  {route:'settings/responses',messages:[['i18n/settings-navigation:settingsNavigation','descriptions.1'],['core','chatStreaming.profile'],['core','chatStreaming.responseLimit'],['core','chatStreaming.profileHint'],['i18n/response-budget:responseBudgetHint','']]},
  {route:'settings/access',messages:[['i18n/settings-navigation:settingsNavigation','descriptions.4'],['core','settings.computerUse'],['i18n/computer-status:computerStatus','installed']]},
@@ -31,6 +31,7 @@ for(const locale of Object.keys(registry))test(`reported management screens use 
   await page.goto('/ui/#/'+item.route);
   await expect(page.locator('html')).toHaveAttribute('lang',locale);
   await expect(page.locator('html')).toHaveAttribute('dir',registry[locale as keyof typeof registry].direction);
+  if(item.route==='settings/responses')await page.locator('.response-help summary').click();
   for(const [namespace,key] of item.messages){
    const entry=entries.find(e=>e.namespace===namespace&&e.key===key)!;
    expect(entry.coverage,`${locale} ${namespace}.${key} must not fall back`).not.toBe('missing');

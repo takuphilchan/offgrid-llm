@@ -30,7 +30,8 @@ for (const locale of ['en', 'fr', 'de', 'es', 'ar', 'sw', 'sn', 'nd', 'zu'] as L
   expect(documentReads).toBe(before + 1);
   const copy = knowledgeScope[locale];
   await page.getByRole('checkbox', { name: `${copy.select}: ${document.name}` }).check();
-  await page.getByRole('button', { name: `${copy.ask} · 1/16`, exact: true }).click();
+  await expect(page.locator('.knowledge-selection')).toContainText('1/16');
+  await page.locator('.knowledge-selection').getByRole('button', { name: copy.ask, exact: true }).click();
   await expect(page.locator('.composer-source-scope')).toContainText(document.name);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   expect(mutations).toEqual([]);

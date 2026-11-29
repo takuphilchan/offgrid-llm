@@ -50,7 +50,7 @@ export function FileKnowledgeImport({ session, file, close }: { session: string;
    setResult(imports.unknown);
   } finally { lock.current = false; if (!abort.signal.aborted) setBusy(false); }
  };
- return createPortal(<dialog ref={dialog} className="history-delete-dialog" aria-label={copy.title} onCancel={event => { event.preventDefault(); if (!busy) close(); }}>
+ return createPortal(<dialog closedby="any" ref={dialog} className="history-delete-dialog" aria-label={copy.title} onCancel={event => { event.preventDefault(); if (!busy) close(); }}>
   <h2>{copy.title}</h2><p><strong><bdi>{file.name}</bdi></strong></p><p>{collectionDestination(locale).copy}</p>
   {ready === undefined && !error && <p role="status">{messages.common.loading}</p>}
   {ready === false && <p>{copy.setup}</p>}
