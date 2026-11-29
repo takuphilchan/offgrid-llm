@@ -22,19 +22,19 @@ test('capture documentation quick access input and reply', async ({ page }) => {
     } });
   });
   const model = 'Qwen2.5-7B-Instruct-Q4_K_M';
-  const session = { name: 'Project launch checklist', model_id: model,
+  const session = { name: 'Workshop packing list', model_id: model,
     updated_at: '2026-11-16T09:00:00Z', messages: [
-      { role: 'user', content: 'Give me a short checklist for sharing my local project.' },
-      { role: 'assistant', content: '**Before you share it**\n\n1. Run the checks and review any failures.\n2. Remove credentials and personal sample data.\n3. Include setup instructions and a working example.\n\nKeep a copy of the version you tested.' },
+      { role: 'user', content: 'What should I pack for an offline workshop?' },
+      { role: 'assistant', content: '**Pack these three things**\n\n1. A prepared OffGrid USB and a tested laptop.\n2. The handout and a sample document for paired practice.\n3. A charger and the display adapter for the room.' },
     ] };
   await page.route('**/v1/models', r => r.fulfill({ json: { data: [{ id: model, type: 'chat' }] } }));
   await page.route('**/v1/sessions', r => r.fulfill({ json: { sessions: [session] } }));
-  await page.route('**/v1/sessions/Project%20launch%20checklist', r => r.fulfill({ json: session }));
+  await page.route('**/v1/sessions/Workshop%20packing%20list', r => r.fulfill({ json: session }));
   await page.setViewportSize({ width: 720, height: 164 });
   await page.goto('/ui/#/chat/new');
   await expect(page.locator('.app-shell')).toHaveClass(/command-window/);
   const editor = page.locator('.composer textarea');
-  await editor.fill('Help me prepare this project for launch.');
+  await editor.fill('What should I pack for an offline workshop?');
   await expect(editor).toBeInViewport();
   await expect(page.locator('.composer-actions .model-select-trigger')).toBeInViewport();
   await page.evaluate(() => document.fonts.ready);
@@ -44,7 +44,7 @@ test('capture documentation quick access input and reply', async ({ page }) => {
   await page.evaluate(() => window.electron!.expandCommandWindow!());
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.locator('.history-open').filter({ hasText: session.name }).click();
-  await expect(page.locator('.message.assistant')).toContainText('Before you share it');
+  await expect(page.locator('.message.assistant')).toContainText('Pack these three things');
   await page.evaluate(() => window.electron!.openCommandWindow!());
   await page.setViewportSize({ width: 720, height: 540 });
   await expect(page.locator('#workspace-sidebar')).toBeHidden();

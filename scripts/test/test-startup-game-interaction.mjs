@@ -10,7 +10,7 @@ const require=createRequire(path.join(root,'apps/web/package.json'));
 const {chromium}=require('playwright');
 const browser=await chromium.launch();
 try {
-  const page=await browser.newPage({viewport:{width:1280,height:760},hasTouch:true});
+  const page=await browser.newPage({viewport:{width:1280,height:760},hasTouch:true,deviceScaleFactor:process.env.OFFGRID_DOC_CAPTURES==='1'?2:1});
   const cdp=await page.context().newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
   await page.addInitScript(()=>{
@@ -41,6 +41,12 @@ try {
   assert.equal(await cells.first().textContent(),'X'); assert.equal(await cells.nth(4).textContent(),'O');
   await cells.nth(8).focus(); await cells.nth(8).press('Space');
   assert.equal(await cells.nth(8).textContent(),'X');
+  if (process.env.OFFGRID_DOC_CAPTURES === '1') {
+    const directory=path.join(root,'build/documentation-captures');
+    await fs.mkdir(directory,{recursive:true});
+    await page.evaluate(()=>document.fonts.ready);
+    await page.screenshot({path:path.join(directory,'starter-startup.png'),animations:'disabled'});
+  }
   const rounds=await page.evaluate(async()=>{
     const host=document.createElement('aside');
     document.body.append(host);

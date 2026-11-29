@@ -102,8 +102,8 @@
       "file": "agent-workspace-light.png",
       "width": 2880,
       "height": 1800,
-      "bytes": 204989,
-      "sha256": "ba04f8e014a922113ce35f90dbf3433887f2396bff3f7fe7984cbd4fd008636e"
+      "bytes": 197626,
+      "sha256": "811095e87e9f7066262aaf157e4cc07e66fb9c629ded622a63b201cbf22cc2ba"
     },
     {
       "file": "voice-listening-light.png",
@@ -123,15 +123,23 @@
       "file": "quick-access-input.png",
       "width": 1440,
       "height": 328,
-      "bytes": 17688,
-      "sha256": "7e342053e4ed36302ea9b8b6d4d44a10154197e161a22b5cb1faedc87455773c"
+      "bytes": 18973,
+      "sha256": "11a7600d95fae2290cd3fe0e24bdc0ec3c15c2fad033571969b9b9a98b36a5a8"
     },
     {
       "file": "quick-access-reply.png",
       "width": 1440,
       "height": 1080,
-      "bytes": 74535,
-      "sha256": "4c7548cb494386ffc213daf4bb8efe5519cb3a08932bfd040c6a066d141cccfc"
+      "bytes": 64488,
+      "sha256": "87df76ed38e5fcda6e444155e7ffb0a38fa9aaa4fa0a88dab3a576a4b4d6959e"
+    },
+    {
+      "file": "starter-startup.png",
+      "width": 2560,
+      "height": 1520,
+      "bytes": 73020,
+      "sha256": "e484ba94d70b952befa905e8e77a6cb21b7cb16ea934324c4d5b4cccd3f250b3"
     }
-  ]
+  ],
+  "asset_directory": "v0.5.0"
 }
