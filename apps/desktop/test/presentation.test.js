@@ -4,7 +4,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const { normalize, readCopy } = require('../presentation');
-const catalog = readCopy(path.join(__dirname, '../../web/public'));
+const catalog = readCopy(path.join(__dirname, '../../web/src/i18n'));
 
 test('missing or damaged optional presentation assets retain safe startup defaults',()=>{
  const {loadAssets}=require('../presentation');
