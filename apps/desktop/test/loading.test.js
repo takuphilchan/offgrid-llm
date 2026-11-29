@@ -10,8 +10,11 @@ test('startup shows recovery and subscribes once without authorizing navigation'
   const elements = new Map();
   let subscription;
   let probes = 0;
+  let paint;
+  const marks = [];
   const sandbox = vm.createContext({
-    performance: {now:()=>0}, setInterval:()=>1, clearInterval(){},
+    requestAnimationFrame: callback => { paint = callback; },
+    performance: {mark:(name,{detail})=>marks.push([name,detail])},
     document: { documentElement: { dataset: {}, style: {setProperty(){},removeProperty(){}} }, querySelectorAll: () => [], getElementById(id) {
       if (!elements.has(id)) elements.set(id, { hidden: false, classList: { toggle() {} }, textContent: '', addEventListener() {} });
       return elements.get(id);
@@ -26,6 +29,8 @@ test('startup shows recovery and subscribes once without authorizing navigation'
     }
   });
   new vm.Script(source).runInContext(sandbox);
+  paint();
+  assert.deepEqual(marks,[['offgrid-startup-first-frame','loading']]);
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(probes, 1);
   assert.equal(elements.get('service-version').textContent, '0.4.3-history-dev');

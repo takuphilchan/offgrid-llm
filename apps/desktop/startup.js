@@ -9,6 +9,11 @@ const game = window.OffGridGame?.mount(document.querySelector('.startup-game'), 
 });
 window.addEventListener('pagehide',()=>game?.dispose(),{once:true});
 let lastState = { state: 'checking' };
+// Keep the first painted state observable even after a fast handshake.
+requestAnimationFrame(() => {
+  const surface = byId('recovery').hidden ? 'loading' : 'recovery';
+  performance.mark('offgrid-startup-first-frame', {detail: surface});
+});
 const t = key => preferences?.copy?.[key] ?? key;
 function applyPresentation(value) {
   preferences = value;

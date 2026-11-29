@@ -40,7 +40,9 @@ for (const locale of Object.keys(catalog)) test(`startup applies ${locale} and s
   const elements = new Map();
   const documentElement = { dataset: {}, style: {setProperty(){},removeProperty(){}} };
   const sandbox = vm.createContext({
-    performance: {now:()=>0}, setInterval:()=>1, clearInterval(){},
+    requestAnimationFrame:setImmediate, performance:{mark(name,{detail}){
+      assert.equal(name,'offgrid-startup-first-frame');assert.equal(detail,'loading');
+    }},
     document: { documentElement, querySelectorAll: () => [], getElementById(id) {
       if (!elements.has(id)) elements.set(id, { hidden: false, classList: { toggle() {} }, textContent: '', addEventListener() {} });
       return elements.get(id);

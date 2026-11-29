@@ -309,13 +309,14 @@ async function createMainWindow() {
   mainWindow.on('closed', () => { mainWindow = null; startupMoves = undefined; });
   // Render first. Backend discovery/startup never blocks creation of the window.
   await openingWindow.loadFile(path.join(__dirname, 'loading.html'));
-  // Show the composed, localized entrance at its saved size. Service
-  // discovery proceeds independently of painting this local document.
-  if (showOnCreate) void firstPaint.then(() => {
+  // On a visible launch, present the local entrance before backend discovery
+  // can replace it with a workspace or a recovery screen.
+  if (showOnCreate) {
+    await firstPaint;
     if (quitting || openingWindow.isDestroyed()) return;
     if (state.isMaximized) openingWindow.maximize();
     openingWindow.show();
-  });
+  }
   showWorkspace();
 }
 

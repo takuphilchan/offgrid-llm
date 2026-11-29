@@ -18,6 +18,7 @@ assert.ok(process.argv[2], 'Pass the packaged desktop executable');
 const binary = resolve(process.argv[2]);
 const ui = join(root, 'apps/web/dist');
 const version = JSON.parse(await readFile(join(root, 'apps/desktop/package.json'), 'utf8')).version;
+require(join(root,'apps/desktop/presentation-pack.cjs')).verifyExecutable(binary,version);
 const uiBuild = createHash('sha256').update((await readFile(join(ui, 'index.html'), 'utf8')).replace(/\r\n/g, '\n')).digest('hex');
 // Windows runner TEMP may use an 8.3 alias; PowerShell expands it on entry.
 // Compare the same canonical directory identity after Agent exits.
