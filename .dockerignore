@@ -30,6 +30,10 @@ apps/desktop/*
 !apps/desktop/startup-surface.css
 !apps/desktop/startup-welcome.js
 !apps/desktop/workspace-startup.js
+!apps/desktop/startup-game.js
+!apps/desktop/action-colors.css
+!apps/desktop/scrollbars.css
+!apps/desktop/overlay-surfaces.css
 apps/computer/
 examples/
 installers/
