@@ -20,6 +20,9 @@ func renderIntegrationReport(p cli.Presenter, action string, r integrations.Host
 	state := "Setup needed"
 	if r.Ready {
 		state = "Ready to test"
+		if r.Smoke.State == "passed" {
+			state = "Ready"
+		}
 	}
 	if action == "run" && r.Phase != "inspect" {
 		state = strings.ReplaceAll(r.Phase, "_", " ")
@@ -65,10 +68,10 @@ func renderIntegrationReport(p cli.Presenter, action string, r integrations.Host
 			p.Note("Choose an installed model with sufficient context before setup or launch. Setup cannot increase available memory.")
 			p.Detail("Model option", "--model MODEL")
 		} else if setupNeeded {
-			p.Note("Run " + integrationNextCommand(r.ID, "configure") + " in this environment to review setup.")
-		}
-		if runtime.GOOS == "windows" && !r.Runtime.Installed {
-			p.Note("If you installed the agent in WSL, run OffGrid from that WSL terminal instead.")
+			if runtime.GOOS == "windows" && !r.Runtime.Installed {
+				p.Note("For offline setup, place the " + name + " Windows pack in agent-runtimes beside offgrid.exe.")
+			}
+			p.Detail("Set up", integrationNextCommand(r.ID, "configure"))
 		}
 	}
 	if r.Ready {
@@ -76,9 +79,15 @@ func renderIntegrationReport(p cli.Presenter, action string, r integrations.Host
 			p.Note(warning)
 		}
 		if action != "run" {
-			p.Detail("Model reply", r.Smoke.State)
-			p.Detail("Tool workflow", r.Workflow.State)
-			p.Note("Verify a reply: " + integrationNextCommand(r.ID, "test"))
+			if r.Smoke.State != "" && r.Smoke.State != "unverified" {
+				p.Detail("Model reply", r.Smoke.State)
+			}
+			if r.Workflow.State != "" && r.Workflow.State != "unverified" {
+				p.Detail("Tool workflow", r.Workflow.State)
+			}
+			if r.Smoke.State != "passed" {
+				p.Note("Verify a reply: " + integrationNextCommand(r.ID, "test"))
+			}
 		}
 	}
 	if r.Verification != nil {

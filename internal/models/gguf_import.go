@@ -17,6 +17,7 @@ import (
 var ErrGGUFImportInvalid = errors.New("invalid single-file GGUF import")
 var ErrGGUFImportExists = errors.New("model filename already exists")
 var ErrGGUFImportBusy = errors.New("another model import is active")
+var ErrGGUFImportSpace = errors.New("insufficient free space on the model drive")
 var splitGGUFName = regexp.MustCompile(`(?i)-\d{5}-of-\d{5}\.gguf$`)
 
 // GGUFImportReceipt records storage only, not runtime or model qualification.
@@ -86,6 +87,9 @@ func (r *Registry) importGGUF(ctx context.Context, name string, size int64, inpu
 			return receipt, ErrGGUFImportExists
 		}
 	}
+	if available, err := getDiskSpace(r.modelsDir); err == nil && available < size {
+		return receipt, ErrGGUFImportSpace
+	}
 	stage := ".offgrid-import-" + rand.Text() + ".tmp"
 	f, err := root.OpenFile(stage, os.O_CREATE|os.O_EXCL|os.O_RDWR, 0600)
 	if err != nil {
@@ -127,9 +131,7 @@ func (r *Registry) importGGUF(ctx context.Context, name string, size int64, inpu
 	if err = ctx.Err(); err != nil {
 		return receipt, err
 	}
-	// A hard link provides atomic no-replace publication on supported local
-	// filesystems. If unavailable, fail safely instead of falling back to overwrite.
-	if err = root.Link(stage, name); err != nil {
+	if err = publishStagedGGUF(root, stage, name); err != nil {
 		if errors.Is(err, os.ErrExist) {
 			return receipt, ErrGGUFImportExists
 		}
@@ -149,20 +151,21 @@ func checkImportedGGUFMetadata(f *os.File, count uint64) error {
 		return ErrGGUFImportInvalid
 	}
 	architecture := ""
+	reader := newGGUFMetadataReader(f, 24)
 	for i := uint64(0); i < count; i++ {
-		position, err := f.Seek(0, io.SeekCurrent)
+		position, err := reader.Seek(0, io.SeekCurrent)
 		if err != nil || position > ggufMetadataScanLimit {
 			return ErrGGUFImportInvalid
 		}
-		key, err := readGGUFString(f)
+		key, err := readGGUFString(reader)
 		if err != nil || strings.HasPrefix(key, "split.") {
 			return ErrGGUFImportInvalid
 		}
-		kind, err := readU32(f)
+		kind, err := readU32(reader)
 		if err != nil {
 			return err
 		}
-		value, err := readGGUFValue(f, kind, key == "general.architecture", 0)
+		value, err := readGGUFValue(reader, kind, key == "general.architecture", 0)
 		if err != nil {
 			return err
 		}
@@ -173,7 +176,7 @@ func checkImportedGGUFMetadata(f *os.File, count uint64) error {
 			architecture, _ = value.(string)
 		}
 	}
-	position, err := f.Seek(0, io.SeekCurrent)
+	position, err := reader.Seek(0, io.SeekCurrent)
 	info, statErr := f.Stat()
 	if err != nil || statErr != nil || position >= info.Size() || position > ggufMetadataScanLimit || strings.TrimSpace(architecture) == "" || architecture == "clip" {
 		return ErrGGUFImportInvalid

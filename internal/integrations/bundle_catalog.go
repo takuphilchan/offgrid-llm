@@ -22,7 +22,13 @@ var bundledProviders = map[string]bundleDefinition{
 	"hermes": {"plugins/hermes/offgrid", HermesPluginPath, func(string) []string {
 		return []string{"Run offgrid hermes install to configure and verify the provider"}
 	}},
-	"openclaw": {"plugins/openclaw/offgrid", func(home string) string { return filepath.Join(home, ".offgrid", "integrations", "openclaw-offgrid") }, func(path string) []string {
+	"openclaw": {"plugins/openclaw/offgrid", func(home string) string {
+		root := os.Getenv("OFFGRID_INTEGRATION_BUNDLES_DIR")
+		if root == "" {
+			root = filepath.Join(home, ".offgrid", "integrations")
+		}
+		return filepath.Join(root, "openclaw-offgrid")
+	}, func(path string) []string {
 		return []string{fmt.Sprintf("openclaw plugins install --link %q", path), "Run offgrid openclaw install to configure and verify the provider"}
 	}},
 }

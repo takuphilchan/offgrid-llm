@@ -16,6 +16,12 @@ type PromptTokenCounter interface {
 	CountPromptTokens(context.Context, *api.ChatCompletionRequest) (int, error)
 }
 
+// PromptPrefixPreparer evaluates a service-owned system prefix, discarding at
+// most one probe token. The caller must retain the ordinary model lifecycle/admission lease.
+type PromptPrefixPreparer interface {
+	PreparePromptPrefix(context.Context, *api.ChatCompletionRequest) (int, error)
+}
+
 // TokenCallback is called for each token during streaming
 type TokenCallback func(token string) error
 

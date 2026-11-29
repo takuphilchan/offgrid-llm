@@ -24,7 +24,7 @@ func (e *LlamaHTTPEngine) CountPromptTokens(ctx context.Context, request *api.Ch
 	defer cancel()
 	copy := *request
 	copy.Model, copy.Stream, copy.StreamOptions = "", false, nil
-	body, err := marshalLlamaRequest(&copy)
+	body, err := marshalLlamaRequest(&copy, requiresSingleSystem(request.Model, e.modelPath))
 	if err != nil {
 		return 0, err
 	}

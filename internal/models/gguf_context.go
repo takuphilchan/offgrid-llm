@@ -1,6 +1,7 @@
 package models
 
 import (
+	"bufio"
 	"encoding/binary"
 	"fmt"
 	"io"
@@ -16,9 +17,12 @@ const (
 // GGUFContextProfile contains only bounded, architecture-level metadata needed
 // for context admission. It deliberately does not load tensors or tokenizer data.
 type GGUFContextProfile struct {
-	Architecture       string
-	ContextLength      int
-	KVElementsPerToken int64
+	Architecture         string
+	ArtifactName         string
+	ArtifactOrganization string
+	ArtifactLicense      string
+	ContextLength        int
+	KVElementsPerToken   int64
 }
 
 // ReadGGUFContextProfile reads the small scalar portion of a GGUF header. Unknown
@@ -30,7 +34,34 @@ func ReadGGUFContextProfile(path string) (GGUFContextProfile, error) {
 		return GGUFContextProfile{}, err
 	}
 	defer f.Close()
-	return readGGUFContextProfile(f)
+	return readGGUFContextProfile(newGGUFMetadataReader(f, 0))
+}
+
+// Metadata parsers only move forward and query their current position. Buffer
+// tokenizer tables so their many short strings do not each cause a disk read.
+type ggufMetadataReader struct {
+	buffer   *bufio.Reader
+	position int64
+}
+
+func newGGUFMetadataReader(f *os.File, offset int64) *ggufMetadataReader {
+	region := io.NewSectionReader(f, offset, ggufMetadataScanLimit-offset)
+	return &ggufMetadataReader{bufio.NewReaderSize(region, 64<<10), offset}
+}
+
+func (r *ggufMetadataReader) Read(p []byte) (int, error) {
+	n, err := r.buffer.Read(p)
+	r.position += int64(n)
+	return n, err
+}
+
+func (r *ggufMetadataReader) Seek(n int64, whence int) (int64, error) {
+	if whence != io.SeekCurrent || n < 0 || n > ggufMetadataScanLimit-r.position {
+		return r.position, fmt.Errorf("GGUF metadata offset outside scan limit")
+	}
+	discarded, err := r.buffer.Discard(int(n))
+	r.position += int64(discarded)
+	return r.position, err
 }
 
 func readGGUFContextProfile(r io.ReadSeeker) (GGUFContextProfile, error) {
@@ -65,14 +96,29 @@ func readGGUFContextProfile(r io.ReadSeeker) (GGUFContextProfile, error) {
 		if err != nil {
 			return GGUFContextProfile{}, err
 		}
-		wantedString := key == "general.architecture"
+		wantedString := key == "general.architecture" || key == "general.name" || key == "general.organization" || key == "general.license"
 		wantedNumber := contextMetadataKey(key)
 		value, err := readGGUFValue(r, valueType, wantedString || wantedNumber, 0)
 		if err != nil {
 			return GGUFContextProfile{}, fmt.Errorf("read GGUF metadata %q: %w", key, err)
 		}
-		if wantedString {
-			profile.Architecture, _ = value.(string)
+		if s, ok := value.(string); wantedString && ok {
+			switch key {
+			case "general.architecture":
+				profile.Architecture = s
+			case "general.name", "general.organization", "general.license":
+				// Display hints share the existing header scan and its early exit.
+				if len(s) <= 256 && !strings.ContainsAny(s, "\x00\r\n\t") {
+					switch key {
+					case "general.name":
+						profile.ArtifactName = strings.TrimSpace(s)
+					case "general.organization":
+						profile.ArtifactOrganization = strings.TrimSpace(s)
+					case "general.license":
+						profile.ArtifactLicense = strings.TrimSpace(s)
+					}
+				}
+			}
 		}
 		if wantedNumber && ggufIntegerType(valueType) {
 			if number, ok := value.(uint64); ok {
@@ -175,11 +221,19 @@ func readGGUFValue(r io.ReadSeeker, valueType uint32, capture bool, depth int) (
 	}
 	switch valueType {
 	case 8: // string
-		value, err := readGGUFString(r)
 		if !capture {
+			length, err := readU64(r)
+			if err != nil || length > ggufStringLimit {
+				return nil, fmt.Errorf("invalid GGUF string length")
+			}
+			if buffered, ok := r.(*ggufMetadataReader); ok {
+				_, err = buffered.Seek(int64(length), io.SeekCurrent)
+			} else {
+				_, err = io.CopyN(io.Discard, r, int64(length))
+			}
 			return nil, err
 		}
-		return value, err
+		return readGGUFString(r)
 	case 9: // array
 		elementType, err := readU32(r)
 		if err != nil {

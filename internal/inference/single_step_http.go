@@ -21,7 +21,7 @@ func singleStepRequest(req *api.ChatCompletionRequest) bool {
 	return req.SingleStepTools && req.ParallelToolCalls != nil && !*req.ParallelToolCalls && len(req.Tools) > 0 && req.ToolChoice != "none"
 }
 
-func marshalLlamaRequest(req *api.ChatCompletionRequest) ([]byte, error) {
+func marshalLlamaRequest(req *api.ChatCompletionRequest, singleSystem ...bool) ([]byte, error) {
 	if err := req.ResponseFormat.Validate(); err != nil {
 		return nil, err
 	}
@@ -36,7 +36,16 @@ func marshalLlamaRequest(req *api.ChatCompletionRequest) ([]byte, error) {
 	}
 	req = &prepared
 	if !singleStepRequest(req) {
-		return json.Marshal(req)
+		if len(singleSystem) > 0 && singleSystem[0] {
+			prepared.Messages, imageErr = llamaSystemMessages(prepared.Messages)
+			if imageErr != nil {
+				return nil, imageErr
+			}
+		}
+		return json.Marshal(struct {
+			*api.ChatCompletionRequest
+			TemplateKwargs map[string]bool `json:"chat_template_kwargs,omitempty"`
+		}{req, llamaTemplateKwargs(req)})
 	}
 	copy := *req
 	copy.Tools, copy.ToolChoice = nil, nil
@@ -112,10 +121,63 @@ func marshalLlamaRequest(req *api.ChatCompletionRequest) ([]byte, error) {
 	for i := range copy.Messages {
 		copy.Messages[i] = singleStepHistoryMessage(copy.Messages[i])
 	}
+	if len(singleSystem) > 0 && singleSystem[0] {
+		copy.Messages, err = llamaSystemMessages(copy.Messages)
+		if err != nil {
+			return nil, err
+		}
+	}
 	return json.Marshal(struct {
 		api.ChatCompletionRequest
-		Format any `json:"response_format"`
-	}{copy, map[string]any{"type": "json_schema", "json_schema": map[string]any{"name": "offgrid_single_step_v1", "strict": true, "schema": map[string]any{"oneOf": branches}}}})
+		Format         any             `json:"response_format"`
+		TemplateKwargs map[string]bool `json:"chat_template_kwargs,omitempty"`
+	}{copy, map[string]any{"type": "json_schema", "json_schema": map[string]any{"name": "offgrid_single_step_v1", "strict": true, "schema": map[string]any{"oneOf": branches}}}, llamaTemplateKwargs(&copy)})
+}
+
+func llamaTemplateKwargs(req *api.ChatCompletionRequest) map[string]bool {
+	if req.DisableThinking {
+		return map[string]bool{"enable_thinking": false}
+	}
+	return nil
+}
+
+func requiresSingleSystem(model, modelPath string) bool {
+	return strings.Contains(strings.ToLower(model), "qwen3.5") || strings.Contains(strings.ToLower(modelPath), "qwen3.5")
+}
+
+// Templates such as Qwen3.5 accept exactly one leading system message. Keep
+// service instructions in their original order at system priority; never
+// promote user/tool content or mutate the durable conversation. Counting and
+// generation both use this same wire projection.
+func llamaSystemMessages(messages []api.ChatMessage) ([]api.ChatMessage, error) {
+	var instructions []string
+	remaining := make([]api.ChatMessage, 0, len(messages))
+	for _, message := range messages {
+		if message.Role != "system" {
+			remaining = append(remaining, message)
+			continue
+		}
+		content, ok := message.Content.(string)
+		if !ok {
+			// Leave an already valid single leading message unchanged, including
+			// multipart content. Unsupported merges must not silently lose data.
+			if len(messages) > 0 && messages[0].Role == "system" {
+				single := true
+				for _, other := range messages[1:] {
+					single = single && other.Role != "system"
+				}
+				if single {
+					return messages, nil
+				}
+			}
+			return nil, fmt.Errorf("multiple system messages require text content for this runtime")
+		}
+		instructions = append(instructions, content)
+	}
+	if len(instructions) == 0 {
+		return messages, nil
+	}
+	return append([]api.ChatMessage{{Role: "system", Content: strings.Join(instructions, "\n\n")}}, remaining...), nil
 }
 
 // Parameter schemas have their own JSON-pointer root. Embedding several tool

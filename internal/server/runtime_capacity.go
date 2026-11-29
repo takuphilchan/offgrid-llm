@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"github.com/takuphilchan/offgrid-llm/internal/resource"
 	"github.com/takuphilchan/offgrid-llm/pkg/api"
 	"time"
@@ -23,12 +24,31 @@ func (s *Server) checkModelLoadCapacity(ctx context.Context, modelID string, req
 	if err != nil {
 		return err
 	}
+	parked := false
 	return waitForLoadCapacity(ctx, 3*time.Second, 100*time.Millisecond, func() error {
-		resources, err := resource.DetectResources()
+		detect := resource.DetectMemoryResources
+		if s.config.EnableGPU {
+			detect = resource.DetectResources
+		}
+		resources, err := detect()
 		if err != nil {
 			return fmt.Errorf("cannot measure memory before model loading: %w", err)
 		}
-		return checkContextCapacity(metadata, resources, requested, s.config.KVCacheType, s.config.InferenceSlots, s.config.EnableGPU, s.config.EnableGPU && s.config.NumGPULayers == 0)
+		err = checkContextCapacity(metadata, resources, requested, s.config.KVCacheType, s.config.InferenceSlots, s.config.EnableGPU, s.config.EnableGPU && s.config.NumGPULayers == 0)
+		if err != nil && !parked && s.embeddingEngine != nil {
+			var parkErr error
+			parked, parkErr = s.embeddingEngine.ParkIdle()
+			if parkErr != nil {
+				return fmt.Errorf("release idle embedding worker before model load: %w", parkErr)
+			}
+			if parked {
+				log.Printf("Released idle embedding worker before loading %s; rechecking memory", modelID)
+			}
+		}
+		if err != nil && metadata != nil {
+			return fmt.Errorf("%w (free host memory %d MiB, model file %d MiB)", err, resources.AvailableHostMemoryMB(), (metadata.Size+(1<<20)-1)>>20)
+		}
+		return err
 	})
 }
 

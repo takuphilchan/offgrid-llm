@@ -79,8 +79,9 @@ type AgentConfig struct {
 	ComputerApprovalMode          string        `json:"computer_approval_mode,omitempty"`
 	ComputerExpectedText          string        `json:"computer_expected_text,omitempty"`
 	ComputerVerification          string        `json:"computer_verification,omitempty"`
-	MaxIterations                 int           `json:"max_iterations"`         // Maximum reasoning steps
-	MaxTokens                     int           `json:"max_tokens"`             // Max tokens per LLM call
+	MaxIterations                 int           `json:"max_iterations"` // Maximum reasoning steps
+	MaxTokens                     int           `json:"max_tokens"`     // Max tokens per LLM call
+	TopP                          *float32      `json:"top_p,omitempty"`
 	Temperature                   float64       `json:"temperature"`            // LLM temperature
 	TimeoutPerStep                time.Duration `json:"timeout_per_step"`       // Timeout for each step
 	EnableMemory                  bool          `json:"enable_memory"`          // Use conversation memory
@@ -132,6 +133,10 @@ func (config AgentConfig) validateExecution() error {
 }
 
 func (config AgentConfig) initialSystemPrompt() (string, error) {
+	return config.initialRunPrompt(false)
+}
+
+func (config AgentConfig) initialRunPrompt(ordinaryChat bool) (string, error) {
 	if config.ReasoningStyle != "" && config.ReasoningStyle != "react" && config.ReasoningStyle != "plan-execute" && config.ReasoningStyle != "cot" {
 		return "", fmt.Errorf("unsupported agent style")
 	}
@@ -144,6 +149,9 @@ func (config AgentConfig) initialSystemPrompt() (string, error) {
 	}
 	if config.ToolAdapter != nil && config.ToolAdapter.Adapter == inference.NativeAgentToolAdapter {
 		prompt = appendPromptInstruction(prompt, nativeDecisionInstruction)
+	}
+	if ordinaryChat {
+		return appendPromptInstruction(prompt, "Write the requested answer in the conversation. Use tool discovery only for questions about available capabilities."), nil
 	}
 	switch config.ReasoningStyle {
 	case "", "react":

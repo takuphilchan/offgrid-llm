@@ -3,6 +3,7 @@
 package audio
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -11,7 +12,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"sync"
 )
@@ -49,6 +49,8 @@ type Engine struct {
 	sampleRate int
 	runtime    RuntimeConfig
 	worker     *managedWorker
+	nativeASR  *nativeWhisper
+	nativeTTS  *nativePiper
 }
 
 // Config holds audio engine configuration
@@ -154,8 +156,20 @@ func NewEngine(cfg Config) (*Engine, error) {
 	if e.whisperPath == "" {
 		e.whisperPath = e.findWhisper()
 	}
+	// Only managed packages retain native model memory. Legacy installations
+	// keep their existing CLI behavior and need no new executable.
+	if e.runtime.WhisperModelPath != "" {
+		// Keep the small conversation model warm without retaining multi-GB
+		// recognition models beside Chat on memory-constrained computers.
+		if info, err := os.Stat(e.runtime.WhisperModelPath); err == nil && info.Size() <= 512<<20 {
+			e.nativeASR = newNativeWhisper(e.whisperPath)
+		}
+	}
 	if e.piperPath == "" {
 		e.piperPath = e.findPiper()
+	}
+	if e.runtime.PiperModelPath != "" && e.piperPath != "" {
+		e.nativeTTS = newNativePiper(e.piperPath)
 	}
 
 	return e, nil
@@ -264,6 +278,14 @@ func (e *Engine) TranscribeContext(ctx context.Context, req TranscriptionRequest
 	if !e.IsASRAvailable() {
 		return nil, fmt.Errorf("ASR not available: whisper not found or no model installed")
 	}
+	if e.nativeASR != nil && (req.Filename == "" || strings.EqualFold(filepath.Ext(req.Filename), ".wav")) {
+		reader := bufio.NewReader(req.File)
+		header, _ := reader.Peek(44)
+		req.File = reader
+		if nativeWhisperWAV(header) {
+			return e.nativeASR.transcribe(ctx, req, e.runtime.WhisperModelPath)
+		}
+	}
 
 	// Get the original filename extension to determine format
 	ext := ".wav"
@@ -322,14 +344,7 @@ func (e *Engine) TranscribeContext(ctx context.Context, req TranscriptionRequest
 		return nil, fmt.Errorf("whisper model not found: %s", model)
 	}
 
-	// Get number of CPU threads (use most available for speed)
-	numCPU := runtime.NumCPU()
-	if numCPU > 4 {
-		numCPU = 4 // Cap at 4 for low-end machines
-	}
-	if numCPU < 1 {
-		numCPU = 1
-	}
+	numCPU := availableWhisperThreads()
 
 	args := []string{
 		"-m", modelPath,
@@ -339,9 +354,11 @@ func (e *Engine) TranscribeContext(ctx context.Context, req TranscriptionRequest
 		"-t", fmt.Sprintf("%d", numCPU), // Use multiple threads
 	}
 
-	if req.Language != "" {
-		args = append(args, "-l", req.Language)
+	language := req.Language
+	if language == "" {
+		language = "auto"
 	}
+	args = append(args, "-l", language)
 
 	if req.Prompt != "" {
 		args = append(args, "--prompt", req.Prompt)
@@ -359,6 +376,13 @@ func (e *Engine) TranscribeContext(ctx context.Context, req TranscriptionRequest
 		ldPath = whisperDir
 	}
 	cmd.Env = append(os.Environ(), "LD_LIBRARY_PATH="+ldPath)
+	// The patched pinned CLI can reuse auto-detection's identical first encoder
+	// pass. Older runtimes ignore this; explicit languages and decoder policy
+	// are unchanged. This is child-local and never a persistent user setting.
+	cmd.Env = append(cmd.Env, "OFFGRID_WHISPER_REUSE_LANGUAGE_ENCODER=1")
+	// Bound BLAS initialization to the same detected CPU budget as Whisper;
+	// do not inherit a machine-wide setting that oversubscribes small laptops.
+	cmd.Env = append(cmd.Env, "OPENBLAS_NUM_THREADS="+fmt.Sprint(numCPU))
 
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
@@ -435,6 +459,12 @@ func (e *Engine) Speak(req SpeechRequest) (io.Reader, error) {
 }
 
 func (e *Engine) Close() {
+	if e.nativeTTS != nil {
+		e.nativeTTS.close()
+	}
+	if e.nativeASR != nil {
+		e.nativeASR.close()
+	}
 	if e.worker != nil {
 		e.worker.close()
 	}
@@ -457,14 +487,6 @@ func (e *Engine) SpeakContext(ctx context.Context, req SpeechRequest) (io.Reader
 		format = "wav"
 	}
 
-	// Create temp output file
-	tempFile, err := os.CreateTemp(e.tempDir, "speech-*."+format)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create temp file: %w", err)
-	}
-	tempPath := tempFile.Name()
-	tempFile.Close()
-
 	// Find model - check Voice first, then Model, then default
 	model := req.Voice
 	if model == "" {
@@ -485,7 +507,6 @@ func (e *Engine) SpeakContext(ctx context.Context, req SpeechRequest) (io.Reader
 	// Build piper command
 	args := []string{
 		"--model", modelPath,
-		"--output_file", tempPath,
 	}
 	if e.runtime.PiperConfigPath != "" {
 		args = append(args, "--config", e.runtime.PiperConfigPath)
@@ -498,7 +519,6 @@ func (e *Engine) SpeakContext(ctx context.Context, req SpeechRequest) (io.Reader
 			var speaker int
 			_, parseErr := fmt.Sscanf(req.Voice, "%d", &speaker)
 			if err != nil || json.Unmarshal(data, &config) != nil || parseErr != nil || fmt.Sprint(speaker) != req.Voice || speaker < 0 || speaker >= config.NumSpeakers {
-				os.Remove(tempPath)
 				return nil, fmt.Errorf("selected Piper speaker is unavailable")
 			}
 			args = append(args, "--speaker", req.Voice)
@@ -508,8 +528,20 @@ func (e *Engine) SpeakContext(ctx context.Context, req SpeechRequest) (io.Reader
 	if req.Speed != 0 && req.Speed != 1.0 {
 		args = append(args, "--length_scale", fmt.Sprintf("%.2f", 1.0/req.Speed))
 	}
+	if e.nativeTTS != nil {
+		return e.nativeTTS.speak(ctx, args, req.Input)
+	}
+	// Legacy runtimes retain their one-shot CLI contract.
+	tempFile, err := os.CreateTemp(e.tempDir, "speech-*."+format)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create temp file: %w", err)
+	}
+	tempPath := tempFile.Name()
+	tempFile.Close()
+	args = append(args, "--output_file", tempPath)
 
 	cmd := exec.CommandContext(ctx, e.piperPath, args...)
+	hideSpeechWindow(cmd)
 	cmd.Stdin = strings.NewReader(req.Input)
 
 	// Set LD_LIBRARY_PATH for shared libraries (piper needs its bundled libs)

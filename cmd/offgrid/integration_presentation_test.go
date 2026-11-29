@@ -2,6 +2,8 @@ package main
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -31,6 +33,38 @@ func TestIntegrationPresentationActionableAndBounded(t *testing.T) {
 	}
 	if strings.Count(got, "Runtime was not found.") != 1 {
 		t.Fatal(got)
+	}
+}
+
+func TestWindowsPacksAndExplicitHermesOverride(t *testing.T) {
+	root := t.TempDir()
+	for id, entry := range map[string]string{"hermes": "python/python.exe", "openclaw": "node_modules/openclaw/openclaw.mjs"} {
+		if got := agentPackEntry(root, id); got != "" {
+			t.Fatal(got)
+		}
+		file := filepath.Join(root, id, entry)
+		if err := os.MkdirAll(filepath.Dir(file), 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(file, []byte("discovery fixture"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if got := agentPackEntry(root, id); got != file {
+			t.Fatalf("%s: %q", id, got)
+		}
+	}
+	t.Setenv("OFFGRID_HERMES_BIN", filepath.Join(root, "hermes", "python", "python.exe"))
+	file, err := findHermesExecutable(root)
+	if err != nil || file != os.Getenv("OFFGRID_HERMES_BIN") {
+		t.Fatal(file, err)
+	}
+	cmd, err := hermesCommand(file, []string{"--version"})
+	if err != nil || strings.Join(cmd.Args[1:], " ") != "-I -m hermes_cli.main --version" {
+		t.Fatal(cmd, err)
+	}
+	t.Setenv("OFFGRID_HERMES_BIN", filepath.Join(root, "missing.exe"))
+	if _, err := findHermesExecutable(root); err == nil {
+		t.Fatal("invalid explicit override ignored")
 	}
 }
 

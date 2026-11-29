@@ -2,12 +2,9 @@ package server
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"log"
 	"net/http"
 	"os"
@@ -19,6 +16,59 @@ import (
 	"github.com/takuphilchan/offgrid-llm/internal/models"
 	"github.com/takuphilchan/offgrid-llm/internal/users"
 )
+
+func (s *Server) resolveDownloadBundle(ctx context.Context, id, repository, file, local string) (*models.GGUFBundle, error) {
+	s.downloadMutex.RLock()
+	var bundle *models.GGUFBundle
+	if previous := s.downloadProgress[local]; previous != nil && previous.Repository == repository && previous.SourceFile == file {
+		bundle = previous.Bundle
+	}
+	s.downloadMutex.RUnlock()
+	if bundle == nil {
+		bundle = models.DefaultCatalog().PinnedTextBundle(id, repository, file)
+	}
+	if bundle == nil {
+		revision, digest := models.DefaultCatalog().PinnedSource(id, repository, file)
+		var err error
+		bundle, err = s.hubForModels().ResolveGGUFBundle(ctx, repository, revision, file)
+		if err != nil {
+			return nil, err
+		}
+		if digest != "" && bundle.Weights.SHA256 != digest {
+			return nil, &models.ModelAcquisitionError{Code: "catalog_digest_mismatch", Message: "The source no longer matches the reviewed catalog artifact."}
+		}
+	}
+	return bundle, bundle.Validate()
+}
+
+func (s *Server) handleDownloadEstimate(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	q := r.URL.Query()
+	id, repository, file := q.Get("model_id"), q.Get("repository"), q.Get("file")
+	if !isSafeModelID(id) || !models.ValidHubRepository(repository) || !models.IsStandaloneGGUF(file) {
+		writeError(w, "Choose a model and a valid GGUF file.", http.StatusBadRequest)
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+	defer cancel()
+	local := id + ".gguf"
+	bundle, err := s.resolveDownloadBundle(ctx, id, repository, file, local)
+	if err != nil {
+		modelHTTPError(w, err)
+		return
+	}
+	required, available, err := models.GGUFStorageEstimate(s.config.ModelsDir, local, *bundle)
+	if err != nil {
+		writeError(w, "The model drive could not be read.", http.StatusServiceUnavailable)
+		return
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]any{"total_bytes": bundle.TotalBytes(), "required_free_bytes": required, "available_bytes": available, "revision": bundle.Revision, "includes_projector": bundle.Projector != nil})
+}
 
 // handleDownloadModel downloads a model from HuggingFace
 func (s *Server) handleDownloadModel(w http.ResponseWriter, r *http.Request) {
@@ -115,27 +165,19 @@ func (s *Server) handleDownloadModel(w http.ResponseWriter, r *http.Request) {
 	}
 	var bundle *models.GGUFBundle
 	if !req.EnableKnowledge {
-		s.downloadMutex.RLock()
-		previous := s.downloadProgress[destFileName]
-		if previous != nil && previous.Repository == req.Repository && previous.SourceFile == sourceFileName {
-			bundle = previous.Bundle
-		}
-		s.downloadMutex.RUnlock()
-		if bundle == nil {
-			var err error
-			revision, digest := models.DefaultCatalog().PinnedSource(req.ModelID, req.Repository, sourceFileName)
-			bundle, err = s.hubForModels().ResolveGGUFBundle(r.Context(), req.Repository, revision, sourceFileName)
-			if err != nil {
-				modelHTTPError(w, err)
-				return
-			}
-			if digest != "" && bundle.Weights.SHA256 != digest {
-				writeErrorWithCode(w, "The source no longer matches the reviewed catalog artifact. No download was started.", 422, "catalog_digest_mismatch")
-				return
-			}
-		}
-		if err := bundle.Validate(); err != nil {
+		var err error
+		bundle, err = s.resolveDownloadBundle(r.Context(), req.ModelID, req.Repository, sourceFileName, destFileName)
+		if err != nil {
 			modelHTTPError(w, err)
+			return
+		}
+		required, available, err := models.GGUFStorageEstimate(s.config.ModelsDir, destFileName, *bundle)
+		if err != nil {
+			writeError(w, "The model drive could not be read.", http.StatusServiceUnavailable)
+			return
+		}
+		if required > available {
+			writeError(w, "There is not enough free space on the model drive.", http.StatusInsufficientStorage)
 			return
 		}
 	}
@@ -480,97 +522,4 @@ func (s *Server) handleCancelDownload(w http.ResponseWriter, r *http.Request) {
 	}
 
 	json.NewEncoder(w).Encode(response)
-}
-
-// handleVerifyModel computes and returns the SHA256 hash of a model file
-func (s *Server) handleVerifyModel(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
-	w.Header().Set("Content-Type", "application/json")
-
-	modelID := r.URL.Query().Get("model")
-	if modelID == "" {
-		writeError(w, "model parameter required", http.StatusBadRequest)
-		return
-	}
-
-	// Find model in registry - use GetModel to get the full metadata with path
-	modelMeta, err := s.registry.GetModel(modelID)
-	if err != nil || modelMeta == nil {
-		writeError(w, "Model not found", http.StatusNotFound)
-		return
-	}
-
-	modelPath := modelMeta.Path
-	if modelPath == "" {
-		writeError(w, "Model path not available", http.StatusNotFound)
-		return
-	}
-
-	// Check if file exists
-	fileInfo, err := os.Stat(modelPath)
-	if os.IsNotExist(err) {
-		writeError(w, "Model file not found", http.StatusNotFound)
-		return
-	}
-	if err != nil {
-		writeError(w, "Failed to inspect model file", http.StatusInternalServerError)
-		return
-	}
-
-	type VerifyResponse struct {
-		ModelID  string `json:"model_id"`
-		FileName string `json:"file_name"`
-		Size     int64  `json:"size"`
-		SizeGB   string `json:"size_gb"`
-		SHA256   string `json:"sha256"`
-		Verified bool   `json:"verified"`
-		Message  string `json:"message,omitempty"`
-	}
-
-	// Compute SHA256
-	file, err := os.Open(modelPath)
-	if err != nil {
-		writeError(w, "Failed to open model file", http.StatusInternalServerError)
-		return
-	}
-	defer file.Close()
-
-	hasher := sha256.New()
-	buffer := make([]byte, 1024*1024)
-	for {
-		if err := r.Context().Err(); err != nil {
-			return
-		}
-		n, readErr := file.Read(buffer)
-		if n > 0 {
-			if _, err := hasher.Write(buffer[:n]); err != nil {
-				writeError(w, "Failed to compute hash", http.StatusInternalServerError)
-				return
-			}
-		}
-		if readErr == io.EOF {
-			break
-		}
-		if readErr != nil {
-			writeError(w, "Failed to compute hash", http.StatusInternalServerError)
-			return
-		}
-	}
-
-	hash := hex.EncodeToString(hasher.Sum(nil))
-
-	resp := VerifyResponse{
-		ModelID:  modelID,
-		FileName: filepath.Base(modelPath),
-		Size:     fileInfo.Size(),
-		SizeGB:   fmt.Sprintf("%.2f GB", float64(fileInfo.Size())/(1024*1024*1024)),
-		SHA256:   hash,
-		Verified: true,
-		Message:  "Integrity verified",
-	}
-
-	json.NewEncoder(w).Encode(resp)
 }

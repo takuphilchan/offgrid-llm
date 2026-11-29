@@ -10,6 +10,8 @@ import (
 	"os"
 	"path/filepath"
 	"runtime/debug"
+
+	"github.com/takuphilchan/offgrid-llm/internal/inference"
 )
 
 // SystemIdentity contains public compatibility metadata, never local paths,
@@ -77,6 +79,12 @@ func (s *Server) handleSystemIdentity(w http.ResponseWriter, r *http.Request) {
 	}
 	identity := SystemIdentity{Product: "offgrid", Version: s.version, APIVersion: 2, Revision: BuildRevision, Capabilities: []string{"sessions-v1", "chat-streaming-v1", "durable-agent-runs-v1", "exclusive-workspace-v1", "offline-backup-v1"}}
 	identity.WorkspaceID = s.workspaceID
+	if s.modelCache != nil && s.registry != nil {
+		identity.Capabilities = append(identity.Capabilities, "selected-model-preparation-v1", "model-preparation-profile-v1")
+		if _, supported := s.engine.(inference.PromptPrefixPreparer); supported && s.agentRunner != nil && s.agentManager != nil {
+			identity.Capabilities = append(identity.Capabilities, "agent-prefix-preparation-v1")
+		}
+	}
 	identity.Capabilities = append(identity.Capabilities, "agent-response-profiles-v1")
 	identity.Capabilities = append(identity.Capabilities, "scoped-knowledge-chat-v1")
 	identity.Capabilities = append(identity.Capabilities, "session-images-v1")
@@ -106,6 +114,7 @@ func (s *Server) handleSystemIdentity(w http.ResponseWriter, r *http.Request) {
 	identity.Capabilities = append(identity.Capabilities, "document-attachment-imports-v1")
 	identity.Capabilities = append(identity.Capabilities, "session-history-seed-v1")
 	identity.Capabilities = append(identity.Capabilities, "gguf-bundles-v1")
+	identity.Capabilities = append(identity.Capabilities, "gguf-storage-estimate-v1")
 	identity.Capabilities = append(identity.Capabilities, "gguf-offline-import-v1")
 	identity.Capabilities = append(identity.Capabilities, "work-search-v1")
 	if s.endpointOwner != nil {
@@ -116,7 +125,7 @@ func (s *Server) handleSystemIdentity(w http.ResponseWriter, r *http.Request) {
 	if s.agentManager != nil {
 		identity.Capabilities = append(identity.Capabilities, "work-summary-v1")
 		if s.agentRunner != nil && s.agentManager.ActivityReplaySupported() {
-			identity.Capabilities = append(identity.Capabilities, "conversation-inputs-v1", "conversation-input-options-v1")
+			identity.Capabilities = append(identity.Capabilities, "conversation-inputs-v1", "conversation-input-options-v1", "chat-generation-options-v1")
 			if s.sessionHandlers != nil && s.sessionHandlers.agentServer == s {
 				identity.Capabilities = append(identity.Capabilities, "conversation-source-inputs-v1", "conversation-source-scopes-v1")
 			}

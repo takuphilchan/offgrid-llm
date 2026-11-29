@@ -7,7 +7,10 @@ import (
 	"path/filepath"
 )
 
-func (r *Registry) listONNXEmbeddingModels() []api.Model {
+func (r *Registry) RefreshPackageCount() { r.listONNXEmbeddingModels() }
+
+func (r *Registry) listONNXEmbeddingModels() (result []api.Model) {
+	defer func() { r.onnxCount.Store(int64(len(result))) }()
 	// Legacy read-only diagnostics must not create model or package directories.
 	info, statErr := os.Lstat(filepath.Join(r.modelsDir, PackageDirectory))
 	if statErr != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
@@ -17,7 +20,7 @@ func (r *Registry) listONNXEmbeddingModels() []api.Model {
 	if err != nil {
 		return nil
 	}
-	result := []api.Model{}
+	result = []api.Model{}
 	for _, state := range states {
 		m := state.Manifest
 		if !state.Installed || state.Integrity == "failed" || m == nil || m.Architecture != "onnx-embedding" || m.Validate() != nil {

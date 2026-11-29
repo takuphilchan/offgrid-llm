@@ -136,6 +136,13 @@ func syncConversationTurn(tx *sql.Tx, task *Task) error {
 			if entry.Decision == nil && (entry.Input.Intent == "" || entry.Input.Intent == "message") {
 				entry.Decision = &api.ConversationDecision{Kind: "answered"}
 			}
+			// An ordinary answer with no focused work has no held work graph to
+			// release. Publish its incorporation with the reply, rather than
+			// changing the conversation revision again on a later coordinator
+			// tick while the user is already sending their next message.
+			if entry.WorkID == "" && entry.Decision != nil && entry.Decision.Kind == "answered" && (entry.Input.Intent == "" || entry.Input.Intent == "message") {
+				entry.Incorporation, entry.AppliedAt = "answered", &now
+			}
 		}
 		if task.Result != "" {
 			entry.ResultReference = resultReference(task)

@@ -77,9 +77,13 @@ func estimateContextCapacity(model *api.ModelMetadata, resources *resource.Syste
 	}
 	modelMB := (model.Size + (1 << 20) - 1) >> 20
 	availableRAM := resources.AvailableHostMemoryMB()
-	ramReserve := max(int64(1024), resources.TotalRAM/10)
+	// The same small model needs the same working headroom on an 8 GB
+	// laptop and a busy 32 GB workstation. Scale the extra reserve with
+	// the weights, within the existing host-wide bound and 1 GiB floor.
+	hostReserve := max(int64(1024), resources.TotalRAM/10)
+	ramReserve := min(hostReserve, max(int64(1024), modelMB/2))
 	// GPU VRAM cannot substitute for host process/driver commit headroom.
-	if resources.CommitMeasured && resources.AvailableCommitMB <= ramReserve {
+	if resources.CommitMeasured && resources.AvailableCommitMB <= hostReserve {
 		return 0
 	}
 	ramBudget := availableRAM - modelMB - ramReserve
@@ -114,6 +118,9 @@ func estimateContextCapacity(model *api.ModelMetadata, resources *resource.Syste
 		return 8192
 	}
 	raw := (bestBudget << 20) / bytesPerToken
+	if raw < int64(contextTiers[0]) {
+		return 0
+	}
 	if raw > int64(^uint(0)>>1) {
 		raw = int64(^uint(0) >> 1)
 	}
@@ -207,4 +214,11 @@ func (s *Server) chatContextWindowForModel(profile, modelID string) int {
 
 func (s *Server) chatContextWindow(profile string) int {
 	return s.chatContextWindowForModel(profile, "")
+}
+
+func (s *Server) completionContextWindow(request *api.ChatCompletionRequest) int {
+	if request.InteractiveContext {
+		return s.chatContextWindowForModel("interactive", request.Model)
+	}
+	return s.modelContextWindow(request.Model)
 }

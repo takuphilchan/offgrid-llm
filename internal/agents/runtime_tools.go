@@ -77,6 +77,30 @@ func runtimeTools(task *Task) []api.Tool {
 	}
 	filtered := tools[:0]
 	for _, tool := range tools {
+		if task.ConversationTurn != nil {
+			// Foreground replies are not work runs. A fresh reply has neither a
+			// work plan to maintain nor saved tool evidence to page. Restore these
+			// schemas when their state exists, including resumed legacy turns.
+			if tool.Function.Name == "task_find_tools" && conversationMetadataDiscovery(task) {
+				tool.Function.Description = "List available software capabilities when the user asks about OffGrid's tools or integrations. Returns a catalog, not information about the subject of a conversation."
+			}
+			if len(task.Config.InputAttachments) > 0 && task.Config.InputEvidence != "" {
+				// These tools remain available for genuine work and capability questions.
+				// Distinguish their namespaces from the file excerpts already in the prompt.
+				switch tool.Function.Name {
+				case "task_find_tools":
+					tool.Function.Description = "List software capabilities by name or purpose. Use this for questions about available tools. For questions about attached files, answer from the supplied passages."
+				case "task_history":
+					tool.Function.Description = "Read a recorded task step or archived tool output by its step number or archive reference. Attached file excerpts are already supplied directly in the conversation."
+				}
+			}
+			if tool.Function.Name == "task_plan" && len(task.Plan) == 0 {
+				continue
+			}
+			if tool.Function.Name == "task_history" && len(task.Steps) == 0 && len(task.ContextArchive) == 0 {
+				continue
+			}
+		}
 		if qualifiedTool(task, tool.Function.Name, capabilities.Descriptor{}, false) {
 			filtered = append(filtered, tool)
 		}

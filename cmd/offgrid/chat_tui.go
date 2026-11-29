@@ -1,16 +1,10 @@
 package main
 
 import (
-	"bufio"
-	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
-	"io"
-	"net/http"
 	"os"
 	"strings"
-	"sync"
 
 	"github.com/charmbracelet/bubbles/spinner"
 	"github.com/charmbracelet/bubbles/textinput"
@@ -19,195 +13,14 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/takuphilchan/offgrid-llm/internal/cli"
-	"github.com/takuphilchan/offgrid-llm/internal/resource"
-	"github.com/takuphilchan/offgrid-llm/internal/sessions"
-	"github.com/takuphilchan/offgrid-llm/pkg/api"
 )
-
-type ChatRuntime struct {
-	Context          context.Context
-	StartFiles       cli.FileConversationStarter
-	fileWork         sync.WaitGroup
-	Files            *cli.ServiceFileConversation
-	ModelName        string
-	ResolvedModel    string
-	ServerPort       int
-	Client           *http.Client
-	UseKnowledgeBase bool
-	Images           []api.SessionImage
-	Messages         []ChatMessage
-	SessionMgr       *sessions.SessionManager
-	CurrentSession   *sessions.Session
-}
-
-func (rt *ChatRuntime) Stream(input string) <-chan chatStreamMsg {
-	ch := make(chan chatStreamMsg)
-	if rt.Files != nil {
-		rt.fileWork.Add(1)
-	}
-	go func() {
-		if rt.Files != nil {
-			defer rt.fileWork.Done()
-		}
-		defer close(ch)
-		err := rt.stream(input, ch)
-		message := chatStreamMsg{done: err == nil, err: err}
-		if rt.Files != nil {
-			select {
-			case ch <- message:
-			case <-rt.Files.Context.Done():
-			}
-			return
-		}
-		ch <- message
-	}()
-	return ch
-}
-
-func (rt *ChatRuntime) stream(input string, ch chan<- chatStreamMsg) error {
-	if rt.Files != nil {
-		return rt.streamFiles(input, ch)
-	}
-	if err := cli.ValidateChatImageBudget(rt.Messages, rt.Images); err != nil {
-		return err
-	}
-	userContent := api.SessionContent(input, rt.Images)
-
-	userMessage := ChatMessage{Role: "user", Content: userContent}
-	requestMessages := append(append([]ChatMessage{}, rt.Messages...), userMessage)
-
-	reqBody := ChatCompletionRequest{
-		Model:            rt.ModelName,
-		Messages:         requestMessages,
-		Stream:           true,
-		UseKnowledgeBase: rt.UseKnowledgeBase,
-	}
-
-	jsonData, err := json.Marshal(reqBody)
-	if err != nil {
-		return err
-	}
-
-	apiURL := fmt.Sprintf("http://localhost:%d/v1/chat/completions", rt.ServerPort)
-	req, err := http.NewRequest("POST", apiURL, bytes.NewBuffer(jsonData))
-	if err != nil {
-		return err
-	}
-	req.Header.Set("Content-Type", "application/json")
-
-	resp, err := rt.Client.Do(req)
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-		msg := strings.TrimSpace(string(body))
-		if msg == "" {
-			msg = http.StatusText(resp.StatusCode)
-		}
-		return fmt.Errorf("request failed with status %d: %s", resp.StatusCode, msg)
-	}
-
-	scanner := bufio.NewScanner(resp.Body)
-	var assistantMsg strings.Builder
-	complete := false
-	for scanner.Scan() {
-		line := scanner.Text()
-		if !strings.HasPrefix(line, "data: ") {
-			continue
-		}
-
-		data := strings.TrimPrefix(line, "data: ")
-		if data == "[DONE]" {
-			complete = true
-			break
-		}
-
-		var chunk ChatCompletionChunk
-		if err := json.Unmarshal([]byte(data), &chunk); err != nil || len(chunk.Error) > 0 && string(chunk.Error) != "null" {
-			return fmt.Errorf("invalid or failed response stream; pending images are retained")
-		}
-		if len(chunk.Choices) == 0 {
-			continue
-		}
-		if token, ok := chunk.Choices[0].Delta.Content.(string); ok {
-			assistantMsg.WriteString(token)
-			ch <- chatStreamMsg{token: token}
-		}
-	}
-	if err := scanner.Err(); err != nil {
-		return fmt.Errorf("stream interrupted: %w", err)
-	}
-
-	if !complete {
-		return fmt.Errorf("stream ended before completion; pending images are retained")
-	}
-	assistantText := strings.TrimSpace(assistantMsg.String())
-	if assistantText == "" {
-		return fmt.Errorf("%s", embeddingModelChatError(rt.ResolvedModel))
-	}
-
-	rt.Messages = append(rt.Messages, userMessage, ChatMessage{
-		Role:    "assistant",
-		Content: assistantText,
-	})
-
-	images := rt.Images
-	rt.Images = nil
-	if rt.CurrentSession != nil {
-		rt.CurrentSession.AddMessage("user", input)
-		rt.CurrentSession.Messages[len(rt.CurrentSession.Messages)-1].Images = append([]api.SessionImage(nil), images...)
-		rt.CurrentSession.AddMessage("assistant", assistantText)
-		if err := rt.SessionMgr.Save(rt.CurrentSession); err != nil {
-			return fmt.Errorf("response received, but failed to save session: %w", err)
-		}
-	}
-
-	return nil
-}
-
-func (rt *ChatRuntime) Clear() error {
-	if rt.Files != nil {
-		return fmt.Errorf("this conversation has retained sources; use /exit and start a new file conversation to keep its history intact")
-	}
-	rt.Messages = []ChatMessage{}
-	rt.Images = nil
-	if rt.CurrentSession != nil {
-		rt.CurrentSession.Messages = []sessions.Message{}
-		return rt.SessionMgr.Save(rt.CurrentSession)
-	}
-	return nil
-}
-
-func (rt *ChatRuntime) StatusText() string {
-	var b strings.Builder
-	fmt.Fprintf(&b, "Model: %s\n", rt.ResolvedModel)
-	fmt.Fprintf(&b, "Messages: %d (%d user, %d assistant)\n", len(rt.Messages), (len(rt.Messages)+1)/2, len(rt.Messages)/2)
-	if rt.CurrentSession != nil {
-		fmt.Fprintf(&b, "Session: %s\n", rt.CurrentSession.Name)
-	}
-	if rt.UseKnowledgeBase {
-		b.WriteString("RAG: enabled\n")
-	} else {
-		b.WriteString("RAG: disabled\n")
-	}
-	if sysInfo, err := resource.DetectResources(); err == nil {
-		if sysInfo.GPUAvailable {
-			fmt.Fprintf(&b, "GPU: %s\n", sysInfo.GPUName)
-		} else {
-			fmt.Fprintf(&b, "Device: CPU (%d cores)\n", sysInfo.CPUCores)
-		}
-	}
-	return strings.TrimSpace(b.String())
-}
 
 type chatStreamMsg struct {
 	token string
 	err   error
 	done  bool
 }
+type chatPreparedMsg struct{ err error }
 
 type chatTUIModel struct {
 	rt              *ChatRuntime
@@ -223,32 +36,29 @@ type chatTUIModel struct {
 	streamLineIndex int
 	streamText      string
 	pendingInput    string
+	preparing       bool
 	history         []string
 	historyIndex    int
 }
 
 var (
-	chatTextColor   = lipgloss.AdaptiveColor{Light: terminalLightText, Dark: terminalDarkText}
-	chatMutedColor  = lipgloss.AdaptiveColor{Light: terminalLightMuted, Dark: terminalDarkMuted}
-	chatFaintColor  = lipgloss.AdaptiveColor{Light: terminalLightFaint, Dark: terminalDarkFaint}
-	chatLineColor   = lipgloss.AdaptiveColor{Light: terminalLightLine, Dark: terminalDarkLine}
-	chatTitleStyle  = lipgloss.NewStyle().Bold(true).Foreground(chatTextColor)
-	chatMuteStyle   = lipgloss.NewStyle().Foreground(chatMutedColor)
-	chatFaintStyle  = lipgloss.NewStyle().Foreground(chatFaintColor)
-	chatUserStyle   = lipgloss.NewStyle().Bold(true).Foreground(chatTextColor)
-	chatAIStyle     = lipgloss.NewStyle().Bold(true).Foreground(chatTextColor)
-	chatReadyStyle  = lipgloss.NewStyle().Foreground(chatMutedColor)
-	chatErrStyle    = lipgloss.NewStyle().Bold(true).Foreground(chatTextColor)
-	chatHeaderStyle = lipgloss.NewStyle().Padding(0, 1).BorderStyle(lipgloss.NormalBorder()).BorderBottom(true).BorderForeground(chatLineColor)
+	chatTextColor  = lipgloss.AdaptiveColor{Light: terminalLightText, Dark: terminalDarkText}
+	chatMutedColor = lipgloss.AdaptiveColor{Light: terminalLightMuted, Dark: terminalDarkMuted}
+	chatFaintColor = lipgloss.AdaptiveColor{Light: terminalLightFaint, Dark: terminalDarkFaint}
+	chatTitleStyle = lipgloss.NewStyle().Bold(true).Foreground(chatTextColor)
+	chatMuteStyle  = lipgloss.NewStyle().Foreground(chatMutedColor)
+	chatFaintStyle = lipgloss.NewStyle().Foreground(chatFaintColor)
+	chatUserStyle  = lipgloss.NewStyle().Bold(true).Foreground(chatTextColor)
+	chatAIStyle    = lipgloss.NewStyle().Bold(true).Foreground(chatTextColor)
+	chatErrStyle   = lipgloss.NewStyle().Bold(true).Foreground(chatTextColor)
 )
 
 func newChatTUIModel(rt *ChatRuntime) chatTUIModel {
 	ti := textinput.New()
-	ti.Placeholder = "Ask, draft, analyze, or plan..."
-	ti.Prompt = "› "
+	ti.Placeholder = ""
+	ti.Prompt = iconChevron + " "
 	ti.PromptStyle = lipgloss.NewStyle().Foreground(chatTextColor).Bold(true)
 	ti.TextStyle = lipgloss.NewStyle().Foreground(chatTextColor)
-	ti.PlaceholderStyle = chatFaintStyle
 	ti.Focus()
 	ti.CharLimit = 8000
 	ti.Width = 80
@@ -257,12 +67,14 @@ func newChatTUIModel(rt *ChatRuntime) chatTUIModel {
 	sp.Spinner = spinner.Dot
 
 	m := chatTUIModel{
-		rt:           rt,
-		input:        ti,
-		viewport:     viewport.New(80, 20),
-		spinner:      sp,
-		statusText:   "Ready",
-		historyIndex: -1,
+		rt:              rt,
+		preparing:       rt.Prepare != nil,
+		input:           ti,
+		viewport:        viewport.New(80, 20),
+		spinner:         sp,
+		statusText:      "Ready",
+		streamLineIndex: -1,
+		historyIndex:    -1,
 	}
 
 	if len(rt.Messages) > 0 {
@@ -279,8 +91,6 @@ func newChatTUIModel(rt *ChatRuntime) chatTUIModel {
 				m.appendAssistant(msg.StringContent())
 			}
 		}
-	} else {
-		m.appendSystem("Type /help for commands. Use Ctrl+C or /exit to leave.")
 	}
 	if len(rt.Images) > 0 {
 		m.appendSystem(cli.ChatImagesSummary(rt.Images))
@@ -289,6 +99,14 @@ func newChatTUIModel(rt *ChatRuntime) chatTUIModel {
 }
 
 func (m chatTUIModel) Init() tea.Cmd {
+	if m.rt.Prepare != nil {
+		rt := m.rt
+		return tea.Batch(textinput.Blink, func() tea.Msg {
+			err := rt.Prepare(rt.Context, rt.ResolvedModel)
+			close(rt.prepared)
+			return chatPreparedMsg{err}
+		})
+	}
 	return textinput.Blink
 }
 
@@ -296,11 +114,16 @@ func (m chatTUIModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmds []tea.Cmd
 
 	switch msg := msg.(type) {
+	case chatPreparedMsg:
+		m.preparing = false
+		if msg.err != nil && !m.busy {
+			m.appendError(msg.err.Error())
+		}
+		return m, nil
 	case tea.WindowSizeMsg:
 		m.width = msg.Width
 		m.height = msg.Height
 		m.viewport.Width = max(1, msg.Width)
-		m.viewport.Height = max(1, msg.Height-8)
 		m.input.Width = max(1, msg.Width-4)
 		m.refreshViewport()
 
@@ -325,11 +148,18 @@ func (m chatTUIModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.appendUser(input)
 			m.pendingInput = input
 			m.streamText = ""
-			m.streamLineIndex = m.appendAssistantStream()
+			m.streamLineIndex = -1
+			m.viewport.GotoBottom()
 			m.streamCh = m.rt.Stream(input)
 			m.busy = true
-			m.statusText = "Streaming..."
-			return m, tea.Batch(m.spinner.Tick, waitForStream(m.streamCh))
+			m.statusText = "Thinking"
+			return m, tea.Batch(m.activityTick(), waitForStream(m.streamCh))
+		case "pgup":
+			m.viewport.PageUp()
+			return m, nil
+		case "pgdown":
+			m.viewport.PageDown()
+			return m, nil
 		case "up":
 			if !m.busy {
 				m.previousHistory()
@@ -340,8 +170,12 @@ func (m chatTUIModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 
+	case tea.MouseMsg:
+		var cmd tea.Cmd
+		m.viewport, cmd = m.viewport.Update(msg)
+		return m, cmd
 	case spinner.TickMsg:
-		if m.busy {
+		if m.busy && m.statusText != "Replying" {
 			var cmd tea.Cmd
 			m.spinner, cmd = m.spinner.Update(msg)
 			return m, cmd
@@ -356,11 +190,15 @@ func (m chatTUIModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if m.input.Value() == "" {
 				m.input.SetValue(m.pendingInput)
 			}
+			m.streamLineIndex, m.streamCh, m.streamText, m.pendingInput = -1, nil, "", ""
 			return m, nil
 		}
 		if msg.token != "" {
-			m.streamText += msg.token
-			m.updateAssistantStream(m.streamText)
+			m.streamText += cli.TerminalSafe(msg.token)
+			if m.streamLineIndex >= 0 || strings.TrimSpace(m.streamText) != "" {
+				m.statusText = "Replying"
+				m.updateAssistantStream(m.streamText)
+			}
 		}
 		if msg.done {
 			m.busy = false
@@ -402,38 +240,64 @@ func (m chatTUIModel) View() string {
 	if width <= 0 {
 		width = 80
 	}
-	header := chatTitleStyle.Render("Chat")
-	modelWidth := max(1, width-4)
-	model := ansi.Truncate(cli.TerminalSafe(m.rt.ResolvedModel), modelWidth, "...")
-	header += "\n" + chatMuteStyle.Render(model)
+	header := "OffGrid Chat"
 	if m.rt.UseKnowledgeBase {
-		header = chatTitleStyle.Render("Chat with Knowledge") + "\n" + chatMuteStyle.Render(model)
+		header += " + Knowledge"
 	}
-
-	status := m.statusText
+	header = chatTitleStyle.Render(header)
+	if model := strings.Join(strings.Fields(cli.TerminalSafe(m.rt.ResolvedModel)), " "); model != "" {
+		header += "  " + chatMuteStyle.Render(model)
+	}
+	parts := []string{ansi.Truncate(header, width, "…"), ""}
+	if len(m.lines) > 0 {
+		parts = append(parts, m.viewport.View())
+	}
 	if m.busy {
-		status = m.spinner.View() + " " + status
+		if m.statusText != "Replying" {
+			status := m.statusText
+			if m.preparing {
+				status = "Preparing model"
+			}
+			if m.animate() {
+				status = m.spinner.View() + " " + status
+			}
+			parts = append(parts, "", chatMuteStyle.Render(ansi.Truncate(status, width, "…")))
+		}
+		// Keep a new draft visible as soon as the user types during a reply.
+		if m.input.Value() != "" {
+			parts = append(parts, "", m.input.View())
+		}
+		return strings.Join(parts, "\n")
 	}
+	footer := "/help commands   Ctrl+C exit"
+	if m.preparing {
+		footer = "Preparing model"
+	} else if m.viewport.TotalLineCount() > m.viewport.Height && width >= 50 {
+		footer += "   PgUp/PgDn scroll"
+	}
+	if len(m.lines) > 0 {
+		parts = append(parts, "")
+	}
+	parts = append(parts, m.input.View(), chatMuteStyle.Render(ansi.Truncate(footer, width, "…")))
+	return strings.Join(parts, "\n")
+}
 
-	statusStyle := chatReadyStyle
-	if m.busy {
-		statusStyle = chatTitleStyle
+func (m chatTUIModel) animate() bool {
+	return os.Getenv("OFFGRID_ANIMATIONS") != "0" && os.Getenv("TERM") != "dumb"
+}
+
+func (m chatTUIModel) activityTick() tea.Cmd {
+	if m.animate() {
+		return m.spinner.Tick
 	}
-	hints := "  /help  /status  /exit  |  up/down: history"
-	if width < 72 {
-		hints = "  /help  /exit"
-	}
-	footer := statusStyle.Render(status) + chatMuteStyle.Render(hints)
-	footer = ansi.Truncate(footer, width, "...")
-	header = ansi.Hardwrap(header, max(1, width-2), false)
-	return chatHeaderStyle.Width(max(1, width-2)).Render(header) + "\n" + m.viewport.View() + "\n\n" + m.input.View() + "\n" + footer
+	return nil
 }
 
 func (m chatTUIModel) handleCommand(cmd string) (tea.Model, tea.Cmd) {
 	if isFileChatCommand(cmd) {
 		m.busy = true
 		m.statusText = "Preparing files..."
-		return m, tea.Batch(m.spinner.Tick, m.rt.fileCommand(cmd))
+		return m, tea.Batch(m.activityTick(), m.rt.fileCommand(cmd))
 	}
 	if handled, message, err := cli.ChatImageCommand(cmd, &m.rt.Images); handled {
 		if err != nil {
@@ -474,22 +338,17 @@ func (m chatTUIModel) handleCommand(cmd string) (tea.Model, tea.Cmd) {
 }
 
 func (m *chatTUIModel) appendUser(text string) {
-	m.appendLine(chatUserStyle.Render("You") + "\n" + text)
+	m.appendLine(chatUserStyle.Render(iconChevron) + " " + cli.TerminalSafe(text))
 }
 
 func (m *chatTUIModel) appendAssistant(text string) {
-	m.appendLine(chatAIStyle.Render("OffGrid") + "\n" + text)
-}
-
-func (m *chatTUIModel) appendAssistantStream() int {
-	m.lines = append(m.lines, chatAIStyle.Render("OffGrid")+"\n")
-	m.refreshViewport()
-	return len(m.lines) - 1
+	m.appendLine(chatAIStyle.Render("OffGrid") + "\n" + cli.TerminalSafe(text))
 }
 
 func (m *chatTUIModel) updateAssistantStream(text string) {
-	if m.streamLineIndex < 0 || m.streamLineIndex >= len(m.lines) {
-		return
+	if m.streamLineIndex < 0 {
+		m.streamLineIndex = len(m.lines)
+		m.lines = append(m.lines, "")
 	}
 	m.lines[m.streamLineIndex] = chatAIStyle.Render("OffGrid") + "\n" + text
 	m.refreshViewport()
@@ -509,11 +368,11 @@ func (m *chatTUIModel) removeEmptyAssistantStream() {
 }
 
 func (m *chatTUIModel) appendSystem(text string) {
-	m.appendLine(chatMuteStyle.Render(text))
+	m.appendLine(chatMuteStyle.Render(cli.TerminalSafe(text)))
 }
 
 func (m *chatTUIModel) appendError(text string) {
-	m.appendLine(chatErrStyle.Render("[error] " + text))
+	m.appendLine(chatErrStyle.Render("Error: " + cli.TerminalSafe(text)))
 }
 
 func (m *chatTUIModel) appendLine(text string) {
@@ -522,8 +381,14 @@ func (m *chatTUIModel) appendLine(text string) {
 }
 
 func (m *chatTUIModel) refreshViewport() {
-	m.viewport.SetContent(strings.Join(m.lines, "\n\n"))
-	m.viewport.GotoBottom()
+	follow := m.viewport.AtBottom()
+	m.viewport.SetContent(ansi.Wrap(strings.Join(m.lines, "\n\n"), max(1, m.viewport.Width), ""))
+	m.viewport.Height = max(1, min(m.viewport.TotalLineCount(), m.height-5))
+	if follow {
+		m.viewport.GotoBottom()
+	} else {
+		m.viewport.SetYOffset(m.viewport.YOffset)
+	}
 }
 
 func (m *chatTUIModel) addHistory(input string) {
@@ -575,6 +440,9 @@ func runChatTUI(ctx context.Context, rt *ChatRuntime) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer func() { cancel(); rt.fileWork.Wait() }()
 	rt.Context = ctx
+	if rt.Prepare != nil {
+		rt.prepared = make(chan struct{})
+	}
 	if rt.Files != nil {
 		rt.Files.Context = ctx
 	}
@@ -584,7 +452,7 @@ func runChatTUI(ctx context.Context, rt *ChatRuntime) error {
 }
 
 func shouldUseChatTUI() bool {
-	if os.Getenv("OFFGRID_PLAIN") == "1" || strings.EqualFold(os.Getenv("OFFGRID_TUI"), "0") {
+	if os.Getenv("OFFGRID_PLAIN") == "1" || os.Getenv("TERM") == "dumb" || strings.EqualFold(os.Getenv("OFFGRID_TUI"), "0") {
 		return false
 	}
 	stdin, err := os.Stdin.Stat()

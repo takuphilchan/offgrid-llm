@@ -29,11 +29,12 @@ function launchEnvironment(base,cli,service) {
   env.TERM='xterm-256color';
   if(env.OFFGRID_UNICODE===undefined)env.OFFGRID_UNICODE='1';
   env.OFFGRID_SERVER_URL=service;
+  env.OFFGRID_PORT=new URL(service).port || (new URL(service).protocol==='https:'?'443':'80');
   return env;
 }
 
 class TerminalSessions {
-  constructor({host,runner,worker,choose,confirm,send,cli,service,admit=()=>true,spawnProcess=spawn}) { Object.assign(this,{host,runner,worker,choose,confirm,send,cli,service,admit,spawnProcess}); this.sessions=new Map(); this.closing=false; this.generation=0; }
+  constructor({host,runner,worker,choose,confirm,send,cli,service,environment=process.env,admit=()=>true,spawnProcess=spawn}) { Object.assign(this,{host,runner,worker,choose,confirm,send,cli,service,environment,admit,spawnProcess}); this.sessions=new Map(); this.closing=false; this.generation=0; }
   available() {return process.platform==='win32' && fs.existsSync(this.host) && fs.existsSync(this.worker);}
   async create({kind,cols,rows}) {
     if(this.closing||!this.admit())throw Error('terminal_stopping');
@@ -69,7 +70,7 @@ class TerminalSessions {
     });
     // Use exactly one Windows PATH key. Mixed Path/PATH keys can make the CLI
     // disappear from the PTY even though the packaged executable exists.
-    const env=launchEnvironment(process.env,this.cli,this.service());
+    const env=launchEnvironment(this.environment,this.cli,this.service());
     child.stdin.on('error',()=>{});
     child.stdin.write(JSON.stringify({action:'start',file,args,cwd,cols,rows,env})+'\n');
     return result;

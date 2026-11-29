@@ -1,0 +1,37 @@
+@import url('./action-colors.css');
+@import url('./scrollbars.css');
+/* Shared by the workspace, terminal and isolated desktop prompt. Feature
+   layouts own their content width, scroll regions and focus behavior. */
+:root {
+  --overlay-radius:16px;
+  --overlay-inset:clamp(16px,3vw,24px);
+  --overlay-line:var(--line,var(--muted));
+  --overlay-fill:var(--surface-1,var(--canvas,var(--bg)));
+  --overlay-ink:var(--text,var(--fg));
+  --overlay-shadow:0 16px 48px rgb(0 0 0 / .16),0 2px 8px rgb(0 0 0 / .06);
+  --overlay-backdrop:rgb(0 0 0 / .36);
+}
+:root[data-theme=dark] { --overlay-shadow:0 18px 50px rgb(0 0 0 / .42); --overlay-backdrop:rgb(0 0 0 / .54); }
+html dialog:modal, html .utility-popover-panel:popover-open, #launch-menu:popover-open, #terminal-commands:modal, #terminal-display:modal, .desktop-prompt {
+  box-sizing:border-box; color:var(--overlay-ink); background-color:var(--overlay-fill);
+  border:1px solid var(--overlay-line); border-radius:var(--overlay-radius); box-shadow:var(--overlay-shadow);
+  overscroll-behavior:contain;
+}
+html dialog:modal::backdrop, #terminal-commands:modal::backdrop, #terminal-display:modal::backdrop { background:var(--overlay-backdrop); backdrop-filter:none; }
+html dialog.history-delete-dialog, html dialog.document-retention-dialog { padding:var(--overlay-inset); }
+html dialog :is(h2,.dialog-title), .desktop-prompt h1 {
+  line-height:1.35; font-weight:600; letter-spacing:-.015em; overflow-wrap:anywhere;
+}
+html dialog .history-dialog-actions, html dialog.document-retention-dialog form > footer, .desktop-prompt > footer {
+  display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px;
+  padding-block-start:8px; border-block-start:0;
+}
+html dialog .history-dialog-actions { margin-block-start:20px; }
+html dialog .history-dialog-actions > button, .desktop-prompt footer > button { min-height:40px; border-radius:10px; }
+.desktop-prompt { box-shadow:none; }
+@media (any-pointer:coarse) {
+  html dialog :is(.icon-button,.history-dialog-actions button), .desktop-prompt button { min-height:44px; min-width:44px; }
+}
+@media (forced-colors:active) {
+  html dialog:modal, html .utility-popover-panel:popover-open, #launch-menu:popover-open, .desktop-prompt { border-color:CanvasText; box-shadow:none; }
+}

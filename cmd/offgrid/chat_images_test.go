@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"image"
 	"image/png"
@@ -64,7 +65,7 @@ func TestTUIImageCommandsRetainFailedInputAndSaveHistory(t *testing.T) {
 		return &http.Response{StatusCode: status, Body: io.NopCloser(strings.NewReader(response)), Header: make(http.Header)}, nil
 	})}
 	for i := 0; i < 5; i++ {
-		err := rt.stream("Describe", make(chan chatStreamMsg, 4))
+		err := rt.stream(context.Background(), "Describe", make(chan chatStreamMsg, 4))
 		if i < 4 {
 			if err == nil || len(rt.Messages) != 0 || !reflect.DeepEqual(rt.Images, []api.SessionImage{original}) {
 				t.Fatal("failure consumed input", err)

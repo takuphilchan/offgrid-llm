@@ -19,7 +19,9 @@ export async function buildPreview() {
  const revision=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
  const dirty=!!execFileSync('git',['status','--porcelain'],{cwd:root,encoding:'utf8'}).trim();
  const version=previewVersion(require('./package.json').version,revision);
- const output=join(root,'build',`desktop-${version}`);
+ const outputRoot=process.env.OFFGRID_PREVIEW_OUTPUT_ROOT ? resolve(process.env.OFFGRID_PREVIEW_OUTPUT_ROOT) : join(root,'build');
+ await mkdir(outputRoot,{recursive:true});
+ const output=join(outputRoot,`desktop-${version}`);
  await mkdir(output,{recursive:false});
  const run=(program,args,cwd=root)=>execFileSync(program,args,{cwd,stdio:'inherit',windowsHide:true});
  // Exact local tool versions, no implicit npx installation or shared source-version edits.

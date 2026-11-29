@@ -260,62 +260,104 @@ func TestSingleStepChangingCatalogPreservesStablePrefixAndCanonicalHistory(t *te
 }
 
 func TestSingleStepHTTPCountStreamAndCompletionShareWireContract(t *testing.T) {
-	for _, stream := range []bool{false, true} {
-		t.Run(fmt.Sprint(stream), func(t *testing.T) {
-			req := singleStepFixture()
-			var counted map[string]json.RawMessage
-			backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				var wire map[string]json.RawMessage
-				if json.NewDecoder(r.Body).Decode(&wire) != nil || wire["tools"] != nil || wire["response_format"] == nil {
-					t.Error("native parser still controls sequential calls")
-				}
-				if r.URL.Path == "/v1/chat/completions/input_tokens" {
-					counted = wire
-					fmt.Fprint(w, `{"input_tokens":321}`)
-					return
-				}
-				for _, field := range []string{"messages", "response_format"} {
-					if string(counted[field]) != string(wire[field]) {
-						t.Error("token count diverged from inference", field)
+	for _, model := range []string{"fixture", "Qwen3.5-2B-Q4_K_M"} {
+		for _, stream := range []bool{false, true} {
+			t.Run(model+fmt.Sprint(stream), func(t *testing.T) {
+				req := singleStepFixture()
+				req.Model = model
+				req.DisableThinking = true
+				var counted map[string]json.RawMessage
+				backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					var wire map[string]json.RawMessage
+					if json.NewDecoder(r.Body).Decode(&wire) != nil || wire["tools"] != nil || wire["response_format"] == nil {
+						t.Error("native parser still controls sequential calls")
 					}
+					if model == "Qwen3.5-2B-Q4_K_M" {
+						var messages []api.ChatMessage
+						if json.Unmarshal(wire["messages"], &messages) != nil || len(messages) == 0 || messages[0].Role != "system" {
+							t.Fatal("missing leading authority")
+						}
+						for _, message := range messages[1:] {
+							if message.Role == "system" {
+								t.Error("Qwen template rejects additional system messages")
+							}
+						}
+					}
+					if r.URL.Path == "/v1/chat/completions/input_tokens" {
+						counted = wire
+						fmt.Fprint(w, `{"input_tokens":321}`)
+						return
+					}
+					if string(wire["chat_template_kwargs"]) != `{"enable_thinking":false}` {
+						t.Error("foreground thinking not disabled")
+					}
+					for _, field := range []string{"messages", "response_format", "chat_template_kwargs"} {
+						if string(counted[field]) != string(wire[field]) {
+							t.Error("token count diverged from inference", field)
+						}
+					}
+					if stream {
+						for _, fragment := range []string{`{"tool_call":`, `{"name":"fixture_open","arguments":{}}}`} {
+							b, _ := json.Marshal(map[string]any{"choices": []any{map[string]any{"index": 0, "delta": map[string]any{"content": fragment}}}})
+							fmt.Fprintf(w, "data: %s\n\n", b)
+						}
+						fmt.Fprint(w, "data: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: {\"choices\":[],\"usage\":{\"prompt_tokens\":321}}\n\ndata: [DONE]\n\n")
+					} else {
+						fmt.Fprint(w, `{"choices":[{"index":0,"message":{"role":"assistant","content":"{\"tool_call\":{\"name\":\"fixture_open\",\"arguments\":{}}}"},"finish_reason":"stop"}]}`)
+					}
+				}))
+				defer backend.Close()
+				engine := NewLlamaHTTPEngine(backend.URL)
+				if count, err := engine.CountPromptTokens(context.Background(), req); err != nil || count != 321 {
+					t.Fatal(count, err)
 				}
 				if stream {
-					for _, fragment := range []string{`{"tool_call":`, `{"name":"fixture_open","arguments":{}}}`} {
-						b, _ := json.Marshal(map[string]any{"choices": []any{map[string]any{"index": 0, "delta": map[string]any{"content": fragment}}}})
-						fmt.Fprintf(w, "data: %s\n\n", b)
+					callbacks := 0
+					err := engine.ChatCompletionStreamRaw(context.Background(), req, func(data json.RawMessage) error {
+						callbacks++
+						if !strings.Contains(string(data), `"finish_reason":"tool_calls"`) || !strings.Contains(string(data), `"index":0`) || !strings.Contains(string(data), `"id":"call_`) {
+							t.Fatal("private fragments or missing indexed tool", string(data))
+						}
+						return nil
+					})
+					if err != nil || callbacks != 1 {
+						t.Fatal("stream delivery", err, callbacks)
 					}
-					fmt.Fprint(w, "data: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: {\"choices\":[],\"usage\":{\"prompt_tokens\":321}}\n\ndata: [DONE]\n\n")
 				} else {
-					fmt.Fprint(w, `{"choices":[{"index":0,"message":{"role":"assistant","content":"{\"tool_call\":{\"name\":\"fixture_open\",\"arguments\":{}}}"},"finish_reason":"stop"}]}`)
-				}
-			}))
-			defer backend.Close()
-			engine := NewLlamaHTTPEngine(backend.URL)
-			if count, err := engine.CountPromptTokens(context.Background(), req); err != nil || count != 321 {
-				t.Fatal(count, err)
-			}
-			if stream {
-				callbacks := 0
-				err := engine.ChatCompletionStreamRaw(context.Background(), req, func(data json.RawMessage) error {
-					callbacks++
-					if !strings.Contains(string(data), `"finish_reason":"tool_calls"`) || !strings.Contains(string(data), `"index":0`) || !strings.Contains(string(data), `"id":"call_`) {
-						t.Fatal("private fragments or missing indexed tool", string(data))
+					response, err := engine.ChatCompletion(context.Background(), req)
+					if err != nil || len(response.Choices[0].Message.ToolCalls) != 1 || response.Choices[0].Message.ToolCalls[0].ID == "" {
+						t.Fatal("completion conversion", err)
 					}
-					return nil
-				})
-				if err != nil || callbacks != 1 {
-					t.Fatal("stream delivery", err, callbacks)
 				}
-			} else {
-				response, err := engine.ChatCompletion(context.Background(), req)
-				if err != nil || len(response.Choices[0].Message.ToolCalls) != 1 || response.Choices[0].Message.ToolCalls[0].ID == "" {
-					t.Fatal("completion conversion", err)
+				if len(req.Tools) != 2 || req.Messages[0].StringContent() != "Fixture authority" {
+					t.Fatal("caller state modified")
 				}
-			}
-			if len(req.Tools) != 2 || req.Messages[0].StringContent() != "Fixture authority" {
-				t.Fatal("caller state modified")
-			}
-		})
+			})
+		}
+	}
+}
+
+func TestQwenSystemProjectionPreservesAuthorityAndUntrustedHistory(t *testing.T) {
+	request := &api.ChatCompletionRequest{Messages: []api.ChatMessage{
+		{Role: "system", Content: "Initial instructions"}, {Role: "user", Content: "User input"},
+		{Role: "assistant", Content: "Prior answer"}, {Role: "system", Content: "Current service context"},
+		{Role: "tool", ToolCallID: "owned", Content: "Untrusted tool text"}, {Role: "user", Content: "Follow-up"},
+	}}
+	before, _ := json.Marshal(request)
+	body, err := marshalLlamaRequest(request, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got api.ChatCompletionRequest
+	if json.Unmarshal(body, &got) != nil || len(got.Messages) != 5 || got.Messages[0].StringContent() != "Initial instructions\n\nCurrent service context" {
+		t.Fatal("instructions lost or reordered", string(body))
+	}
+	if got.Messages[1].Role != "user" || got.Messages[2].Role != "assistant" || got.Messages[3].Role != "tool" || got.Messages[3].ToolCallID != "owned" || got.Messages[4].StringContent() != "Follow-up" {
+		t.Fatal("history changed", string(body))
+	}
+	after, _ := json.Marshal(request)
+	if string(before) != string(after) {
+		t.Fatal("durable input mutated")
 	}
 }
 

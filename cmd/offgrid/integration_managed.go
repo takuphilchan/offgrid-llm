@@ -13,6 +13,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/takuphilchan/offgrid-llm/internal/cli"
 	"github.com/takuphilchan/offgrid-llm/internal/config"
 	"github.com/takuphilchan/offgrid-llm/internal/integrations"
 )
@@ -94,13 +95,10 @@ func runManagedIntegration(ctx context.Context, action, id string, args []string
 	}
 	if !outputJSON(payload) {
 		renderIntegrationReport(legacyPresenter(), action, report, o)
-		var blocked *integrations.PreflightError
-		if errors.As(err, &blocked) {
-			return fmt.Errorf("%s is not ready; see Needs attention above", id)
-		}
 	}
-	if err == nil && action == "status" && !report.Ready {
-		return fmt.Errorf("%s is not ready; see Needs attention above", id)
+	var blocked *integrations.PreflightError
+	if errors.As(err, &blocked) || err == nil && action == "status" && !report.Ready {
+		return cli.ReportedError{}
 	}
 	return err
 }
@@ -146,6 +144,9 @@ func externalOutput(ctx context.Context, factory externalCommandFactory, path st
 func hermesCommand(path string, args []string) (*exec.Cmd, error) {
 	if err := validateIntegrationArgs("Hermes", append([]string{path}, args...)); err != nil {
 		return nil, err
+	}
+	if strings.EqualFold(filepath.Base(path), "python.exe") {
+		args = append([]string{"-I", "-m", "hermes_cli.main"}, args...)
 	}
 	return hermesExecCommand(path, args...), nil
 }

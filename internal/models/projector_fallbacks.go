@@ -266,6 +266,13 @@ func findProjectorFallback(modelID, filename string) *projectorFallback {
 
 // GetProjectorFilename returns the expected local filename for a projector associated with the given model
 func GetProjectorFilename(modelID, modelFilename string) string {
+	// Offline kits use model-specific companion names. Never substitute the
+	// generic mmproj-F16.gguf or another parameter size in a mixed model store.
+	for _, family := range []string{"Qwen3.5-2B", "Qwen3.5-4B"} {
+		if strings.HasPrefix(strings.ToLower(modelFilename), strings.ToLower(family)+"-") && !isProjectorFilename(modelFilename) {
+			return family + "-mmproj-F16.gguf"
+		}
+	}
 	fb := findProjectorFallback(modelID, modelFilename)
 	if fb != nil {
 		return filepath.Base(fb.Filename)

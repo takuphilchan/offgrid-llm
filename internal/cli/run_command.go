@@ -23,6 +23,7 @@ type InteractiveDependencies struct {
 	ReadDir            func(string) ([]os.DirEntry, error)
 	ShouldUseTUI       func() bool
 	RunTUI             func(context.Context, *InteractiveTUIState) error
+	ModelPreparer      func(context.Context, int) (func(context.Context, string) error, error)
 	IsEmbeddingModel   func(...string) bool
 	EmbeddingChatError func(string) string
 	SyncOutput         func() error

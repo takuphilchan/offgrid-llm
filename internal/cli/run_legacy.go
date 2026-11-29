@@ -90,10 +90,26 @@ func runInteractive(ctx context.Context, args []string, env Environment) error {
 	}
 	registry := models.NewRegistry(cfg.ModelsDir)
 
-	// Scan for local models
-	if err := registry.ScanModels(); err != nil {
-		fmt.Fprintf(env.Stdout, "Error scanning models: %v\n", err)
-		return ReportedError{}
+	// A connected service can own a different model directory from this CLI.
+	// An exact, service-prepared ID needs no local file or second runtime.
+	var prepare func(context.Context, string) error
+	var model *api.ModelMetadata
+	var err error
+	if env.Interactive.ModelPreparer != nil && cfg.ServerPort > 0 && serviceHasRunModel(ctx, env, cfg.ServerPort, modelName) {
+		prepare, err = env.Interactive.ModelPreparer(ctx, cfg.ServerPort)
+		if err != nil {
+			return err
+		}
+		if prepare != nil {
+			model = &api.ModelMetadata{ID: modelName}
+		}
+	}
+	if model == nil {
+		if err := registry.ScanModels(); err != nil {
+			fmt.Fprintf(env.Stdout, "Error scanning models: %v\n", err)
+			return ReportedError{}
+		}
+		model, _ = registry.GetModel(modelName)
 	}
 
 	// Try to resolve the model name (could be alias, partial name, or full name)
@@ -101,8 +117,7 @@ func runInteractive(ctx context.Context, args []string, env Environment) error {
 	resolvedModelName := modelName
 
 	// 1. First check if it's a direct model match
-	model, err := registry.GetModel(modelName)
-	if err == nil && model != nil {
+	if model != nil {
 		resolvedModelPath = model.Path
 		resolvedModelName = model.ID
 	} else {
@@ -206,60 +221,43 @@ func runInteractive(ctx context.Context, args []string, env Environment) error {
 		}
 	}
 
-	// Check for vision model
-	isVLM := strings.Contains(strings.ToLower(resolvedModelName), "llava") ||
-		strings.Contains(strings.ToLower(resolvedModelName), "vision") ||
-		strings.Contains(strings.ToLower(resolvedModelName), "vlm")
+	// The connected service admits requests against its own runtime and memory.
+	if prepare == nil {
+		sysResources, err := env.Interactive.DetectResources()
+		if err == nil && sysResources != nil && sysResources.AvailableRAM > 0 {
+			// Estimate RAM requirement for this model
+			requiredRAM := EstimateRAMFromModel(modelName, "")
 
-	// Find projector file if this is a VLM
-	var projectorPath string
-	if isVLM {
-		// Look for projector file in models directory
-		files, _ := env.Interactive.ReadDir(cfg.ModelsDir)
-		for _, f := range files {
-			name := strings.ToLower(f.Name())
-			if strings.Contains(name, "mmproj") || strings.Contains(name, "projector") {
-				projectorPath = filepath.Join(cfg.ModelsDir, f.Name())
-				break
+			// Convert available RAM from MB to GB for comparison
+			availableGB := float64(sysResources.AvailableRAM) / 1024.0
+
+			// Show warning if model requires more RAM than available
+			if requiredRAM > 0 && requiredRAM > availableGB {
+				fmt.Fprintln(env.Stdout)
+				presenter.Warning(fmt.Sprintf("This model requires ~%.1fGB RAM, but you have ~%.1fGB available", requiredRAM, availableGB))
+				fmt.Fprintln(env.Stdout)
+				presenter.Info("The model may run slowly or fail to load. Consider:")
+				fmt.Fprintln(env.Stdout, "  • Closing other applications to free memory")
+				fmt.Fprintln(env.Stdout, "  • Using a smaller model (1B or 3B parameters)")
+				fmt.Fprintln(env.Stdout, "  • Using a more aggressive quantization (Q2_K or Q3_K)")
+				fmt.Fprintln(env.Stdout, "  • Upgrading your RAM")
+				fmt.Fprintln(env.Stdout)
+				presenter.Info("See docs/4GB_RAM.md for model recommendations")
+				fmt.Fprintln(env.Stdout)
+				fmt.Fprintf(env.Stdout, "%sContinue anyway?%s (y/N): ", brandMuted, colorReset)
+
+				var response string
+				fmt.Fscanln(env.Stdin, &response)
+				if strings.ToLower(response) != "y" && strings.ToLower(response) != "yes" {
+					fmt.Fprintln(env.Stdout)
+					fmt.Fprintf(env.Stdout, "%sℹ%s Aborted. Use 'offgrid search --ram %.0f' to find suitable models\n", brandSecondary, colorReset, availableGB)
+					fmt.Fprintln(env.Stdout)
+					return nil
+				}
+				fmt.Fprintln(env.Stdout)
 			}
 		}
-	}
-	_ = projectorPath // Silence unused warning if not VLM
 
-	// Check available RAM before running the model
-	sysResources, err := env.Interactive.DetectResources()
-	if err == nil && sysResources.AvailableRAM > 0 {
-		// Estimate RAM requirement for this model
-		requiredRAM := EstimateRAMFromModel(modelName, "")
-
-		// Convert available RAM from MB to GB for comparison
-		availableGB := float64(sysResources.AvailableRAM) / 1024.0
-
-		// Show warning if model requires more RAM than available
-		if requiredRAM > 0 && requiredRAM > availableGB {
-			fmt.Fprintln(env.Stdout)
-			presenter.Warning(fmt.Sprintf("This model requires ~%.1fGB RAM, but you have ~%.1fGB available", requiredRAM, availableGB))
-			fmt.Fprintln(env.Stdout)
-			presenter.Info("The model may run slowly or fail to load. Consider:")
-			fmt.Fprintln(env.Stdout, "  • Closing other applications to free memory")
-			fmt.Fprintln(env.Stdout, "  • Using a smaller model (1B or 3B parameters)")
-			fmt.Fprintln(env.Stdout, "  • Using a more aggressive quantization (Q2_K or Q3_K)")
-			fmt.Fprintln(env.Stdout, "  • Upgrading your RAM")
-			fmt.Fprintln(env.Stdout)
-			presenter.Info("See docs/4GB_RAM.md for model recommendations")
-			fmt.Fprintln(env.Stdout)
-			fmt.Fprintf(env.Stdout, "%sContinue anyway?%s (y/N): ", brandMuted, colorReset)
-
-			var response string
-			fmt.Fscanln(env.Stdin, &response)
-			if strings.ToLower(response) != "y" && strings.ToLower(response) != "yes" {
-				fmt.Fprintln(env.Stdout)
-				fmt.Fprintf(env.Stdout, "%sℹ%s Aborted. Use 'offgrid search --ram %.0f' to find suitable models\n", brandSecondary, colorReset, availableGB)
-				fmt.Fprintln(env.Stdout)
-				return nil
-			}
-			fmt.Fprintln(env.Stdout)
-		}
 	}
 
 	if models.IsManagedPackagePath(model.Path) {
@@ -299,8 +297,20 @@ func runInteractive(ctx context.Context, args []string, env Environment) error {
 		}
 	}
 
-	// Check if llama-server is running and start it if needed
-	if err := env.Interactive.EnsureLlama(); err != nil {
+	if prepare == nil && env.Interactive.ModelPreparer != nil {
+		prepare, err = env.Interactive.ModelPreparer(ctx, cfg.ServerPort)
+		if err != nil {
+			return err
+		}
+	}
+	useTUI := env.Interactive.ShouldUseTUI()
+	if prepare != nil {
+		if !useTUI {
+			if err := prepare(ctx, resolvedModelName); err != nil {
+				return err
+			}
+		}
+	} else if err := env.Interactive.EnsureLlama(); err != nil {
 		printRunHeader(env, filepath.Base(model.Path), useKnowledgeBase, "")
 		fmt.Fprintf(env.Stdout, "  %sStatus:%s  Loading...", brandMuted, colorReset) // No newline - will be overwritten
 		if err := env.Interactive.StartLlama(model.Path); err != nil {
@@ -396,7 +406,9 @@ func runInteractive(ctx context.Context, args []string, env Environment) error {
 		fmt.Fprintln(env.Stdout)
 	}
 
-	printRunCommands(env)
+	if !useTUI {
+		printRunCommands(env)
+	}
 	if currentSession != nil {
 		fmt.Fprintf(env.Stdout, "  %sSession:%s   %s\n", brandMuted, colorReset, currentSession.Name)
 	}
@@ -411,97 +423,99 @@ func runInteractive(ctx context.Context, args []string, env Environment) error {
 	*client = *env.HTTP
 	client.Timeout = 300 * time.Second
 
-	// Check if server is running
-	healthURL := fmt.Sprintf("http://localhost:%d/health", cfg.ServerPort)
-	resp, err := legacyGet(ctx, client, healthURL)
-	if err != nil {
-		fmt.Fprintln(env.Stdout)
-		presenter.Error("Server not running")
-		fmt.Fprintln(env.Stdout)
-		fmt.Fprintf(env.Stdout, "  %sStart server:%s\n", colorBold, colorReset)
-		fmt.Fprintf(env.Stdout, "    %s$%s offgrid serve\n", brandMuted, colorReset)
-		fmt.Fprintln(env.Stdout)
-		return ReportedError{}
-	}
-	resp.Body.Close()
-
-	// Refresh server's model list to pick up newly downloaded models
-	refreshURL := fmt.Sprintf("http://localhost:%d/models/refresh", cfg.ServerPort)
-	if refreshResp, err := legacyPost(ctx, client, refreshURL, "application/json", nil); err == nil {
-		refreshResp.Body.Close()
-	}
-
-	// Check which model is currently loaded in the server
-	modelsURL := fmt.Sprintf("http://localhost:%d/v1/models", cfg.ServerPort)
-	resp, err = legacyGet(ctx, client, modelsURL)
-	if err == nil {
-		defer resp.Body.Close()
-		var modelsResp struct {
-			Data []struct {
-				ID string `json:"id"`
-			} `json:"data"`
+	if prepare == nil {
+		// Older services do not own model preparation.
+		healthURL := fmt.Sprintf("http://localhost:%d/health", cfg.ServerPort)
+		resp, err := legacyGet(ctx, client, healthURL)
+		if err != nil {
+			fmt.Fprintln(env.Stdout)
+			presenter.Error("Server not running")
+			fmt.Fprintln(env.Stdout)
+			fmt.Fprintf(env.Stdout, "  %sStart server:%s\n", colorBold, colorReset)
+			fmt.Fprintf(env.Stdout, "    %s$%s offgrid serve\n", brandMuted, colorReset)
+			fmt.Fprintln(env.Stdout)
+			return ReportedError{}
 		}
-		if err := json.NewDecoder(resp.Body).Decode(&modelsResp); err == nil {
-			// Check if requested model is in the active models list
-			foundActive := false
-			var activeModel string
-			for _, m := range modelsResp.Data {
-				if m.ID == resolvedModelName {
-					foundActive = true
-					break
-				}
-				activeModel = m.ID
+		resp.Body.Close()
+
+		// Refresh server's model list to pick up newly downloaded models
+		refreshURL := fmt.Sprintf("http://localhost:%d/models/refresh", cfg.ServerPort)
+		if refreshResp, err := legacyPost(ctx, client, refreshURL, "application/json", nil); err == nil {
+			refreshResp.Body.Close()
+		}
+
+		// Check which model is currently loaded in the server
+		modelsURL := fmt.Sprintf("http://localhost:%d/v1/models", cfg.ServerPort)
+		resp, err = legacyGet(ctx, client, modelsURL)
+		if err == nil {
+			defer resp.Body.Close()
+			var modelsResp struct {
+				Data []struct {
+					ID string `json:"id"`
+				} `json:"data"`
 			}
-
-			if !foundActive && len(modelsResp.Data) > 0 {
-				fmt.Fprintln(env.Stdout)
-				presenter.Info(fmt.Sprintf("Switching model: %s -> %s", activeModel, resolvedModelName))
-				fmt.Fprintf(env.Stdout, "%sLoading model...%s ", colorDim, colorReset)
-
-				// Let the OffGrid server handle model switching by making a test request
-				// The server's model cache will automatically load the new model
-				testPayload := map[string]interface{}{
-					"model": resolvedModelName,
-					"messages": []map[string]string{
-						{"role": "user", "content": "Hi"},
-					},
-					"max_tokens": 1,
-					"stream":     false,
-				}
-				payloadBytes, _ := json.Marshal(testPayload)
-
-				// Give the server time to switch models (may take a while for large models)
-				switchClient := new(http.Client)
-				*switchClient = *env.HTTP
-				switchClient.Timeout = 180 * time.Second // 3 minute timeout for model loading
-
-				switchResp, err := legacyPost(ctx, switchClient,
-					fmt.Sprintf("http://localhost:%d/v1/chat/completions", cfg.ServerPort),
-					"application/json",
-					bytes.NewReader(payloadBytes),
-				)
-
-				if err != nil {
-					fmt.Fprintf(env.Stdout, "%sFailed%s\n", brandError, colorReset)
-					presenter.Error(fmt.Sprintf("Failed to switch model: %v", err))
-					return ReportedError{}
-				}
-				switchResp.Body.Close()
-
-				if switchResp.StatusCode != http.StatusOK {
-					fmt.Fprintf(env.Stdout, "%sFailed%s\n", brandError, colorReset)
-					presenter.Error(fmt.Sprintf("Failed to switch model (status %d)", switchResp.StatusCode))
-					return ReportedError{}
+			if err := json.NewDecoder(resp.Body).Decode(&modelsResp); err == nil {
+				// Check if requested model is in the active models list
+				foundActive := false
+				var activeModel string
+				for _, m := range modelsResp.Data {
+					if m.ID == resolvedModelName {
+						foundActive = true
+						break
+					}
+					activeModel = m.ID
 				}
 
-				fmt.Fprintf(env.Stdout, "%sReady%s\n", brandSuccess, colorReset)
-				fmt.Fprintln(env.Stdout)
+				if !foundActive && len(modelsResp.Data) > 0 {
+					fmt.Fprintln(env.Stdout)
+					presenter.Info(fmt.Sprintf("Switching model: %s -> %s", activeModel, resolvedModelName))
+					fmt.Fprintf(env.Stdout, "%sLoading model...%s ", colorDim, colorReset)
+
+					// Let the OffGrid server handle model switching by making a test request
+					// The server's model cache will automatically load the new model
+					testPayload := map[string]interface{}{
+						"model": resolvedModelName,
+						"messages": []map[string]string{
+							{"role": "user", "content": "Hi"},
+						},
+						"max_tokens": 1,
+						"stream":     false,
+					}
+					payloadBytes, _ := json.Marshal(testPayload)
+
+					// Give the server time to switch models (may take a while for large models)
+					switchClient := new(http.Client)
+					*switchClient = *env.HTTP
+					switchClient.Timeout = 180 * time.Second // 3 minute timeout for model loading
+
+					switchResp, err := legacyPost(ctx, switchClient,
+						fmt.Sprintf("http://localhost:%d/v1/chat/completions", cfg.ServerPort),
+						"application/json",
+						bytes.NewReader(payloadBytes),
+					)
+
+					if err != nil {
+						fmt.Fprintf(env.Stdout, "%sFailed%s\n", brandError, colorReset)
+						presenter.Error(fmt.Sprintf("Failed to switch model: %v", err))
+						return ReportedError{}
+					}
+					switchResp.Body.Close()
+
+					if switchResp.StatusCode != http.StatusOK {
+						fmt.Fprintf(env.Stdout, "%sFailed%s\n", brandError, colorReset)
+						presenter.Error(fmt.Sprintf("Failed to switch model (status %d)", switchResp.StatusCode))
+						return ReportedError{}
+					}
+
+					fmt.Fprintf(env.Stdout, "%sReady%s\n", brandSuccess, colorReset)
+					fmt.Fprintln(env.Stdout)
+				}
 			}
 		}
+
+		fmt.Fprintln(env.Stdout)
+
 	}
-
-	fmt.Fprintln(env.Stdout)
-
 	// Interactive chat loop
 	messages := []ChatMessage{}
 
@@ -516,6 +530,7 @@ func runInteractive(ctx context.Context, args []string, env Environment) error {
 	}
 
 	chatRuntime := &InteractiveTUIState{
+		Prepare:          prepare,
 		StartFiles:       newFileConversationStarter(env),
 		ModelName:        resolvedModelName,
 		ResolvedModel:    resolvedModelName,
@@ -529,7 +544,7 @@ func runInteractive(ctx context.Context, args []string, env Environment) error {
 	}
 
 	usedTUI := false
-	if env.Interactive.ShouldUseTUI() {
+	if useTUI {
 		if err := env.Interactive.RunTUI(ctx, chatRuntime); err != nil {
 			if ctx.Err() != nil {
 				return ctx.Err()

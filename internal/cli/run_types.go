@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 
@@ -71,6 +72,7 @@ func SavedChatMessages(session *sessions.Session) []ChatMessage {
 
 type ChatCompletionRequest struct {
 	Model            string        `json:"model"`
+	ReasoningEffort  string        `json:"reasoning_effort,omitempty"`
 	Messages         []ChatMessage `json:"messages"`
 	Stream           bool          `json:"stream"`
 	UseKnowledgeBase bool          `json:"use_knowledge_base,omitempty"`
@@ -89,6 +91,7 @@ type ChatCompletionChunk struct {
 // The adapter copies mutations back after TUI exit; it does not create another
 // session or service-side executor.
 type InteractiveTUIState struct {
+	Prepare          func(context.Context, string) error
 	StartFiles       FileConversationStarter
 	Files            *ServiceFileConversation
 	ModelName        string

@@ -7,13 +7,16 @@
   <title>OffGrid</title>
   <link rel="stylesheet" href="startup.css">
   <link rel="stylesheet" href="startup-surface.css">
+  <script src="startup-game.js" defer></script>
   <script src="startup.js" defer></script>
 </head>
 <body>
-  <main class="startup-content">
-    <header class="startup-brand"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="M2 12l10 5 10-5"/><path d="M2 17l10 5 10-5"/></svg><span>OffGrid</span></header>
+  <div id="native-entrance"><main class="startup-content">
+    <header class="startup-brand"><span class="startup-emblem"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="M2 12l10 5 10-5"/><path d="M2 17l10 5 10-5"/></svg></span><span>OffGrid</span></header>
+    <div class="startup-details">
+    <div class="startup-progress" aria-hidden="true"><span></span></div>
     <section class="connection" aria-labelledby="status-title">
-      <div class="status-row" role="status" aria-live="polite"><div><h1 id="status-title">Checking your service</h1><p id="status-text" class="startup-message" hidden>Connecting to OffGrid…</p></div></div>
+      <div class="status-row" role="status" aria-live="polite"><div><h1 id="status-title">Opening your workspace</h1><p id="status-text" class="startup-message">Restoring your workspace and getting things ready.</p></div></div>
 
       <div id="recovery" hidden>
         <div class="startup-actions"><button id="retry" data-copy="retry" type="button">Retry connection</button><button id="repair" data-copy="guide" type="button" hidden>Setup and recovery guide</button></div>
@@ -27,6 +30,8 @@
 <p id="technical-reason"></p></details>
       <p id="action-error" role="alert" hidden></p>
     </section>
-  </main>
+    </div>
+    <aside class="startup-game"></aside>
+  </main></div>
 </body>
 </html>

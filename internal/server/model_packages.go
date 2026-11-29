@@ -57,6 +57,7 @@ func (s *Server) serveModelPackages(w http.ResponseWriter, r *http.Request) {
 	}
 	id, revision, operation := parts[0], parts[1], parts[2]
 	if operation == "verify" && r.Method == http.MethodPost {
+		defer s.registry.RefreshPackageCount()
 		state, err := store.Verify(r.Context(), id, revision)
 		if err != nil {
 			if errors.Is(err, models.ErrPackageNotFound) {
@@ -87,6 +88,7 @@ func (s *Server) serveModelPackages(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		}
+		defer s.registry.RefreshPackageCount()
 		if err := store.Remove(id, revision); err != nil {
 			switch {
 			case errors.Is(err, models.ErrPackageInUse):
@@ -133,6 +135,7 @@ func (s *Server) importModelPackage(w http.ResponseWriter, r *http.Request) {
 		writeErrorWithCode(w, err.Error(), 422, "invalid_package_manifest")
 		return
 	}
+	defer s.registry.RefreshPackageCount()
 	state, err := s.registry.Packages().Import(r.Context(), manifest, func(ctx context.Context, artifact models.PackageArtifact) (io.ReadCloser, error) {
 		if err := ctx.Err(); err != nil {
 			return nil, err

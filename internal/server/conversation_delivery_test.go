@@ -86,6 +86,29 @@ func TestConversationDeliveryDefersUnavailableModelAndSerializesTurns(t *testing
 	}
 }
 
+func TestAcceptedInputNotificationBypassesOnlyIdleThrottle(t *testing.T) {
+	s, scope, c := contextInboxFixture(t)
+	s.config.DefaultModel = "model"
+	input := acceptContextInput(t, s, scope, c.ID, "fast-input", "Hello")
+	now := time.Now()
+	controller := &conversationDeliveryController{server: s, last: now}
+	if err := controller.coordinate(context.Background(), now.Add(time.Millisecond)); err != nil {
+		t.Fatal(err)
+	}
+	before, _ := s.agentManager.ConversationInput(scope, c.ID, input.ID)
+	if before.RunID != "" {
+		t.Fatal("idle throttle removed")
+	}
+	controller.notify()
+	if err := controller.coordinate(context.Background(), now.Add(2*time.Millisecond)); err != nil {
+		t.Fatal(err)
+	}
+	after, _ := s.agentManager.ConversationInput(scope, c.ID, input.ID)
+	if after.RunID == "" {
+		t.Fatal("accepted input waited for idle interval")
+	}
+}
+
 func TestConversationDeliveryUsesRunnerLifetimeWithoutClient(t *testing.T) {
 	s, scope, c := contextInboxFixture(t)
 	s.config.DefaultModel = "model"

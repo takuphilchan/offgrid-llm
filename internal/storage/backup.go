@@ -181,7 +181,11 @@ func BackupWorkspaceThen(ctx context.Context, directory, destination, version st
 		if err := paths.add("state/" + relative); err != nil {
 			return err
 		}
-		info, err := entry.Info()
+		// Capture identity through the confined root before opening the reader.
+		// On Windows DirEntry.Info defers file-ID lookup until SameFile; FAT32
+		// can reject that later no-share metadata open while the reader is held.
+		// Root.Lstat obtains the actual handle identity now and still rejects links.
+		info, err := inputRoot.Lstat(filepath.FromSlash(relative))
 		if err != nil {
 			return err
 		}

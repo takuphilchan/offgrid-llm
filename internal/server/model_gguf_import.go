@@ -43,6 +43,8 @@ func (s *Server) importGGUF(w http.ResponseWriter, r *http.Request) {
 	receipt, err := s.registry.ImportGGUF(r.Context(), r.URL.Query().Get("filename"), size, r.Body)
 	if err != nil {
 		switch {
+		case errors.Is(err, models.ErrGGUFImportSpace):
+			writeErrorWithCode(w, "Free space on the model drive, then choose the file again.", http.StatusInsufficientStorage, "gguf_import_space")
 		case errors.Is(err, models.ErrGGUFImportBusy):
 			writeErrorWithCode(w, "Another model import is active. Wait for it to finish; this file was not imported.", 503, "gguf_import_busy")
 		case errors.Is(err, models.ErrGGUFImportExists):

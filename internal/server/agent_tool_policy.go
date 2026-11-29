@@ -73,6 +73,11 @@ func (s *Server) observeAgentToolTarget(live inference.AgentToolTarget) (inferen
 // A stale native pin must stop; silently returning to constrained decoding would
 // change a saved job's execution contract after earlier effects.
 func (s *Server) configureAgentRequest(ctx context.Context, request *api.ChatCompletionRequest, task *agents.Task) error {
+	// Foreground conversation should answer without a hidden thinking pass.
+	// Work runs retain their existing reasoning policy. This same configuration
+	// is applied under the lease for counting and every generation path.
+	request.DisableThinking = task.ConversationTurn != nil
+	request.TopP = task.Config.TopP
 	configureComputerRequest(request, task)
 	if task.Config.ToolAdapter == nil {
 		return nil

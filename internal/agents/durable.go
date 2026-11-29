@@ -704,17 +704,7 @@ func (r *Runner) executeUntilBoundary(ctx context.Context, task *Task, grant *Ap
 		}
 		stepCtx, cancel := context.WithTimeout(ctx, task.Config.TimeoutPerStep)
 		stepCtx = taskSchedulingContext(stepCtx, task)
-		tools := r.authorizedTools(stepCtx, task)
-		tools = append(tools, runtimeTools(task)...)
-		if projector, ok := r.tools.(interface {
-			ProjectModelTools(*Task, []api.Tool) []api.Tool
-		}); ok {
-			tools = projector.ProjectModelTools(task, tools)
-		}
-		tools = projectInputWriteMarkers(task, tools)
-		tools = projectWorkspaceWriteRepair(task, tools)
-		tools = r.relevantTools(task, tools)
-		tools = r.qualifiedTools(task, tools)
+		tools := r.modelStepTools(stepCtx, task)
 		if cp.SkillAnswerRepairs > 0 || cp.DelegationAnswerRepairs > 0 {
 			tools = nil
 		}

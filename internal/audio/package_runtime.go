@@ -9,11 +9,13 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"sort"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/takuphilchan/offgrid-llm/internal/models"
+	"github.com/takuphilchan/offgrid-llm/internal/resource"
 )
 
 // SpeechProfile separates package compatibility from successful inference. A
@@ -35,8 +37,9 @@ type SpeechProfile struct {
 }
 
 // PackageRuntime is the single architecture router for managed speech packages.
-// Installation remains in PackageStore. It owns one loaded package and its
-// lease; status polling neither loads models nor changes worker ownership.
+// Installation remains in PackageStore. Native ASR/TTS may retain a bounded
+// pair of workers under verified package leases, avoiding repeated USB reads.
+// Idle expiry, pressure, replacement, cancellation and shutdown release them.
 type PackageRuntime struct {
 	store         *models.PackageStore
 	root, dataDir string
@@ -45,6 +48,7 @@ type PackageRuntime struct {
 	engine        *Engine
 	key           string
 	release       func()
+	standby       *nativeSpeechLease
 	idle          *time.Timer
 	closed        bool
 	generation    uint64
@@ -52,6 +56,41 @@ type PackageRuntime struct {
 	smoke         map[string]bool
 	modules       map[string]bool
 	probeAt       time.Time
+}
+
+type nativeSpeechLease struct {
+	engine  *Engine
+	key     string
+	release func()
+}
+
+func (p *PackageRuntime) dropStandby() {
+	if p.standby != nil {
+		p.standby.engine.Close()
+		p.standby.release()
+		p.standby = nil
+	}
+}
+
+func (p *PackageRuntime) switchNativeLease(key, architecture string) bool {
+	if p.engine == nil || nativeSpeechMemoryPressure() || (architecture != "whisper" && architecture != "piper") {
+		return false
+	}
+	// Only park the opposite bounded native capability. Other architectures
+	// continue to unload before loading another model.
+	opposite := architecture == "whisper" && p.engine.runtime.PiperModelPath != "" || architecture == "piper" && p.engine.runtime.WhisperModelPath != ""
+	if !opposite {
+		return false
+	}
+	current := &nativeSpeechLease{p.engine, p.key, p.release}
+	if p.standby != nil && p.standby.key == key {
+		p.engine, p.key, p.release = p.standby.engine, p.standby.key, p.standby.release
+	} else {
+		p.dropStandby()
+		p.engine, p.key, p.release = nil, "", nil
+	}
+	p.standby = current
+	return true
 }
 
 func NewPackageRuntime(store *models.PackageStore, root, dataDir string, legacy *Engine) *PackageRuntime {
@@ -91,6 +130,10 @@ func (p *PackageRuntime) Profiles(ctx context.Context) ([]SpeechProfile, error) 
 	if err != nil {
 		return nil, err
 	}
+	return p.profilesForStates(ctx, states), nil
+}
+
+func (p *PackageRuntime) profilesForStates(ctx context.Context, states []models.PackageState) []SpeechProfile {
 	var modules map[string]bool
 	profiles := []SpeechProfile{}
 	for _, state := range states {
@@ -160,7 +203,17 @@ func (p *PackageRuntime) Profiles(ctx context.Context) ([]SpeechProfile, error) 
 		p.mu.Unlock()
 		profiles = append(profiles, profile)
 	}
-	return profiles, nil
+	// Starter kits provide explicit lightweight defaults. Ordering influences
+	// only Automatic; named selections still follow the existing strict resolver.
+	preferredASR, preferredTTS := os.Getenv("OFFGRID_DEFAULT_ASR"), os.Getenv("OFFGRID_DEFAULT_TTS")
+	sort.SliceStable(profiles, func(i, j int) bool {
+		preferred := func(profile SpeechProfile) bool {
+			key := profile.ID + "@" + profile.Revision
+			return key == preferredASR || key == preferredTTS
+		}
+		return preferred(profiles[i]) && !preferred(profiles[j])
+	})
+	return profiles
 }
 
 // AdapterAvailable is a lightweight pre-download runtime inspection. A true
@@ -206,9 +259,27 @@ func matchesSpeechModel(profile SpeechProfile, requested string) bool {
 }
 
 func (p *PackageRuntime) selectProfile(ctx context.Context, requested string, capability models.ModelCapability) (*SpeechProfile, error) {
-	profiles, err := p.Profiles(ctx)
-	if err != nil {
-		return nil, err
+	var profiles []SpeechProfile
+	// The UI has already selected an exact package revision. Opening every
+	// other voice on removable media puts inventory I/O in every speech turn.
+	if id, revision, pinned := strings.Cut(requested, "@"); pinned {
+		state, err := p.store.Lookup(id, revision)
+		if err != nil {
+			return nil, err
+		}
+		if state != nil {
+			if state.Manifest == nil {
+				return nil, fmt.Errorf("selected speech package needs verification or repair")
+			}
+			profiles = p.profilesForStates(ctx, []models.PackageState{*state})
+		}
+	}
+	if profiles == nil {
+		var err error
+		profiles, err = p.Profiles(ctx)
+		if err != nil {
+			return nil, err
+		}
 	}
 	var unavailable string
 	for _, profile := range profiles {
@@ -247,6 +318,7 @@ func (p *PackageRuntime) selectProfile(ctx context.Context, requested string, ca
 }
 
 func (p *PackageRuntime) unload() {
+	p.dropStandby()
 	if p.idle != nil {
 		p.idle.Stop()
 		p.idle = nil
@@ -269,7 +341,7 @@ func (p *PackageRuntime) Close() {
 	p.unload()
 }
 
-func (p *PackageRuntime) withEngine(ctx context.Context, model string, capability models.ModelCapability, run func(context.Context, *Engine, bool) error) error {
+func (p *PackageRuntime) withEngine(ctx context.Context, model string, capability models.ModelCapability, prepareOnly bool, run func(context.Context, *Engine, bool) error) error {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
 	select {
@@ -285,6 +357,9 @@ func (p *PackageRuntime) withEngine(ctx context.Context, model string, capabilit
 	if err != nil {
 		return err
 	}
+	if prepareOnly && (profile == nil || profile.Architecture != "whisper" || nativeSpeechMemoryPressure()) {
+		return nil
+	}
 	p.generation++
 	generation := p.generation
 	if p.idle != nil {
@@ -296,9 +371,14 @@ func (p *PackageRuntime) withEngine(ctx context.Context, model string, capabilit
 	}
 	key := profile.ID + "/" + profile.Revision
 	if p.key != key {
-		p.unload()
+		if !p.switchNativeLease(key, profile.Architecture) {
+			p.unload()
+		}
+	}
+	if p.key != key {
 		_, release, err := p.store.Acquire(ctx, profile.ID, profile.Revision, "speech playback/transcription")
 		if err != nil {
+			p.unload()
 			return fmt.Errorf("verify speech package: %w", err)
 		}
 		cfg := Config{DataDir: p.dataDir, WhisperPath: p.legacy.whisperPath, PiperPath: p.legacy.piperPath}
@@ -335,6 +415,7 @@ func (p *PackageRuntime) withEngine(ctx context.Context, model string, capabilit
 		engine, err := NewEngine(cfg)
 		if err != nil {
 			release()
+			p.unload()
 			return err
 		}
 		p.engine, p.key, p.release = engine, key, release
@@ -344,21 +425,40 @@ func (p *PackageRuntime) withEngine(ctx context.Context, model string, capabilit
 		p.unload()
 		return err
 	}
-	p.mu.Lock()
-	p.smoke[key] = true
-	p.mu.Unlock()
+	if !prepareOnly {
+		p.mu.Lock()
+		p.smoke[key] = true
+		p.mu.Unlock()
+	}
+	if nativeSpeechMemoryPressure() {
+		p.unload()
+		return nil
+	}
 	// Keep short follow-up chunks warm, then release memory and the package lease.
-	p.idle = time.AfterFunc(30*time.Second, func() {
+	p.watchNativeIdle(key, generation, time.Now().Add(30*time.Second))
+	return nil
+}
+
+func nativeSpeechMemoryPressure() bool {
+	memory, err := resource.DetectMemoryResources()
+	return err == nil && memory.AvailableHostMemoryMB() < 1024
+}
+
+func (p *PackageRuntime) watchNativeIdle(key string, generation uint64, expires time.Time) {
+	p.idle = time.AfterFunc(min(5*time.Second, max(time.Millisecond, time.Until(expires))), func() {
 		select {
 		case p.gate <- struct{}{}:
 			defer func() { <-p.gate }()
 			if p.key == key && p.generation == generation {
-				p.unload()
+				if !time.Now().Before(expires) || nativeSpeechMemoryPressure() {
+					p.unload()
+				} else {
+					p.watchNativeIdle(key, generation, expires)
+				}
 			}
 		default:
 		}
 	})
-	return nil
 }
 
 func (p *PackageRuntime) Speak(ctx context.Context, req SpeechRequest) (io.Reader, error) {
@@ -372,7 +472,7 @@ func (p *PackageRuntime) Speak(ctx context.Context, req SpeechRequest) (io.Reade
 		return nil, fmt.Errorf("speech input must contain 1 to 12000 bytes of text")
 	}
 	var out io.Reader
-	err := p.withEngine(ctx, req.Model, models.CapabilitySynthesis, func(ctx context.Context, e *Engine, managed bool) (err error) {
+	err := p.withEngine(ctx, req.Model, models.CapabilitySynthesis, false, func(ctx context.Context, e *Engine, managed bool) (err error) {
 		if managed {
 			req.Model = ""
 		}
@@ -387,7 +487,7 @@ func (p *PackageRuntime) Transcribe(ctx context.Context, req TranscriptionReques
 		req.Model = ""
 	}
 	var out *TranscriptionResponse
-	err := p.withEngine(ctx, req.Model, models.CapabilityTranscription, func(ctx context.Context, e *Engine, managed bool) (err error) {
+	err := p.withEngine(ctx, req.Model, models.CapabilityTranscription, false, func(ctx context.Context, e *Engine, managed bool) (err error) {
 		if managed {
 			req.Model = ""
 		}
@@ -395,4 +495,18 @@ func (p *PackageRuntime) Transcribe(ctx context.Context, req TranscriptionReques
 		return err
 	})
 	return out, err
+}
+
+// PrepareTranscription starts loading the selected worker during explicit Talk
+// capture. The same gate, verified lease and idle expiry own the first request.
+func (p *PackageRuntime) PrepareTranscription(ctx context.Context, model string) error {
+	return p.withEngine(ctx, model, models.CapabilityTranscription, true, func(ctx context.Context, e *Engine, _ bool) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if e.nativeASR == nil || e.nativeASR.proc != nil {
+			return nil
+		}
+		return e.nativeASR.start(e.runtime.WhisperModelPath)
+	})
 }

@@ -82,9 +82,8 @@ func (m *Manager) controlDatabase() (*sql.DB, error) {
 	if err = db.QueryRow(`SELECT version FROM agent_schema WHERE singleton=1`).Scan(&version); err == nil && version != taskSchemaVersion {
 		err = ErrRunStorage
 	}
-	if err == nil {
-		_, err = db.Exec(controlSchema)
-	}
+	// Startup and migrations install the control schema transactionally.
+	// Keep observation and queue polling free of repeated DDL on the USB.
 	if err != nil {
 		db.Close()
 		return nil, err

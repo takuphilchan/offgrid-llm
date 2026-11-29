@@ -1,0 +1,28 @@
+/* Retain native scrolling and hit testing in both directions. The transparent
+   inset makes the thumb quieter without reducing the area available to drag. */
+@media (forced-colors: none) {
+  :where(html, *) {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, CanvasText 22%, transparent) transparent;
+  }
+  @supports selector(::-webkit-scrollbar) {
+    :where(html, *) { scrollbar-width: auto; scrollbar-color: auto; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+    ::-webkit-scrollbar-button { display: none; }
+    ::-webkit-scrollbar-thumb {
+      border: 2px solid transparent;
+      border-radius: 10px;
+      background: color-mix(in srgb, CanvasText 16%, transparent) padding-box;
+    }
+    :hover::-webkit-scrollbar-thumb, :focus-visible::-webkit-scrollbar-thumb {
+      background-color: color-mix(in srgb, CanvasText 30%, transparent);
+    }
+    ::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active {
+      background-color: color-mix(in srgb, CanvasText 56%, transparent);
+    }
+  }
+}
+@media (prefers-contrast: more) and (forced-colors: none) {
+  :where(html, *) { scrollbar-color: CanvasText Canvas; }
+}

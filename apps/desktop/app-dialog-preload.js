@@ -33,7 +33,7 @@ window.addEventListener('DOMContentLoaded',()=>{
     document.documentElement.dataset.reduceMotion=String(value.reduceMotion===true);
     document.documentElement.lang=value.locale || 'en';
     document.documentElement.dir=value.direction==='rtl'?'rtl':'ltr';
-    for(const key of ['surface-1','surface-2','text','muted','line','accent','on-accent']) {
+    for(const key of ['surface-1','surface-2','text','muted','line','accent','on-accent','red']) {
       if(typeof value.palette?.[key]==='string')document.documentElement.style.setProperty('--'+key,value.palette[key]);
     }
     $('title').textContent=value.title || value.message || 'OffGrid';
@@ -50,7 +50,9 @@ window.addEventListener('DOMContentLoaded',()=>{
     $('close').setAttribute('aria-label',value.buttons[value.cancelId]);$('close').onclick=()=>answer(value.cancelId);
     value.buttons.forEach((label,index)=>{
       const button=document.createElement('button');button.type='button';button.textContent=label;
-      if(index!==value.cancelId)button.className='confirm';
+      const primary = index===value.defaultId && (value.buttons.length===1 || value.defaultId!==value.cancelId);
+      if(index===value.destructiveId)button.className='danger';
+      else if(primary)button.className='confirm';
       button.onclick=()=>answer(index);$('actions').append(button);
     });
     if(value.secret)$('secret').focus();else $('actions').children[value.defaultId]?.focus();

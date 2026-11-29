@@ -107,6 +107,17 @@ func runHermesRaw(args []string) error {
 }
 
 func findHermesExecutable(userHome string) (string, error) {
+	if configured := strings.TrimSpace(os.Getenv("OFFGRID_HERMES_BIN")); configured != "" {
+		if info, err := os.Stat(configured); err == nil && info.Mode().IsRegular() {
+			return configured, nil
+		}
+		return "", fmt.Errorf("OFFGRID_HERMES_BIN does not point to a runtime file")
+	}
+	if hermesRuntimeOS == "windows" {
+		if file := windowsAgentPackEntry("hermes"); file != "" {
+			return file, nil
+		}
+	}
 	if executable, err := hermesLookPath("hermes"); err == nil {
 		return executable, nil
 	}
@@ -117,7 +128,9 @@ func findHermesExecutable(userHome string) (string, error) {
 		candidates = append(candidates,
 			filepath.Join(hermesHome, "bin", "hermes.exe"),
 			filepath.Join(hermesHome, "bin", "hermes.cmd"),
-			filepath.Join(hermesHome, "hermes-agent", "venv", "Scripts", "hermes.exe"),
+			filepath.Join(installDir, "venv", "Scripts", "hermes.exe"),
+			filepath.Join(installDir, ".venv", "Scripts", "hermes.exe"),
+			filepath.Join(userHome, ".local", "bin", "hermes.exe"),
 		)
 	} else {
 		candidates = append(candidates,
@@ -347,7 +360,10 @@ func runHermesProcess(executable string, args, environment []string, quiet bool)
 	if err := validateIntegrationArgs("Hermes", append([]string{executable}, args...)); err != nil {
 		return err
 	}
-	command := hermesExecCommand(executable, args...)
+	command, err := hermesCommand(executable, args)
+	if err != nil {
+		return err
+	}
 	command.Stdin = os.Stdin
 	command.Stderr = os.Stderr
 	command.Env = environment

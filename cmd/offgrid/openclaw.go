@@ -29,8 +29,7 @@ var openClawRuntimeOS = runtime.GOOS
 
 func handleOpenClaw(args []string) error {
 	if len(args) == 0 {
-		printOpenClawHelp()
-		return nil
+		return handleOpenClawStatus(nil)
 	}
 	switch strings.ToLower(args[0]) {
 	case "help", "-h", "--help":
@@ -167,6 +166,11 @@ func findOpenClawExecutable(home string) (string, error) {
 		}
 		return "", fmt.Errorf("OFFGRID_OPENCLAW_BIN does not point to a file: %s", configured)
 	}
+	if openClawRuntimeOS == "windows" {
+		if entry := windowsAgentPackEntry("openclaw"); entry != "" {
+			return entry, nil
+		}
+	}
 	if executable, err := openClawLookPath("openclaw"); err == nil {
 		return executable, nil
 	}
@@ -189,7 +193,16 @@ func openClawCommand(executable string, args []string) (*exec.Cmd, error) {
 		return nil, err
 	}
 	if strings.EqualFold(filepath.Ext(executable), ".mjs") {
-		node, err := openClawLookPath("node")
+		var node string
+		var err error
+		if pack := windowsAgentPackEntry("openclaw"); pack != "" && strings.EqualFold(filepath.Clean(executable), pack) {
+			node = filepath.Join(filepath.Dir(filepath.Dir(filepath.Dir(pack))), "node.exe")
+			if info, e := os.Stat(node); e != nil || !info.Mode().IsRegular() {
+				return nil, fmt.Errorf("the OpenClaw offline pack is missing node.exe; restore the complete pack")
+			}
+		} else {
+			node, err = openClawLookPath("node")
+		}
 		if err != nil {
 			return nil, fmt.Errorf("Node.js is required to launch OpenClaw")
 		}
@@ -200,6 +213,9 @@ func openClawCommand(executable string, args []string) (*exec.Cmd, error) {
 	}
 	if openClawRuntimeOS == "windows" && strings.EqualFold(filepath.Ext(executable), ".cmd") {
 		entry := filepath.Join(filepath.Dir(executable), "node_modules", "openclaw", "openclaw.mjs")
+		if strings.EqualFold(filepath.Base(filepath.Dir(executable)), ".bin") {
+			entry = filepath.Join(filepath.Dir(filepath.Dir(executable)), "openclaw", "openclaw.mjs")
+		}
 		if _, err := os.Stat(entry); err != nil {
 			return nil, fmt.Errorf("cannot locate the OpenClaw Node entry beside %s", executable)
 		}

@@ -7,6 +7,8 @@ import (
 	"testing"
 
 	"github.com/takuphilchan/offgrid-llm/internal/agents"
+	"github.com/takuphilchan/offgrid-llm/internal/sessions"
+	"github.com/takuphilchan/offgrid-llm/pkg/api"
 )
 
 func TestWorkArchiveAPIAndProjection(t *testing.T) {
@@ -61,5 +63,69 @@ func TestWorkArchiveAPIAndProjection(t *testing.T) {
 	task, _ := m.GetTask(id)
 	if task.Result != "preserved result" {
 		t.Fatal("archive erased evidence")
+	}
+}
+
+func TestWorkArchiveAfterChatAttachmentIsRemoved(t *testing.T) {
+	f := newConversationFixture(t)
+	s := f.s
+	s.config.EnableConversationPreview = true
+	request := httptest.NewRequest("POST", "/api/v2/conversations/import", nil)
+	manifest, err := s.migrateConversation(request, "chat")
+	if err != nil {
+		t.Fatal(err)
+	}
+	scope := s.controlScope(request)
+	upload := uploadChatFile(t, s.sessionHandlers, "report.txt", "Private source text")
+	var file struct{ Attachment sessions.Attachment }
+	if upload.Code != 200 || json.Unmarshal(upload.Body.Bytes(), &file) != nil || file.Attachment.ID == "" {
+		t.Fatalf("upload failed: %d", upload.Code)
+	}
+	cfg := agents.DefaultAgentConfig()
+	cfg.AttachmentSession = "chat"
+	cfg.InputAttachments = []api.ConversationAttachment{{ID: file.Attachment.ID, Revision: file.Attachment.Revision}}
+	origin := agents.ConversationOrigin{Workspace: scope.Workspace, Conversation: manifest.ConversationID, TurnID: "document-turn"}
+	task, _, err := s.agentRunner.CreateHeldRequest("Private question", "model", scope.Actor, cfg, "document-request", "fixture-digest", origin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.agentRunner.ReleaseConversationAdmission(task.ID, scope.Actor, "fixture-digest", origin); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.agentManager.CompleteTask(task.ID, "Private answer", nil); err != nil {
+		t.Fatal(err)
+	}
+	call := func(method, suffix string, want int) *httptest.ResponseRecorder {
+		t.Helper()
+		w := httptest.NewRecorder()
+		r := httptest.NewRequest(method, "/api/v2/jobs/"+task.ID+suffix, strings.NewReader("{}"))
+		r.Header.Set("Content-Type", "application/json")
+		s.handleJobRead(w, r)
+		if w.Code != want {
+			t.Fatalf("%s %s: %d %s", method, suffix, w.Code, w.Body.String())
+		}
+		return w
+	}
+	call("GET", "", 200)
+	c, err := s.agentManager.Conversation(scope, origin.Conversation)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = s.agentManager.DeleteImportedConversation(scope, "chat", c.ID, c.Revision, true); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.sessionHandlers.scoped(request).DeleteAttachment("chat", file.Attachment.ID); err != nil {
+		t.Fatal(err)
+	}
+	for _, action := range []string{"archive", "restore"} {
+		call("GET", "", 403)
+		call("GET", "/export", 403)
+		response := call("POST", "/"+action, 202)
+		var receipt map[string]any
+		if json.Unmarshal(response.Body.Bytes(), &receipt) != nil || len(receipt) != 4 ||
+			receipt["run_id"] != task.ID || receipt["task_id"] != task.ID || receipt["status"] != string(agents.TaskCompleted) ||
+			(receipt["archived_at"] != nil) != (action == "archive") {
+			t.Fatalf("unexpected archive receipt: %s", response.Body.String())
+		}
 	}
 }

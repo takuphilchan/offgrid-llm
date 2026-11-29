@@ -52,7 +52,7 @@ func (c *Chunker) structuredChunks(doc *Document, source SourceRange, blocks []d
 	}
 	// A single paragraph can exceed the target but is capped at 4 KiB. This
 	// keeps ordinary clauses and short linked notes together on CPU profiles.
-	maximum := min(4096, max(c.options.ChunkSize, 1024))
+	maximum := c.maximumChunkBytes()
 	for _, next := range boundaries {
 		if next-start > c.options.ChunkSize && end > start {
 			flush()
@@ -67,7 +67,7 @@ func (c *Chunker) structuredChunks(doc *Document, source SourceRange, blocks []d
 }
 
 func (c *Chunker) offsetChunks(id, text string, start, end int) []*Chunk {
-	maximum := min(4096, max(c.options.ChunkSize, 1024))
+	maximum := c.maximumChunkBytes()
 	if end-start <= maximum {
 		if strings.TrimSpace(text[start:end]) == "" {
 			return nil

@@ -52,6 +52,63 @@ func TestArchivePreservesUncertainEvidenceAndRestart(t *testing.T) {
 	}
 }
 
+func TestArchiveAfterConversationDeletionKeepsWorkspaceReadable(t *testing.T) {
+	m, r, scope, _ := controlFixture(t)
+	source := ConversationImport{LegacyName: "temporary chat", Source: []byte(`{"messages":[]}`)}
+	manifest, err := m.ImportConversation(scope, source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	conversation, err := m.Conversation(scope, manifest.ConversationID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	input := acceptTestConversationInput(t, r, scope, conversation, "finished-turn")
+	run := finishTestConversationTurn(t, r, scope, conversation, input)
+	conversation, err = m.Conversation(scope, conversation.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = m.DeleteImportedConversation(scope, source.LegacyName, conversation.ID, conversation.Revision, true); err != nil {
+		t.Fatal(err)
+	}
+	r.Observer = func(*Task) { t.Fatal("archival projected an execution change") }
+	db, err := m.controlDatabase()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if _, err = db.Exec(`CREATE TRIGGER reject_archive_receipt BEFORE INSERT ON agent_task_events
+		BEGIN SELECT RAISE(ABORT,'receipt write failed'); END`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = r.Archive(run.ID, scope.Actor, true); !errors.Is(err, ErrRunStorage) {
+		t.Fatal("expected a failed archive write", err)
+	}
+	var unarchived bool
+	if err = db.QueryRow(`SELECT json_extract(snapshot,'$.archived_at') IS NULL FROM agent_tasks WHERE id=?`, run.ID).Scan(&unarchived); err != nil || !unarchived || m.StorageError() != nil {
+		t.Fatal("failed archive changed the snapshot or blocked other reads", err)
+	}
+	if _, err = db.Exec("DROP TRIGGER reject_archive_receipt"); err != nil {
+		t.Fatal(err)
+	}
+	for _, archived := range []bool{true, false} {
+		task, err := r.Archive(run.ID, scope.Actor, archived)
+		if err != nil || (task.ArchivedAt != nil) != archived || task.Result != run.Result {
+			t.Fatalf("archive state %t: %v", archived, err)
+		}
+		if _, err = m.ListProfiles(scope.Workspace, scope.Actor, false); err != nil {
+			t.Fatal("profiles unavailable after archive", err)
+		}
+		if deleted, err := m.ConversationDeleted(scope, conversation.ID); err != nil || !deleted {
+			t.Fatal("conversation deletion changed", deleted, err)
+		}
+		if _, err = m.ConversationInput(scope, conversation.ID, input.ID); !errors.Is(err, ErrControlNotFound) {
+			t.Fatal("removed inbox entry was recreated", err)
+		}
+	}
+}
+
 func TestArchiveRejectsActiveApprovalChildrenAndStorageFailure(t *testing.T) {
 	m := NewManagerWithPersistence(nil, nil, nil, t.TempDir())
 	r := NewRunner(m, nil, nil)

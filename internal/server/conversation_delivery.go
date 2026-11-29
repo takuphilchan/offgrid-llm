@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/takuphilchan/offgrid-llm/internal/agents"
@@ -19,12 +20,17 @@ type conversationDeliveryController struct {
 	cursor         int64
 	decisionCursor int64
 	stopCursor     int64
+	urgent         atomic.Bool
 }
+
+// Coalesce accepted-input notifications. Keep the idle polling budget, but do
+// not make a new interactive turn wait for its one-second maintenance throttle.
+func (c *conversationDeliveryController) notify() { c.urgent.Store(true) }
 
 func (c *conversationDeliveryController) coordinate(ctx context.Context, now time.Time) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if !c.last.IsZero() && now.Sub(c.last) < time.Second {
+	if !c.urgent.Swap(false) && !c.last.IsZero() && now.Sub(c.last) < time.Second {
 		return nil
 	}
 	c.last = now

@@ -27,9 +27,9 @@ test('caption actions are bounded and compact mode cannot maximize',()=>{
  assert.throws(()=>controlWindow(window,'arbitrary'),/invalid_window_control/);
  const captions=require('../window-controls.json'),locales=require('../language-registry.json');
  assert.deepEqual(Object.keys(captions).sort(),Object.keys(locales).sort());
- for(const row of Object.values(captions))assert.ok(row.length===3&&row.every(value=>typeof value==='string'&&value.trim()));
+ for(const row of Object.values(captions))assert.ok(row.length===4&&row[1]!==row[3]&&row.every(value=>typeof value==='string'&&value.trim()));
  const {localizedCopy}=require('../locale-messages');
- assert.deepEqual(Object.values(localizedCopy(captions,'en','desktop/window-controls',{en:{'desktop/window-controls':{'0':'Reviewed minimize'}}})),['Reviewed minimize',captions.en[1],captions.en[2]]);
+ assert.deepEqual(Object.values(localizedCopy(captions,'en','desktop/window-controls',{en:{'desktop/window-controls':{'0':'Reviewed minimize'}}})),['Reviewed minimize',...captions.en.slice(1)]);
  assert.ok(pkg.build.files.includes('window-controls.json'));
  const preload=require('node:fs').readFileSync(require('node:path').join(__dirname,'../preload.js'),'utf8');
  assert.ok(preload.includes("attachShadow({mode:'closed'})"));

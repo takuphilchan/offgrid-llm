@@ -19,6 +19,19 @@ function fixture(inspect, extra = {}) {
   return { runtime, calls, child };
 }
 
+test('portable startup owns a fresh address and never attaches to an installed service',async()=>{
+  let probes=0;
+  const {runtime,calls}=fixture(async url=>{assert.equal(url,'http://127.0.0.1:34567');return {state:++probes===1?'offline':'ready'};},{portable:true,childEnvironment:{PATH:'system'}});
+  await runtime.connect();
+  assert.equal(runtime.snapshot().workspaceMode,'portable');assert.equal(calls.spawn.length,1);
+  assert.equal(calls.spawn[0][2].env.OFFGRID_MODELS_DIR,'/original/models');
+  await runtime.stop();
+});
+test('portable startup refuses a race with an occupied port',async()=>{
+  const {runtime,calls}=fixture(async()=>({state:'ready'}),{portable:true});
+  const state=await runtime.connect();assert.equal(state.state,'unavailable');assert.equal(calls.spawn.length,0);assert.equal(runtime.externalAttached,undefined);
+});
+
 // The production reconnect timer is intentionally unreferenced so it cannot
 // prevent Quit. Unlike Electron, this isolated Node test has no window loop;
 // hold a bounded test-owned deadline while observing the background event.

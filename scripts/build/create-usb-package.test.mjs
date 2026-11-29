@@ -55,6 +55,31 @@ test('copies verified content, detects damaged/missing/extra files and refuses o
   await assert.rejects(verifyKit(f.output), /readback failed/);
 });
 
+test('portable kit prearranges speech packages, adds launcher, and excludes only mutable workspace',async t=>{
+  const f=await fixture(t);
+  for(const architecture of ['whisper','piper']){
+    const file=path.join(f.source,'speech',architecture,'manifest.json');
+    const manifest=JSON.parse(await fs.readFile(file,'utf8'));
+    manifest.id=architecture;manifest.revision='v1';
+    await fs.writeFile(file,JSON.stringify(manifest));
+  }
+  const launcher=path.join(f.root,'launcher.exe');await fs.writeFile(launcher,'MZ launcher fixture');
+  const embedding=await f.write('models/multilingual-e5-small-q8_0.gguf','GGUF tiny embedding');
+  const models=JSON.parse(await fs.readFile(path.join(f.source,'models/manifest.json'),'utf8'));
+  models.models.push({file_name:'multilingual-e5-small-q8_0.gguf',type:'embedding',...embedding});
+  await f.write('models/manifest.json',models);
+  const result=await buildKit({...f.options,portableLauncher:launcher},f.checks);
+  assert.equal(result.profile,'portable');assert.equal(result.schema_version,2);
+  const marker=JSON.parse(await fs.readFile(path.join(f.output,'portable-kit.json'),'utf8'));
+  assert.equal(marker.default_chat,'model');assert.equal(marker.default_tts,'piper@v1');
+  await fs.stat(path.join(f.output,'models/.packages/whisper/v1/manifest.json'));
+  await assert.rejects(fs.stat(path.join(f.output,'speech')),{code:'ENOENT'});
+  await fs.mkdir(path.join(f.output,'workspace'));await fs.writeFile(path.join(f.output,'workspace','chat.json'),'personal data');
+  await verifyKit(f.output);
+  await fs.writeFile(path.join(f.output,'unexpected'),'data');
+  await assert.rejects(verifyKit(f.output),/readback/);
+});
+
 test('source changes after preflight fail before a completion manifest is written', async t => {
   const f = await fixture(t);
   await assert.rejects(buildKit(f.options, { verifyDesktop: async () => f.write('models/model.gguf', 'changed') }), /Copy verification failed/);

@@ -735,6 +735,7 @@ paths:
         '409': { description: Existing filename or model identity preserved. }
         '422': { description: Unsupported name, size or single-file GGUF header. }
         '503': { description: Storage unavailable; no existing file overwritten. }
+        '507': { description: The model drive has insufficient free space for the selected file. }
   /api/v2/execution/pairing:
     post:
       operationId: pairExecutionHost
@@ -804,7 +805,7 @@ paths:
   /v1/inference/prepare:
     post:
       operationId: prepareInferenceModel
-      description: Load the selected installed GGUF chat model through normal chat permission, memory admission and the shared scheduler. No generation, tool execution, default-model change or workflow qualification. Cancellation releases this caller's demand; preparation still required by live callers is retained. Native provider preparation is not supported by this endpoint yet.
+      description: Load the selected installed GGUF chat model through normal chat permission, memory admission and the shared scheduler. Supporting runtimes also evaluate the shared default foreground instruction/tool prefix with at most one discarded probe token; prefix_prepared distinguishes this from loading alone. Custom instructions, history, attachments and runtime eviction may require further processing. Requires an installed runtime; no implicit runtime or model download. No answer generation, saved conversation, tool execution, default-model change or workflow qualification. Cancellation releases this caller's demand; model loading still required by live callers is retained. Native provider preparation is not supported by this endpoint yet. Advertised by selected-model-preparation-v1.
       requestBody:
         required: true
         content:
@@ -815,6 +816,21 @@ paths:
               required: [model]
               properties:
                 model: { type: string, minLength: 1 }
+                agent:
+                  description: With agent-prefix-preparation-v1, prepare the initial template for this accessible profile revision. Input-dependent tools, history and host grants are resolved when the recipient submits a real turn.
+                  type: object
+                  additionalProperties: false
+                  required: [id, revision]
+                  properties:
+                    id: { type: string, minLength: 1 }
+                    revision: { type: integer, minimum: 1 }
+                request_workspace:
+                  type: boolean
+                  description: With an agent profile, include the normal workspace-request schema when available. Preparation does not open or grant a workspace.
+                response_profile:
+                  type: string
+                  enum: [interactive, extended]
+                  description: Match the context allocation of the upcoming chat. Defaults to interactive. Requires model-preparation-profile-v1.
       responses:
         '200':
           description: Selected runtime prepared; it remains subject to subsequent admission and runtime availability.
@@ -826,6 +842,8 @@ paths:
                 properties:
                   model: { type: string }
                   prepared: { type: boolean }
+                  prefix_prepared: { type: boolean, description: Whether the default foreground prefix was evaluated with at most one discarded probe token. Absent on older services. }
+                  prefix_tokens: { type: integer, minimum: 0 }
                   context_window: { type: integer }
                   elapsed_ms: { type: integer, format: int64 }
         '400': { description: Invalid request or unavailable chat model. }
@@ -1238,6 +1256,30 @@ paths:
                   file_name: { type: string }
                   message: { type: string }
         '409': { $ref: '#/components/responses/Error' }
+  /v1/models/download/estimate:
+    get:
+      operationId: estimateModelDownload
+      summary: Review GGUF artifact sizes and available space on the model volume
+      parameters:
+        - { name: model_id, in: query, required: true, schema: { type: string } }
+        - { name: repository, in: query, required: true, schema: { type: string } }
+        - { name: file, in: query, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Pinned weights and companion sizes, additional artifact bytes after retained files, and current model volume availability
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [total_bytes, required_free_bytes, available_bytes, revision]
+                properties:
+                  total_bytes: { type: integer, format: int64 }
+                  required_free_bytes: { type: integer, format: int64 }
+                  available_bytes: { type: integer, format: int64 }
+                  revision: { type: string }
+                  includes_projector: { type: boolean, description: Whether the resolved total includes a vision projector. }
+        '400': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
   /v1/models/download/progress:
     get:
       operationId: getDownloadProgress
@@ -2415,6 +2457,11 @@ paths:
   /v1/chat/completions:
     post:
       operationId: createChatCompletion
+      parameters:
+        - in: header
+          name: X-OffGrid-Response-Profile
+          schema: { type: string, enum: [interactive, extended] }
+          description: Interactive uses the same local model allocation as interactive preparation. Omit or use extended for the full service context.
       description: Requested knowledge requires rag permission in addition to chat. Disabled/failed retrieval returns 503 and no matching evidence returns 422 before inference or streaming begins. Turn off use_knowledge_base explicitly to request an ordinary answer.
       requestBody:
         required: true
@@ -4588,6 +4635,12 @@ components:
         object: { type: string }
         created: { type: integer, format: int64 }
         owned_by: { type: string }
+        architecture: { type: string, description: Model architecture reported by the local artifact when available. }
+        artifact_name: { type: string, description: Optional display identity declared by the local model header. }
+        artifact_organization: { type: string, description: Organization named by the artifact. This is a display hint and does not authenticate its publisher. }
+        artifact_license: { type: string, description: License declared in the local GGUF header. }
+        source_repository: { type: string, description: Repository recorded by the validated local bundle receipt. }
+        source_revision: { type: string, description: Source revision recorded by the validated local bundle receipt. }
         type: { type: string }
         size: { type: integer, format: int64 }
         size_gb: { type: string }
@@ -5242,11 +5295,20 @@ components:
         page: { type: integer, minimum: 1, maximum: 100000 }
         block_ids: { type: array, minItems: 1, maxItems: 32, uniqueItems: true, items: { type: string, minLength: 1, maxLength: 128 } }
       description: Explicit page or block selection in an immutable Knowledge extraction. Exactly one scope is required; this cannot be combined with broad Knowledge retrieval.
+    ChatGenerationOptions:
+      type: object
+      additionalProperties: false
+      description: Preferences for ordinary foreground chat. Profile conversations keep their own instructions and settings. Native text-only workers use their own sampling defaults.
+      properties:
+        temperature: { type: number, minimum: 0, maximum: 2 }
+        top_p: { type: number, exclusiveMinimum: 0, maximum: 1 }
+        instructions: { type: string, maxLength: 2000 }
     ConversationInboxInput:
       type: object
       additionalProperties: false
       required: [content]
       properties:
+        generation: { $ref: '#/components/schemas/ChatGenerationOptions' }
         response_profile: { type: string, enum: [interactive, extended], description: Requires conversation-input-options-v1. Pin this context profile before model qualification; omitted preserves legacy canonical allocation. }
         max_tokens: { type: integer, minimum: 0, maximum: 4096, description: Requires conversation-input-options-v1. Requested output token ceiling, bounded by model context. Zero or omitted preserves the existing canonical default. }
         knowledge_selections: { type: array, maxItems: 16, items: { $ref: '#/components/schemas/ConversationKnowledgeSelection' } }
@@ -5693,6 +5755,9 @@ components:
       required: [model, messages]
       properties:
         model: { type: string }
+        reasoning_effort:
+          type: string
+          description: Set to none to request an immediate visible answer from a supported local chat template for a turn without tools. Omit to use the model default.
         seed: { type: integer, format: int64 }
         messages:
           type: array
@@ -7250,7 +7315,7 @@ components:
         deletable: { type: boolean }
         archivable: { type: boolean }
         archived_at: { type: string, format: date-time }
-        protection: { type: string, enum: [unknown_effects, pending_approval, unsettled_action, recovery_checkpoint, active_work, child_work, ownership] }
+        protection: { type: string, enum: [unknown_effects, pending_approval, unsettled_action, recovery_checkpoint, active_work, child_work, ownership, canonical_work] }
         origin:
           type: object
           required: [workspace, conversation, turn_id]
@@ -7273,6 +7338,7 @@ components:
             all: { type: integer, minimum: 0 }
             archived: { type: integer, minimum: 0 }
         removable_count: { type: integer, minimum: 0, description: Eligible items matching the current bucket and search across all pages. }
+        archivable_history_count: { type: integer, minimum: 0, description: Finished unarchived items eligible for archive matching this bucket and search across all pages. }
         next_cursor: { type: string }
         has_more: { type: boolean }
         scope: { type: string, enum: [actor_jobs] }

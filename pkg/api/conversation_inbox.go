@@ -5,6 +5,7 @@ import "time"
 // Input is accepted independently of inference readiness. A missing focus uses
 // the conversation's current focus; an explicit empty focus is unbound input.
 type ConversationInboxInput struct {
+	Generation          *ChatGenerationOptions           `json:"generation,omitempty"`
 	ResponseProfile     string                           `json:"response_profile,omitempty"`
 	MaxTokens           int                              `json:"max_tokens,omitempty"`
 	KnowledgeSelections []ConversationKnowledgeSelection `json:"knowledge_selections,omitempty"`
@@ -19,6 +20,14 @@ type ConversationInboxInput struct {
 	Intent              string                           `json:"intent,omitempty"`
 	FocusedWorkID       *string                          `json:"focused_work_id,omitempty"`
 	Origin              string                           `json:"origin,omitempty"`
+}
+
+// ChatGenerationOptions is pinned with a foreground input. Profile chats use
+// the reply instructions while retaining the profile's sampling settings.
+type ChatGenerationOptions struct {
+	Temperature  *float32 `json:"temperature,omitempty"`
+	TopP         *float32 `json:"top_p,omitempty"`
+	Instructions string   `json:"instructions,omitempty"`
 }
 
 type ConversationKnowledgeSelection struct {

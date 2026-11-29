@@ -87,7 +87,7 @@ func (e *LlamaHTTPEngine) ChatCompletion(ctx context.Context, req *api.ChatCompl
 	// Log the backend URL for debugging model switching
 	fmt.Printf("Sending request to backend: %s (Model: %s)\n", e.baseURL, req.Model)
 
-	reqBody, err := marshalLlamaRequest(&reqCopy)
+	reqBody, err := marshalLlamaRequest(&reqCopy, requiresSingleSystem(req.Model, e.modelPath))
 	if err != nil {
 		return nil, fmt.Errorf("failed to marshal request: %w", err)
 	}
@@ -224,7 +224,7 @@ func (e *LlamaHTTPEngine) ChatCompletionStreamRaw(ctx context.Context, req *api.
 	// Log the backend URL for debugging model switching
 	fmt.Printf("Sending stream request to backend: %s (Model: %s)\n", e.baseURL, req.Model)
 
-	reqBody, err := marshalLlamaRequest(&reqCopy)
+	reqBody, err := marshalLlamaRequest(&reqCopy, requiresSingleSystem(req.Model, e.modelPath))
 	if err != nil {
 		return fmt.Errorf("failed to marshal request: %w", err)
 	}

@@ -46,6 +46,18 @@ func TestTaskContextWindowKeepsAdmissionPinned(t *testing.T) {
 	}
 }
 
+func TestInteractiveCompletionReusesPreparedWindow(t *testing.T) {
+	s := &Server{config: &config.Config{MaxContextSize: 32768, ChatContextSize: 4096}}
+	req := &api.ChatCompletionRequest{Model: "chat", InteractiveContext: true}
+	if got := s.completionContextWindow(req); got != 4096 || got != s.chatContextWindowForModel("interactive", req.Model) {
+		t.Fatalf("foreground turn would replace prepared context: %d", got)
+	}
+	req.InteractiveContext = false
+	if got := s.completionContextWindow(req); got != 32768 {
+		t.Fatalf("ordinary API request lost its full context: %d", got)
+	}
+}
+
 func TestResolveContextWindowAppliesAdaptiveLimits(t *testing.T) {
 	got := resolveContextWindow(65536, true, 8192, 4096)
 	if got != 4096 {

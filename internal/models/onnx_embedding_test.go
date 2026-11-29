@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 const onnxSettingsFixture = `{"schema_version":1,"family":"bert-symmetric","inputs":["input_ids","attention_mask"],"output":"last_hidden_state","pooling":"mean","normalize_l2":true,"dimensions":3,"max_tokens":128,"pad_token":"[PAD]","pad_token_id":0}`
@@ -61,6 +62,40 @@ func TestONNXEmbeddingCatalogReservedIdentityNeverUsesLegacyCollider(t *testing.
 	listed := registry.ListModels()
 	if len(listed) != 1 || listed[0].Engine != EngineONNX || listed[0].RuntimeReady || listed[0].Qualified {
 		t.Fatalf("unverified readiness claimed: %+v", listed)
+	}
+}
+
+func TestHealthInventoryDuringPackageIO(t *testing.T) {
+	registry := NewRegistry(t.TempDir())
+	m, artifacts := onnxPackageFixture()
+	_, err := registry.Packages().Import(context.Background(), m, func(_ context.Context, a PackageArtifact) (io.ReadCloser, error) {
+		return io.NopCloser(bytes.NewReader(artifacts[a.Path])), nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := registry.ScanModels(); err != nil {
+		t.Fatal(err)
+	}
+	read := make(chan int, 1)
+	registry.packages.mu.Lock()
+	go func() { read <- registry.AvailableModelCount() }()
+	select {
+	case count := <-read:
+		registry.packages.mu.Unlock()
+		if count != 1 {
+			t.Fatalf("missing inventoried embedding package: %d", count)
+		}
+	case <-time.After(time.Second):
+		registry.packages.mu.Unlock()
+		t.Fatal("health waited on package storage")
+	}
+	if err := registry.Packages().Remove(m.ID, m.Revision); err != nil {
+		t.Fatal(err)
+	}
+	registry.RefreshPackageCount()
+	if registry.AvailableModelCount() != 0 {
+		t.Fatal("removed package still counted")
 	}
 }
 

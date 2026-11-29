@@ -10,10 +10,11 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 )
@@ -42,6 +43,7 @@ type pendingLoad struct {
 
 // ModelCache manages multiple llama-server instances for fast model switching
 type ModelCache struct {
+	ownedIDs       atomic.Pointer[[]string]
 	instances      map[string]*ModelInstance // modelID -> instance
 	nextGeneration uint64                    // Increments for every started llama child.
 	portToModel    map[int]string            // port -> modelID for reverse lookup
@@ -366,13 +368,20 @@ func (mc *ModelCache) instanceHealthy(instance *ModelInstance) bool {
 
 // LoadedModelIDs returns a snapshot of instances currently owned by the cache.
 func (mc *ModelCache) LoadedModelIDs() []string {
-	mc.mu.RLock()
-	defer mc.mu.RUnlock()
+	if snapshot := mc.ownedIDs.Load(); snapshot != nil {
+		return slices.Clone(*snapshot)
+	}
+	return nil
+}
+
+// Publish while holding mu immediately after changing process ownership. Readers
+// of diagnostic metadata never wait for child I/O or an unloading process.
+func (mc *ModelCache) publishOwnedIDsLocked() {
 	ids := make([]string, 0, len(mc.instances))
 	for id := range mc.instances {
 		ids = append(ids, id)
 	}
-	return ids
+	mc.ownedIDs.Store(&ids)
 }
 
 // InstanceGeneration distinguishes a restarted child from an earlier process
@@ -661,16 +670,11 @@ func (mc *ModelCache) doLoadContext(ctx context.Context, modelID, modelPath, pro
 		"--jinja",     // Enable native structured tool calls from supported templates
 	}
 
-	// Add CPU thread count (critical for performance)
-	numThreads := mc.numThreads
-	if numThreads <= 0 {
-		// Auto-detect: use physical cores (not hyperthreads) for best perf
-		numThreads = runtime.NumCPU()
-		if numThreads > 8 {
-			numThreads = 8 // Cap at 8 to avoid diminishing returns
-		}
+	// Let llama.cpp detect the host's CPU topology in automatic mode.
+	// Logical CPU count can double the worker count on an older mobile i5.
+	if mc.numThreads > 0 {
+		args = append(args, "-t", strconv.Itoa(mc.numThreads))
 	}
-	args = append(args, "-t", fmt.Sprintf("%d", numThreads))
 
 	// KV cache quantization - enabled by default for 8-16GB RAM systems
 	// Reduces KV cache memory by ~50% with minimal quality impact
@@ -765,6 +769,16 @@ func (mc *ModelCache) doLoadContext(ctx context.Context, modelID, modelPath, pro
 
 	// Preserve CUDA visibility and loader paths supplied by the container runtime.
 	cmd.Env = append(os.Environ(), "NO_PROXY=*", "no_proxy=*")
+	// Dynamic-resolution Qwen vision can spend the entire small chat window on
+	// one laptop screenshot. Budget the model's visual encoding per slot while
+	// preserving the uploaded pixels and the runtime's exact prompt-count check.
+	if projectorPath != "" && strings.Contains(strings.ToLower(filepath.Base(modelPath)), "qwen3.5") && os.Getenv("LLAMA_ARG_IMAGE_MAX_TOKENS") == "" {
+		slotWindow := contextSize / parallelSlots
+		// The bundled projector recommends at least 1024 tokens for grounding.
+		if slotWindow >= 4096 && slotWindow <= 8192 {
+			cmd.Env = append(cmd.Env, fmt.Sprintf("LLAMA_ARG_IMAGE_MAX_TOKENS=%d", slotWindow/4))
+		}
+	}
 
 	// Redirect output to parent process for debugging
 	cmd.Stdout = os.Stdout
@@ -802,6 +816,8 @@ func (mc *ModelCache) doLoadContext(ctx context.Context, modelID, modelPath, pro
 
 	mc.instances[modelID] = instance
 
+	mc.publishOwnedIDsLocked()
+
 	// Unlock before waiting (waitForReady does network I/O)
 	mc.mu.Unlock()
 
@@ -814,6 +830,7 @@ func (mc *ModelCache) doLoadContext(ctx context.Context, modelID, modelPath, pro
 			cmd.Wait()
 		}
 		delete(mc.instances, modelID)
+		mc.publishOwnedIDsLocked()
 		delete(mc.portToModel, port)
 		delete(mc.usedPorts, port)
 		mc.mu.Unlock()
@@ -908,6 +925,7 @@ func (mc *ModelCache) unloadInternal(modelID string) error {
 
 	// Clean up tracking maps immediately
 	delete(mc.instances, modelID)
+	mc.publishOwnedIDsLocked()
 	delete(mc.portToModel, port)
 	delete(mc.usedPorts, port)
 
@@ -936,6 +954,7 @@ func (mc *ModelCache) cleanupInstance(modelID string) {
 
 	// Clean up tracking maps
 	delete(mc.instances, modelID)
+	mc.publishOwnedIDsLocked()
 	delete(mc.portToModel, port)
 	delete(mc.usedPorts, port)
 }

@@ -80,6 +80,35 @@ func TestSpeechProfilesRouteByArchitectureNotFileSuffix(t *testing.T) {
 	}
 }
 
+func TestPortableSpeechDefaultsOnlyOrderAutomaticSelection(t *testing.T) {
+	store, root, _ := fixturePackages(t)
+	legacy, err := NewEngine(Config{DataDir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	legacy.whisperPath, legacy.piperPath = "fixture-whisper", "fixture-piper"
+	router := NewPackageRuntime(store, root, t.TempDir(), legacy)
+	defer router.Close()
+	before, err := router.Profiles(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var selected SpeechProfile
+	for _, p := range before {
+		if p.Architecture == "piper" {
+			selected = p
+		}
+	}
+	t.Setenv("OFFGRID_DEFAULT_TTS", selected.ID+"@"+selected.Revision)
+	after, err := router.Profiles(context.Background())
+	if err != nil || after[0].ID != selected.ID {
+		t.Fatalf("configured starter voice not first: %+v %v", after, err)
+	}
+	if selected, _ := router.selectProfile(context.Background(), "missing-explicit-model", models.CapabilitySynthesis); selected != nil {
+		t.Fatal("explicit missing model silently used default")
+	}
+}
+
 func TestWhisperPiperPackageExecutionAndLeases(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("POSIX executable fixture; run in Linux CI")
@@ -91,6 +120,7 @@ func TestWhisperPiperPackageExecutionAndLeases(t *testing.T) {
 	body := "#!" + python + "\n" + `import sys,json,wave
 args=sys.argv
 if '-m' in args:
+ assert args[args.index('-l')+1]=='auto'
  assert open(args[args.index('-m')+1]).read()=='weights'
  with open(args[args.index('-of')+1]+'.json','w') as f:
   json.dump({'transcription':[{'text':'fixture transcript'}]},f)
@@ -133,6 +163,7 @@ else:
 	if len(b) <= 44 || string(b[:4]) != "RIFF" {
 		t.Fatal("Piper did not return WAV")
 	}
+	router.Close()
 	for _, profile := range profiles {
 		if profile.ID == ids["whisper"] {
 			if err := store.Remove(profile.ID, profile.Revision); err != nil {

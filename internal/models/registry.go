@@ -6,8 +6,10 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/takuphilchan/offgrid-llm/pkg/api"
@@ -15,6 +17,7 @@ import (
 
 // Registry manages available models
 type Registry struct {
+	onnxCount    atomic.Int64
 	mu           sync.RWMutex
 	importMu     sync.Mutex
 	models       map[string]*api.ModelMetadata
@@ -70,7 +73,7 @@ func (r *Registry) scanModels(createDirectory bool) error {
 	}
 
 	// Scan for .gguf files
-	return filepath.Walk(r.modelsDir, func(path string, info os.FileInfo, err error) error {
+	err := filepath.Walk(r.modelsDir, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
 			return err
 		}
@@ -109,6 +112,10 @@ func (r *Registry) scanModels(createDirectory bool) error {
 			}
 			if ext == ".gguf" {
 				if profile, profileErr := ReadGGUFContextProfile(path); profileErr == nil {
+					metadata.Architecture = profile.Architecture
+					metadata.ArtifactName = profile.ArtifactName
+					metadata.ArtifactOrganization = profile.ArtifactOrganization
+					metadata.ArtifactLicense = profile.ArtifactLicense
 					metadata.ContextSize = profile.ContextLength
 					metadata.KVElementsPerToken = profile.KVElementsPerToken
 				}
@@ -116,11 +123,13 @@ func (r *Registry) scanModels(createDirectory bool) error {
 
 			// Check for projector
 			projectorFilename := GetProjectorFilename(modelID, filepath.Base(path))
-			if projectorPath, ok := InstalledCompanion(path); ok {
+			if projectorPath, bundle, ok := installedCompanionBundle(path); ok {
 				metadata.ProjectorPath = projectorPath
+				metadata.SourceRepository = bundle.Repository
+				metadata.SourceRevision = bundle.Revision
 			} else if _, receiptErr := os.Lstat(path + ".assets.json"); os.IsNotExist(receiptErr) && projectorFilename != "" {
 				projectorPath := filepath.Join(filepath.Dir(path), projectorFilename)
-				if _, err := os.Stat(projectorPath); err == nil {
+				if info, err := os.Lstat(projectorPath); err == nil && info.Mode().IsRegular() {
 					metadata.ProjectorPath = projectorPath
 				}
 			}
@@ -130,6 +139,24 @@ func (r *Registry) scanModels(createDirectory bool) error {
 
 		return nil
 	})
+	if err == nil {
+		r.RefreshPackageCount()
+	}
+	return err
+}
+
+// AvailableModelCount reports the most recently inventoried catalog. Operational
+// health probes must not open every package manifest on a busy USB drive.
+func (r *Registry) AvailableModelCount() int {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	count := int(r.onnxCount.Load())
+	for id := range r.models {
+		if !strings.HasPrefix(id, ONNXEmbeddingPrefix) {
+			count++
+		}
+	}
+	return count
 }
 
 // ListModels returns all available models
@@ -153,19 +180,45 @@ func (r *Registry) ListModels() []api.Model {
 			format = FormatGGUF
 		}
 		models = append(models, api.Model{
-			ID:      meta.ID,
-			Object:  "model",
-			Created: time.Now().Unix(),
-			OwnedBy: "offgrid-llm",
-			Type:    meta.Type,
-			Size:    meta.Size,
-			SizeGB:  sizeGB,
-			Engine:  EngineLlamaCPP,
-			Format:  format,
+			ID:                   meta.ID,
+			Object:               "model",
+			Created:              time.Now().Unix(),
+			OwnedBy:              "offgrid-llm",
+			Architecture:         meta.Architecture,
+			ArtifactName:         meta.ArtifactName,
+			ArtifactOrganization: meta.ArtifactOrganization,
+			ArtifactLicense:      meta.ArtifactLicense,
+			SourceRepository:     meta.SourceRepository,
+			SourceRevision:       meta.SourceRevision,
+			Loaded:               meta.IsLoaded,
+			Type:                 meta.Type,
+			Size:                 meta.Size,
+			SizeGB:               sizeGB,
+			Engine:               EngineLlamaCPP,
+			Format:               format,
 		})
 	}
 
 	return append(models, r.listONNXEmbeddingModels()...)
+}
+
+// SyncLoadedModels updates the catalog from a process ownership snapshot.
+// A status poll must not enumerate package files or reset the load timestamp.
+func (r *Registry) SyncLoadedModels(ids []string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for id, meta := range r.models {
+		loaded := slices.Contains(ids, id)
+		if meta == nil || meta.IsLoaded == loaded {
+			continue
+		}
+		meta.IsLoaded = loaded
+		if loaded {
+			meta.LoadedAt = time.Now()
+		} else {
+			meta.LoadedAt = time.Time{}
+		}
+	}
 }
 
 // CountLoadedModels returns how many models are currently marked as loaded.

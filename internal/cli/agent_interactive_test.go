@@ -142,6 +142,42 @@ func TestInitialProfileSetupRequiresConsentAndAddsNoAuthority(t *testing.T) {
 	}
 }
 
+func TestInteractiveProfileUsesDesktopChatModelAdmission(t *testing.T) {
+	for _, tc := range []struct {
+		name, model string
+		usable      bool
+	}{
+		{"llm", `{"id":"selected","type":"llm","capabilities":["chat"],"runtime_ready":true}`, true},
+		{"vlm", `{"id":"selected","type":"vlm","capabilities":["chat","vision"]}`, true},
+		{"legacy", `{"id":"selected"}`, true},
+		{"unavailable", `{"id":"selected","type":"llm","capabilities":["chat"],"runtime_ready":false}`, false},
+		{"non-chat-capability", `{"id":"selected","type":"llm","capabilities":["embedding"]}`, false},
+		{"embedding", `{"id":"selected","type":"embedding","capabilities":["chat"]}`, false},
+		{"speech", `{"id":"selected","type":"asr"}`, false},
+		{"unknown", `{"id":"selected","type":"future","capabilities":["chat"]}`, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			requests := 0
+			httpClient := &http.Client{Transport: localRoundTrip(func(req *http.Request) (*http.Response, error) {
+				requests++
+				if req.Method != http.MethodGet || req.URL.Host != "portable:11627" || req.URL.Path != "/v1/models" {
+					t.Fatalf("unexpected mutation or workspace: %s %s", req.Method, req.URL)
+				}
+				return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(`{"data":[` + tc.model + `]}`))}, nil
+			})}
+			client, _ := serviceclient.New("http://portable:11627", "", httpClient)
+			_, err := setupInteractiveProfile(context.Background(), client, "selected", bufio.NewReader(strings.NewReader("n\n")), io.Discard, PresentationStyle{})
+			if err == nil || requests != 1 {
+				t.Fatal("selection performed unapproved work", err, requests)
+			}
+			selected := strings.Contains(err.Error(), "Profile setup cancelled")
+			if selected != tc.usable {
+				t.Fatalf("model admission mismatch: usable=%v, result=%v", tc.usable, err)
+			}
+		})
+	}
+}
+
 func TestInteractiveInterruptStopsOnlyItsOwnTurn(t *testing.T) {
 	for _, matching := range []bool{true, false} {
 		t.Run(map[bool]string{true: "own", false: "other"}[matching], func(t *testing.T) {

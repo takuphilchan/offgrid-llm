@@ -22,9 +22,9 @@ func SelectAttachmentPage(source AttachmentText, page, budget int) (AttachmentTe
 		}
 		out := AttachmentText{Attachment: source.Attachment, Structure: source.Structure, Selection: "excerpts", TotalBytes: len(source.Text), Excerpts: []AttachmentExcerpt{{StartByte: span.Start, EndByte: span.End, Text: source.Text[span.Start:span.End]}}}
 		links := document.IndexLinks(source.Structure)
-		out = includeAttachmentLinks(out, source.Text, out.Excerpts[0], links, max(0, budget-(span.End-span.Start)))
+		out = includeAttachmentLinks(out, source.Text, out.Excerpts[0], links, budget, 0)
 		out.LinkedEvidence = attachmentLinkReceipt(out, links)
-		encoded, err := json.Marshal(out)
+		encoded, err := json.Marshal(out.forPrompt(0))
 		if err != nil || len(encoded) > budget {
 			return AttachmentText{}, ErrAttachmentContextLimit
 		}

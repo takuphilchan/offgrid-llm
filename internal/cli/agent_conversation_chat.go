@@ -13,6 +13,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/takuphilchan/offgrid-llm/internal/serviceclient"
+	"github.com/takuphilchan/offgrid-llm/internal/sessions"
 )
 
 func RunConversationChat(ctx context.Context, client *serviceclient.Client, args []string, stdin io.Reader, stdout io.Writer, jsonMode bool, renderStream func(io.Writer, io.Writer, io.Reader) error) error {
@@ -44,10 +45,15 @@ func runConversationChatWithAccess(ctx context.Context, client *serviceclient.Cl
 	if req.ProfileID == "" || req.Style != "" || req.MaxIterations != 0 || req.Prompt != "interactive" {
 		return Usage("session chat NAME --profile ID --profile-revision N")
 	}
-	if err := client.RequireCapability(ctx, "agent-conversations-v1"); err != nil {
+	identity, err := client.Identity(ctx)
+	if err != nil {
 		return err
 	}
-	if _, err := LoadServiceSession(ctx, client, args[1]); err != nil {
+	if !identity.Supports("agent-conversations-v1") {
+		return &serviceclient.Error{Code: "upgrade_required", Message: "Update the service to use interactive agent conversations."}
+	}
+	session, err := LoadServiceSession(ctx, client, args[1])
+	if err != nil {
 		return err
 	}
 	if req.Workspace != "" {
@@ -61,6 +67,26 @@ func runConversationChatWithAccess(ctx context.Context, client *serviceclient.Cl
 	presentation := sessionPresentation(ctx, req.ProfileID, req.ProfileRevision)
 	stdout = agentSessionWriter{stdout}
 	agentSessionHeader(stdout, presentation)
+	model := presentation.Profile.Settings.Model
+	if req.Model != "" {
+		model = req.Model
+	}
+	var preparing chan error
+	if model != "" && identity.Supports("selected-model-preparation-v1") && (session.Turn == nil || !session.Turn.Active()) {
+		prepareCtx, cancel := context.WithCancel(ctx)
+		defer cancel()
+		done := make(chan error, 1)
+		preparing = done
+		fmt.Fprintf(stdout, "Preparing %s. You can type while it loads.\n", TerminalSafe(model))
+		go func() {
+			if identity.Supports("agent-prefix-preparation-v1") && len(session.Messages) == 0 && len(session.Jobs) == 0 && req.Execution == nil {
+				selection := sessions.AgentSelection{ID: req.ProfileID, Revision: req.ProfileRevision}
+				done <- client.PrepareProfileModel(prepareCtx, model, selection, workspace != nil)
+				return
+			}
+			done <- client.PrepareSelectedModel(prepareCtx, model)
+		}()
+	}
 	reader, ok := stdin.(*bufio.Reader)
 	if !ok {
 		reader = bufio.NewReader(stdin)
@@ -208,6 +234,17 @@ func runConversationChatWithAccess(ctx context.Context, client *serviceclient.Cl
 			continue
 		}
 		sendArgs := []string{"send", args[1], "--profile", req.ProfileID, "--profile-revision", fmt.Sprint(req.ProfileRevision)}
+		if preparing != nil {
+			select {
+			case err := <-preparing:
+				if err != nil && ctx.Err() == nil {
+					fmt.Fprintln(stdout, "Startup preparation was unavailable. Trying the normal request.")
+				}
+			case <-ctx.Done():
+				return ctx.Err()
+			}
+			preparing = nil
+		}
 		if req.Model != "" {
 			sendArgs = append(sendArgs, "--model", req.Model)
 		}

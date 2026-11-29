@@ -43,9 +43,14 @@ func (h *openClawHost) Inspect(ctx context.Context, o integrations.HostOptions) 
 		return s, nil
 	}
 	s.Installed = true
-	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
-	defer cancel()
-	version, err := externalOutput(ctx, openClawCommand, s.Executable, []string{"--version"})
+	// Native OpenClaw starts a Node process per inspection. A cold first
+	// launch on removable media must not consume later probes' time budgets.
+	probe := func(args ...string) (string, error) {
+		probeCtx, cancel := context.WithTimeout(ctx, 45*time.Second)
+		defer cancel()
+		return externalOutput(probeCtx, openClawCommand, s.Executable, args)
+	}
+	version, err := probe("--version")
 	if err != nil {
 		return s, fmt.Errorf("OpenClaw version inspection failed: %w", err)
 	}
@@ -53,9 +58,9 @@ func (h *openClawHost) Inspect(ctx context.Context, o integrations.HostOptions) 
 	if !strings.Contains(s.Version, "OpenClaw") {
 		return s, fmt.Errorf("unrecognized OpenClaw version response")
 	}
-	location, err := externalOutput(ctx, openClawCommand, s.Executable, []string{"config", "file", "--json"})
+	location, err := probe("config", "file", "--json")
 	if err != nil {
-		return s, fmt.Errorf("OpenClaw config location could not be inspected")
+		return s, fmt.Errorf("OpenClaw config location could not be inspected: %w", err)
 	}
 	var file struct {
 		Path string `json:"path"`
@@ -68,7 +73,7 @@ func (h *openClawHost) Inspect(ctx context.Context, o integrations.HostOptions) 
 	if err != nil {
 		return s, err
 	}
-	plugin, pluginErr := externalOutput(ctx, openClawCommand, s.Executable, []string{"plugins", "inspect", "offgrid", "--json"})
+	plugin, pluginErr := probe("plugins", "inspect", "offgrid", "--json")
 	var loaded struct {
 		Plugin struct {
 			RootDir string `json:"rootDir"`
@@ -81,7 +86,7 @@ func (h *openClawHost) Inspect(ctx context.Context, o integrations.HostOptions) 
 			s.PluginDigest = digest
 		}
 	}
-	provider, err := externalOutput(ctx, openClawCommand, s.Executable, []string{"config", "get", "models.providers.offgrid", "--json"})
+	provider, err := probe("config", "get", "models.providers.offgrid", "--json")
 	if err != nil {
 		s.ConfigError = "OffGrid provider is not configured in OpenClaw"
 		return s, nil
@@ -112,7 +117,7 @@ func (h *openClawHost) Inspect(ctx context.Context, o integrations.HostOptions) 
 			s.DefaultModel = model.ID
 		}
 	}
-	primary, err := externalOutput(ctx, openClawCommand, s.Executable, []string{"config", "get", "agents.defaults.model.primary"})
+	primary, err := probe("config", "get", "agents.defaults.model.primary")
 	if err == nil && strings.HasPrefix(primary, "offgrid/") {
 		s.DefaultModel = strings.TrimPrefix(primary, "offgrid/")
 	}

@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/takuphilchan/offgrid-llm/internal/agents"
 	"github.com/takuphilchan/offgrid-llm/internal/serviceclient"
+	"github.com/takuphilchan/offgrid-llm/pkg/api"
 )
 
 type interactiveAgentOptions struct {
@@ -290,8 +291,10 @@ func setupInteractiveProfile(ctx context.Context, client *serviceclient.Client, 
 	presentation := Presenter{Stdout: out, Style: style}
 	var catalog struct {
 		Data []struct {
-			ID   string `json:"id"`
-			Type string `json:"type"`
+			api.Model
+			// Older services omit readiness. Only an explicit false excludes
+			// a model; its type and chat capabilities still require admission.
+			RuntimeReady *bool `json:"runtime_ready"`
 		} `json:"data"`
 	}
 	if err := client.JSON(ctx, http.MethodGet, "/v1/models", nil, &catalog); err != nil {
@@ -299,7 +302,7 @@ func setupInteractiveProfile(ctx context.Context, client *serviceclient.Client, 
 	}
 	models := []string{}
 	for _, m := range catalog.Data {
-		if m.ID != "" && (m.Type == "" || m.Type == "chat") {
+		if m.ID != "" && m.SupportsChat() && (m.RuntimeReady == nil || *m.RuntimeReady) {
 			models = append(models, m.ID)
 		}
 	}

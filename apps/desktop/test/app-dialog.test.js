@@ -25,9 +25,10 @@ test('only the local dialog main frame can explicitly confirm; preserve checkbox
 });
 
 test('content sizing accepts only the local dialog and remains within the display at native zoom',async()=>{
- const f=fixture(),result=showAppDialog(f.electron,f.parent,{buttons:['Cancel','Stop']},()=>({}));await f.tick();const win=f.windows[1];win.webContents.getZoomFactor=()=>2;
+ const f=fixture(),result=showAppDialog(f.electron,f.parent,{buttons:['Cancel','Stop'],destructiveId:1},()=>({}));await f.tick();const win=f.windows[1];win.webContents.getZoomFactor=()=>2;
  f.ipcMain.emit('offgrid-dialog-layout',f.event(win),200);assert.equal(win.shown,undefined);
  f.ipcMain.emit('offgrid-dialog-ready',f.event(win));
+ assert.equal(win.content.value.destructiveId,1);assert.equal(win.content.value.defaultId,0);
  for(const value of [0,-1,NaN,Infinity,'200'])f.ipcMain.emit('offgrid-dialog-layout',f.event(win),value);
  f.ipcMain.emit('offgrid-dialog-layout',f.event(f.parent),200);
  f.ipcMain.emit('offgrid-dialog-layout',{sender:win.webContents,senderFrame:{}},200);assert.equal(win.shown,undefined);

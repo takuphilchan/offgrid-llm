@@ -23,14 +23,18 @@ const APP_NAME = require('./branding.cjs').applyBranding(app);
 // Test packages must remain isolated even when an elevated installer launches
 // through Explorer, which does not inherit the installer's environment.
 const installerTest = require('./package.json').name === 'offgrid-desktop-install-test';
+const portableKit = require('./portable-kit.cjs');
+let portable = null;
+try { portable = portableKit.detect(app.getPath('exe'), app.isPackaged); if(portable)portableKit.initialize(portable); }
+catch (error) { dialog.showErrorBox('OffGrid kit cannot start', error.message); app.exit(1); }
 const testArgument = name => installerTest ? process.argv.find(arg => arg.startsWith(name + '='))?.slice(name.length + 1) : undefined;
-const customHome = testArgument('--offgrid-test-profile') || process.env.OFFGRID_DESKTOP_HOME;
+const customHome = portable?.workspace || testArgument('--offgrid-test-profile') || process.env.OFFGRID_DESKTOP_HOME;
 if (installerTest && !customHome) throw new Error('Installer test package requires an isolated profile');
 if (customHome && !path.isAbsolute(customHome)) throw new Error('OFFGRID_DESKTOP_HOME must be an absolute path');
 const configRoot = customHome || path.join(app.getPath('home'), '.offgrid-llm');
 // Explicit alternate profiles allow isolated qualification without attaching to
 // or changing the installed desktop application's cookies, settings, or data.
-if (customHome) app.setPath('userData', path.join(configRoot, 'electron'));
+if (customHome) app.setPath('userData', portable ? path.join(portable.hostRoot,'electron') : path.join(configRoot, 'electron'));
 const quitForInstall = process.argv.includes('--offgrid-quit-for-install');
 // A second process requests a normal, bounded app shutdown. If no desktop is
 // running, this command exits without creating a window or starting a service.
@@ -44,10 +48,12 @@ const binaryRoot = app.isPackaged ? path.join(process.resourcesPath, 'bin') : pa
 const binaryName = process.platform === 'win32' ? 'offgrid.exe' : process.platform === 'darwin' ? 'offgrid-' + (process.arch === 'arm64' ? 'arm64' : 'amd64') : 'offgrid';
 const workspace = root => ({ config: root, models: path.join(root, 'models'), data: path.join(root, 'data') });
 const runtime = new DesktopRuntime({
+  portable: Boolean(portable), childEnvironment: portable ? portableKit.environment(portable) : undefined,
+  stopGraceMs: portable ? 45000 : undefined,
   ownedStdio: true,
   url: 'http://127.0.0.1:' + port, version: app.getVersion(), binary: path.join(binaryRoot, binaryName), uiDir,
-  workspace: workspace(configRoot), isolatedWorkspace: workspace(path.join(configRoot, 'desktop-workspace')),
-  attachments: attachmentStore(configRoot),
+  workspace: portable ? {...workspace(configRoot),models:portable.models} : workspace(configRoot), isolatedWorkspace: workspace(path.join(configRoot, 'desktop-workspace')),
+  attachments: portable ? undefined : attachmentStore(configRoot),
   onIdentityChange: async () => {
     uploadGrants.clear();
     await execution.stop();
@@ -58,11 +64,14 @@ const runtime = new DesktopRuntime({
   uiBuildID: fs.existsSync(path.join(uiDir, 'index.html')) ? fingerprintUI(fs.readFileSync(path.join(uiDir, 'index.html'))) : null
 });
 let mainWindow = null;
+let startupMoves;
 let terminal = null;
 let workspaceNavigationPending = false;
+let enteringWorkspace = false;
 let tray = null;
 let quitting = false;
 let shutdownComplete = false;
+let portableQuitPreferences, portableQuitWrite;
 let saveTimer;
 let saveQueue = Promise.resolve();
 let windowCreation;
@@ -71,7 +80,7 @@ const computerRoot = app.isPackaged ? path.join(process.resourcesPath,'computer'
 let computerCopy;
 const computerText = () => localizedCopy(computerCopy??{},presentation.locale,'i18n/computer-experience:copy');
 const computer = new ComputerRuntime({
-  root: computerRoot, directory:path.join(configRoot,'computer'), fork:(...args)=>utilityProcess.fork(...args),
+  root: computerRoot, directory:path.join(portable?.hostRoot || configRoot,'computer'), fork:(...args)=>utilityProcess.fork(...args),
   browserWorkspaceRoots:()=>{
     if(execution.pending||execution.child&&!execution.resource||execution.state==='uncertain')throw Error('execution_scope_unavailable');
     return execution.resource?[execution.resource.root]:[];
@@ -116,8 +125,8 @@ async function executionFetch(service,endpoint,method='GET'){
   const response=await mainWindow.webContents.session.fetch(service+endpoint,{method,credentials:'include',redirect:'error',headers:method==='POST'?{'Content-Type':'application/json',Origin:service}:{},...(method==='POST'?{body:'{}'}:{}),signal:AbortSignal.timeout(10000)});
   if(!response.ok)throw Error('execution_service_unavailable');return response.json();
 }
-const folderTrust=new FolderTrust(path.join(configRoot,'folder-trust'),safeStorage);
-const execution=new ExecutionRuntime({trust:folderTrust,root:executionRoot,directory:path.join(configRoot,'execution-hosts'),protectedDirectories:[path.join(configRoot,'computer')],version:app.getVersion(),spawn,
+const folderTrust=new FolderTrust(path.join(portable?.hostRoot || configRoot,'folder-trust'),safeStorage);
+const execution=new ExecutionRuntime({trust:folderTrust,root:executionRoot,directory:path.join(portable?.hostRoot || configRoot,'execution-hosts'),protectedDirectories:[path.join(configRoot,'computer'),...(portable?[portable.root]:[])],version:app.getVersion(),spawn,
   service:()=>{if(runtime.state.state!=='ready'||runtime.maintenanceAdmissionHold)throw Error('execution_service_unavailable');return runtime.url;},
   identity:service=>executionFetch(service,'/api/v2/system'),
   principal:async service=>{const account=await executionFetch(service,'/v1/users/me');if(account.auth_required===false)return 'local-admin';if(account.auth_required===true&&account.authenticated===true&&typeof account.user?.id==='string'&&account.user.id)return account.user.id;throw Error('execution_scope_changed');},
@@ -205,11 +214,12 @@ function safeExternal(value) {
 }
 
 function showWorkspace() {
-  if (!mainWindow || mainWindow.isDestroyed() || runtime.state.state !== 'ready' || quitting || workspaceNavigationPending) return;
+  if (!mainWindow || mainWindow.isDestroyed() || runtime.state.state !== 'ready' || quitting || workspaceNavigationPending || enteringWorkspace) return;
   const current = mainWindow.webContents.getURL();
   if (current.startsWith(LOADING_URL) || computerRequested) {
     const suffix=computerRequested ? (computerRequested.task ? `#/agents/task/${computerRequested.task}` : '#/agents') : ''; computerRequested=undefined;
-    void mainWindow.loadURL(runtime.url + '/ui/'+suffix).catch(() => {});
+    enteringWorkspace = true;
+    void mainWindow.loadURL(runtime.url + '/ui/'+suffix).catch(() => {}).finally(() => { enteringWorkspace = false; });
   }
 }
 
@@ -235,20 +245,14 @@ async function createMainWindow() {
   if (quitting) return;
   const showOnCreate = process.env.OFFGRID_DESKTOP_TEST_HIDDEN !== '1';
   mainWindow = new BrowserWindow({
-    ...state, minWidth: 760, minHeight: 560, title: APP_NAME, show: showOnCreate, autoHideMenuBar: true,
+    ...state, minWidth: 760, minHeight: 560, title: APP_NAME, show: false, autoHideMenuBar: !portable,
     icon: path.join(__dirname, 'assets/icon.png'),
     ...require('./branding.cjs').windowChrome(process.platform, effectiveTheme(), terminalPalette()),
-    webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, preload: path.join(__dirname, 'preload.js'), backgroundThrottling: true, spellcheck: true, additionalArguments: ['--offgrid-presentation=' + Buffer.from(JSON.stringify(presentationSnapshot())).toString('base64')] }
+    webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true, preload: path.join(__dirname, 'preload.js'), backgroundThrottling: true, spellcheck: true, additionalArguments: ['--offgrid-presentation=' + Buffer.from(JSON.stringify(presentationSnapshot())).toString('base64'), ...(portable ? ['--offgrid-portable', ...(portable.installed ? ['--offgrid-pc-copy'] : [])] : [])] }
   });
-  terminal = require('./terminal-dock').createTerminalDock({admit:()=>!runtime.maintenanceAdmissionHold,electron:require('electron'),showMessage:showAppMessage,window:mainWindow,host:app.isPackaged?path.join(process.resourcesPath,'terminal-runtime','offgrid-terminal-host.exe'):path.join(__dirname,'../../build/terminal-runtime/win-x64/offgrid-terminal-host.exe'),cli:path.join(binaryRoot,binaryName),service:()=>runtime.url,presentation:()=>({theme:effectiveTheme(),locale:presentation.locale,palette:terminalPalette(),reduceMotion:presentation.appearance?.reduceMotion===true,translations:localeOverrides[presentation.locale]?.['desktop/terminal']??{}})});
-  if (state.isMaximized) mainWindow.maximize();
-  // A first launch can spend several seconds in Windows reputation scanning
-  // and Chromium initialization. Put a real native surface on screen as soon
-  // as Electron is ready instead of leaving the user with no feedback until
-  // the renderer's first paint. The background color prevents a white flash.
-  mainWindow.once('ready-to-show', () => {
-    if (showOnCreate) mainWindow.focus();
-  });
+  terminal = require('./terminal-dock').createTerminalDock({admit:()=>!runtime.maintenanceAdmissionHold,electron:require('electron'),showMessage:showAppMessage,window:mainWindow,host:app.isPackaged?path.join(process.resourcesPath,'terminal-runtime','offgrid-terminal-host.exe'):path.join(__dirname,'../../build/terminal-runtime/win-x64/offgrid-terminal-host.exe'),cli:path.join(binaryRoot,binaryName),service:()=>runtime.url,environment:portable ? portableKit.environment(portable) : process.env,presentation:()=>({theme:effectiveTheme(),locale:presentation.locale,palette:terminalPalette(),reduceMotion:presentation.appearance?.reduceMotion===true,translations:localeOverrides[presentation.locale]?.['desktop/terminal']??{}})});
+  const openingWindow = mainWindow;
+  const firstPaint = new Promise(resolve => openingWindow.once('ready-to-show', resolve));
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (safeExternal(url)) void shell.openExternal(url);
     return { action: 'deny' };
@@ -285,10 +289,14 @@ async function createMainWindow() {
   });
   mainWindow.webContents.on('did-start-navigation',(_event,_url,isInPlace,isMainFrame)=>{if(isMainFrame&&!isInPlace)recovery.invalidate();});
   mainWindow.on('closed',()=>recovery.invalidate());
+  for (const event of ['maximize','unmaximize']) {
+    mainWindow.on(event,()=>mainWindow.webContents.send('window-chrome-state',mainWindow.isMaximized()));
+  }
   for (const event of ['resize', 'move', 'maximize', 'unmaximize']) {
     mainWindow.on(event, () => { clearTimeout(saveTimer); saveTimer = setTimeout(saveWindowState, 500); });
   }
   mainWindow.on('close', event => {
+    if (portable && !shutdownComplete) { event.preventDefault(); if (!quitting) app.quit(); return; }
     void saveWindowState();
     // Do not strand failed first launches invisibly in the tray.
     if (!quitting && process.platform !== 'darwin' && runtime.state.state === 'ready' && tray) {
@@ -298,9 +306,16 @@ async function createMainWindow() {
       reportTrayBackground();
     }
   });
-  mainWindow.on('closed', () => { mainWindow = null; });
+  mainWindow.on('closed', () => { mainWindow = null; startupMoves = undefined; });
   // Render first. Backend discovery/startup never blocks creation of the window.
-  await mainWindow.loadFile(path.join(__dirname, 'loading.html'));
+  await openingWindow.loadFile(path.join(__dirname, 'loading.html'));
+  // Show the composed, localized entrance at its saved size. Service
+  // discovery proceeds independently of painting this local document.
+  if (showOnCreate) void firstPaint.then(() => {
+    if (quitting || openingWindow.isDestroyed()) return;
+    if (state.isMaximized) openingWindow.maximize();
+    openingWindow.show();
+  });
   showWorkspace();
 }
 
@@ -322,6 +337,7 @@ function updateMenus() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     ...(process.platform === 'darwin' ? [{ role: 'appMenu' }] : []),
     { label: copy('file'), submenu: [
+      ...(portable && !portable.installed ? [{label:'Install on this PC…',click:()=>void portableInstaller.install()}, {type:'separator'}] : []),
       { label: commandLabel(), click: () => commandWindow.open() },
       { label: computerText()?.stop ?? 'Stop browser assistance', enabled:!!computer.child || computer.pending, click:()=>void computer.stop() },
       { label:copy('stopWorkspace'),enabled:!!execution.child||execution.pending,click:()=>void execution.stop() },
@@ -344,6 +360,7 @@ function updateMenus() {
 }
 
 function createTray() {
+  if (portable) return;
   try {
     const icon = nativeImage.createFromPath(path.join(__dirname, 'assets/icon.png')).resize({ width: 16, height: 16 });
     tray = new Tray(icon);
@@ -364,9 +381,16 @@ function handleTrustedIPC(channel, handler, startupOnly = false) {
 
 handleTrustedIPC('get-api-url', () => runtime.url);
 const recovery=require('./workspace-maintenance-host').createWorkspaceRecovery({runtime,dialog,window:()=>mainWindow,showMessage:showAppMessage,locale:()=>presentation.locale,computer,execution,terminal:()=>terminal,handle:handleTrustedIPC});
+const portableInstaller = require('./portable-install-host.cjs').createPortableInstallHost({
+  portable, runtime, window: () => mainWindow, loadingURL: LOADING_URL, showAppMessage,
+  saveSettings: async () => { await saveWindowState(); await presentationQueue; await commandPreferenceQueue.catch(() => {}); },
+  computer, execution, terminal: () => terminal, recovery,
+});
 // Only the isolated preload caption exposes these buttons. No contextBridge
 // window-control method is provided to service content.
 handleTrustedIPC('window-chrome-action', action => require('./branding.cjs').controlWindow(mainWindow, action, commandWindow.snapshot().mode === 'compact'));
+handleTrustedIPC('window-chrome-state', () => mainWindow.isMaximized());
+handleTrustedIPC('portable-install', () => portableInstaller.install());
 handleTrustedIPC('command-window-status', () => commandWindow.snapshot());
 handleTrustedIPC('command-window-open', () => commandWindow.open());
 handleTrustedIPC('command-window-expand', () => commandWindow.expand());
@@ -422,7 +446,11 @@ handleTrustedIPC('terminal-layout', value => terminal.setWorkspaceBounds(value))
 handleTrustedIPC('terminal-overlay', value => terminal.setOverlayActive(value));
 handleTrustedIPC('terminal-hide', () => terminal.hide());
 handleTrustedIPC('terminal-context-response', (id,accepted) => terminal.acknowledgeContext(id,accepted));
-handleTrustedIPC('get-presentation', () => presentationSnapshot());
+handleTrustedIPC('get-presentation', () => ({...presentationSnapshot(),startupMoves}));
+// Only the packaged startup page can carry a round to the workspace.
+handleTrustedIPC('startup-game', moves => {
+  if (typeof moves === 'string' && /^[0-8]{0,5}$/.test(moves)) startupMoves = moves;
+},true);
 handleTrustedIPC('set-presentation', value => {
   // Only appearance/language preferences: no caller-provided file paths or commands.
   if (!value || !['light', 'dark', 'system'].includes(value.theme) || typeof value.locale !== 'string' || !Object.hasOwn(languages, value.locale)) throw new Error('Invalid presentation preferences');
@@ -506,25 +534,56 @@ app.whenReady().then(async () => {
 app.on('window-all-closed', () => {
   if (runtime.state.state !== 'ready' || !tray) app.quit();
 });
+async function savePortableOnQuit() {
+  const contents = mainWindow?.webContents;
+  const url = contents && !contents.isDestroyed() ? contents.getURL() : '';
+  if (url.startsWith(runtime.url + '/ui/') && isTrustedPage(url, runtime.url, LOADING_URL)) {
+    const values = await contents.executeJavaScript('Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith("offgrid.")).map(k=>[k,localStorage.getItem(k)]))');
+    portableQuitPreferences = portableKit.preferences(values);
+  }
+  if (portableQuitPreferences) await portableKit.savePreferences(portable, portableQuitPreferences);
+  if (contents && !contents.isDestroyed()) contents.session.flushStorageData();
+  portableQuitPreferences = undefined;
+}
+
 app.on('before-quit', event => {
   if (shutdownComplete) return;
   event.preventDefault();
+  const portableInstallation = portableInstaller.active;
+  if (portableInstallation) {
+    if (!portableInstallation.controller.signal.aborted) {
+      portableInstallation.controller.abort();
+      void portableInstallation.done.finally(() => app.quit()).catch(() => {});
+    }
+    return;
+  }
   if (quitting) return;
   quitting = true;
   commandWindow.dispose();
   clearTimeout(saveTimer);
   void (async () => {
     await require('./shutdown').shutdownDesktop({
+      savePortable: portable && (() => {
+        portableQuitWrite ??= savePortableOnQuit().finally(() => { portableQuitWrite = undefined; });
+        return portableQuitWrite;
+      }),
       save: async () => { await saveWindowState(); await presentationQueue; await commandPreferenceQueue.catch(() => {}); },
       computer, execution, terminal, runtime, recovery,
     });
     tray?.destroy();
     shutdownComplete = true;
     app.quit();
-  })().catch(() => {
+  })().catch(async error => {
+    if (error.message === 'portable_save_unconfirmed' && mainWindow && !mainWindow.isDestroyed()) {
+      const choice = await showAppMessage(mainWindow, {type:'warning', message:'USB settings could not be saved', detail:'Keep the drive connected to retry, or close using the settings already saved on the drive.', buttons:[copy('retry'),'Quit with saved settings'], cancelId:0});
+      if (choice.response === 1) {
+        tray?.destroy(); shutdownComplete = true; app.quit(); return;
+      }
+      quitting = false; app.quit(); return;
+    }
     quitting = false;
     commandWindow.configure(commandWindow.snapshot().shortcut);
-    runtime.publish({ state: 'error', reason: 'OffGrid could not confirm that all local work stopped. Quit again to retry. No new service was started.' });
+    runtime.publish({ state: 'error', reason: error.message === 'portable_save_unconfirmed' ? 'USB settings could not be saved. Keep the drive connected and quit again to retry.' : 'OffGrid could not confirm that all local work stopped. Quit again to retry.' });
     showWindow();
   });
 });

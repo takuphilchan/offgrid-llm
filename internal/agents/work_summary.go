@@ -62,8 +62,6 @@ func (m *Manager) ListWorkSummaries() []WorkSummary {
 		row.ArchivedAt, row.Archivable = task.ArchivedAt, CanArchiveTask(task)
 		if !row.Deletable {
 			switch {
-			case task.WorkID != "":
-				row.Protection = "canonical_work"
 			case task.Status == TaskUncertain:
 				row.Protection = "unknown_effects"
 			case task.PendingApproval != nil:
@@ -72,6 +70,8 @@ func (m *Manager) ListWorkSummaries() []WorkSummary {
 				row.Protection = "unsettled_action"
 			case task.Status == TaskInterrupted:
 				row.Protection = "recovery_checkpoint"
+			case task.WorkID != "" || task.ConversationTurn != nil:
+				row.Protection = "canonical_work"
 			default:
 				row.Protection = "active_work"
 			}

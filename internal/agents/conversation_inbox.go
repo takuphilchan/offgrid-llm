@@ -7,11 +7,19 @@ import (
 	"encoding/json"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/takuphilchan/offgrid-llm/pkg/api"
 )
 
 func validateConversationInput(c api.ConversationInputCommand) error {
+	if g := c.Payload.Generation; g != nil {
+		if g.Temperature != nil && !(*g.Temperature >= 0 && *g.Temperature <= 2) ||
+			g.TopP != nil && !(*g.TopP > 0 && *g.TopP <= 1) ||
+			!utf8.ValidString(g.Instructions) || utf8.RuneCountInString(g.Instructions) > 2000 || strings.ContainsRune(g.Instructions, 0) {
+			return ErrControlCommand
+		}
+	}
 	if c.Payload.ResponseProfile != "" && c.Payload.ResponseProfile != "interactive" && c.Payload.ResponseProfile != "extended" || c.Payload.MaxTokens < 0 || c.Payload.MaxTokens > 4096 {
 		return ErrControlCommand
 	}

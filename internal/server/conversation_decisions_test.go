@@ -60,6 +60,15 @@ func TestServiceConversationDecisionRetainsRevokedInputAndRetriesWithoutModel(t 
 		calls++
 		return &api.ChatCompletionResponse{Choices: []api.ChatCompletionChoice{{FinishReason: "stop", Message: api.ChatMessage{Role: "assistant", Content: "Answer"}}}}, nil
 	})
+	// This decision releases a held work graph, so it must remain gated on
+	// current access. Ordinary answers without focused work now settle with
+	// the reply itself; they have no graph or authority to release later.
+	config := agents.DefaultAgentConfig()
+	config.TaskFirst = true
+	work, err := s.agentRunner.AdmitConversationWork(scope, agents.ConversationCommand{RequestID: "held-work", TargetID: c.ID, ExpectedRevision: c.Revision, Kind: "create_work", Payload: agents.ConversationCommandPayload{Input: &agents.ConversationInput{Content: "Prepare an outline"}}}, "model", config)
+	if err != nil {
+		t.Fatal(err)
+	}
 	input := acceptContextInput(t, s, scope, c.ID, "question", "Explain this")
 	completeContextInput(t, s, scope, input, agents.DefaultAgentConfig())
 	s.agentRunner.SourceAccess = func(*agents.Task) bool { return false }
@@ -71,6 +80,10 @@ func TestServiceConversationDecisionRetainsRevokedInputAndRetriesWithoutModel(t 
 	entry, _ := s.agentManager.ConversationInput(scope, c.ID, input.ID)
 	if entry.AppliedAt != nil || entry.DecisionIssue == nil || entry.DecisionIssue.Code != "conversation_decision_access_changed" {
 		t.Fatal("revoked decision was lost/applied or limitation hidden", entry)
+	}
+	root, _ := s.agentManager.GetTask(work.Work.RunID)
+	if root.ConversationHold == nil || root.SchedulerReady {
+		t.Fatal("revoked decision released the held work", root)
 	}
 	s.agentRunner.SourceAccess = func(*agents.Task) bool { return true }
 	if err := controller.coordinate(context.Background(), now.Add(time.Second)); err != nil {

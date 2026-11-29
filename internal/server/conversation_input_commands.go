@@ -82,6 +82,9 @@ func (s *Server) handleSubmitConversationInput(w http.ResponseWriter, r *http.Re
 		return
 	}
 	w.Header().Set("Location", "/api/v2/conversations/"+conversation+"/inputs/"+receipt.Input.ID)
+	if s.conversationDelivery != nil {
+		s.conversationDelivery.notify()
+	}
 	writeJSON(w, http.StatusAccepted, s.publicInputReceipt(r, receipt))
 }
 

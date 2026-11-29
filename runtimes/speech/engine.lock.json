@@ -3,6 +3,11 @@
   "whisper_revision": "51c6961c7b64b406833f4b6a4a20e67142f69225",
   "whisper_sha256": "37d66f2a4dd6d3d13d9ffcebd376b9e865a1737df61d3618ba79de7a9ac0f81e",
   "piper_revision": "2023.11.14-2",
+  "openblas": {
+    "revision": "0.3.33",
+    "archive": "OpenBLAS-0.3.33-x64.zip",
+    "sha256": "7ad797ef0c9a5c42e28903bf726eaaaade307dafe187ff0e923d90cd4002780c"
+  },
   "targets": {
     "win32-x64": {"archive":"piper_windows_amd64.zip","sha256":"f3c58906402b24f3a96d92145f58acba6d86c9b5db896d207f78dc80811efcea"},
     "linux-x64": {"archive":"piper_linux_x86_64.tar.gz","sha256":"a50cb45f355b7af1f6d758c1b360717877ba0a398cc8cbe6d2a7a3a26e225992"},

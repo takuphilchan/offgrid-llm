@@ -58,6 +58,7 @@ class DesktopRuntime extends EventEmitter {
   }
 
   connect(isolated = false, background = false) {
+    if (this.options.portable) isolated = false;
     if (this.pending) return this.pending;
     if (this.closing || (isolated && this.state.state === 'ready')) return Promise.resolve(this.snapshot());
     // No renderer-supplied paths, commands, or addresses. This explicit action
@@ -84,6 +85,11 @@ class DesktopRuntime extends EventEmitter {
 
   async run(isolated, background) {
     if (!background) this.publish({ state: 'checking', autoReconnect: false, reason: undefined, code: undefined, version: undefined, canOpenBrowser: false, compatibilityBasis: undefined, bridgeProtocol: undefined });
+    if (this.options.portable && !this.child && !this.portablePort) {
+      this.url = `http://127.0.0.1:${await this.options.availablePort()}`;
+      this.portablePort = true;
+      this.state.workspaceMode = 'portable';
+    }
     if (isolated) {
       this.externalAttached = false;
       this.url = `http://127.0.0.1:${await this.options.availablePort()}`;
@@ -99,6 +105,10 @@ class DesktopRuntime extends EventEmitter {
       Math.max(1, Math.min(2000, this.options.timeoutMs - (Date.now() - this.attemptStarted))), this.abort.signal, this.child ? 'owned' : 'external');
     let result = await probe();
     if (this.closing) return this.snapshot();
+    if (this.options.portable && !this.child && result.state !== 'offline') {
+      this.portablePort = false;
+      return this.publish({state:'unavailable',reason:'The USB workspace address became occupied. Retry to choose another address; no existing service was attached.'});
+    }
     if (this.requireFreshOwnedStart && !this.child && result.state !== 'offline') {
       return this.publish({state:'maintenance',reason:'The original workspace cannot resume because its address is occupied or unavailable. No external service was attached.'});
     }
@@ -142,7 +152,7 @@ class DesktopRuntime extends EventEmitter {
       if (this.closing) return this.snapshot();
       const child = this.options.spawn(this.options.binary, this.options.ownedStdio ? ['serve','--desktop-owned-stdio'] : ['serve'], {
         windowsHide: true, detached: false, stdio: [this.options.ownedStdio ? 'pipe' : 'ignore', 'pipe', 'pipe'],
-        env: { ...process.env, OFFGRID_HOST: '127.0.0.1', OFFGRID_PORT: new URL(this.url).port,
+        env: { ...(this.options.childEnvironment || process.env), OFFGRID_HOST: '127.0.0.1', OFFGRID_PORT: new URL(this.url).port,
           OFFGRID_DATA_DIR: this.workspace.data, OFFGRID_MODELS_DIR: this.workspace.models,
           OFFGRID_UI_DIR: this.options.uiDir }
       });

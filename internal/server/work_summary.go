@@ -17,12 +17,13 @@ type workCursor struct {
 	ID        string    `json:"id"`
 }
 type workPage struct {
-	Items          []agents.WorkSummary `json:"items"`
-	Counts         map[string]int       `json:"counts"`
-	RemovableCount int                  `json:"removable_count"`
-	NextCursor     string               `json:"next_cursor,omitempty"`
-	HasMore        bool                 `json:"has_more"`
-	Scope          string               `json:"scope"`
+	Items                  []agents.WorkSummary `json:"items"`
+	Counts                 map[string]int       `json:"counts"`
+	RemovableCount         int                  `json:"removable_count"`
+	ArchivableHistoryCount int                  `json:"archivable_history_count"`
+	NextCursor             string               `json:"next_cursor,omitempty"`
+	HasMore                bool                 `json:"has_more"`
+	Scope                  string               `json:"scope"`
 }
 
 func workBucket(status agents.TaskStatus) string {
@@ -119,6 +120,9 @@ func (s *Server) handleWorkSummary(w http.ResponseWriter, r *http.Request) {
 		}
 		if row.Deletable {
 			page.RemovableCount++
+		}
+		if kind == "history" && row.Archivable {
+			page.ArchivableHistoryCount++
 		}
 		rows = append(rows, row)
 	}

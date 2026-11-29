@@ -137,7 +137,7 @@ func (e *Engine) ingestText(ctx context.Context, name, content string, metadata 
 	}
 
 	// Chunk the document
-	chunks, err := chunker.chunkDocument(doc)
+	chunks, err := e.embeddingChunker(chunker).chunkDocument(doc)
 	if err != nil {
 		return nil, err
 	}

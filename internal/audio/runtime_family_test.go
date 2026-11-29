@@ -45,7 +45,7 @@ func TestSpeechModelsShareFamilyRuntime(t *testing.T) {
 				capability = models.CapabilitySynthesis
 			}
 			for _, manifest := range []models.ModelPackageManifest{original, second} {
-				err := router.withEngine(context.Background(), manifest.ID, capability, func(_ context.Context, engine *Engine, managed bool) error {
+				err := router.withEngine(context.Background(), manifest.ID, capability, false, func(_ context.Context, engine *Engine, managed bool) error {
 					if !managed || engine.whisperPath != "shared-whisper" || engine.piperPath != "shared-piper" {
 						t.Fatal("model selection changed the shared runtime")
 					}

@@ -11,10 +11,10 @@ import (
 // prepareConversationRun creates no state and dispatches no work. Both legacy
 // admission and canonical commands use this same validation and checkpoint.
 func prepareConversationRun(prompt, model, actor string, config AgentConfig, origin *ConversationOrigin) (*Task, error) {
-	return prepareConversationRunInput(prompt, model, actor, config, origin, false)
+	return prepareConversationRunInput(prompt, model, actor, config, origin, nil)
 }
 
-func prepareConversationRunInput(prompt, model, actor string, config AgentConfig, origin *ConversationOrigin, sourceOnly bool) (*Task, error) {
+func prepareConversationRunInput(prompt, model, actor string, config AgentConfig, origin *ConversationOrigin, foreground *api.ConversationInboxInput) (*Task, error) {
 	// Detach accepted preferences, capability maps and evidence pins before
 	// either persistence or publication in the live manager. Saving JSON alone
 	// does not prevent the caller from mutating the in-memory execution policy.
@@ -28,7 +28,7 @@ func prepareConversationRunInput(prompt, model, actor string, config AgentConfig
 	}
 	retainEmptyConfigSelections(&detached, config)
 	config = detached
-	validSources := sourceOnly && origin != nil && config.ScopedCapabilities && config.DisableDelegation && (len(config.InputImages) > 0 || len(config.InputAttachments) > 0 && config.InputEvidence != "")
+	validSources := foreground != nil && sourceOnlyConversationInput(*foreground) && origin != nil && config.ScopedCapabilities && config.DisableDelegation && (len(config.InputImages) > 0 || len(config.InputAttachments) > 0 && config.InputEvidence != "")
 	if (prompt == "" && !validSources) || model == "" || actor == "" || config.MaxIterations < 1 || config.MaxIterations > 50 || config.TimeoutPerStep <= 0 {
 		return nil, fmt.Errorf("invalid agent run configuration")
 	}
@@ -38,7 +38,7 @@ func prepareConversationRunInput(prompt, model, actor string, config AgentConfig
 	if err := config.validateExecution(); err != nil {
 		return nil, err
 	}
-	config.SystemPrompt, err = config.initialSystemPrompt()
+	config.SystemPrompt, err = config.initialRunPrompt(foreground != nil && config.Profile == nil)
 	if err != nil {
 		return nil, err
 	}

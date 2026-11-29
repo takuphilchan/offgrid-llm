@@ -44,11 +44,15 @@ func (s *Server) conversationAttachmentSources(r *http.Request, conversation str
 }
 
 func (s *Server) validateConversationSources(r *http.Request, c *agents.Conversation, input api.ConversationInboxInput) error {
-	if len(input.KnowledgeSelections) > 0 && (len(input.KnowledgeDocuments) > 0 || input.UseKnowledge) {
-		return newCodedServiceError(400, "knowledge_scope_unavailable", "Explicit source scope cannot be combined with broad retrieval", nil)
-	}
 	if _, err := s.conversationAttachmentSources(r, c.ID, input); err != nil {
 		return err
+	}
+	return s.validateConversationMediaAndKnowledge(r, c, input)
+}
+
+func (s *Server) validateConversationMediaAndKnowledge(r *http.Request, c *agents.Conversation, input api.ConversationInboxInput) error {
+	if len(input.KnowledgeSelections) > 0 && (len(input.KnowledgeDocuments) > 0 || input.UseKnowledge) {
+		return newCodedServiceError(400, "knowledge_scope_unavailable", "Explicit source scope cannot be combined with broad retrieval", nil)
 	}
 	if err := api.ValidateSessionImages(input.Images); err != nil {
 		return newServiceError(400, err.Error(), nil)
@@ -105,7 +109,7 @@ func (s *Server) validateConversationSources(r *http.Request, c *agents.Conversa
 }
 
 func (s *Server) attachConversationInputSources(r *http.Request, c *agents.Conversation, input api.ConversationInboxInput, config *agents.AgentConfig) error {
-	if err := s.validateConversationSources(r, c, input); err != nil {
+	if err := s.validateConversationMediaAndKnowledge(r, c, input); err != nil {
 		return err
 	}
 	sources, err := s.conversationAttachmentSources(r, c.ID, input)
@@ -136,9 +140,10 @@ func (s *Server) attachConversationInputSources(r *http.Request, c *agents.Conve
 		}
 	}
 	if len(sources) > 0 {
-		// Conservative byte admission; the runner measures the complete prompt again
-		// before generation and rejects overflow rather than dropping current evidence.
-		budget := min(sessions.MaxAttachmentContextBytes, max(600, config.ContextWindow-config.MaxTokens-2048))
+		// The selector budgets serialized UTF-8 bytes. Reserve tokens for the
+		// conversation and response before estimating bytes, as in prepareChatSources.
+		// The runner counts the assembled model request before generation.
+		budget := min(sessions.MaxAttachmentContextBytes, max(600, (config.ContextWindow-config.MaxTokens-2048)*3))
 		if config.ContextWindow == 0 {
 			budget = 6000
 		}
@@ -158,7 +163,12 @@ func (s *Server) attachConversationInputSources(r *http.Request, c *agents.Conve
 				return attachmentServiceError(err)
 			}
 		}
-		config.InputEvidence = sessions.AttachmentPrompt(input.Content, selected)
+		// Keep the actual request after the serialized evidence. On small models
+		// a long final excerpt otherwise displaces the question from recent context.
+		config.InputEvidence = sessions.AttachmentPrompt("", selected)
+		if input.Content != "" {
+			config.InputEvidence += "\n\nAnswer the following user request using the supplied passages. If they do not establish the answer, say so.\n" + input.Content
+		}
 		config.AttachmentSession = input.SourceSession
 		config.InputAttachments = append([]api.ConversationAttachment(nil), input.Attachments...)
 		config.AttachmentSelections, err = json.Marshal(sessions.AttachmentSelections(selected))

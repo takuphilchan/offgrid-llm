@@ -41,9 +41,16 @@ func (s *Server) handleJobCommand(w http.ResponseWriter, r *http.Request, id, ac
 		writeJSON(w, 200, map[string]bool{"success": true})
 		return
 	}
-	canRead := s.taskKnowledgeAllowed(s.agentActor(r), task)
+	actor := s.agentActor(r)
+	libraryAllowed := s.taskLibrarySourcesAllowed(actor, task)
+	canRead := libraryAllowed && s.taskAttachmentsAllowed(actor, task)
+	archive := action == "archive" || action == "restore"
+	// A retained run can outlive its chat attachments. Its owner can organize
+	// that Activity entry without gaining access to the former source or reply.
+	archiveReceiptOnly := !canRead && archive && libraryAllowed && task.Actor == actor &&
+		task.Origin != nil && task.Origin.Workspace == s.workspaceID && len(task.Config.InputAttachments) > 0
 	controlOnly := action == "cancel" || action == "deny" || action == "pause" || action == "takeover"
-	if !canRead && !controlOnly {
+	if !canRead && !controlOnly && !archiveReceiptOnly {
 		writeJobError(w, 403, "knowledge_unavailable", "A source used by this task is no longer available.", false)
 		return
 	}
@@ -75,7 +82,7 @@ func (s *Server) handleJobCommand(w http.ResponseWriter, r *http.Request, id, ac
 		writeJSON(w, 202, taskResponse(recovered))
 		return
 	}
-	if action == "archive" || action == "restore" {
+	if archive {
 		if !decodeExecutionRequest(w, r, &struct{}{}, 4096) {
 			return
 		}
@@ -84,7 +91,11 @@ func (s *Server) handleJobCommand(w http.ResponseWriter, r *http.Request, id, ac
 			writeJobCommandError(w, err)
 			return
 		}
-		writeJSON(w, 202, taskResponse(updated))
+		if archiveReceiptOnly {
+			writeJSON(w, 202, map[string]any{"run_id": updated.ID, "task_id": updated.ID, "status": updated.Status, "archived_at": updated.ArchivedAt})
+		} else {
+			writeJSON(w, 202, taskResponse(updated))
+		}
 		return
 	}
 	var req struct {

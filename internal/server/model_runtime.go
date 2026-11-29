@@ -12,9 +12,9 @@ import (
 // startLlamaServer is deprecated - models are now loaded on-demand via cache
 // However, we use this opportunity to pre-warm models into the OS page cache
 func (s *Server) startLlamaServer() error {
-	// Start background pre-warming of all models into OS page cache (if enabled)
-	// This dramatically speeds up model switching (from 60-120s to 5-15s)
-	if s.config.PrewarmModels || s.config.FastSwitchMode {
+	// Respect the dedicated I/O setting even when fast switching is enabled.
+	// Reading every model can compete with foreground loading on removable media.
+	if s.config.PrewarmModels {
 		log.Println("Starting background model pre-warming for faster switching...")
 		s.modelCache.PrewarmAllModels()
 	} else {
@@ -102,13 +102,7 @@ func (s *Server) syncRegistryLoadState() {
 	if s.modelCache == nil || s.registry == nil {
 		return
 	}
-	loaded := make(map[string]bool)
-	for _, id := range s.modelCache.LoadedModelIDs() {
-		loaded[id] = true
-	}
-	for _, model := range s.registry.ListModels() {
-		_ = s.registry.SetLoaded(model.ID, loaded[model.ID])
-	}
+	s.registry.SyncLoadedModels(s.modelCache.LoadedModelIDs())
 }
 
 func (s *Server) acquireInference(ctx context.Context, modelID string) (func(), error) {

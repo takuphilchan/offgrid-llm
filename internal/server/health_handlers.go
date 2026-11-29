@@ -18,7 +18,7 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 
 	// Get model count
 	s.syncRegistryLoadState()
-	models := s.registry.ListModels()
+	available := s.registry.AvailableModelCount()
 
 	// Calculate uptime
 	uptime := time.Since(s.startTime)
@@ -52,7 +52,7 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 			"max_context": s.powerManager.GetMaxContext(),
 		},
 		"models": map[string]interface{}{
-			"available": len(models),
+			"available": available,
 			"loaded":    s.registry.CountLoadedModels(),
 		},
 		"inference": lifecycleStatus,

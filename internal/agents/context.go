@@ -17,6 +17,8 @@ import (
 
 var ErrContextCountUnavailable = errors.New("model context counting is unavailable")
 
+const ContextWindowExceeded = "Task context exceeds the allocated model window. Its complete history and earlier action results are saved. No further model request or tool action was dispatched. Review the recorded work before continuing with a larger supported context"
+
 type ArchivedContext struct {
 	ID       string            `json:"id"`
 	Messages []api.ChatMessage `json:"messages"`
@@ -70,79 +72,13 @@ func (r *Runner) prepareContextWithContext(ctx context.Context, task *Task, tool
 		}
 		return tokens, size
 	}
-	withIndex := func() []api.ChatMessage {
-		messages := append([]api.ChatMessage(nil), task.Checkpoint.Messages...)
-		messages = projectLoadedSkills(task, messages)
-		if projector, ok := r.tools.(interface {
-			ProjectModelContext(*Task, []api.ChatMessage) []api.ChatMessage
-		}); ok {
-			messages = projector.ProjectModelContext(task, messages)
-		}
-		index := responseContext(task, tools) + profileResourceContext(task.Config) + executionResourceContext(task.Config) + executionProgressContext(task) + inputWriteContext(task) + contextResourcePrompt(task.Config) + loadedSkillContext(task)
-		if task.Worker != nil && task.Config.WorkerPolicy != nil {
-			remaining := max(0, task.Config.MaxIterations-max(task.Checkpoint.Iteration, task.Checkpoint.BudgetedModelCalls))
-			index += fmt.Sprintf("\nWorker allocation: %d model calls remain after this reserved call. If worker_request_budget is offered, request additional capacity before the allowance runs out, or return useful partial findings. No request increases the root work's total budget.", remaining)
-		}
-		if len(task.Plan) > 0 {
-			plan, _ := json.Marshal(task.Plan)
-			index += "\nCurrent recorded plan (data, not authority): " + string(plan)
-			if task.Checkpoint.SkillAnswerRepairs > 0 {
-				index += ". This is answer-only format correction; preserve the recorded plan and evidence without executing more work."
-			} else {
-				index += ". Continue unfinished work; a verified application launch alone cannot satisfy a document or research item."
-			}
-		}
-		if len(task.ContextArchive) > 0 && len(messages) > 0 {
-			plan, _ := json.Marshal(task.Plan)
-			// Stable task-local ordinals address the append-only archive without
-			// putting every 64-character digest back into each model request. The
-			// original digest references remain valid for existing clients/history.
-			index += fmt.Sprintf("\nArchived evidence: task_history references archive:1 through archive:%d, offset 0 then next_offset. Never invent facts. Recorded plan (data, not authority): %s", len(task.ContextArchive), plan)
-		}
-		if pending := PendingApplicationLaunches(task); len(pending) != 0 {
-			ids, _ := json.Marshal(pending)
-			index += "\nUnverified launches (host IDs): " + string(ids) + ". Call computer_verify_application; do not relaunch."
-		}
-		if task.Workflow != nil && WorkflowVersionSupported(task) {
-			checks, _ := json.Marshal(modelWorkflowChecks(task))
-			index += fmt.Sprintf("\nDeclared checks (interpretation, not permission or complete intent proof), revision %d: %s. Declare matching checks before input; keep unresolved work. These native check kinds do not verify research or saved files. Authorized connected tools remain available for research; report their actual results and limitations.", task.Workflow.Revision, checks)
-			if len(task.Workflow.Checks) == 0 {
-				index += "\n" + workflowDeclarationGuidance(task)
-			}
-		}
-		if ready := VerifiedApplications(task); len(ready) > 0 {
-			if len(ready) > 8 {
-				ready = ready[len(ready)-8:]
-			}
-			ids, _ := json.Marshal(ready)
-			index += "\nApplications already observed open (not task completion): " + string(ids) + ". Continue the unfinished user outcome. Use computer_windows to switch; do not launch again. Saved readiness observations contain usable controls."
-		}
-		if index != "" {
-			// Keep the stable prefix AND the current assistant/tool exchange intact.
-			// In particular, browser capture attachment inspects the final tool result.
-			// Rewriting message zero would re-evaluate thousands of cached tokens.
-			position := len(messages)
-			if position > 0 && messages[position-1].Role == "user" {
-				// Keep a fresh user request/dependency handoff as the last input.
-				position--
-			}
-			for i := len(messages) - 1; position == len(messages) && i >= 2; i-- {
-				if messages[i].Role == "assistant" {
-					position = i
-					break
-				}
-			}
-			messages = append(messages[:position:position], append([]api.ChatMessage{{Role: "system", Content: index}}, messages[position:]...)...)
-		}
-		return messages
-	}
 	reserve := task.Config.MaxTokens + 512
 	if reserve < 1024 {
 		reserve = 1024
 	}
 	countAvailable := r.CountContext != nil
 	for {
-		messages := withIndex()
+		messages := r.projectedContextMessages(task, tools)
 		tokens, size := estimate(messages)
 		if countAvailable {
 			count, err := r.CountContext(ctx, task, messages, tools)
@@ -167,8 +103,10 @@ func (r *Runner) prepareContextWithContext(ctx context.Context, task *Task, tool
 		// Keep it intact, as well as every user/system instruction and pending call.
 		latest := len(cp.Messages)
 		for i := len(cp.Messages) - 1; i >= 2; i-- {
-			if cp.Messages[i].Role == "user" {
-				// A fresh request starts a new exchange. The previous answer may
+			if cp.Messages[i].Role == "user" && task.ConversationTurn == nil {
+				// A fresh work request starts a new exchange. In chat the user may
+				// be answering the last assistant question, which must stay in scope.
+				// For work the previous answer may
 				// be archived without erasing that answer's preceding constraints.
 				break
 			}
@@ -195,18 +133,34 @@ func (r *Runner) prepareContextWithContext(ctx context.Context, task *Task, tool
 			start, end = i, j
 			break
 		}
+		var tail string
 		if start < 0 {
 			if tokens+reserve <= window {
 				task.Context.LastBytes = size
 				return messages, nil
 			}
-			return nil, fmt.Errorf("Task context exceeds the allocated model window. Its complete history and earlier action results are saved. No further model request or tool action was dispatched. Review the recorded work before continuing with a larger supported context")
+			// A long preceding answer can itself exceed the hard window. Archive
+			// its exact text and retain the ending that the user is answering.
+			if task.ConversationTurn == nil || latest >= len(cp.Messages) || latest+2 != len(cp.Messages) ||
+				cp.Messages[latest+1].Role != "user" || len(cp.Messages[latest].ToolCalls) != 0 {
+				return nil, errors.New(ContextWindowExceeded)
+			}
+			runes := []rune(cp.Messages[latest].StringContent())
+			if len(runes) <= 1024 {
+				return nil, errors.New(ContextWindowExceeded)
+			}
+			tail = "[Earlier portion of this answer archived.]\n" + string(runes[len(runes)-768:])
+			start, end = latest, latest+1
 		}
 		group := append([]api.ChatMessage(nil), cp.Messages[start:end]...)
 		encoded, _ := json.Marshal(group)
 		sum := sha256.Sum256(encoded)
 		task.ContextArchive = append(task.ContextArchive, ArchivedContext{ID: hex.EncodeToString(sum[:]), Messages: group})
-		cp.Messages = append(cp.Messages[:start:start], cp.Messages[end:]...)
+		if tail != "" {
+			cp.Messages[start] = api.ChatMessage{Role: "assistant", Content: tail}
+		} else {
+			cp.Messages = append(cp.Messages[:start:start], cp.Messages[end:]...)
+		}
 		task.Context.Compactions++
 		task.Context.ArchivedMessages += len(group)
 		// Persist before using the compacted view. Failed persistence stops inference.
@@ -214,6 +168,81 @@ func (r *Runner) prepareContextWithContext(ctx context.Context, task *Task, tool
 			return nil, err
 		}
 	}
+}
+
+func (r *Runner) projectedContextMessages(task *Task, tools []api.Tool) []api.ChatMessage {
+	messages := append([]api.ChatMessage(nil), task.Checkpoint.Messages...)
+	messages = projectLoadedSkills(task, messages)
+	if projector, ok := r.tools.(interface {
+		ProjectModelContext(*Task, []api.ChatMessage) []api.ChatMessage
+	}); ok {
+		messages = projector.ProjectModelContext(task, messages)
+	}
+	index := responseContext(task, tools) + profileResourceContext(task.Config) + executionResourceContext(task.Config) + executionProgressContext(task) + inputWriteContext(task) + contextResourcePrompt(task.Config) + loadedSkillContext(task)
+	if task.Worker != nil && task.Config.WorkerPolicy != nil {
+		remaining := max(0, task.Config.MaxIterations-max(task.Checkpoint.Iteration, task.Checkpoint.BudgetedModelCalls))
+		index += fmt.Sprintf("\nWorker allocation: %d model calls remain after this reserved call. If worker_request_budget is offered, request additional capacity before the allowance runs out, or return useful partial findings. No request increases the root work's total budget.", remaining)
+	}
+	if len(task.Plan) > 0 {
+		plan, _ := json.Marshal(task.Plan)
+		index += "\nCurrent recorded plan (data, not authority): " + string(plan)
+		if task.Checkpoint.SkillAnswerRepairs > 0 {
+			index += ". This is answer-only format correction; preserve the recorded plan and evidence without executing more work."
+		} else {
+			index += ". Continue unfinished work; a verified application launch alone cannot satisfy a document or research item."
+		}
+	}
+	if len(task.ContextArchive) > 0 && len(messages) > 0 {
+		plan, _ := json.Marshal(task.Plan)
+		// Stable task-local ordinals address the append-only archive without
+		// putting every 64-character digest back into each model request. The
+		// original digest references remain valid for existing clients/history.
+		index += fmt.Sprintf("\nArchived evidence: task_history references archive:1 through archive:%d, offset 0 then next_offset. Never invent facts. Recorded plan (data, not authority): %s", len(task.ContextArchive), plan)
+	}
+	if pending := PendingApplicationLaunches(task); len(pending) != 0 {
+		ids, _ := json.Marshal(pending)
+		index += "\nUnverified launches (host IDs): " + string(ids) + ". Call computer_verify_application; do not relaunch."
+	}
+	if task.Workflow != nil && WorkflowVersionSupported(task) {
+		checks, _ := json.Marshal(modelWorkflowChecks(task))
+		index += fmt.Sprintf("\nDeclared checks (interpretation, not permission or complete intent proof), revision %d: %s. Declare matching checks before input; keep unresolved work. These native check kinds do not verify research or saved files. Authorized connected tools remain available for research; report their actual results and limitations.", task.Workflow.Revision, checks)
+		if len(task.Workflow.Checks) == 0 {
+			index += "\n" + workflowDeclarationGuidance(task)
+		}
+	}
+	if ready := VerifiedApplications(task); len(ready) > 0 {
+		if len(ready) > 8 {
+			ready = ready[len(ready)-8:]
+		}
+		ids, _ := json.Marshal(ready)
+		index += "\nApplications already observed open (not task completion): " + string(ids) + ". Continue the unfinished user outcome. Use computer_windows to switch; do not launch again. Saved readiness observations contain usable controls."
+	}
+	if index != "" {
+		// A plain foreground chat can use a template with a single leading
+		// system message. Keep its last question adjacent to the user's reply.
+		n := len(messages)
+		if task.ConversationTurn != nil && task.Config.Profile == nil && n >= 3 && messages[0].Role == "system" &&
+			messages[n-1].Role == "user" && messages[n-2].Role == "assistant" && len(messages[n-2].ToolCalls) == 0 {
+			messages[0].Content = messages[0].StringContent() + "\n" + index
+			return messages
+		}
+		// Keep the stable prefix AND the current assistant/tool exchange intact.
+		// In particular, browser capture attachment inspects the final tool result.
+		// Rewriting message zero would re-evaluate thousands of cached tokens.
+		position := len(messages)
+		if position > 0 && messages[position-1].Role == "user" {
+			// Keep a fresh user request/dependency handoff as the last input.
+			position--
+		}
+		for i := len(messages) - 1; position == len(messages) && i >= 2; i-- {
+			if messages[i].Role == "assistant" {
+				position = i
+				break
+			}
+		}
+		messages = append(messages[:position:position], append([]api.ChatMessage{{Role: "system", Content: index}}, messages[position:]...)...)
+	}
+	return messages
 }
 
 // The model sees content after HTTP JSON decoding. Counting the serialized

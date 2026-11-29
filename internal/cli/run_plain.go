@@ -182,6 +182,7 @@ func runPlainChat(ctx context.Context, env Environment, cfg *config.Config, clie
 		// Make API request
 		reqBody := ChatCompletionRequest{
 			Model:            resolvedModelName,
+			ReasoningEffort:  "none",
 			Messages:         requestMessages,
 			Stream:           true,
 			UseKnowledgeBase: useKnowledgeBase,
@@ -199,6 +200,7 @@ func runPlainChat(ctx context.Context, env Environment, cfg *config.Config, clie
 		}
 
 		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("X-OffGrid-Response-Profile", "interactive")
 
 		resp, err := client.Do(req)
 		if err != nil {

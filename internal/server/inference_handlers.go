@@ -28,6 +28,11 @@ func (s *Server) handleChatCompletions(w http.ResponseWriter, r *http.Request) {
 		writeInferenceRequestError(w, err)
 		return
 	}
+	// Ordinary CLI chat uses the same visible-answer policy as desktop Chat.
+	// Keep tool requests and saved agent policy on their existing paths.
+	req.DisableThinking = req.ReasoningEffort == "none" && len(req.Tools) == 0
+	req.ReasoningEffort = ""
+	req.InteractiveContext = r.Header.Get("X-OffGrid-Response-Profile") == "interactive"
 	if err := s.authorizeChat(r.Context(), &req); err != nil {
 		writeServiceError(w, err)
 		return
@@ -120,7 +125,7 @@ func (s *Server) handleChatCompletions(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Admit bounded same-model concurrency; model changes remain exclusive.
-	lease, err := s.acquireInferenceLease(r.Context(), req.Model, s.modelContextWindow(req.Model), func() error { return stream.setPhase("preparing_model") })
+	lease, err := s.acquireInferenceLease(r.Context(), req.Model, s.completionContextWindow(&req), func() error { return stream.setPhase("preparing_model") })
 	if err != nil {
 		stream.writeError(newServiceError(http.StatusServiceUnavailable, "Inference admission or model loading failed; check runtime availability", err))
 		return

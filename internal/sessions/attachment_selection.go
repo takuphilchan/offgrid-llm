@@ -92,7 +92,7 @@ func SelectAttachmentText(sources []AttachmentText, query string, budget int) ([
 			sources[i].LinkedEvidence = &document.SelectionReceipt{Revision: graph.ID, LinksComplete: true}
 		}
 	}
-	full, _ := json.Marshal(sources)
+	full := attachmentPromptJSON(sources)
 	if len(full) <= budget {
 		return sources, nil
 	}
@@ -115,7 +115,7 @@ func SelectAttachmentText(sources []AttachmentText, query string, budget int) ([
 	}
 	for i, source := range sources {
 		share := (budget-2)/len(sources) - 1
-		encoded, _ := json.Marshal(source)
+		encoded, _ := json.Marshal(source.forPrompt(i))
 		if len(encoded) <= share {
 			selected[i] = source
 			continue
@@ -126,7 +126,7 @@ func SelectAttachmentText(sources []AttachmentText, query string, budget int) ([
 			links = document.IndexLinks(source.Structure)
 			out.LinkedEvidence = attachmentLinkReceipt(out, links)
 		}
-		metadata, _ := json.Marshal(out)
+		metadata, _ := json.Marshal(out.forPrompt(i))
 		// Metadata and escaped text share the same budget. Fixed-size chunks
 		// must not force a relevant passage out in favour of a short tail.
 		chunks := attachmentChunks(source.Text, min(1200, max(64, (share-len(metadata)-256)/2)))
@@ -187,12 +187,12 @@ func SelectAttachmentText(sources []AttachmentText, query string, budget int) ([
 			probe := out
 			probe.Excerpts = append(append([]AttachmentExcerpt(nil), out.Excerpts...), candidate)
 			probe.LinkedEvidence = attachmentLinkReceipt(probe, links)
-			encoded, _ := json.Marshal(probe)
+			encoded, _ := json.Marshal(probe.forPrompt(i))
 			if len(encoded) > share {
 				continue
 			}
 			out = probe
-			out = includeAttachmentLinks(out, source.Text, candidate, links, share)
+			out = includeAttachmentLinks(out, source.Text, candidate, links, share, i)
 		}
 		if len(out.Excerpts) == 0 {
 			return nil, ErrAttachmentContextLimit
@@ -200,7 +200,7 @@ func SelectAttachmentText(sources []AttachmentText, query string, budget int) ([
 		sort.Slice(out.Excerpts, func(a, b int) bool { return out.Excerpts[a].StartByte < out.Excerpts[b].StartByte })
 		selected[i] = out
 	}
-	encoded, _ := json.Marshal(selected)
+	encoded := attachmentPromptJSON(selected)
 	if len(encoded) > budget {
 		return nil, ErrAttachmentContextLimit
 	}

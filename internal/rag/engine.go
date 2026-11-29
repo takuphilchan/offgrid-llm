@@ -172,7 +172,7 @@ func (e *Engine) AutoEnableWithModel(ctx context.Context, availableModels []stri
 	}
 
 	// Priority order for embedding models
-	prefixes := []string{"bge", "nomic", "embed", "minilm"}
+	prefixes := []string{"multilingual-e5-small", "bge", "nomic", "embed", "minilm", "e5"}
 
 	var embeddingModel string
 
@@ -256,7 +256,7 @@ func (e *Engine) Enable(ctx context.Context, embeddingModel string) (enableErr e
 	// one is active. EmbeddingEngine.Load safely unloads the previous runtime.
 	loadedPath, _ := e.embeddingEngine.GetModelInfo()["model_path"].(string)
 	if !e.embeddingEngine.IsLoaded() || loadedPath != modelPath {
-		opts := inference.DefaultEmbeddingOptions()
+		opts := embeddingOptions(embeddingModel)
 		if err := e.embeddingEngine.Load(ctx, modelPath, opts); err != nil {
 			return fmt.Errorf("failed to load embedding model: %w", err)
 		}
@@ -266,6 +266,7 @@ func (e *Engine) Enable(ctx context.Context, embeddingModel string) (enableErr e
 		e.enabled = false
 		return fmt.Errorf("embedding runtime has no verified identity; knowledge activation refused")
 	}
+	identity = embeddingPipelineIdentity(embeddingModel, identity)
 	if len(documents) > 0 && previous.EmbeddingIdentity != identity {
 		e.enabled = false
 		return fmt.Errorf("embedding model or runtime differs from the saved index; rebuild knowledge before searching")
@@ -438,7 +439,7 @@ func (e *Engine) buildDocumentIndex(ctx context.Context, doc *Document, content 
 		doc.Metadata["chunk_size"] = fmt.Sprintf("%d", opts.ChunkSize)
 		doc.Metadata["auto_tuned"] = "true"
 	}
-	chunks, err := chunker.chunkDocument(doc)
+	chunks, err := e.embeddingChunker(chunker).chunkDocument(doc)
 	if err != nil {
 		return nil, nil, 0, err
 	}
@@ -481,7 +482,7 @@ func (e *Engine) buildDocumentIndex(ctx context.Context, doc *Document, content 
 
 // Search searches for relevant chunks using hybrid search (semantic + keyword)
 func (e *Engine) Search(ctx context.Context, query string, opts SearchOptions) (*RAGContext, error) {
-	return e.search(ctx, query, opts, e.generateEmbeddings)
+	return e.search(ctx, query, opts, e.generateQueryEmbeddings)
 }
 
 func (e *Engine) search(ctx context.Context, query string, opts SearchOptions, embed func(context.Context, []string) ([][]float32, error)) (*RAGContext, error) {
@@ -723,12 +724,16 @@ func (e *Engine) Stats() map[string]interface{} {
 
 // generateEmbeddings generates embeddings for texts using the embedding engine
 func (e *Engine) generateEmbeddings(ctx context.Context, texts []string) ([][]float32, error) {
+	return e.generatePreparedEmbeddings(ctx, embeddingInputs(e.embeddingModel, texts, false))
+}
+
+func (e *Engine) generatePreparedEmbeddings(ctx context.Context, texts []string) ([][]float32, error) {
 	req := &api.EmbeddingRequest{
 		Model: e.embeddingModel,
 		Input: texts,
 	}
 
-	resp, err := e.embeddingEngine.GenerateEmbeddingsForIdentity(ctx, req, e.embeddingIdentity)
+	resp, err := e.embeddingEngine.GenerateEmbeddingsForIdentity(ctx, req, e.runtimeEmbeddingIdentity())
 	if err != nil {
 		return nil, err
 	}

@@ -10,7 +10,9 @@ import {createHash} from 'node:crypto';
 import {dismissWorkspaceSetup} from './desktop-onboarding.mjs';
 const root=resolve(import.meta.dirname,'../..'),require=createRequire(join(root,'apps/web/package.json'));
 const {_electron:electron,expect}=require('@playwright/test');
-const binary=resolve(process.argv[2]),profile=await mkdtemp(join(tmpdir(),'offgrid-dialog-check-'));
+const source=process.argv[2]==='--source';
+const binary=source?createRequire(join(root,'apps/desktop/package.json'))('electron'):resolve(process.argv[2]);
+const profile=await mkdtemp(join(tmpdir(),'offgrid-dialog-check-'));
 const ui=join(root,'apps/web/dist'),writes=[],checks=[];
 const uiBuild=createHash('sha256').update((await readFile(join(ui,'index.html'),'utf8')).replace(/\r\n/g,'\n')).digest('hex');
 await writeFile(join(profile,'desktop-presentation.json'),JSON.stringify({locale:'en',theme:'light',appearance:{light:'slate',dark:'offgrid'}}));
@@ -40,7 +42,7 @@ const capture=async(page,name)=>{
  await writeFile(join(profile,name+'.png'),Buffer.from(png,'base64'));
 };
 try{
- app=await electron.launch({executablePath:binary,env,timeout:30000});
+ app=await electron.launch({executablePath:binary,args:source?[join(root,'apps/desktop')]:[],env,timeout:30000});
  const page=await app.firstWindow();app.context().setDefaultTimeout(12000);
  await app.evaluate(({BrowserWindow})=>{
   const parent=BrowserWindow.getAllWindows()[0];parent.setContentSize(1380,480);parent.webContents.setBackgroundThrottling(false);
@@ -94,8 +96,9 @@ try{
  await expect.poll(()=>app.context().pages().some(p=>p.url().endsWith('/app-dialog.html'))).toBe(true);
  let dialog=app.context().pages().find(p=>p.url().endsWith('/app-dialog.html'));
  await expect(dialog.locator('#actions button').first()).toBeFocused();
- const size=await dialog.evaluate(()=>({height:innerHeight,body:document.querySelector('.body').getBoundingClientRect(),actions:document.querySelector('footer').getBoundingClientRect(),button:getComputedStyle(document.querySelector('.confirm')).backgroundColor,text:getComputedStyle(document.body).color}));
- assert.ok(size.height<240,JSON.stringify(size));assert.equal(size.button,size.text);
+ const size=await dialog.evaluate(()=>({height:innerHeight,body:document.querySelector('.body').getBoundingClientRect(),actions:document.querySelector('footer').getBoundingClientRect()}));
+ assert.ok(size.height<240,JSON.stringify(size));
+ await expect(dialog.getByRole('button',{name:'Stop and close',exact:true})).toHaveClass('danger');
  assert.ok(size.actions.top-size.body.bottom<=18,'No large empty gulf before actions');
  await capture(dialog,'terminal-close-light');await cancelDialog(dialog);
  await expect.poll(()=>dialog.isClosed()).toBe(true);await expect(input).toBeVisible();
@@ -110,6 +113,7 @@ try{
  const catalog=require(join(root,'apps/desktop/theme-palettes.json')),copy=require(join(root,'apps/desktop/terminal-translations.js'));
  for(const [locale,theme,palette,zoom,long] of [['en','light','slate',1,false],['en','dark','offgrid',1,false],['ar','dark','offgrid',2,true],['de','light','slate',2,true]]){
   const options={title:copy.text(locale,'Close terminal?'),message:copy.text(locale,'Stop this terminal and its running commands?'),detail:long?'C:\\'+('long folder name\\'.repeat(35)):profile,buttons:[copy.text(locale,'Cancel'),copy.text(locale,'Stop and close')],defaultId:0,cancelId:0};
+  options.destructiveId=1;
   await app.evaluate(({app,BrowserWindow,ipcMain,screen},{options,appearance})=>{
    const host=process.mainModule.require(app.getAppPath()+'/app-dialog.js');
    globalThis.__dialogResult=null;host.showAppDialog({BrowserWindow,ipcMain,screen},BrowserWindow.getAllWindows()[0],options,()=>appearance).then(result=>{globalThis.__dialogResult=result;});
@@ -122,15 +126,26 @@ try{
   assert.ok(await dialog.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await capture(dialog,`dialog-${locale}-${theme}-${zoom}`);
   await dialog.keyboard.press('Shift+Tab');await expect(dialog.locator('#close')).toBeFocused();
-  await dialog.keyboard.press('Shift+Tab');await expect(dialog.locator('.confirm')).toBeFocused();
+  await dialog.keyboard.press('Shift+Tab');await expect(dialog.locator('.danger')).toBeFocused();
   await cancelDialog(dialog);await expect.poll(()=>app.evaluate(()=>globalThis.__dialogResult?.response)).toBe(0);
   checks.push(`${locale}/${theme}/${palette}/${zoom*100}% native zoom: fit, keyboard, cancel`);
  }
+ const safeDefault={title:'Allow access to this folder?',buttons:['Cancel','Allow access'],defaultId:0,cancelId:0};
+ await app.evaluate(({app,BrowserWindow,ipcMain,screen},options)=>{
+  const host=process.mainModule.require(app.getAppPath()+'/app-dialog.js');
+  host.showAppDialog({BrowserWindow,ipcMain,screen},BrowserWindow.getAllWindows()[0],options,()=>({theme:'light'}));
+ },safeDefault);
+ await expect.poll(()=>app.context().pages().some(p=>p.url().endsWith('/app-dialog.html'))).toBe(true);
+ dialog=app.context().pages().find(p=>p.url().endsWith('/app-dialog.html'));
+ await expect(dialog.locator('#actions').getByRole('button',{name:'Cancel'})).toBeFocused();
+ await expect(dialog.locator('#actions .confirm, #actions .danger')).toHaveCount(0);
+ await cancelDialog(dialog);
+ checks.push('folder consent retains the safe keyboard default and neutral choices');
  // Stop only the test-created terminal by its ordinary explicit confirmation.
  await app.evaluate(({Menu})=>Menu.getApplicationMenu().items.flatMap(x=>x.submenu?.items??[]).find(x=>x.accelerator==='CommandOrControl+`').click());
  await terminal.getByRole('button',{name:'Close OffGrid CLI',exact:true}).click();
  await expect.poll(()=>app.context().pages().some(p=>p.url().endsWith('/app-dialog.html'))).toBe(true);
- dialog=app.context().pages().find(p=>p.url().endsWith('/app-dialog.html'));await dialog.locator('.confirm').click();
+ dialog=app.context().pages().find(p=>p.url().endsWith('/app-dialog.html'));await dialog.getByRole('button',{name:'Stop and close',exact:true}).click();
  await expect(terminal.getByRole('tab',{name:'OffGrid CLI',exact:true})).toHaveCount(0);
  assert.deepEqual(writes,[]);
  await writeFile(join(profile,'receipt.json'),JSON.stringify({status:'passed',binary,profile,uiBuild,checks,serviceWrites:writes,physicalOSInput:false,personalData:false},null,2));

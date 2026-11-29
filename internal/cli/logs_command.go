@@ -14,8 +14,9 @@ import (
 // LogDependencies supplies read-only host paths. Process execution goes
 // through CommandRunner with named, bounded capabilities.
 type LogDependencies struct {
-	HomeDir func() (string, error)
-	Stat    func(string) (os.FileInfo, error)
+	HomeDir  func() (string, error)
+	Stat     func(string) (os.FileInfo, error)
+	Platform string
 }
 
 func RunLogsCommand(ctx context.Context, args []string, env Environment) error {
@@ -28,10 +29,17 @@ func RunLogsCommand(ctx context.Context, args []string, env Environment) error {
 		case "-f", "--follow":
 			follow = true
 		case "-n", "--lines":
-			if index+1 < len(args) {
-				fmt.Sscanf(args[index+1], "%d", &lines)
-				index++
+			index++
+			if index >= len(args) {
+				return Usage("specify a line count after --lines")
 			}
+			n, err := strconv.Atoi(args[index])
+			if err != nil {
+				return Usage("log line count must be an integer")
+			}
+			lines = n
+		default:
+			return Usage("unknown logs option %q", args[index])
 		}
 	}
 	if len(args) == 0 || (len(args) == 1 && args[0] == "") {
@@ -48,7 +56,11 @@ func RunLogsCommand(ctx context.Context, args []string, env Environment) error {
 	}
 	s := env.Style
 	var systemdOutput bytes.Buffer
-	if err := env.Exec.Run(ctx, CommandRequest{Capability: "systemd-status", Stdout: &systemdOutput, Stderr: io.Discard}); err == nil && strings.TrimSpace(systemdOutput.String()) == "active" {
+	checkJournal := env.Logs.Platform == "" || env.Logs.Platform == "linux"
+	if checkJournal {
+		_ = env.Exec.Run(ctx, CommandRequest{Capability: "systemd-status", Stdout: &systemdOutput, Stderr: io.Discard})
+	}
+	if checkJournal && strings.TrimSpace(systemdOutput.String()) == "active" {
 		if follow {
 			fmt.Fprintf(env.Stdout, "%sFollowing logs (Ctrl+C to stop)...%s\n\n", s.Muted, s.Reset)
 		}
@@ -56,15 +68,17 @@ func RunLogsCommand(ctx context.Context, args []string, env Environment) error {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		_ = err // Legacy logs ignored nonzero journalctl status.
-		return nil
+		return err
 	}
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
 	homeDir, _ := env.Logs.HomeDir()
 	offgridLogDir := filepath.Join(homeDir, ".offgrid", "logs")
-	logFiles := []string{filepath.Join(offgridLogDir, "server.log"), "/var/log/offgrid/server.log", "/tmp/offgrid-server.log"}
+	logFiles := []string{filepath.Join(offgridLogDir, "server.log")}
+	if env.Logs.Platform != "windows" {
+		logFiles = append(logFiles, "/var/log/offgrid/server.log", "/tmp/offgrid-server.log")
+	}
 	var foundLogFile string
 	for _, candidate := range logFiles {
 		if _, err := env.Logs.Stat(candidate); err == nil {
@@ -73,6 +87,13 @@ func RunLogsCommand(ctx context.Context, args []string, env Environment) error {
 		}
 	}
 	if foundLogFile == "" {
+		if env.Logs.Platform == "windows" {
+			p := Presenter{Stdout: env.Stdout, Stderr: env.Stderr, Style: env.Style}
+			p.Heading("Service logs")
+			p.Note("No background service log was found. The desktop service does not save a console transcript.")
+			p.Detail("Log location", logFiles[0])
+			return nil
+		}
 		fmt.Fprintln(env.Stdout)
 		Presenter{Stdout: env.Stdout, Stderr: env.Stderr, Style: s}.Info("No log files found. The server may be running in foreground mode.")
 		fmt.Fprintln(env.Stdout)
@@ -91,8 +112,7 @@ func RunLogsCommand(ctx context.Context, args []string, env Environment) error {
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
-	_ = err // Legacy logs ignored nonzero tail status.
-	return nil
+	return err
 }
 
 func printLogsHelp(env Environment) {

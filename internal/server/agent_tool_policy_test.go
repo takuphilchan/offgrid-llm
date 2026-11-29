@@ -28,6 +28,19 @@ func TestAgentRequestAdapterPreservesOldJobsAndFailsClosed(t *testing.T) {
 	}
 }
 
+func TestForegroundThinkingPolicyDoesNotChangeWorkRuns(t *testing.T) {
+	s := profileFixture(t)
+	task := &agents.Task{Model: "model", Config: agents.AgentConfig{TaskFirst: true, ContextWindow: 4096}}
+	request := &api.ChatCompletionRequest{}
+	if err := s.configureAgentRequest(context.Background(), request, task); err != nil || request.DisableThinking {
+		t.Fatal("changed work policy", err)
+	}
+	task.ConversationTurn = &agents.ConversationTurnBinding{InputID: "fixture"}
+	if err := s.configureAgentRequest(context.Background(), request, task); err != nil || !request.DisableThinking || !request.SingleStepTools {
+		t.Fatal("foreground policy missing or weakened", err)
+	}
+}
+
 func TestQualifiedAgentRequestKeepsToolsAndChecksCurrentEvidence(t *testing.T) {
 	s := profileFixture(t)
 	ctx := context.Background()

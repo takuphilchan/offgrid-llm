@@ -1,11 +1,63 @@
 const { contextBridge, ipcRenderer, webFrame } = require('electron');
+if (process.argv.includes('--offgrid-portable') && location.protocol==='http:' && location.hostname==='127.0.0.1' && location.pathname.startsWith('/ui/')) {
+  const restored=ipcRenderer.sendSync('portable-preferences');
+  if(restored?.ok) {
+    // A new port has a new browser origin; the USB owns these user preferences.
+    for(const key of Object.keys(localStorage))if(key.startsWith('offgrid.'))localStorage.removeItem(key);
+    for(const [key,value] of Object.entries(restored.values))localStorage.setItem(key,value);
+    let lastSaved=JSON.stringify(restored.values);
+    const snapshot=()=>Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith('offgrid.')).map(k=>[k,localStorage.getItem(k)]));
+    let timer, pending=false, dirty=false, closing=false, reported=false;
+    const schedule=()=>{
+      dirty=true;
+      if(!timer&&!pending&&!closing)timer=setTimeout(save,750);
+    };
+    const save=async()=>{
+      timer=undefined; dirty=false; pending=true;
+      try {
+        const values=snapshot(), serialized=JSON.stringify(values);
+        if(serialized!==lastSaved) {
+          const result=await ipcRenderer.invoke('portable-preferences-save',values);
+          if(!result?.ok)throw Error('USB save failed');
+          lastSaved=serialized;
+        }
+        reported=false;
+      } catch {
+        if(!reported)window.dispatchEvent(new CustomEvent('offgrid-preference-save',{detail:{key:'USB settings',saved:false,state:'unsaved'}}));
+        reported=true;
+        if(!closing)timer=setTimeout(save,3000);
+      } finally { pending=false; if(dirty)schedule(); }
+    };
+    window.addEventListener('offgrid-draft-persisted',schedule);
+    window.addEventListener('offgrid-preference-save',event=>{if(event.detail?.key!=='USB settings')schedule();});
+    window.addEventListener('storage',schedule);
+    window.addEventListener('beforeunload',()=>{
+      closing=true; clearTimeout(timer);
+      const values=snapshot();
+      if(pending||JSON.stringify(values)!==lastSaved)ipcRenderer.sendSync('portable-preferences',values);
+    });
+  } else window.addEventListener('DOMContentLoaded',()=>{
+    const notice=document.createElement('p');notice.setAttribute('role','alert');notice.textContent=restored?.error||'USB settings could not be restored. Close OffGrid and check the drive.';document.body.prepend(notice);
+  });
+}
 // Isolated caption controls permit a frameless Quick Access presentation without
 // replacing the trusted window or exposing window actions to service scripts.
-let compactChrome = false, captionButtons = [];
+let compactChrome = false, captionMaximized = false, captionButtons = [];
+const maximizeGlyph='M1.5 1.5h9v9h-9z';
+const restoreGlyph='M3.5 3.5v-2h7v7h-2 M1.5 3.5h7v7h-7z';
 function captionLabels(value) {
   const labels = value?.windowControls;
-  if (Array.isArray(labels) && labels.length === 3) captionButtons.forEach((button,index) => {button.title=labels[index];button.setAttribute('aria-label',labels[index]);});
+  if (!Array.isArray(labels)) return;
+  captionButtons.forEach((button,index) => {
+    const label=index===1 && captionMaximized ? labels[3] || labels[1] : labels[index];
+    button.title=label;button.setAttribute('aria-label',label);
+    if(index===1)button.querySelector('path').setAttribute('d',captionMaximized?restoreGlyph:maximizeGlyph);
+  });
 }
+let captionStateReceived = false;
+ipcRenderer.on('window-chrome-state',(_event,maximized)=>{
+  captionStateReceived=true;captionMaximized=maximized===true;captionLabels(presentation);
+});
 function fitNativeChrome() {
   if (process.platform !== 'win32') return;
   document.documentElement.style.setProperty('--native-chrome-height', `${compactChrome ? 0 : 32 / webFrame.getZoomFactor()}px`);
@@ -32,14 +84,37 @@ window.addEventListener('DOMContentLoaded', () => {
   const shadow=strip.attachShadow({mode:'closed'}),captionStyle=new CSSStyleSheet();
   captionStyle.replaceSync(':host{display:flex;justify-content:flex-end}button{width:46px;height:100%;border:0;background:transparent;color:var(--text,CanvasText);display:grid;place-items:center;-webkit-app-region:no-drag}button:hover{background:var(--surface-2,#8882)}button:last-child:hover{background:#c42b1c;color:white}button:focus-visible{outline:2px solid currentColor;outline-offset:-3px}svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1}');
   shadow.adoptedStyleSheets = [captionStyle];
+  if(process.argv.includes('--offgrid-portable') && !process.argv.includes('--offgrid-pc-copy') && location.protocol==='http:' && location.hostname==='127.0.0.1' && location.pathname.startsWith('/ui/')) {
+    const installStyle=new CSSStyleSheet();
+    installStyle.replaceSync('button.install-pc{width:auto;padding:0 14px;margin-inline-end:auto;font:11px system-ui,sans-serif;white-space:nowrap}');
+    shadow.adoptedStyleSheets=[captionStyle,installStyle];
+    const install=document.createElement('button');install.type='button';install.className='install-pc';install.textContent='Install on this PC…';
+    install.addEventListener('click',event=>{if(event.isTrusted)void ipcRenderer.invoke('portable-install').catch(()=>{});});
+    const surface=document.createElement('section'), title=document.createElement('strong'), status=document.createElement('span'), meter=document.createElement('progress');
+    surface.setAttribute('role','status');surface.hidden=true;surface.className='pc-copy-status';
+    title.textContent='Installing OffGrid';meter.max=1;meter.setAttribute('aria-label','Installation progress');
+    surface.append(title,status,meter);shadow.append(surface);
+    const progressStyle=new CSSStyleSheet();
+    progressStyle.replaceSync('.pc-copy-status:not([hidden]){position:fixed;inset:32px 0 0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;background:Canvas;color:CanvasText;z-index:2147483646;font:15px system-ui;-webkit-app-region:no-drag}.pc-copy-status strong{font-size:24px;font-weight:600}.pc-copy-status progress{width:min(300px,75vw);height:8px}');
+    shadow.adoptedStyleSheets=[...shadow.adoptedStyleSheets,progressStyle];
+    ipcRenderer.on('portable-install-progress',(_event,{phase,bytes,total})=>{
+      surface.hidden=!phase;install.disabled=!!phase;
+      if(phase)status.textContent=total ? phase+' ? '+Math.floor(100*bytes/total)+'%' : phase;
+      if(total)meter.value=bytes/total;else meter.removeAttribute('value');
+    });
+    shadow.append(install);
+  }
   ['minimize','maximize','close'].forEach((action,index)=>{
     const button=document.createElement('button');button.type='button';
-    const paths=['M1 6h10','M1.5 1.5h9v9h-9z','M1 1l10 10M11 1L1 11'];
+    const paths=['M1 6h10',maximizeGlyph,'M1 1l10 10M11 1L1 11'];
     button.innerHTML='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="'+paths[index]+'"/></svg>';
     button.addEventListener('click',event=>{if(event.isTrusted)void ipcRenderer.invoke('window-chrome-action',action).catch(()=>{});});
     captionButtons.push(button);shadow.append(button);
   });
   captionLabels(presentation);
+  void ipcRenderer.invoke('window-chrome-state').then(maximized=>{
+    if(!captionStateReceived){captionMaximized=maximized===true;captionLabels(presentation);}
+  }).catch(()=>{});
   document.body.append(strip);
   fitNativeChrome();
   void ipcRenderer.invoke('command-window-status').then(state=>{compactChrome=state.mode==='compact';fitNativeChrome();}).catch(()=>{});
@@ -152,8 +227,10 @@ contextBridge.exposeInMainWorld('electron', {
   openTerminal: () => ipcRenderer.invoke('terminal-open'),
   getTerminalStatus: () => ipcRenderer.invoke('terminal-status'),
   presentation,
+  runsFromUSB: process.argv.includes('--offgrid-portable') && !process.argv.includes('--offgrid-pc-copy'),
   getPresentation: () => ipcRenderer.invoke('get-presentation'),
-  setPresentation: preferences => ipcRenderer.invoke('set-presentation', preferences).then(value=>{void ipcRenderer.invoke('get-presentation').then(captionLabels).catch(()=>{});return value;}),
+  ...(globalThis.location?.protocol==='file:' ? {keepStartupMoves: moves => ipcRenderer.invoke('startup-game',moves)} : {}),
+  setPresentation: preferences => ipcRenderer.invoke('set-presentation', preferences).then(value=>{void ipcRenderer.invoke('get-presentation').then(next=>{presentation=next;captionLabels(next);}).catch(()=>{});return value;}),
   // Directory selection for USB transfers and file operations
   selectDirectory: () => ipcRenderer.invoke('select-directory'),
   

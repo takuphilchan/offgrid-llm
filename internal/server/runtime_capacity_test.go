@@ -28,6 +28,20 @@ func TestLoadCapacityFailureDoesNotShrinkRequest(t *testing.T) {
 	}
 }
 
+func TestSmallModelReservesHeadroomRegardlessOfInstalledRAM(t *testing.T) {
+	model := &api.ModelMetadata{Size: 1222 << 20, KVElementsPerToken: 16384}
+	for _, installed := range []int64{8192, 16384, 32768} {
+		r := &resource.SystemResources{TotalRAM: installed, AvailableRAM: 2500}
+		if err := checkContextCapacity(model, r, 4096, "f16", 1, false); err != nil {
+			t.Fatalf("%d MiB host: %v", installed, err)
+		}
+		r.AvailableRAM = 2250 // Only 4 MiB left for KV, below the minimum tier.
+		if got := estimateContextCapacity(model, r, "f16", 1, false); got != 0 {
+			t.Fatalf("%d MiB host: insufficient KV space admitted %d tokens", installed, got)
+		}
+	}
+}
+
 func TestLoadCapacityRejectsCommitPressureEvenWithFreeGPU(t *testing.T) {
 	model := &api.ModelMetadata{Size: 4 << 30, ContextSize: 131072, KVElementsPerToken: 32768}
 	for _, gpu := range []bool{false, true} {

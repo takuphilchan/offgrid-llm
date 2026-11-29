@@ -106,7 +106,7 @@ func TestWorkSummaryPaginationCountsAndDeletedRecords(t *testing.T) {
 		return p
 	}
 	p := read("/api/v2/work?bucket=history&limit=17")
-	if len(p.Items) != 17 || p.Counts["history"] != 1000 || p.Counts["running"] != 5 || p.RemovableCount != 1000 || !p.HasMore {
+	if len(p.Items) != 17 || p.Counts["history"] != 1000 || p.Counts["running"] != 5 || p.RemovableCount != 1000 || p.ArchivableHistoryCount != 1000 || !p.HasMore {
 		t.Fatalf("wrong page: %+v", p)
 	}
 	seen := map[string]bool{}
@@ -129,7 +129,7 @@ func TestWorkSummaryPaginationCountsAndDeletedRecords(t *testing.T) {
 		t.Fatal(err)
 	}
 	p = read("/api/v2/work?bucket=history&query=Task%200")
-	if len(p.Items) != 0 || p.Counts["history"] != 999 || p.RemovableCount != 0 {
+	if len(p.Items) != 0 || p.Counts["history"] != 999 || p.RemovableCount != 0 || p.ArchivableHistoryCount != 0 {
 		t.Fatal("deleted work returned")
 	}
 }

@@ -141,7 +141,9 @@ func (*hermesHost) Configure(ctx context.Context, o integrations.HostOptions, s 
 func (*hermesHost) Smoke(ctx context.Context, o integrations.HostOptions, s integrations.HostState, setup integrations.SetupResponse) error {
 	const expected = "HERMES_OFFGRID_OK"
 	var out hermesOutputTail
-	args := []string{"chat", "--oneshot", "--provider", "offgrid", "--model", setup.Integration.ModelID, "--toolsets", "none", "--ignore-rules", "--max-turns", "2", "-q", "Reply with exactly: " + expected}
+	// An explicit empty toolset is serialized as [] by the Hermes gateway.
+	// "none" is interpreted as the name of a toolset and rejected.
+	args := []string{"chat", "--oneshot", "--provider", "offgrid", "--model", setup.Integration.ModelID, "--toolsets=", "--ignore-rules", "--max-turns", "2", "-q", "Reply with exactly: " + expected}
 	err := externalCommand(ctx, hermesCommand, s.Executable, args, integrationEnvironment(o), nil, &out, io.Discard)
 	if err != nil {
 		return err

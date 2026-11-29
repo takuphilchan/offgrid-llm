@@ -160,7 +160,7 @@ func (s *Server) completeChat(ctx context.Context, request *api.ChatCompletionRe
 		response, err = s.completeNativeChat(ctx, &prepared, nativeDescriptor)
 	} else {
 		var lease *inference.LegacyGenerationLease
-		lease, err = s.acquireInferenceLease(ctx, request.Model, s.modelContextWindow(request.Model), nil)
+		lease, err = s.acquireInferenceLease(ctx, request.Model, s.completionContextWindow(request), nil)
 		if err != nil {
 			if operational := inferenceContextError(err); operational != nil {
 				return nil, operational

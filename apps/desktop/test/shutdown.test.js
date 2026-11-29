@@ -47,3 +47,11 @@ test('a stuck preference write cannot indefinitely hold an otherwise completed q
   await shutdownDesktop(options);
   assert.deepEqual(calls,['computer','execution','service']);
 });
+
+test('failed or stalled USB persistence still stops the owned workers and reports the unsaved state', async () => {
+  for (const savePortable of [async () => { throw Error('drive full'); }, () => new Promise(() => {})]) {
+    const {calls, options} = fixture({savePortable, saveTimeoutMs:10});
+    await assert.rejects(shutdownDesktop(options), /portable_save_unconfirmed/);
+    assert.ok(calls.includes('computer') && calls.includes('execution') && calls.includes('service'));
+  }
+});

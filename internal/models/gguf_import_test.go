@@ -74,6 +74,27 @@ func TestGGUFImportPreservesFilesAndIdentity(t *testing.T) {
 	}
 }
 
+func TestGGUFPublicationDoesNotReplaceConcurrentDestination(t *testing.T) {
+	dir := t.TempDir()
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	for _, name := range []string{"stage.tmp", "existing.gguf"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(name), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := publishStagedGGUF(root, "stage.tmp", "existing.gguf"); !errors.Is(err, os.ErrExist) {
+		t.Fatalf("collision: %v", err)
+	}
+	got, err := os.ReadFile(filepath.Join(dir, "existing.gguf"))
+	if err != nil || string(got) != "existing.gguf" {
+		t.Fatalf("destination changed: %q %v", got, err)
+	}
+}
+
 func TestGGUFImportRejectsInvalidAndIncompleteInputs(t *testing.T) {
 	data := importGGUFFixture(t, false)
 	for _, name := range []string{"../escape.gguf", "folder/model.gguf", "CON.gguf", "model.gguf:ads", "mmproj-model.gguf", "model-00001-of-00002.gguf", "model.bin", "bad\x00.gguf"} {

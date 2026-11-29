@@ -1,0 +1,17 @@
+/* Resolve against the active palette in each local window. Native terminal
+   palettes expose fg/bg and the startup surface can precede the renderer. */
+:root { --action-strong-end:#000; }
+:root[data-theme=dark], #workspace-startup[data-theme=dark] { --action-strong-end:#fff; }
+:root, .startup-content {
+  --action-ink:var(--text,var(--fg));
+  --action-canvas:var(--surface-1,var(--canvas,var(--bg)));
+  --action-primary-fill:var(--action-ink);
+  --action-primary-label:var(--action-canvas);
+  --action-primary-hover:color-mix(in srgb,var(--action-ink) 97%,var(--action-canvas));
+  --action-secondary-fill:var(--surface-2,var(--hover,color-mix(in srgb,var(--action-ink) 7%,var(--action-canvas))));
+  --action-secondary-hover:color-mix(in srgb,var(--action-secondary-fill) 65%,var(--action-canvas));
+  --action-danger-hue:var(--red,var(--error,var(--action-ink)));
+  --action-danger-label:color-mix(in srgb,var(--action-danger-hue) 86%,var(--action-strong-end));
+  --action-danger-fill:color-mix(in srgb,var(--action-danger-hue) 6%,var(--action-canvas));
+  --action-danger-hover:color-mix(in srgb,var(--action-danger-hue) 11%,var(--action-canvas));
+}

@@ -2,6 +2,7 @@ package server
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"sort"
 
@@ -12,6 +13,21 @@ import (
 // The retained JSON is import evidence. Legacy reads project canonical state;
 // a failed projection never changes a command receipt or dispatch eligibility.
 func (s *Server) canonicalSessionProjection(r *http.Request, name string) (*sessions.Session, bool, error) {
+	// Concurrent input settlement can invalidate a read assembled from several
+	// snapshots. Re-read a bounded number of times instead of flashing a command
+	// conflict in the UI. Each pass repeats the normal actor/source checks.
+	for attempt := 0; ; attempt++ {
+		if err := r.Context().Err(); err != nil {
+			return nil, true, err
+		}
+		session, canonical, err := s.canonicalSessionProjectionOnce(r, name)
+		if !errors.Is(err, sessions.ErrTurnConflict) || attempt == 2 {
+			return session, canonical, err
+		}
+	}
+}
+
+func (s *Server) canonicalSessionProjectionOnce(r *http.Request, name string) (*sessions.Session, bool, error) {
 	manifest, err := s.agentManager.ImportedConversation(s.controlScope(r), name)
 	if err != nil {
 		return nil, false, err

@@ -72,6 +72,7 @@ func (r *Runner) callWithProgress(ctx context.Context, task *Task, messages []ap
 		}
 		changed := phase != task.Progress.Phase
 		setRunPhase(task, phase, "")
+		firstText := text != "" && task.Progress.Preview == ""
 		const limit = 64 * 1024
 		if text != "" && !task.Progress.Truncated {
 			room := limit - len(task.Progress.Preview)
@@ -87,7 +88,7 @@ func (r *Runner) callWithProgress(ctx context.Context, task *Task, messages []ap
 		dirty = true
 		// First text and phase changes are immediate. Subsequent deltas coalesce
 		// to four durable writes/second, not one fsync per token.
-		if changed || time.Since(lastSaved) >= 250*time.Millisecond {
+		if changed || firstText || time.Since(lastSaved) >= 250*time.Millisecond {
 			if err := r.saveProgress(task); err != nil {
 				return err
 			}

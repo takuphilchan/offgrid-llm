@@ -26,6 +26,53 @@ func waitPreparationDemand(t *testing.T, s *ProviderScheduler, want int) {
 	t.Fatalf("preparation demand did not reach %d", want)
 }
 
+func TestLegacyPreparationPreservesLocalRuntimePolicy(t *testing.T) {
+	s, _ := NewProviderScheduler(NewProviderRegistry(), 1)
+	defer s.Close()
+	g := NewLifecycleGate(1)
+	started, finish := make(chan struct{}), make(chan struct{})
+	observed := make(chan bool, 2)
+	failure := errors.New("fixture: unavailable model")
+	load := func(ctx context.Context, _ string) error {
+		observed <- localRuntimeOnly(ctx)
+		select {
+		case <-started:
+		default:
+			close(started)
+		}
+		select {
+		case <-finish:
+			return failure
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
+	done := make(chan error, 2)
+	request := func(ctx context.Context) {
+		release, _, err := s.AcquireLegacyModel(ctx, g, "fixture", 4096, nil, load)
+		if release != nil {
+			release()
+		}
+		done <- err
+	}
+	go request(context.Background())
+	<-started
+	go request(WithLocalRuntimeOnly(context.Background()))
+	waitPreparationDemand(t, s, 2)
+	s.mu.Lock()
+	separate := len(s.legacyPreparing) == 2
+	s.mu.Unlock()
+	close(finish)
+	for range 2 {
+		if err := <-done; !errors.Is(err, failure) {
+			t.Fatal(err)
+		}
+	}
+	if !separate || <-observed || !<-observed {
+		t.Fatal("shared preparation lost or joined a different runtime-download policy")
+	}
+}
+
 func TestLegacyPreparationSurvivesAuxiliaryCancellation(t *testing.T) {
 	s, _ := NewProviderScheduler(NewProviderRegistry(), 1)
 	defer s.Close()

@@ -63,7 +63,7 @@ func rebuildKnowledgeOfflineOwned(ctx context.Context, dataDir, modelID, modelPa
 	}
 	worker := inference.NewEmbeddingEngine()
 	defer worker.Unload()
-	opts := inference.DefaultEmbeddingOptions()
+	opts := embeddingOptions(modelID)
 	opts.RuntimePath = runtimePath
 	if err := worker.Load(ctx, modelPath, opts); err != nil {
 		return err
@@ -78,6 +78,7 @@ func rebuildKnowledgeOfflineOwned(ctx context.Context, dataDir, modelID, modelPa
 	if engine.embeddingIdentity == "" {
 		return fmt.Errorf("runtime has no verified embedding identity")
 	}
+	engine.embeddingIdentity = embeddingPipelineIdentity(modelID, engine.embeddingIdentity)
 	return engine.rebuildOffline(ctx, progress)
 }
 

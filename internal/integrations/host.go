@@ -155,7 +155,7 @@ func (m *Manager) inspect(ctx context.Context, id string, o HostOptions) (inspec
 	add("runtime", host.Installed && hostErr == nil, "runtime_inspected", "External runtime is installed and its version is readable")
 	if !host.Installed && hostErr == nil {
 		r.report.Checks[len(r.report.Checks)-1].Code = "runtime_missing"
-		r.report.Checks[len(r.report.Checks)-1].Message = "External runtime was not found in this host environment. An installation in WSL or on another computer is separate."
+		r.report.Checks[len(r.report.Checks)-1].Message = "The agent runtime was not found on this computer."
 	}
 	if hostErr != nil {
 		r.report.Checks[len(r.report.Checks)-1].Code = "runtime_inspection_failed"

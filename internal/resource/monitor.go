@@ -75,8 +75,7 @@ func (m *Monitor) monitorLoop() {
 
 // updateStats updates the current resource statistics
 func (m *Monitor) updateStats() {
-	m.mu.Lock()
-	defer m.mu.Unlock()
+	// Publish only after slow OS and removable-volume queries have finished.
 
 	// Get system memory stats
 	vmStat, err := mem.VirtualMemory()
@@ -104,6 +103,8 @@ func (m *Monitor) updateStats() {
 		diskPercent = diskStat.UsedPercent
 	}
 
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	m.stats = Stats{
 		CPUUsagePercent:    cpuUsage,
 		MemoryUsedMB:       vmStat.Used / 1024 / 1024,

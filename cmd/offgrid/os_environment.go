@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"time"
 
 	"github.com/takuphilchan/offgrid-llm/internal/audio"
@@ -73,7 +74,7 @@ func osCLIEnvironment() cli.Environment {
 		Setup: openComputerWorkspace, Control: runAgentControl,
 		Submit: runTaskSubmit, Client: newCommandClient, Stdout: os.Stdout,
 	}
-	env.Logs = cli.LogDependencies{HomeDir: os.UserHomeDir, Stat: os.Stat}
+	env.Logs = cli.LogDependencies{HomeDir: os.UserHomeDir, Stat: os.Stat, Platform: runtime.GOOS}
 	env.ModelVerify = modelVerifyEnvironment().ModelVerify
 	env.Quantize = modelQuantizeEnvironment().Quantize
 	env.ModelTransfer = modelTransferEnvironment().ModelTransfer

@@ -7,8 +7,15 @@ const require = createRequire(import.meta.url);
 
 // Reuse the actual desktop packaging gates. This does not execute the app,
 // fetch assets, install anything or certify a clean-machine first response.
-export async function verifyDesktop(root, version) {
+export async function verifyDesktop(root, version, {portable = false} = {}) {
   const resources = path.join(root, 'application/resources');
+  if (portable) {
+    const archive=require('../../apps/desktop/node_modules/@electron/asar');
+    const fs=require('node:fs');
+    for(const file of ['portable-kit.cjs','main.js','preload.js','runtime.js']) {
+      if(!archive.extractFile(path.join(resources,'app.asar'),file).equals(fs.readFileSync(fileURLToPath(new URL('../../apps/desktop/'+file,import.meta.url)))))throw Error('Portable desktop differs from reviewed source: '+file);
+    }
+  }
   require('../../apps/desktop/presentation-pack.cjs').verify(resources);
   require('../../apps/desktop/service-pack.cjs').verifyBundledServices(resources, 'win32', version);
   await require('../../apps/desktop/speech-pack.cjs').verify(path.join(resources, 'speech-runtime'), 'win32', 'x64');

@@ -7,9 +7,10 @@ import (
 )
 
 type legacyPreparationKey struct {
-	gate    *LifecycleGate
-	model   string
-	context int
+	gate      *LifecycleGate
+	model     string
+	context   int
+	localOnly bool
 }
 
 type legacyPreparation struct {
@@ -44,7 +45,7 @@ func (s *ProviderScheduler) prepareLegacyModel(ctx context.Context, gate *Lifecy
 		total := 0
 		for key, p := range s.legacyPreparing {
 			total += p.waiters
-			if key.gate == gate && key.model == model && contextCompatible(key.context, window) {
+			if key.gate == gate && key.model == model && key.localOnly == localRuntimeOnly(ctx) && contextCompatible(key.context, window) {
 				pending = p
 			}
 		}
@@ -74,8 +75,11 @@ func (s *ProviderScheduler) prepareLegacyModel(ctx context.Context, gate *Lifecy
 			// Keep the initiating request's scheduling identity without tying the
 			// shared load lifetime to that client's cancellation.
 			prepareCtx = WithSchedulingScope(prepareCtx, schedulingScope(ctx))
+			if localRuntimeOnly(ctx) {
+				prepareCtx = WithLocalRuntimeOnly(prepareCtx)
+			}
 			pending = &legacyPreparation{done: make(chan struct{}), cancel: cancel}
-			key := legacyPreparationKey{gate: gate, model: model, context: window}
+			key := legacyPreparationKey{gate: gate, model: model, context: window, localOnly: localRuntimeOnly(ctx)}
 			s.legacyPreparing[key] = pending
 			go s.runLegacyPreparation(prepareCtx, key, pending, alive, load)
 		}

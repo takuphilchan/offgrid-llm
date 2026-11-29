@@ -102,10 +102,7 @@ func (hf *HuggingFaceClient) AcquireGGUFBundle(ctx context.Context, dir, local s
 			}
 			// Exclusive publication: a concurrently created destination is never
 			// replaced. The verified temporary file remains recoverable on failure.
-			if err := root.Link(partial, target); err != nil {
-				return modelAssetIdentity{}, err
-			}
-			if err := root.Remove(partial); err != nil {
+			if err := publishStagedGGUF(root, partial, target); err != nil {
 				return modelAssetIdentity{}, err
 			}
 		} else if err != nil {
@@ -173,26 +170,31 @@ func (hf *HuggingFaceClient) AcquireGGUFBundle(ctx context.Context, dir, local s
 // Changed file identity fails closed; explicit repair rehashes before rebinding.
 // This is an integrity cache for local model data, not a signed trust grant.
 func InstalledCompanion(modelPath string) (string, bool) {
+	projector, _, ok := installedCompanionBundle(modelPath)
+	return projector, ok
+}
+
+func installedCompanionBundle(modelPath string) (string, GGUFBundle, bool) {
 	root, err := os.OpenRoot(filepath.Dir(modelPath))
 	if err != nil {
-		return "", false
+		return "", GGUFBundle{}, false
 	}
 	defer root.Close()
 	local := filepath.Base(modelPath)
 	var receipt modelCompanionReceipt
 	if readPackageJSON(root, local+".assets.json", &receipt) != nil || receipt.SchemaVersion != 1 || receipt.ModelFile != local || receipt.Bundle.Validate() != nil || receipt.Bundle.Projector == nil || receipt.ProjectorFile != companionPath(local, receipt.Bundle) {
-		return "", false
+		return "", GGUFBundle{}, false
 	}
 	if checkedDirectory(root, path.Dir(receipt.ProjectorFile)) != nil {
-		return "", false
+		return "", GGUFBundle{}, false
 	}
 	weights, err := assetIdentity(root, local)
 	if err != nil || weights != receipt.WeightsIdentity || weights.Size != receipt.Bundle.Weights.Size {
-		return "", false
+		return "", GGUFBundle{}, false
 	}
 	projector, err := assetIdentity(root, receipt.ProjectorFile)
 	if err != nil || projector != receipt.ProjectorIdentity || projector.Size != receipt.Bundle.Projector.Size {
-		return "", false
+		return "", GGUFBundle{}, false
 	}
-	return filepath.Join(filepath.Dir(modelPath), filepath.FromSlash(receipt.ProjectorFile)), true
+	return filepath.Join(filepath.Dir(modelPath), filepath.FromSlash(receipt.ProjectorFile)), receipt.Bundle, true
 }

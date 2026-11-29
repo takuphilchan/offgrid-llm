@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"github.com/takuphilchan/offgrid-llm/internal/agents"
+	"github.com/takuphilchan/offgrid-llm/internal/document"
 	"github.com/takuphilchan/offgrid-llm/internal/rag"
 	"github.com/takuphilchan/offgrid-llm/internal/sessions"
 	"github.com/takuphilchan/offgrid-llm/pkg/api"
@@ -13,6 +14,58 @@ import (
 	"testing"
 	"time"
 )
+
+func TestPortableConversationSelectsPDFWithPageWarnings(t *testing.T) {
+	f := newConversationFixture(t)
+	f.s.config.EnableConversationPreview = true
+	f.s.config.MaxContextSize, f.s.config.ChatContextSize, f.s.config.AdaptiveContext = 4096, 4096, false
+	r := httptest.NewRequest("POST", "/api/v2/conversations/import", nil)
+	manifest, err := f.s.migrateConversation(r, "chat")
+	if err != nil {
+		t.Fatal(err)
+	}
+	scope := f.s.sessionHandlers.scoped(r)
+	file, err := scope.CreateAttachment("chat", "field-report.pdf", "application/pdf", []byte("immutable fixture"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := strings.Repeat("Maintenance notes from the field.\n", 570) + "The pump identifier is MAPLE-618.\n"
+	coverage := &document.Coverage{Format: "pdf", Status: "partial", TotalUnits: 24, ReadableUnits: 24}
+	for page := 1; page <= coverage.TotalUnits; page++ {
+		coverage.Warnings = append(coverage.Warnings, document.Warning{SourceIndex: page, Code: "native_text_only", Message: "Only native page text was extracted. Visual features and scanned elements were not read."})
+	}
+	file, err = scope.PrepareAttachmentEvidence("chat", file.ID, text, "fixture", "", "native_text_only", coverage)
+	if err != nil {
+		t.Fatal(err)
+	}
+	owner := f.s.controlScope(r)
+	c, err := f.s.agentManager.Conversation(owner, manifest.ConversationID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	input := api.ConversationInboxInput{Content: "What is the pump identifier?", Model: "model", Origin: "typed", SourceSession: "chat", ResponseProfile: "interactive", MaxTokens: 1024, Attachments: []api.ConversationAttachment{{ID: file.ID, Revision: file.Revision}}}
+	command := api.ConversationInputCommand{RequestID: "portable-pdf", TargetID: c.ID, ExpectedRevision: c.Revision, Kind: "submit_input", Payload: input}
+	response := controlHTTP(f.s, "POST", "/api/v2/conversations/"+c.ID+"/inputs", command)
+	var receipt api.ConversationCommandReceipt
+	if response.Code != 202 || json.Unmarshal(response.Body.Bytes(), &receipt) != nil || receipt.Input == nil {
+		t.Fatal("input admission", response.Code, response.Body.String())
+	}
+	controller := &conversationDeliveryController{server: f.s}
+	if err := controller.coordinate(context.Background(), time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	entry, err := f.s.agentManager.ConversationInput(owner, c.ID, receipt.Input.ID)
+	if err != nil || entry.DeliveryIssue != nil || entry.RunID == "" {
+		t.Fatalf("PDF failed before inference: entry=%+v, err=%v", entry, err)
+	}
+	task, ok := f.s.agentManager.GetTask(entry.RunID)
+	if !ok || task.Config.ContextWindow != 4096 || task.Config.MaxTokens != 1024 || !strings.Contains(task.Config.InputEvidence, "MAPLE-618") || !strings.Contains(task.Config.InputEvidence, `"warning_count":24`) || !strings.Contains(task.Config.InputEvidence, `"selection":"excerpts"`) {
+		t.Fatal("missing relevant passage, bounded evidence disclosure or requested context")
+	}
+	if !strings.HasSuffix(task.Config.InputEvidence, input.Content) {
+		t.Fatal("user question lost after the attached evidence")
+	}
+}
 
 func TestCanonicalSourceAdmissionRetainsEvidenceAndLegacyGuard(t *testing.T) {
 	f := newConversationFixture(t)

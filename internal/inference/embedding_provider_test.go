@@ -214,6 +214,30 @@ func TestEmbeddingProviderRetirementRejectsChangedRuntimeIdentity(t *testing.T) 
 	}
 }
 
+func TestPressureParksOnlyIdleVerifiedEmbeddings(t *testing.T) {
+	engine := NewEmbeddingEngine()
+	engine.newImplementation = func() (EmbeddingImpl, error) {
+		return &providerEmbeddingFixture{identity: "verified-digest"}, nil
+	}
+	ctx := context.Background()
+	if err := engine.Load(ctx, "model.gguf", DefaultEmbeddingOptions()); err != nil {
+		t.Fatal(err)
+	}
+	engine.mu.Lock()
+	retired, err := engine.ParkIdle()
+	engine.mu.Unlock()
+	if err != nil || retired {
+		t.Fatalf("active operation lost its worker: %v", err)
+	}
+	if retired, err = engine.ParkIdle(); err != nil || !retired || engine.IsLoaded() {
+		t.Fatalf("idle worker retained: %v", err)
+	}
+	req := &api.EmbeddingRequest{Model: "model", Input: "text"}
+	if _, err := engine.GenerateEmbeddingsForIdentity(ctx, req, "verified-digest"); err != nil || !engine.IsLoaded() {
+		t.Fatalf("verified Knowledge operation could not resume: %v", err)
+	}
+}
+
 func TestEmbeddingLoadAndGenerationRespectProviderAdmission(t *testing.T) {
 	scheduler, err := NewProviderScheduler(NewProviderRegistry(), 1)
 	if err != nil {

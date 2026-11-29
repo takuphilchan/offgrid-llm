@@ -179,6 +179,7 @@ func (s *Server) runModelOperation(ctx context.Context, id string) {
 		}
 		return s.saveDownloadsLocked()
 	}
+	defer s.registry.RefreshPackageCount()
 	_, err := s.registry.Packages().AcquireFromHub(ctx, *initial.Target.Package, id, initial.Action == "repair", initial.Provenance, s.hubForModels(), checkpoint)
 	retained, retainedErr := s.registry.Packages().RetainedAcquisitionBytes(id)
 	s.downloadMutex.Lock()

@@ -1,7 +1,7 @@
 {
   "name": "offgrid-llm-desktop",
   "desktopName": "com.offgrid.llm.desktop",
-  "version": "0.4.33",
+  "version": "0.5.0",
   "description": "OffGrid private local AI workspace",
   "homepage": "https://github.com/takuphilchan/offgrid-llm",
   "author": {
@@ -44,11 +44,16 @@
     },
     "files": [
       "main.js",
+      "portable-kit.cjs",
+      "portable-install-host.cjs",
       "branding.cjs",
       "app-dialog.js",
       "app-dialog-preload.js",
       "app-dialog.html",
       "app-dialog.css",
+      "overlay-surfaces.css",
+      "scrollbars.css",
+      "action-colors.css",
       "shutdown.js",
       "tray-feedback.js",
       "command-window.js",
@@ -101,6 +106,7 @@
       "loading.html",
       "startup.css",
       "startup-surface.css",
+      "startup-game.js",
       "startup-welcome.js",
       "startup.js",
       "assets/icon.png",

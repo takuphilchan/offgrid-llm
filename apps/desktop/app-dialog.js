@@ -46,7 +46,7 @@ function openDialog({BrowserWindow, ipcMain, screen}, parent, options, appearanc
       if(!trusted(event) || initialized || settled)return;
       initialized=true;
       child.webContents.send('offgrid-dialog-content',{title:options.title,message:options.message,detail:options.detail,buttons,cancelId,
-        defaultId:Number.isInteger(options.defaultId)?options.defaultId:cancelId,checkboxLabel:options.checkboxLabel,checkboxChecked:options.checkboxChecked===true,
+        defaultId:Number.isInteger(options.defaultId)?options.defaultId:cancelId,destructiveId:options.destructiveId,checkboxLabel:options.checkboxLabel,checkboxChecked:options.checkboxChecked===true,
         secret:options.secret,theme:theme.theme,locale:theme.locale,direction:theme.direction,palette:theme.palette,reduceMotion:theme.reduceMotion});
 
     };

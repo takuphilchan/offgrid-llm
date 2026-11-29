@@ -23,6 +23,10 @@ func (reviewedProcessRunner) Run(ctx context.Context, request cli.CommandRequest
 	if err != nil {
 		return err
 	}
+	if runtime.GOOS == "windows" && request.Capability == "tail-logs" {
+		lines, _ := strconv.Atoi(request.Args[1]) // validated by reviewedProcessSpec
+		return readServiceLog(ctx, request.Args[0], lines, request.Args[2] == "true", request.Stdout)
+	}
 	command := exec.CommandContext(ctx, program, args...)
 	command.Stdin = request.Stdin
 	command.Stdout = request.Stdout

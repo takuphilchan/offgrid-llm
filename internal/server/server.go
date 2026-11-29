@@ -70,6 +70,7 @@ type Server struct {
 	currentPort              int
 	currentGeneration        uint64
 	modelMutex               sync.Mutex
+	prefixPreparation        promptPreparationCache
 	inferenceLifecycle       *inference.LifecycleGate
 	providerScheduler        *inference.ProviderScheduler
 	providerRegistry         *inference.ProviderRegistry

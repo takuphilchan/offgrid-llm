@@ -16,6 +16,10 @@ func (s *Server) rejectUnavailableTask(w http.ResponseWriter, r *http.Request, t
 }
 
 func (s *Server) taskKnowledgeAllowed(actor string, task *agents.Task) bool {
+	return s.taskLibrarySourcesAllowed(actor, task) && s.taskAttachmentsAllowed(actor, task)
+}
+
+func (s *Server) taskLibrarySourcesAllowed(actor string, task *agents.Task) bool {
 	if task == nil {
 		return false
 	}
@@ -30,7 +34,7 @@ func (s *Server) taskKnowledgeAllowed(actor string, task *agents.Task) bool {
 	if c.KnowledgeContext != "" && len(ids) == 0 {
 		return false
 	}
-	return s.savedKnowledgeAllowed(actor, ids) && s.taskAttachmentsAllowed(actor, task)
+	return s.savedKnowledgeAllowed(actor, ids)
 }
 
 // Session ownership and sessions:all do not grant access to retained source

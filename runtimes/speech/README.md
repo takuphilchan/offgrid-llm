@@ -39,3 +39,19 @@ probe checks loading only; it is not speech quality qualification.
 See `NOTICE.txt` and `licenses/` for upstream license texts and source locations.
 Platform release qualification, distribution notices and corresponding-source
 availability must be reviewed before publishing changed third-party binaries.
+# Resident conversation workers
+
+`native-whisper.cpp` is built against the digest-pinned Whisper source by the
+desktop packager. The pack records its source hash and includes the owned
+`offgrid-whisper-worker` executable. Its inherited binary pipes accept bounded
+16 kHz mono PCM16 WAV recordings; it opens no listener and stores no recording.
+The model stays loaded, while decoder/encoder state is fresh for every request.
+Cancellation terminates and reaps the worker. Unsupported upload formats use
+the existing CLI path. The service limits retention to weights at most 512 MiB.
+
+`piper_pipe: 1` identifies a pack qualified for the pinned Piper binary's
+`--json-input` protocol. The service verifies the exact output acknowledgement
+and complete WAV before playback, and removes each private temporary output.
+Both capabilities share the bounded native package lease pair, 30-second idle
+expiry, memory pressure checks and service shutdown ownership. This is model
+residency; it does not claim native streaming ASR or universal response latency.

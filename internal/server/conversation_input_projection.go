@@ -100,6 +100,9 @@ func (s *Server) projectConversationInput(r *http.Request, input api.Conversatio
 		status, at = "Your answer was accepted. Work can continue.", *input.AppliedAt
 	case input.State == "failed":
 		status = "This conversation attempt did not complete."
+		if turn.Error == agents.ContextWindowExceeded && len(input.Input.Images) > 0 {
+			status = "The images and conversation exceed this model’s context window. Try a cropped image or fewer images in a new chat."
+		}
 		if input.SettledAt != nil {
 			at = *input.SettledAt
 		}

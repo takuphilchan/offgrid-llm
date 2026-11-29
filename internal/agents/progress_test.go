@@ -18,6 +18,9 @@ func TestRunPreviewIsDurableBeforeCompletionAndNeverContext(t *testing.T) {
 	r := NewRunner(m, &runTestTools{}, nil)
 	streaming := make(chan struct{})
 	r.StreamCaller = func(ctx context.Context, task *Task, messages []api.ChatMessage, tools []api.Tool, emit func(string, string) error) (*api.ChatCompletionResponse, error) {
+		if err := emit("generating", ""); err != nil {
+			return nil, err
+		}
 		if err := emit("generating", "Visible partial 日本語"); err != nil {
 			return nil, err
 		}

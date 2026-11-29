@@ -7,7 +7,15 @@ import (
 
 // Chunker handles splitting documents into chunks
 type Chunker struct {
-	options ChunkingOptions
+	options      ChunkingOptions
+	maximumBytes int // Optional encoder input bound; preserves exact source spans.
+}
+
+func (c *Chunker) maximumChunkBytes() int {
+	if c.maximumBytes > 0 {
+		return c.maximumBytes
+	}
+	return min(4096, max(c.options.ChunkSize, 1024))
 }
 
 // NewChunker creates a new chunker with the given options

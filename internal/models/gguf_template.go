@@ -19,7 +19,7 @@ func ReadGGUFTemplateIdentity(path string) (GGUFTemplateIdentity, error) {
 		return GGUFTemplateIdentity{}, err
 	}
 	defer f.Close()
-	return readGGUFTemplateIdentity(io.NewSectionReader(f, 0, ggufMetadataScanLimit))
+	return readGGUFTemplateIdentity(newGGUFMetadataReader(f, 0))
 }
 
 func readGGUFTemplateIdentity(r io.ReadSeeker) (GGUFTemplateIdentity, error) {

@@ -5,6 +5,7 @@ import "time"
 // ChatCompletionRequest represents an OpenAI-compatible chat completion request
 type ChatCompletionRequest struct {
 	Model            string          `json:"model"`
+	ReasoningEffort  string          `json:"reasoning_effort,omitempty"`
 	Messages         []ChatMessage   `json:"messages"`
 	Temperature      *float32        `json:"temperature,omitempty"`
 	TopP             *float32        `json:"top_p,omitempty"`
@@ -25,6 +26,12 @@ type ChatCompletionRequest struct {
 	// SingleStepTools selects the private governed-runner adapter in process only.
 	// Public cardinality controls must not rewrite a model's native tool template.
 	SingleStepTools bool `json:"-"`
+	// The owned runtime applies this foreground policy to prompt counting and
+	// generation. Direct text chat may request it with reasoning_effort=none.
+	// Saved agent policy is determined separately.
+	DisableThinking bool `json:"-"`
+	// InteractiveContext reuses the smaller allocation prepared by first-party chat clients.
+	InteractiveContext bool `json:"-"`
 	// RAG / Knowledge Base
 	UseKnowledgeBase *bool `json:"use_knowledge_base,omitempty"` // Enable RAG context injection
 }
@@ -180,28 +187,35 @@ type Usage struct {
 
 // Model represents a model in the registry
 type Model struct {
-	ID               string            `json:"id"`
-	Object           string            `json:"object"` // "model"
-	Created          int64             `json:"created"`
-	OwnedBy          string            `json:"owned_by"`
-	Permission       []string          `json:"permission,omitempty"`
-	Root             string            `json:"root,omitempty"`
-	Parent           string            `json:"parent,omitempty"`
-	Type             string            `json:"type,omitempty"`           // "llm" or "embedding"
-	Size             int64             `json:"size,omitempty"`           // Size in bytes
-	SizeGB           string            `json:"size_gb,omitempty"`        // Human-readable size
-	ContextWindow    int               `json:"context_window,omitempty"` // Allocated runtime context
-	ContextLength    int               `json:"context_length,omitempty"` // Compatibility alias used by agent clients
-	Capabilities     []string          `json:"capabilities,omitempty"`
-	CapabilityStatus map[string]string `json:"capability_status,omitempty"`
-	Engine           string            `json:"engine,omitempty"`
-	Format           string            `json:"format,omitempty"`
-	Backend          string            `json:"backend,omitempty"`
-	RunnerRevision   string            `json:"runner_revision,omitempty"`
-	AdapterRevision  string            `json:"adapter_revision,omitempty"`
-	RuntimeReady     bool              `json:"runtime_ready,omitempty"`
-	SmokeTested      bool              `json:"smoke_tested,omitempty"`
-	Qualified        bool              `json:"qualified,omitempty"`
+	ID                   string            `json:"id"`
+	Object               string            `json:"object"` // "model"
+	Created              int64             `json:"created"`
+	OwnedBy              string            `json:"owned_by"`
+	Architecture         string            `json:"architecture,omitempty"` // Reported by the model header, independently of its filename.
+	ArtifactName         string            `json:"artifact_name,omitempty"`
+	ArtifactOrganization string            `json:"artifact_organization,omitempty"`
+	ArtifactLicense      string            `json:"artifact_license,omitempty"`
+	SourceRepository     string            `json:"source_repository,omitempty"`
+	SourceRevision       string            `json:"source_revision,omitempty"`
+	Loaded               bool              `json:"loaded,omitempty"`
+	Permission           []string          `json:"permission,omitempty"`
+	Root                 string            `json:"root,omitempty"`
+	Parent               string            `json:"parent,omitempty"`
+	Type                 string            `json:"type,omitempty"`           // "llm" or "embedding"
+	Size                 int64             `json:"size,omitempty"`           // Size in bytes
+	SizeGB               string            `json:"size_gb,omitempty"`        // Human-readable size
+	ContextWindow        int               `json:"context_window,omitempty"` // Allocated runtime context
+	ContextLength        int               `json:"context_length,omitempty"` // Compatibility alias used by agent clients
+	Capabilities         []string          `json:"capabilities,omitempty"`
+	CapabilityStatus     map[string]string `json:"capability_status,omitempty"`
+	Engine               string            `json:"engine,omitempty"`
+	Format               string            `json:"format,omitempty"`
+	Backend              string            `json:"backend,omitempty"`
+	RunnerRevision       string            `json:"runner_revision,omitempty"`
+	AdapterRevision      string            `json:"adapter_revision,omitempty"`
+	RuntimeReady         bool              `json:"runtime_ready,omitempty"`
+	SmokeTested          bool              `json:"smoke_tested,omitempty"`
+	Qualified            bool              `json:"qualified,omitempty"`
 }
 
 // ModelListResponse represents the response for listing models
@@ -224,19 +238,25 @@ type ErrorDetail struct {
 
 // ModelMetadata contains additional metadata about a model
 type ModelMetadata struct {
-	ID                 string    `json:"id"`
-	Name               string    `json:"name"`
-	Path               string    `json:"path"`
-	Size               int64     `json:"size"`                     // Size in bytes
-	Format             string    `json:"format"`                   // "gguf", "ggml", etc.
-	Quantization       string    `json:"quantization"`             // "Q4_0", "Q5_K_M", etc.
-	ContextSize        int       `json:"context_size"`             // Max context window
-	KVElementsPerToken int64     `json:"-"`                        // KV scalar elements per token from GGUF metadata
-	Parameters         string    `json:"parameters"`               // "7B", "13B", etc.
-	Type               string    `json:"type"`                     // "llm" or "embedding"
-	ProjectorPath      string    `json:"projector_path,omitempty"` // Path to vision projector file
-	LoadedAt           time.Time `json:"loaded_at,omitempty"`
-	IsLoaded           bool      `json:"is_loaded"`
+	ID                   string    `json:"id"`
+	Name                 string    `json:"name"`
+	Path                 string    `json:"path"`
+	Size                 int64     `json:"size"`         // Size in bytes
+	Format               string    `json:"format"`       // "gguf", "ggml", etc.
+	Quantization         string    `json:"quantization"` // "Q4_0", "Q5_K_M", etc.
+	ContextSize          int       `json:"context_size"` // Max context window
+	KVElementsPerToken   int64     `json:"-"`            // KV scalar elements per token from GGUF metadata
+	Architecture         string    `json:"architecture,omitempty"`
+	ArtifactName         string    `json:"artifact_name,omitempty"`
+	ArtifactOrganization string    `json:"artifact_organization,omitempty"`
+	ArtifactLicense      string    `json:"artifact_license,omitempty"`
+	SourceRepository     string    `json:"source_repository,omitempty"`
+	SourceRevision       string    `json:"source_revision,omitempty"`
+	Parameters           string    `json:"parameters"`               // "7B", "13B", etc.
+	Type                 string    `json:"type"`                     // "llm" or "embedding"
+	ProjectorPath        string    `json:"projector_path,omitempty"` // Path to vision projector file
+	LoadedAt             time.Time `json:"loaded_at,omitempty"`
+	IsLoaded             bool      `json:"is_loaded"`
 }
 
 // EmbeddingRequest represents an OpenAI-compatible embedding request

@@ -62,7 +62,7 @@ func attachmentLinkReceipt(source AttachmentText, links *document.LinkIndex) *do
 	return r
 }
 
-func includeAttachmentLinks(source AttachmentText, text string, anchor AttachmentExcerpt, links *document.LinkIndex, budget int) AttachmentText {
+func includeAttachmentLinks(source AttachmentText, text string, anchor AttachmentExcerpt, links *document.LinkIndex, budget, sourceIndex int) AttachmentText {
 	if links == nil {
 		return source
 	}
@@ -81,7 +81,7 @@ func includeAttachmentLinks(source AttachmentText, text string, anchor Attachmen
 		probe := source
 		probe.Excerpts = append(append([]AttachmentExcerpt(nil), source.Excerpts...), AttachmentExcerpt{StartByte: block.Span.Start, EndByte: block.Span.End, Text: text[block.Span.Start:block.Span.End]})
 		probe.LinkedEvidence = attachmentLinkReceipt(probe, links)
-		encoded, _ := json.Marshal(probe)
+		encoded, _ := json.Marshal(probe.forPrompt(sourceIndex))
 		if len(encoded) <= budget {
 			source = probe
 		}

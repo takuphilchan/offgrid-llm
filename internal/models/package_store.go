@@ -383,6 +383,36 @@ func (s *PackageStore) stateLocked(root *os.Root, id, revision string) PackageSt
 	return state
 }
 
+// Lookup reads one installed revision using the same manifest, receipt and
+// integrity checks as List. Callers must still Acquire before execution.
+func (s *PackageStore) Lookup(id, revision string) (*PackageState, error) {
+	key, err := packageKey(id, revision)
+	if err != nil {
+		return nil, nil
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	root, err := s.open()
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+	for _, dir := range []string{id, key} {
+		info, err := root.Lstat(dir)
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		if !info.IsDir() {
+			return nil, fmt.Errorf("invalid model package directory")
+		}
+	}
+	state := s.stateLocked(root, id, revision)
+	return &state, nil
+}
+
 func (s *PackageStore) List() ([]PackageState, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

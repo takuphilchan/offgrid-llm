@@ -53,6 +53,24 @@ func (s *Server) getAudioDataDir() string {
 	return filepath.Join(s.config.DataDir, "audio")
 }
 
+func (s *Server) handlePrepareTranscription(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	model := r.URL.Query().Get("model")
+	if model == "" || len(model) > 512 {
+		writeErrorWithCode(w, "Select an installed speech model.", 400, "invalid_model")
+		return
+	}
+	speech, err := s.getSpeechRuntime()
+	if err != nil || speech.PrepareTranscription(r.Context(), model) != nil {
+		writeErrorWithCode(w, "Speech preparation is unavailable.", 503, "speech_preparation_unavailable")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 // handleAudioTranscriptions handles POST /v1/audio/transcriptions (OpenAI-compatible)
 func (s *Server) handleAudioTranscriptions(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
@@ -378,6 +396,9 @@ func (s *Server) handleAudioStatus(w http.ResponseWriter, r *http.Request) {
 		}
 		status["profiles"] = profiles
 		for _, profile := range profiles {
+			if profile.Architecture == "whisper" && profile.Available {
+				status["transcription_preparation"] = true
+			}
 			for _, capability := range profile.Capabilities {
 				kind := ""
 				if capability == models.CapabilityTranscription {
