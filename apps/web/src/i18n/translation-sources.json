@@ -995,7 +995,8 @@
       "5": "File imported. Runtime compatibility is not yet verified.",
       "6": "Choose one .gguf file between 1 MiB and 32 GiB. Split files and projectors are not supported here.",
       "7": "The import was not confirmed. Inspect installed models before trying again.",
-      "8": "Refresh installed models"
+      "8": "Refresh installed models",
+      "9": "Finishing import…"
     },
     "i18n/model-library:legacy": {
       "0": "Unpinned revision",
@@ -1531,7 +1532,15 @@
       "approvalPolicy": "Action approvals",
       "askEveryTime": "Ask every time",
       "scopedChanges": "Approve scoped changes",
-      "fullTask": "Full task access"
+      "fullTask": "Full task access",
+      "startupPreparing": "Preparing your model",
+      "startupPreparingBody": "Getting your first reply ready. Loading from USB can take about a minute.",
+      "startupOpenPreparing": "Open workspace while preparing",
+      "startupOpen": "Open workspace",
+      "startupRetryModel": "Retry preparation",
+      "startupOpeningBody": "Restoring your workspace and getting things ready.",
+      "startupSlowBody": "Still preparing. Larger models and USB drives can take longer.",
+      "startupModelFailed": "The model could not be prepared. You can retry or open your workspace."
     },
     "desktop/folder-trust": {
       "manage": "Manage remembered folders…",
@@ -1810,6 +1819,67 @@
     },
     "i18n/talk:interruption": {
       "": "Tap the microphone to interrupt playback."
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "Archive finished work",
+      "1": "Move {count} finished entries to Archived? You can restore them there. Your conversations stay available in Chat.",
+      "2": "{count} entries could not be archived. Review them and try again.",
+      "3": "This entry belongs to a conversation. Its history is kept with the chat."
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "Custom chat instructions",
+      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "sampling": "Sampling",
+      "temperature": "Temperature",
+      "defaults": "Default",
+      "reset": "Reset to defaults",
+      "help": "Lower temperature gives more predictable replies. Top P limits the pool of possible next words. Native text workers use their own sampling settings."
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "Edit message",
+      "again": "Send again",
+      "hint": "Send the revision as a new message in this chat.",
+      "image": "This model can’t read images.",
+      "use": "Use {model}",
+      "get": "Get an image model"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "Remove folder from chat"
+    },
+    "i18n/library-entry:first": {
+      "title": "Add your first document",
+      "hint": "Choose a file or drop it here to read it and ask questions in Chat."
+    },
+    "i18n/library-entry:entry": {
+      "drop": "Drop documents here",
+      "pending": "Your files are ready. Enable document search above to continue."
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "Preparing your model…",
+      "hint": "You can write your message while it loads. Loading from USB can take longer.",
+      "ready": "Model prepared",
+      "failed": "The model could not be prepared. Your draft is kept."
+    },
+    "i18n/model-storage:labels": {
+      "0": "Available on model drive",
+      "1": "Size unavailable from source"
+    },
+    "i18n/model-storage:review": {
+      "0": "Checking files and disk space…",
+      "1": "Free up {size} on the model drive to download.",
+      "2": "Includes the vision projector.",
+      "3": "File",
+      "4": "Disk space isn’t checked by this service."
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "Thinking",
+      "audio": "Preparing audio"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "Send messages with Enter",
+      "recent": "Show recent chats on Home",
+      "expanded": "Always open the Quick Window expanded",
+      "modifier": "Ctrl+Enter or ⌘+Enter to send"
     }
   },
   "pt-PT": {
@@ -2808,7 +2878,8 @@
       "5": "File imported. Runtime compatibility is not yet verified.",
       "6": "Choose one .gguf file between 1 MiB and 32 GiB. Split files and projectors are not supported here.",
       "7": "The import was not confirmed. Inspect installed models before trying again.",
-      "8": "Refresh installed models"
+      "8": "Refresh installed models",
+      "9": "Finishing import…"
     },
     "i18n/model-library:legacy": {
       "0": "Unpinned revision",
@@ -3344,7 +3415,15 @@
       "approvalPolicy": "Action approvals",
       "askEveryTime": "Ask every time",
       "scopedChanges": "Approve scoped changes",
-      "fullTask": "Full task access"
+      "fullTask": "Full task access",
+      "startupPreparing": "Preparing your model",
+      "startupPreparingBody": "Getting your first reply ready. Loading from USB can take about a minute.",
+      "startupOpenPreparing": "Open workspace while preparing",
+      "startupOpen": "Open workspace",
+      "startupRetryModel": "Retry preparation",
+      "startupOpeningBody": "Restoring your workspace and getting things ready.",
+      "startupSlowBody": "Still preparing. Larger models and USB drives can take longer.",
+      "startupModelFailed": "The model could not be prepared. You can retry or open your workspace."
     },
     "desktop/folder-trust": {
       "manage": "Manage remembered folders…",
@@ -3623,6 +3702,67 @@
     },
     "i18n/talk:interruption": {
       "": "Tap the microphone to interrupt playback."
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "Archive finished work",
+      "1": "Move {count} finished entries to Archived? You can restore them there. Your conversations stay available in Chat.",
+      "2": "{count} entries could not be archived. Review them and try again.",
+      "3": "This entry belongs to a conversation. Its history is kept with the chat."
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "Custom chat instructions",
+      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "sampling": "Sampling",
+      "temperature": "Temperature",
+      "defaults": "Default",
+      "reset": "Reset to defaults",
+      "help": "Lower temperature gives more predictable replies. Top P limits the pool of possible next words. Native text workers use their own sampling settings."
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "Edit message",
+      "again": "Send again",
+      "hint": "Send the revision as a new message in this chat.",
+      "image": "This model can’t read images.",
+      "use": "Use {model}",
+      "get": "Get an image model"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "Remove folder from chat"
+    },
+    "i18n/library-entry:first": {
+      "title": "Add your first document",
+      "hint": "Choose a file or drop it here to read it and ask questions in Chat."
+    },
+    "i18n/library-entry:entry": {
+      "drop": "Drop documents here",
+      "pending": "Your files are ready. Enable document search above to continue."
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "Preparing your model…",
+      "hint": "You can write your message while it loads. Loading from USB can take longer.",
+      "ready": "Model prepared",
+      "failed": "The model could not be prepared. Your draft is kept."
+    },
+    "i18n/model-storage:labels": {
+      "0": "Available on model drive",
+      "1": "Size unavailable from source"
+    },
+    "i18n/model-storage:review": {
+      "0": "Checking files and disk space…",
+      "1": "Free up {size} on the model drive to download.",
+      "2": "Includes the vision projector.",
+      "3": "File",
+      "4": "Disk space isn’t checked by this service."
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "Thinking",
+      "audio": "Preparing audio"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "Send messages with Enter",
+      "recent": "Show recent chats on Home",
+      "expanded": "Always open the Quick Window expanded",
+      "modifier": "Ctrl+Enter or ⌘+Enter to send"
     }
   },
   "it": {
@@ -4621,7 +4761,8 @@
       "5": "File imported. Runtime compatibility is not yet verified.",
       "6": "Choose one .gguf file between 1 MiB and 32 GiB. Split files and projectors are not supported here.",
       "7": "The import was not confirmed. Inspect installed models before trying again.",
-      "8": "Refresh installed models"
+      "8": "Refresh installed models",
+      "9": "Finishing import…"
     },
     "i18n/model-library:providerDetails": {
       "0": "Provider status",
@@ -5157,7 +5298,15 @@
       "approvalPolicy": "Action approvals",
       "askEveryTime": "Ask every time",
       "scopedChanges": "Approve scoped changes",
-      "fullTask": "Full task access"
+      "fullTask": "Full task access",
+      "startupPreparing": "Preparing your model",
+      "startupPreparingBody": "Getting your first reply ready. Loading from USB can take about a minute.",
+      "startupOpenPreparing": "Open workspace while preparing",
+      "startupOpen": "Open workspace",
+      "startupRetryModel": "Retry preparation",
+      "startupOpeningBody": "Restoring your workspace and getting things ready.",
+      "startupSlowBody": "Still preparing. Larger models and USB drives can take longer.",
+      "startupModelFailed": "The model could not be prepared. You can retry or open your workspace."
     },
     "desktop/folder-trust": {
       "manage": "Manage remembered folders…",
@@ -5436,6 +5585,67 @@
     },
     "i18n/talk:interruption": {
       "": "Tap the microphone to interrupt playback."
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "Archive finished work",
+      "1": "Move {count} finished entries to Archived? You can restore them there. Your conversations stay available in Chat.",
+      "2": "{count} entries could not be archived. Review them and try again.",
+      "3": "This entry belongs to a conversation. Its history is kept with the chat."
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "Custom chat instructions",
+      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "sampling": "Sampling",
+      "temperature": "Temperature",
+      "defaults": "Default",
+      "reset": "Reset to defaults",
+      "help": "Lower temperature gives more predictable replies. Top P limits the pool of possible next words. Native text workers use their own sampling settings."
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "Edit message",
+      "again": "Send again",
+      "hint": "Send the revision as a new message in this chat.",
+      "image": "This model can’t read images.",
+      "use": "Use {model}",
+      "get": "Get an image model"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "Remove folder from chat"
+    },
+    "i18n/library-entry:first": {
+      "title": "Add your first document",
+      "hint": "Choose a file or drop it here to read it and ask questions in Chat."
+    },
+    "i18n/library-entry:entry": {
+      "drop": "Drop documents here",
+      "pending": "Your files are ready. Enable document search above to continue."
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "Preparing your model…",
+      "hint": "You can write your message while it loads. Loading from USB can take longer.",
+      "ready": "Model prepared",
+      "failed": "The model could not be prepared. Your draft is kept."
+    },
+    "i18n/model-storage:labels": {
+      "0": "Available on model drive",
+      "1": "Size unavailable from source"
+    },
+    "i18n/model-storage:review": {
+      "0": "Checking files and disk space…",
+      "1": "Free up {size} on the model drive to download.",
+      "2": "Includes the vision projector.",
+      "3": "File",
+      "4": "Disk space isn’t checked by this service."
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "Thinking",
+      "audio": "Preparing audio"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "Send messages with Enter",
+      "recent": "Show recent chats on Home",
+      "expanded": "Always open the Quick Window expanded",
+      "modifier": "Ctrl+Enter or ⌘+Enter to send"
     }
   },
   "ru": {
@@ -6430,7 +6640,8 @@
       "5": "File imported. Runtime compatibility is not yet verified.",
       "6": "Choose one .gguf file between 1 MiB and 32 GiB. Split files and projectors are not supported here.",
       "7": "The import was not confirmed. Inspect installed models before trying again.",
-      "8": "Refresh installed models"
+      "8": "Refresh installed models",
+      "9": "Finishing import…"
     },
     "i18n/model-library:legacy": {
       "0": "Unpinned revision",
@@ -6970,7 +7181,15 @@
       "approvalPolicy": "Action approvals",
       "askEveryTime": "Ask every time",
       "scopedChanges": "Approve scoped changes",
-      "fullTask": "Full task access"
+      "fullTask": "Full task access",
+      "startupPreparing": "Preparing your model",
+      "startupPreparingBody": "Getting your first reply ready. Loading from USB can take about a minute.",
+      "startupOpenPreparing": "Open workspace while preparing",
+      "startupOpen": "Open workspace",
+      "startupRetryModel": "Retry preparation",
+      "startupOpeningBody": "Restoring your workspace and getting things ready.",
+      "startupSlowBody": "Still preparing. Larger models and USB drives can take longer.",
+      "startupModelFailed": "The model could not be prepared. You can retry or open your workspace."
     },
     "desktop/folder-trust": {
       "manage": "Manage remembered folders…",
@@ -7249,6 +7468,67 @@
     },
     "i18n/talk:interruption": {
       "": "Tap the microphone to interrupt playback."
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "Archive finished work",
+      "1": "Move {count} finished entries to Archived? You can restore them there. Your conversations stay available in Chat.",
+      "2": "{count} entries could not be archived. Review them and try again.",
+      "3": "This entry belongs to a conversation. Its history is kept with the chat."
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "Custom chat instructions",
+      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "sampling": "Sampling",
+      "temperature": "Temperature",
+      "defaults": "Default",
+      "reset": "Reset to defaults",
+      "help": "Lower temperature gives more predictable replies. Top P limits the pool of possible next words. Native text workers use their own sampling settings."
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "Edit message",
+      "again": "Send again",
+      "hint": "Send the revision as a new message in this chat.",
+      "image": "This model can’t read images.",
+      "use": "Use {model}",
+      "get": "Get an image model"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "Remove folder from chat"
+    },
+    "i18n/library-entry:first": {
+      "title": "Add your first document",
+      "hint": "Choose a file or drop it here to read it and ask questions in Chat."
+    },
+    "i18n/library-entry:entry": {
+      "drop": "Drop documents here",
+      "pending": "Your files are ready. Enable document search above to continue."
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "Preparing your model…",
+      "hint": "You can write your message while it loads. Loading from USB can take longer.",
+      "ready": "Model prepared",
+      "failed": "The model could not be prepared. Your draft is kept."
+    },
+    "i18n/model-storage:labels": {
+      "0": "Available on model drive",
+      "1": "Size unavailable from source"
+    },
+    "i18n/model-storage:review": {
+      "0": "Checking files and disk space…",
+      "1": "Free up {size} on the model drive to download.",
+      "2": "Includes the vision projector.",
+      "3": "File",
+      "4": "Disk space isn’t checked by this service."
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "Thinking",
+      "audio": "Preparing audio"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "Send messages with Enter",
+      "recent": "Show recent chats on Home",
+      "expanded": "Always open the Quick Window expanded",
+      "modifier": "Ctrl+Enter or ⌘+Enter to send"
     }
   },
   "uk": {
@@ -8247,7 +8527,8 @@
       "5": "File imported. Runtime compatibility is not yet verified.",
       "6": "Choose one .gguf file between 1 MiB and 32 GiB. Split files and projectors are not supported here.",
       "7": "The import was not confirmed. Inspect installed models before trying again.",
-      "8": "Refresh installed models"
+      "8": "Refresh installed models",
+      "9": "Finishing import…"
     },
     "i18n/model-library:legacy": {
       "0": "Unpinned revision",
@@ -8783,7 +9064,15 @@
       "approvalPolicy": "Action approvals",
       "askEveryTime": "Ask every time",
       "scopedChanges": "Approve scoped changes",
-      "fullTask": "Full task access"
+      "fullTask": "Full task access",
+      "startupPreparing": "Preparing your model",
+      "startupPreparingBody": "Getting your first reply ready. Loading from USB can take about a minute.",
+      "startupOpenPreparing": "Open workspace while preparing",
+      "startupOpen": "Open workspace",
+      "startupRetryModel": "Retry preparation",
+      "startupOpeningBody": "Restoring your workspace and getting things ready.",
+      "startupSlowBody": "Still preparing. Larger models and USB drives can take longer.",
+      "startupModelFailed": "The model could not be prepared. You can retry or open your workspace."
     },
     "desktop/folder-trust": {
       "manage": "Manage remembered folders…",
@@ -9062,6 +9351,67 @@
     },
     "i18n/talk:interruption": {
       "": "Tap the microphone to interrupt playback."
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "Archive finished work",
+      "1": "Move {count} finished entries to Archived? You can restore them there. Your conversations stay available in Chat.",
+      "2": "{count} entries could not be archived. Review them and try again.",
+      "3": "This entry belongs to a conversation. Its history is kept with the chat."
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "Custom chat instructions",
+      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "sampling": "Sampling",
+      "temperature": "Temperature",
+      "defaults": "Default",
+      "reset": "Reset to defaults",
+      "help": "Lower temperature gives more predictable replies. Top P limits the pool of possible next words. Native text workers use their own sampling settings."
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "Edit message",
+      "again": "Send again",
+      "hint": "Send the revision as a new message in this chat.",
+      "image": "This model can’t read images.",
+      "use": "Use {model}",
+      "get": "Get an image model"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "Remove folder from chat"
+    },
+    "i18n/library-entry:first": {
+      "title": "Add your first document",
+      "hint": "Choose a file or drop it here to read it and ask questions in Chat."
+    },
+    "i18n/library-entry:entry": {
+      "drop": "Drop documents here",
+      "pending": "Your files are ready. Enable document search above to continue."
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "Preparing your model…",
+      "hint": "You can write your message while it loads. Loading from USB can take longer.",
+      "ready": "Model prepared",
+      "failed": "The model could not be prepared. Your draft is kept."
+    },
+    "i18n/model-storage:labels": {
+      "0": "Available on model drive",
+      "1": "Size unavailable from source"
+    },
+    "i18n/model-storage:review": {
+      "0": "Checking files and disk space…",
+      "1": "Free up {size} on the model drive to download.",
+      "2": "Includes the vision projector.",
+      "3": "File",
+      "4": "Disk space isn’t checked by this service."
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "Thinking",
+      "audio": "Preparing audio"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "Send messages with Enter",
+      "recent": "Show recent chats on Home",
+      "expanded": "Always open the Quick Window expanded",
+      "modifier": "Ctrl+Enter or ⌘+Enter to send"
     }
   },
   "tr": {
@@ -10060,7 +10410,8 @@
       "5": "File imported. Runtime compatibility is not yet verified.",
       "6": "Choose one .gguf file between 1 MiB and 32 GiB. Split files and projectors are not supported here.",
       "7": "The import was not confirmed. Inspect installed models before trying again.",
-      "8": "Refresh installed models"
+      "8": "Refresh installed models",
+      "9": "Finishing import…"
     },
     "i18n/model-library:legacy": {
       "0": "Unpinned revision",
@@ -10596,7 +10947,15 @@
       "approvalPolicy": "Action approvals",
       "askEveryTime": "Ask every time",
       "scopedChanges": "Approve scoped changes",
-      "fullTask": "Full task access"
+      "fullTask": "Full task access",
+      "startupPreparing": "Preparing your model",
+      "startupPreparingBody": "Getting your first reply ready. Loading from USB can take about a minute.",
+      "startupOpenPreparing": "Open workspace while preparing",
+      "startupOpen": "Open workspace",
+      "startupRetryModel": "Retry preparation",
+      "startupOpeningBody": "Restoring your workspace and getting things ready.",
+      "startupSlowBody": "Still preparing. Larger models and USB drives can take longer.",
+      "startupModelFailed": "The model could not be prepared. You can retry or open your workspace."
     },
     "desktop/folder-trust": {
       "manage": "Manage remembered folders…",
@@ -10875,6 +11234,67 @@
     },
     "i18n/talk:interruption": {
       "": "Tap the microphone to interrupt playback."
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "Archive finished work",
+      "1": "Move {count} finished entries to Archived? You can restore them there. Your conversations stay available in Chat.",
+      "2": "{count} entries could not be archived. Review them and try again.",
+      "3": "This entry belongs to a conversation. Its history is kept with the chat."
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "Custom chat instructions",
+      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "sampling": "Sampling",
+      "temperature": "Temperature",
+      "defaults": "Default",
+      "reset": "Reset to defaults",
+      "help": "Lower temperature gives more predictable replies. Top P limits the pool of possible next words. Native text workers use their own sampling settings."
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "Edit message",
+      "again": "Send again",
+      "hint": "Send the revision as a new message in this chat.",
+      "image": "This model can’t read images.",
+      "use": "Use {model}",
+      "get": "Get an image model"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "Remove folder from chat"
+    },
+    "i18n/library-entry:first": {
+      "title": "Add your first document",
+      "hint": "Choose a file or drop it here to read it and ask questions in Chat."
+    },
+    "i18n/library-entry:entry": {
+      "drop": "Drop documents here",
+      "pending": "Your files are ready. Enable document search above to continue."
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "Preparing your model…",
+      "hint": "You can write your message while it loads. Loading from USB can take longer.",
+      "ready": "Model prepared",
+      "failed": "The model could not be prepared. Your draft is kept."
+    },
+    "i18n/model-storage:labels": {
+      "0": "Available on model drive",
+      "1": "Size unavailable from source"
+    },
+    "i18n/model-storage:review": {
+      "0": "Checking files and disk space…",
+      "1": "Free up {size} on the model drive to download.",
+      "2": "Includes the vision projector.",
+      "3": "File",
+      "4": "Disk space isn’t checked by this service."
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "Thinking",
+      "audio": "Preparing audio"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "Send messages with Enter",
+      "recent": "Show recent chats on Home",
+      "expanded": "Always open the Quick Window expanded",
+      "modifier": "Ctrl+Enter or ⌘+Enter to send"
     }
   },
   "zh-Hans": {
@@ -11873,7 +12293,8 @@
       "5": "File imported. Runtime compatibility is not yet verified.",
       "6": "Choose one .gguf file between 1 MiB and 32 GiB. Split files and projectors are not supported here.",
       "7": "The import was not confirmed. Inspect installed models before trying again.",
-      "8": "Refresh installed models"
+      "8": "Refresh installed models",
+      "9": "Finishing import…"
     },
     "i18n/model-library:legacy": {
       "0": "Unpinned revision",
@@ -12409,7 +12830,15 @@
       "approvalPolicy": "Action approvals",
       "askEveryTime": "Ask every time",
       "scopedChanges": "Approve scoped changes",
-      "fullTask": "Full task access"
+      "fullTask": "Full task access",
+      "startupPreparing": "Preparing your model",
+      "startupPreparingBody": "Getting your first reply ready. Loading from USB can take about a minute.",
+      "startupOpenPreparing": "Open workspace while preparing",
+      "startupOpen": "Open workspace",
+      "startupRetryModel": "Retry preparation",
+      "startupOpeningBody": "Restoring your workspace and getting things ready.",
+      "startupSlowBody": "Still preparing. Larger models and USB drives can take longer.",
+      "startupModelFailed": "The model could not be prepared. You can retry or open your workspace."
     },
     "desktop/folder-trust": {
       "manage": "Manage remembered folders…",
@@ -12688,6 +13117,67 @@
     },
     "i18n/talk:interruption": {
       "": "Tap the microphone to interrupt playback."
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "Archive finished work",
+      "1": "Move {count} finished entries to Archived? You can restore them there. Your conversations stay available in Chat.",
+      "2": "{count} entries could not be archived. Review them and try again.",
+      "3": "This entry belongs to a conversation. Its history is kept with the chat."
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "Custom chat instructions",
+      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "sampling": "Sampling",
+      "temperature": "Temperature",
+      "defaults": "Default",
+      "reset": "Reset to defaults",
+      "help": "Lower temperature gives more predictable replies. Top P limits the pool of possible next words. Native text workers use their own sampling settings."
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "Edit message",
+      "again": "Send again",
+      "hint": "Send the revision as a new message in this chat.",
+      "image": "This model can’t read images.",
+      "use": "Use {model}",
+      "get": "Get an image model"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "Remove folder from chat"
+    },
+    "i18n/library-entry:first": {
+      "title": "Add your first document",
+      "hint": "Choose a file or drop it here to read it and ask questions in Chat."
+    },
+    "i18n/library-entry:entry": {
+      "drop": "Drop documents here",
+      "pending": "Your files are ready. Enable document search above to continue."
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "Preparing your model…",
+      "hint": "You can write your message while it loads. Loading from USB can take longer.",
+      "ready": "Model prepared",
+      "failed": "The model could not be prepared. Your draft is kept."
+    },
+    "i18n/model-storage:labels": {
+      "0": "Available on model drive",
+      "1": "Size unavailable from source"
+    },
+    "i18n/model-storage:review": {
+      "0": "Checking files and disk space…",
+      "1": "Free up {size} on the model drive to download.",
+      "2": "Includes the vision projector.",
+      "3": "File",
+      "4": "Disk space isn’t checked by this service."
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "Thinking",
+      "audio": "Preparing audio"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "Send messages with Enter",
+      "recent": "Show recent chats on Home",
+      "expanded": "Always open the Quick Window expanded",
+      "modifier": "Ctrl+Enter or ⌘+Enter to send"
     }
   },
   "zh-Hant": {
@@ -13686,7 +14176,8 @@
       "5": "File imported. Runtime compatibility is not yet verified.",
       "6": "Choose one .gguf file between 1 MiB and 32 GiB. Split files and projectors are not supported here.",
       "7": "The import was not confirmed. Inspect installed models before trying again.",
-      "8": "Refresh installed models"
+      "8": "Refresh installed models",
+      "9": "Finishing import…"
     },
     "i18n/model-library:legacy": {
       "0": "Unpinned revision",
@@ -14222,7 +14713,15 @@
       "approvalPolicy": "Action approvals",
       "askEveryTime": "Ask every time",
       "scopedChanges": "Approve scoped changes",
-      "fullTask": "Full task access"
+      "fullTask": "Full task access",
+      "startupPreparing": "Preparing your model",
+      "startupPreparingBody": "Getting your first reply ready. Loading from USB can take about a minute.",
+      "startupOpenPreparing": "Open workspace while preparing",
+      "startupOpen": "Open workspace",
+      "startupRetryModel": "Retry preparation",
+      "startupOpeningBody": "Restoring your workspace and getting things ready.",
+      "startupSlowBody": "Still preparing. Larger models and USB drives can take longer.",
+      "startupModelFailed": "The model could not be prepared. You can retry or open your workspace."
     },
     "desktop/folder-trust": {
       "manage": "Manage remembered folders…",
@@ -14501,6 +15000,67 @@
     },
     "i18n/talk:interruption": {
       "": "Tap the microphone to interrupt playback."
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "Archive finished work",
+      "1": "Move {count} finished entries to Archived? You can restore them there. Your conversations stay available in Chat.",
+      "2": "{count} entries could not be archived. Review them and try again.",
+      "3": "This entry belongs to a conversation. Its history is kept with the chat."
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "Custom chat instructions",
+      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "sampling": "Sampling",
+      "temperature": "Temperature",
+      "defaults": "Default",
+      "reset": "Reset to defaults",
+      "help": "Lower temperature gives more predictable replies. Top P limits the pool of possible next words. Native text workers use their own sampling settings."
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "Edit message",
+      "again": "Send again",
+      "hint": "Send the revision as a new message in this chat.",
+      "image": "This model can’t read images.",
+      "use": "Use {model}",
+      "get": "Get an image model"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "Remove folder from chat"
+    },
+    "i18n/library-entry:first": {
+      "title": "Add your first document",
+      "hint": "Choose a file or drop it here to read it and ask questions in Chat."
+    },
+    "i18n/library-entry:entry": {
+      "drop": "Drop documents here",
+      "pending": "Your files are ready. Enable document search above to continue."
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "Preparing your model…",
+      "hint": "You can write your message while it loads. Loading from USB can take longer.",
+      "ready": "Model prepared",
+      "failed": "The model could not be prepared. Your draft is kept."
+    },
+    "i18n/model-storage:labels": {
+      "0": "Available on model drive",
+      "1": "Size unavailable from source"
+    },
+    "i18n/model-storage:review": {
+      "0": "Checking files and disk space…",
+      "1": "Free up {size} on the model drive to download.",
+      "2": "Includes the vision projector.",
+      "3": "File",
+      "4": "Disk space isn’t checked by this service."
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "Thinking",
+      "audio": "Preparing audio"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "Send messages with Enter",
+      "recent": "Show recent chats on Home",
+      "expanded": "Always open the Quick Window expanded",
+      "modifier": "Ctrl+Enter or ⌘+Enter to send"
     }
   },
   "ja": {
@@ -15499,7 +16059,8 @@
       "5": "File imported. Runtime compatibility is not yet verified.",
       "6": "Choose one .gguf file between 1 MiB and 32 GiB. Split files and projectors are not supported here.",
       "7": "The import was not confirmed. Inspect installed models before trying again.",
-      "8": "Refresh installed models"
+      "8": "Refresh installed models",
+      "9": "Finishing import…"
     },
     "i18n/model-library:legacy": {
       "0": "Unpinned revision",
@@ -16035,7 +16596,15 @@
       "approvalPolicy": "Action approvals",
       "askEveryTime": "Ask every time",
       "scopedChanges": "Approve scoped changes",
-      "fullTask": "Full task access"
+      "fullTask": "Full task access",
+      "startupPreparing": "Preparing your model",
+      "startupPreparingBody": "Getting your first reply ready. Loading from USB can take about a minute.",
+      "startupOpenPreparing": "Open workspace while preparing",
+      "startupOpen": "Open workspace",
+      "startupRetryModel": "Retry preparation",
+      "startupOpeningBody": "Restoring your workspace and getting things ready.",
+      "startupSlowBody": "Still preparing. Larger models and USB drives can take longer.",
+      "startupModelFailed": "The model could not be prepared. You can retry or open your workspace."
     },
     "desktop/folder-trust": {
       "manage": "Manage remembered folders…",
@@ -16314,6 +16883,67 @@
     },
     "i18n/talk:interruption": {
       "": "Tap the microphone to interrupt playback."
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "Archive finished work",
+      "1": "Move {count} finished entries to Archived? You can restore them there. Your conversations stay available in Chat.",
+      "2": "{count} entries could not be archived. Review them and try again.",
+      "3": "This entry belongs to a conversation. Its history is kept with the chat."
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "Custom chat instructions",
+      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "sampling": "Sampling",
+      "temperature": "Temperature",
+      "defaults": "Default",
+      "reset": "Reset to defaults",
+      "help": "Lower temperature gives more predictable replies. Top P limits the pool of possible next words. Native text workers use their own sampling settings."
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "Edit message",
+      "again": "Send again",
+      "hint": "Send the revision as a new message in this chat.",
+      "image": "This model can’t read images.",
+      "use": "Use {model}",
+      "get": "Get an image model"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "Remove folder from chat"
+    },
+    "i18n/library-entry:first": {
+      "title": "Add your first document",
+      "hint": "Choose a file or drop it here to read it and ask questions in Chat."
+    },
+    "i18n/library-entry:entry": {
+      "drop": "Drop documents here",
+      "pending": "Your files are ready. Enable document search above to continue."
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "Preparing your model…",
+      "hint": "You can write your message while it loads. Loading from USB can take longer.",
+      "ready": "Model prepared",
+      "failed": "The model could not be prepared. Your draft is kept."
+    },
+    "i18n/model-storage:labels": {
+      "0": "Available on model drive",
+      "1": "Size unavailable from source"
+    },
+    "i18n/model-storage:review": {
+      "0": "Checking files and disk space…",
+      "1": "Free up {size} on the model drive to download.",
+      "2": "Includes the vision projector.",
+      "3": "File",
+      "4": "Disk space isn’t checked by this service."
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "Thinking",
+      "audio": "Preparing audio"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "Send messages with Enter",
+      "recent": "Show recent chats on Home",
+      "expanded": "Always open the Quick Window expanded",
+      "modifier": "Ctrl+Enter or ⌘+Enter to send"
     }
   },
   "ko": {
@@ -17312,7 +17942,8 @@
       "5": "File imported. Runtime compatibility is not yet verified.",
       "6": "Choose one .gguf file between 1 MiB and 32 GiB. Split files and projectors are not supported here.",
       "7": "The import was not confirmed. Inspect installed models before trying again.",
-      "8": "Refresh installed models"
+      "8": "Refresh installed models",
+      "9": "Finishing import…"
     },
     "i18n/model-library:legacy": {
       "0": "Unpinned revision",
@@ -17848,7 +18479,15 @@
       "approvalPolicy": "Action approvals",
       "askEveryTime": "Ask every time",
       "scopedChanges": "Approve scoped changes",
-      "fullTask": "Full task access"
+      "fullTask": "Full task access",
+      "startupPreparing": "Preparing your model",
+      "startupPreparingBody": "Getting your first reply ready. Loading from USB can take about a minute.",
+      "startupOpenPreparing": "Open workspace while preparing",
+      "startupOpen": "Open workspace",
+      "startupRetryModel": "Retry preparation",
+      "startupOpeningBody": "Restoring your workspace and getting things ready.",
+      "startupSlowBody": "Still preparing. Larger models and USB drives can take longer.",
+      "startupModelFailed": "The model could not be prepared. You can retry or open your workspace."
     },
     "desktop/folder-trust": {
       "manage": "Manage remembered folders…",
@@ -18127,6 +18766,67 @@
     },
     "i18n/talk:interruption": {
       "": "Tap the microphone to interrupt playback."
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "Archive finished work",
+      "1": "Move {count} finished entries to Archived? You can restore them there. Your conversations stay available in Chat.",
+      "2": "{count} entries could not be archived. Review them and try again.",
+      "3": "This entry belongs to a conversation. Its history is kept with the chat."
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "Custom chat instructions",
+      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "sampling": "Sampling",
+      "temperature": "Temperature",
+      "defaults": "Default",
+      "reset": "Reset to defaults",
+      "help": "Lower temperature gives more predictable replies. Top P limits the pool of possible next words. Native text workers use their own sampling settings."
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "Edit message",
+      "again": "Send again",
+      "hint": "Send the revision as a new message in this chat.",
+      "image": "This model can’t read images.",
+      "use": "Use {model}",
+      "get": "Get an image model"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "Remove folder from chat"
+    },
+    "i18n/library-entry:first": {
+      "title": "Add your first document",
+      "hint": "Choose a file or drop it here to read it and ask questions in Chat."
+    },
+    "i18n/library-entry:entry": {
+      "drop": "Drop documents here",
+      "pending": "Your files are ready. Enable document search above to continue."
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "Preparing your model…",
+      "hint": "You can write your message while it loads. Loading from USB can take longer.",
+      "ready": "Model prepared",
+      "failed": "The model could not be prepared. Your draft is kept."
+    },
+    "i18n/model-storage:labels": {
+      "0": "Available on model drive",
+      "1": "Size unavailable from source"
+    },
+    "i18n/model-storage:review": {
+      "0": "Checking files and disk space…",
+      "1": "Free up {size} on the model drive to download.",
+      "2": "Includes the vision projector.",
+      "3": "File",
+      "4": "Disk space isn’t checked by this service."
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "Thinking",
+      "audio": "Preparing audio"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "Send messages with Enter",
+      "recent": "Show recent chats on Home",
+      "expanded": "Always open the Quick Window expanded",
+      "modifier": "Ctrl+Enter or ⌘+Enter to send"
     }
   },
   "id": {
@@ -19125,7 +19825,8 @@
       "5": "File imported. Runtime compatibility is not yet verified.",
       "6": "Choose one .gguf file between 1 MiB and 32 GiB. Split files and projectors are not supported here.",
       "7": "The import was not confirmed. Inspect installed models before trying again.",
-      "8": "Refresh installed models"
+      "8": "Refresh installed models",
+      "9": "Finishing import…"
     },
     "i18n/model-library:legacy": {
       "0": "Unpinned revision",
@@ -19661,7 +20362,15 @@
       "approvalPolicy": "Action approvals",
       "askEveryTime": "Ask every time",
       "scopedChanges": "Approve scoped changes",
-      "fullTask": "Full task access"
+      "fullTask": "Full task access",
+      "startupPreparing": "Preparing your model",
+      "startupPreparingBody": "Getting your first reply ready. Loading from USB can take about a minute.",
+      "startupOpenPreparing": "Open workspace while preparing",
+      "startupOpen": "Open workspace",
+      "startupRetryModel": "Retry preparation",
+      "startupOpeningBody": "Restoring your workspace and getting things ready.",
+      "startupSlowBody": "Still preparing. Larger models and USB drives can take longer.",
+      "startupModelFailed": "The model could not be prepared. You can retry or open your workspace."
     },
     "desktop/folder-trust": {
       "manage": "Manage remembered folders…",
@@ -19940,6 +20649,67 @@
     },
     "i18n/talk:interruption": {
       "": "Tap the microphone to interrupt playback."
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "Archive finished work",
+      "1": "Move {count} finished entries to Archived? You can restore them there. Your conversations stay available in Chat.",
+      "2": "{count} entries could not be archived. Review them and try again.",
+      "3": "This entry belongs to a conversation. Its history is kept with the chat."
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "Custom chat instructions",
+      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "sampling": "Sampling",
+      "temperature": "Temperature",
+      "defaults": "Default",
+      "reset": "Reset to defaults",
+      "help": "Lower temperature gives more predictable replies. Top P limits the pool of possible next words. Native text workers use their own sampling settings."
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "Edit message",
+      "again": "Send again",
+      "hint": "Send the revision as a new message in this chat.",
+      "image": "This model can’t read images.",
+      "use": "Use {model}",
+      "get": "Get an image model"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "Remove folder from chat"
+    },
+    "i18n/library-entry:first": {
+      "title": "Add your first document",
+      "hint": "Choose a file or drop it here to read it and ask questions in Chat."
+    },
+    "i18n/library-entry:entry": {
+      "drop": "Drop documents here",
+      "pending": "Your files are ready. Enable document search above to continue."
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "Preparing your model…",
+      "hint": "You can write your message while it loads. Loading from USB can take longer.",
+      "ready": "Model prepared",
+      "failed": "The model could not be prepared. Your draft is kept."
+    },
+    "i18n/model-storage:labels": {
+      "0": "Available on model drive",
+      "1": "Size unavailable from source"
+    },
+    "i18n/model-storage:review": {
+      "0": "Checking files and disk space…",
+      "1": "Free up {size} on the model drive to download.",
+      "2": "Includes the vision projector.",
+      "3": "File",
+      "4": "Disk space isn’t checked by this service."
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "Thinking",
+      "audio": "Preparing audio"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "Send messages with Enter",
+      "recent": "Show recent chats on Home",
+      "expanded": "Always open the Quick Window expanded",
+      "modifier": "Ctrl+Enter or ⌘+Enter to send"
     }
   },
   "vi": {
@@ -20938,7 +21708,8 @@
       "5": "File imported. Runtime compatibility is not yet verified.",
       "6": "Choose one .gguf file between 1 MiB and 32 GiB. Split files and projectors are not supported here.",
       "7": "The import was not confirmed. Inspect installed models before trying again.",
-      "8": "Refresh installed models"
+      "8": "Refresh installed models",
+      "9": "Finishing import…"
     },
     "i18n/model-library:legacy": {
       "0": "Unpinned revision",
@@ -21474,7 +22245,15 @@
       "approvalPolicy": "Action approvals",
       "askEveryTime": "Ask every time",
       "scopedChanges": "Approve scoped changes",
-      "fullTask": "Full task access"
+      "fullTask": "Full task access",
+      "startupPreparing": "Preparing your model",
+      "startupPreparingBody": "Getting your first reply ready. Loading from USB can take about a minute.",
+      "startupOpenPreparing": "Open workspace while preparing",
+      "startupOpen": "Open workspace",
+      "startupRetryModel": "Retry preparation",
+      "startupOpeningBody": "Restoring your workspace and getting things ready.",
+      "startupSlowBody": "Still preparing. Larger models and USB drives can take longer.",
+      "startupModelFailed": "The model could not be prepared. You can retry or open your workspace."
     },
     "desktop/folder-trust": {
       "manage": "Manage remembered folders…",
@@ -21753,6 +22532,67 @@
     },
     "i18n/talk:interruption": {
       "": "Tap the microphone to interrupt playback."
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "Archive finished work",
+      "1": "Move {count} finished entries to Archived? You can restore them there. Your conversations stay available in Chat.",
+      "2": "{count} entries could not be archived. Review them and try again.",
+      "3": "This entry belongs to a conversation. Its history is kept with the chat."
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "Custom chat instructions",
+      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "sampling": "Sampling",
+      "temperature": "Temperature",
+      "defaults": "Default",
+      "reset": "Reset to defaults",
+      "help": "Lower temperature gives more predictable replies. Top P limits the pool of possible next words. Native text workers use their own sampling settings."
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "Edit message",
+      "again": "Send again",
+      "hint": "Send the revision as a new message in this chat.",
+      "image": "This model can’t read images.",
+      "use": "Use {model}",
+      "get": "Get an image model"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "Remove folder from chat"
+    },
+    "i18n/library-entry:first": {
+      "title": "Add your first document",
+      "hint": "Choose a file or drop it here to read it and ask questions in Chat."
+    },
+    "i18n/library-entry:entry": {
+      "drop": "Drop documents here",
+      "pending": "Your files are ready. Enable document search above to continue."
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "Preparing your model…",
+      "hint": "You can write your message while it loads. Loading from USB can take longer.",
+      "ready": "Model prepared",
+      "failed": "The model could not be prepared. Your draft is kept."
+    },
+    "i18n/model-storage:labels": {
+      "0": "Available on model drive",
+      "1": "Size unavailable from source"
+    },
+    "i18n/model-storage:review": {
+      "0": "Checking files and disk space…",
+      "1": "Free up {size} on the model drive to download.",
+      "2": "Includes the vision projector.",
+      "3": "File",
+      "4": "Disk space isn’t checked by this service."
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "Thinking",
+      "audio": "Preparing audio"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "Send messages with Enter",
+      "recent": "Show recent chats on Home",
+      "expanded": "Always open the Quick Window expanded",
+      "modifier": "Ctrl+Enter or ⌘+Enter to send"
     }
   },
   "hi": {
@@ -22751,7 +23591,8 @@
       "5": "File imported. Runtime compatibility is not yet verified.",
       "6": "Choose one .gguf file between 1 MiB and 32 GiB. Split files and projectors are not supported here.",
       "7": "The import was not confirmed. Inspect installed models before trying again.",
-      "8": "Refresh installed models"
+      "8": "Refresh installed models",
+      "9": "Finishing import…"
     },
     "i18n/model-library:legacy": {
       "0": "Unpinned revision",
@@ -23287,7 +24128,15 @@
       "approvalPolicy": "Action approvals",
       "askEveryTime": "Ask every time",
       "scopedChanges": "Approve scoped changes",
-      "fullTask": "Full task access"
+      "fullTask": "Full task access",
+      "startupPreparing": "Preparing your model",
+      "startupPreparingBody": "Getting your first reply ready. Loading from USB can take about a minute.",
+      "startupOpenPreparing": "Open workspace while preparing",
+      "startupOpen": "Open workspace",
+      "startupRetryModel": "Retry preparation",
+      "startupOpeningBody": "Restoring your workspace and getting things ready.",
+      "startupSlowBody": "Still preparing. Larger models and USB drives can take longer.",
+      "startupModelFailed": "The model could not be prepared. You can retry or open your workspace."
     },
     "desktop/folder-trust": {
       "manage": "Manage remembered folders…",
@@ -23566,6 +24415,67 @@
     },
     "i18n/talk:interruption": {
       "": "Tap the microphone to interrupt playback."
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "Archive finished work",
+      "1": "Move {count} finished entries to Archived? You can restore them there. Your conversations stay available in Chat.",
+      "2": "{count} entries could not be archived. Review them and try again.",
+      "3": "This entry belongs to a conversation. Its history is kept with the chat."
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "Custom chat instructions",
+      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "sampling": "Sampling",
+      "temperature": "Temperature",
+      "defaults": "Default",
+      "reset": "Reset to defaults",
+      "help": "Lower temperature gives more predictable replies. Top P limits the pool of possible next words. Native text workers use their own sampling settings."
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "Edit message",
+      "again": "Send again",
+      "hint": "Send the revision as a new message in this chat.",
+      "image": "This model can’t read images.",
+      "use": "Use {model}",
+      "get": "Get an image model"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "Remove folder from chat"
+    },
+    "i18n/library-entry:first": {
+      "title": "Add your first document",
+      "hint": "Choose a file or drop it here to read it and ask questions in Chat."
+    },
+    "i18n/library-entry:entry": {
+      "drop": "Drop documents here",
+      "pending": "Your files are ready. Enable document search above to continue."
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "Preparing your model…",
+      "hint": "You can write your message while it loads. Loading from USB can take longer.",
+      "ready": "Model prepared",
+      "failed": "The model could not be prepared. Your draft is kept."
+    },
+    "i18n/model-storage:labels": {
+      "0": "Available on model drive",
+      "1": "Size unavailable from source"
+    },
+    "i18n/model-storage:review": {
+      "0": "Checking files and disk space…",
+      "1": "Free up {size} on the model drive to download.",
+      "2": "Includes the vision projector.",
+      "3": "File",
+      "4": "Disk space isn’t checked by this service."
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "Thinking",
+      "audio": "Preparing audio"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "Send messages with Enter",
+      "recent": "Show recent chats on Home",
+      "expanded": "Always open the Quick Window expanded",
+      "modifier": "Ctrl+Enter or ⌘+Enter to send"
     }
   },
   "bn": {
@@ -24546,7 +25456,8 @@
       "5": "File imported. Runtime compatibility is not yet verified.",
       "6": "Choose one .gguf file between 1 MiB and 32 GiB. Split files and projectors are not supported here.",
       "7": "The import was not confirmed. Inspect installed models before trying again.",
-      "8": "Refresh installed models"
+      "8": "Refresh installed models",
+      "9": "Finishing import…"
     },
     "i18n/model-library:legacy": {
       "0": "Unpinned revision",
@@ -25067,7 +25978,15 @@
       "approvalPolicy": "Action approvals",
       "askEveryTime": "Ask every time",
       "scopedChanges": "Approve scoped changes",
-      "fullTask": "Full task access"
+      "fullTask": "Full task access",
+      "startupPreparing": "Preparing your model",
+      "startupPreparingBody": "Getting your first reply ready. Loading from USB can take about a minute.",
+      "startupOpenPreparing": "Open workspace while preparing",
+      "startupOpen": "Open workspace",
+      "startupRetryModel": "Retry preparation",
+      "startupOpeningBody": "Restoring your workspace and getting things ready.",
+      "startupSlowBody": "Still preparing. Larger models and USB drives can take longer.",
+      "startupModelFailed": "The model could not be prepared. You can retry or open your workspace."
     },
     "desktop/folder-trust": {
       "manage": "Manage remembered folders…",
@@ -25379,6 +26298,67 @@
     },
     "i18n/talk:interruption": {
       "": "Tap the microphone to interrupt playback."
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "Archive finished work",
+      "1": "Move {count} finished entries to Archived? You can restore them there. Your conversations stay available in Chat.",
+      "2": "{count} entries could not be archived. Review them and try again.",
+      "3": "This entry belongs to a conversation. Its history is kept with the chat."
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "Custom chat instructions",
+      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "sampling": "Sampling",
+      "temperature": "Temperature",
+      "defaults": "Default",
+      "reset": "Reset to defaults",
+      "help": "Lower temperature gives more predictable replies. Top P limits the pool of possible next words. Native text workers use their own sampling settings."
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "Edit message",
+      "again": "Send again",
+      "hint": "Send the revision as a new message in this chat.",
+      "image": "This model can’t read images.",
+      "use": "Use {model}",
+      "get": "Get an image model"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "Remove folder from chat"
+    },
+    "i18n/library-entry:first": {
+      "title": "Add your first document",
+      "hint": "Choose a file or drop it here to read it and ask questions in Chat."
+    },
+    "i18n/library-entry:entry": {
+      "drop": "Drop documents here",
+      "pending": "Your files are ready. Enable document search above to continue."
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "Preparing your model…",
+      "hint": "You can write your message while it loads. Loading from USB can take longer.",
+      "ready": "Model prepared",
+      "failed": "The model could not be prepared. Your draft is kept."
+    },
+    "i18n/model-storage:labels": {
+      "0": "Available on model drive",
+      "1": "Size unavailable from source"
+    },
+    "i18n/model-storage:review": {
+      "0": "Checking files and disk space…",
+      "1": "Free up {size} on the model drive to download.",
+      "2": "Includes the vision projector.",
+      "3": "File",
+      "4": "Disk space isn’t checked by this service."
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "Thinking",
+      "audio": "Preparing audio"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "Send messages with Enter",
+      "recent": "Show recent chats on Home",
+      "expanded": "Always open the Quick Window expanded",
+      "modifier": "Ctrl+Enter or ⌘+Enter to send"
     }
   },
   "ta": {
@@ -26377,7 +27357,8 @@
       "5": "File imported. Runtime compatibility is not yet verified.",
       "6": "Choose one .gguf file between 1 MiB and 32 GiB. Split files and projectors are not supported here.",
       "7": "The import was not confirmed. Inspect installed models before trying again.",
-      "8": "Refresh installed models"
+      "8": "Refresh installed models",
+      "9": "Finishing import…"
     },
     "i18n/model-library:legacy": {
       "0": "Unpinned revision",
@@ -26913,7 +27894,15 @@
       "workspaceCommands": "Read/edit files and run trusted project commands with your OS account’s authority. Commands are NOT sandboxed.",
       "resetZoom": "Reset zoom",
       "zoomIn": "Zoom in",
-      "zoomOut": "Zoom out"
+      "zoomOut": "Zoom out",
+      "startupPreparing": "Preparing your model",
+      "startupPreparingBody": "Getting your first reply ready. Loading from USB can take about a minute.",
+      "startupOpenPreparing": "Open workspace while preparing",
+      "startupOpen": "Open workspace",
+      "startupRetryModel": "Retry preparation",
+      "startupOpeningBody": "Restoring your workspace and getting things ready.",
+      "startupSlowBody": "Still preparing. Larger models and USB drives can take longer.",
+      "startupModelFailed": "The model could not be prepared. You can retry or open your workspace."
     },
     "desktop/folder-trust": {
       "manage": "Manage remembered folders…",
@@ -27192,6 +28181,67 @@
     },
     "i18n/talk:interruption": {
       "": "Tap the microphone to interrupt playback."
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "Archive finished work",
+      "1": "Move {count} finished entries to Archived? You can restore them there. Your conversations stay available in Chat.",
+      "2": "{count} entries could not be archived. Review them and try again.",
+      "3": "This entry belongs to a conversation. Its history is kept with the chat."
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "Custom chat instructions",
+      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "sampling": "Sampling",
+      "temperature": "Temperature",
+      "defaults": "Default",
+      "reset": "Reset to defaults",
+      "help": "Lower temperature gives more predictable replies. Top P limits the pool of possible next words. Native text workers use their own sampling settings."
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "Edit message",
+      "again": "Send again",
+      "hint": "Send the revision as a new message in this chat.",
+      "image": "This model can’t read images.",
+      "use": "Use {model}",
+      "get": "Get an image model"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "Remove folder from chat"
+    },
+    "i18n/library-entry:first": {
+      "title": "Add your first document",
+      "hint": "Choose a file or drop it here to read it and ask questions in Chat."
+    },
+    "i18n/library-entry:entry": {
+      "drop": "Drop documents here",
+      "pending": "Your files are ready. Enable document search above to continue."
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "Preparing your model…",
+      "hint": "You can write your message while it loads. Loading from USB can take longer.",
+      "ready": "Model prepared",
+      "failed": "The model could not be prepared. Your draft is kept."
+    },
+    "i18n/model-storage:labels": {
+      "0": "Available on model drive",
+      "1": "Size unavailable from source"
+    },
+    "i18n/model-storage:review": {
+      "0": "Checking files and disk space…",
+      "1": "Free up {size} on the model drive to download.",
+      "2": "Includes the vision projector.",
+      "3": "File",
+      "4": "Disk space isn’t checked by this service."
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "Thinking",
+      "audio": "Preparing audio"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "Send messages with Enter",
+      "recent": "Show recent chats on Home",
+      "expanded": "Always open the Quick Window expanded",
+      "modifier": "Ctrl+Enter or ⌘+Enter to send"
     }
   },
   "th": {
@@ -28190,7 +29240,8 @@
       "5": "File imported. Runtime compatibility is not yet verified.",
       "6": "Choose one .gguf file between 1 MiB and 32 GiB. Split files and projectors are not supported here.",
       "7": "The import was not confirmed. Inspect installed models before trying again.",
-      "8": "Refresh installed models"
+      "8": "Refresh installed models",
+      "9": "Finishing import…"
     },
     "i18n/model-library:legacy": {
       "0": "Unpinned revision",
@@ -28726,7 +29777,15 @@
       "approvalPolicy": "Action approvals",
       "askEveryTime": "Ask every time",
       "scopedChanges": "Approve scoped changes",
-      "fullTask": "Full task access"
+      "fullTask": "Full task access",
+      "startupPreparing": "Preparing your model",
+      "startupPreparingBody": "Getting your first reply ready. Loading from USB can take about a minute.",
+      "startupOpenPreparing": "Open workspace while preparing",
+      "startupOpen": "Open workspace",
+      "startupRetryModel": "Retry preparation",
+      "startupOpeningBody": "Restoring your workspace and getting things ready.",
+      "startupSlowBody": "Still preparing. Larger models and USB drives can take longer.",
+      "startupModelFailed": "The model could not be prepared. You can retry or open your workspace."
     },
     "desktop/folder-trust": {
       "manage": "Manage remembered folders…",
@@ -29005,6 +30064,67 @@
     },
     "i18n/talk:interruption": {
       "": "Tap the microphone to interrupt playback."
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "Archive finished work",
+      "1": "Move {count} finished entries to Archived? You can restore them there. Your conversations stay available in Chat.",
+      "2": "{count} entries could not be archived. Review them and try again.",
+      "3": "This entry belongs to a conversation. Its history is kept with the chat."
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "Custom chat instructions",
+      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "sampling": "Sampling",
+      "temperature": "Temperature",
+      "defaults": "Default",
+      "reset": "Reset to defaults",
+      "help": "Lower temperature gives more predictable replies. Top P limits the pool of possible next words. Native text workers use their own sampling settings."
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "Edit message",
+      "again": "Send again",
+      "hint": "Send the revision as a new message in this chat.",
+      "image": "This model can’t read images.",
+      "use": "Use {model}",
+      "get": "Get an image model"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "Remove folder from chat"
+    },
+    "i18n/library-entry:first": {
+      "title": "Add your first document",
+      "hint": "Choose a file or drop it here to read it and ask questions in Chat."
+    },
+    "i18n/library-entry:entry": {
+      "drop": "Drop documents here",
+      "pending": "Your files are ready. Enable document search above to continue."
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "Preparing your model…",
+      "hint": "You can write your message while it loads. Loading from USB can take longer.",
+      "ready": "Model prepared",
+      "failed": "The model could not be prepared. Your draft is kept."
+    },
+    "i18n/model-storage:labels": {
+      "0": "Available on model drive",
+      "1": "Size unavailable from source"
+    },
+    "i18n/model-storage:review": {
+      "0": "Checking files and disk space…",
+      "1": "Free up {size} on the model drive to download.",
+      "2": "Includes the vision projector.",
+      "3": "File",
+      "4": "Disk space isn’t checked by this service."
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "Thinking",
+      "audio": "Preparing audio"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "Send messages with Enter",
+      "recent": "Show recent chats on Home",
+      "expanded": "Always open the Quick Window expanded",
+      "modifier": "Ctrl+Enter or ⌘+Enter to send"
     }
   },
   "fil": {
@@ -29991,7 +31111,8 @@
       "5": "File imported. Runtime compatibility is not yet verified.",
       "6": "Choose one .gguf file between 1 MiB and 32 GiB. Split files and projectors are not supported here.",
       "7": "The import was not confirmed. Inspect installed models before trying again.",
-      "8": "Refresh installed models"
+      "8": "Refresh installed models",
+      "9": "Finishing import…"
     },
     "i18n/model-library:legacy": {
       "0": "Unpinned revision",
@@ -30516,7 +31637,15 @@
       "approvalPolicy": "Action approvals",
       "askEveryTime": "Ask every time",
       "scopedChanges": "Approve scoped changes",
-      "fullTask": "Full task access"
+      "fullTask": "Full task access",
+      "startupPreparing": "Preparing your model",
+      "startupPreparingBody": "Getting your first reply ready. Loading from USB can take about a minute.",
+      "startupOpenPreparing": "Open workspace while preparing",
+      "startupOpen": "Open workspace",
+      "startupRetryModel": "Retry preparation",
+      "startupOpeningBody": "Restoring your workspace and getting things ready.",
+      "startupSlowBody": "Still preparing. Larger models and USB drives can take longer.",
+      "startupModelFailed": "The model could not be prepared. You can retry or open your workspace."
     },
     "desktop/folder-trust": {
       "manage": "Manage remembered folders…",
@@ -30818,6 +31947,67 @@
     },
     "i18n/talk:interruption": {
       "": "Tap the microphone to interrupt playback."
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "Archive finished work",
+      "1": "Move {count} finished entries to Archived? You can restore them there. Your conversations stay available in Chat.",
+      "2": "{count} entries could not be archived. Review them and try again.",
+      "3": "This entry belongs to a conversation. Its history is kept with the chat."
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "Custom chat instructions",
+      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "sampling": "Sampling",
+      "temperature": "Temperature",
+      "defaults": "Default",
+      "reset": "Reset to defaults",
+      "help": "Lower temperature gives more predictable replies. Top P limits the pool of possible next words. Native text workers use their own sampling settings."
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "Edit message",
+      "again": "Send again",
+      "hint": "Send the revision as a new message in this chat.",
+      "image": "This model can’t read images.",
+      "use": "Use {model}",
+      "get": "Get an image model"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "Remove folder from chat"
+    },
+    "i18n/library-entry:first": {
+      "title": "Add your first document",
+      "hint": "Choose a file or drop it here to read it and ask questions in Chat."
+    },
+    "i18n/library-entry:entry": {
+      "drop": "Drop documents here",
+      "pending": "Your files are ready. Enable document search above to continue."
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "Preparing your model…",
+      "hint": "You can write your message while it loads. Loading from USB can take longer.",
+      "ready": "Model prepared",
+      "failed": "The model could not be prepared. Your draft is kept."
+    },
+    "i18n/model-storage:labels": {
+      "0": "Available on model drive",
+      "1": "Size unavailable from source"
+    },
+    "i18n/model-storage:review": {
+      "0": "Checking files and disk space…",
+      "1": "Free up {size} on the model drive to download.",
+      "2": "Includes the vision projector.",
+      "3": "File",
+      "4": "Disk space isn’t checked by this service."
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "Thinking",
+      "audio": "Preparing audio"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "Send messages with Enter",
+      "recent": "Show recent chats on Home",
+      "expanded": "Always open the Quick Window expanded",
+      "modifier": "Ctrl+Enter or ⌘+Enter to send"
     }
   },
   "ur": {
@@ -31804,7 +32994,8 @@
       "5": "File imported. Runtime compatibility is not yet verified.",
       "6": "Choose one .gguf file between 1 MiB and 32 GiB. Split files and projectors are not supported here.",
       "7": "The import was not confirmed. Inspect installed models before trying again.",
-      "8": "Refresh installed models"
+      "8": "Refresh installed models",
+      "9": "Finishing import…"
     },
     "i18n/model-library:providerDetails": {
       "0": "Provider status",
@@ -32333,7 +33524,15 @@
       "approvalPolicy": "Action approvals",
       "askEveryTime": "Ask every time",
       "scopedChanges": "Approve scoped changes",
-      "fullTask": "Full task access"
+      "fullTask": "Full task access",
+      "startupPreparing": "Preparing your model",
+      "startupPreparingBody": "Getting your first reply ready. Loading from USB can take about a minute.",
+      "startupOpenPreparing": "Open workspace while preparing",
+      "startupOpen": "Open workspace",
+      "startupRetryModel": "Retry preparation",
+      "startupOpeningBody": "Restoring your workspace and getting things ready.",
+      "startupSlowBody": "Still preparing. Larger models and USB drives can take longer.",
+      "startupModelFailed": "The model could not be prepared. You can retry or open your workspace."
     },
     "desktop/folder-trust": {
       "manage": "Manage remembered folders…",
@@ -32631,6 +33830,67 @@
     },
     "i18n/talk:interruption": {
       "": "Tap the microphone to interrupt playback."
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "Archive finished work",
+      "1": "Move {count} finished entries to Archived? You can restore them there. Your conversations stay available in Chat.",
+      "2": "{count} entries could not be archived. Review them and try again.",
+      "3": "This entry belongs to a conversation. Its history is kept with the chat."
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "Custom chat instructions",
+      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "sampling": "Sampling",
+      "temperature": "Temperature",
+      "defaults": "Default",
+      "reset": "Reset to defaults",
+      "help": "Lower temperature gives more predictable replies. Top P limits the pool of possible next words. Native text workers use their own sampling settings."
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "Edit message",
+      "again": "Send again",
+      "hint": "Send the revision as a new message in this chat.",
+      "image": "This model can’t read images.",
+      "use": "Use {model}",
+      "get": "Get an image model"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "Remove folder from chat"
+    },
+    "i18n/library-entry:first": {
+      "title": "Add your first document",
+      "hint": "Choose a file or drop it here to read it and ask questions in Chat."
+    },
+    "i18n/library-entry:entry": {
+      "drop": "Drop documents here",
+      "pending": "Your files are ready. Enable document search above to continue."
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "Preparing your model…",
+      "hint": "You can write your message while it loads. Loading from USB can take longer.",
+      "ready": "Model prepared",
+      "failed": "The model could not be prepared. Your draft is kept."
+    },
+    "i18n/model-storage:labels": {
+      "0": "Available on model drive",
+      "1": "Size unavailable from source"
+    },
+    "i18n/model-storage:review": {
+      "0": "Checking files and disk space…",
+      "1": "Free up {size} on the model drive to download.",
+      "2": "Includes the vision projector.",
+      "3": "File",
+      "4": "Disk space isn’t checked by this service."
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "Thinking",
+      "audio": "Preparing audio"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "Send messages with Enter",
+      "recent": "Show recent chats on Home",
+      "expanded": "Always open the Quick Window expanded",
+      "modifier": "Ctrl+Enter or ⌘+Enter to send"
     }
   },
   "fa": {
@@ -33629,7 +34889,8 @@
       "5": "File imported. Runtime compatibility is not yet verified.",
       "6": "Choose one .gguf file between 1 MiB and 32 GiB. Split files and projectors are not supported here.",
       "7": "The import was not confirmed. Inspect installed models before trying again.",
-      "8": "Refresh installed models"
+      "8": "Refresh installed models",
+      "9": "Finishing import…"
     },
     "i18n/model-library:legacy": {
       "0": "Unpinned revision",
@@ -34153,7 +35414,15 @@
       "approvalPolicy": "Action approvals",
       "askEveryTime": "Ask every time",
       "scopedChanges": "Approve scoped changes",
-      "fullTask": "Full task access"
+      "fullTask": "Full task access",
+      "startupPreparing": "Preparing your model",
+      "startupPreparingBody": "Getting your first reply ready. Loading from USB can take about a minute.",
+      "startupOpenPreparing": "Open workspace while preparing",
+      "startupOpen": "Open workspace",
+      "startupRetryModel": "Retry preparation",
+      "startupOpeningBody": "Restoring your workspace and getting things ready.",
+      "startupSlowBody": "Still preparing. Larger models and USB drives can take longer.",
+      "startupModelFailed": "The model could not be prepared. You can retry or open your workspace."
     },
     "desktop/folder-trust": {
       "manage": "Manage remembered folders…",
@@ -34444,6 +35713,67 @@
     },
     "i18n/talk:interruption": {
       "": "Tap the microphone to interrupt playback."
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "Archive finished work",
+      "1": "Move {count} finished entries to Archived? You can restore them there. Your conversations stay available in Chat.",
+      "2": "{count} entries could not be archived. Review them and try again.",
+      "3": "This entry belongs to a conversation. Its history is kept with the chat."
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "Custom chat instructions",
+      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "sampling": "Sampling",
+      "temperature": "Temperature",
+      "defaults": "Default",
+      "reset": "Reset to defaults",
+      "help": "Lower temperature gives more predictable replies. Top P limits the pool of possible next words. Native text workers use their own sampling settings."
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "Edit message",
+      "again": "Send again",
+      "hint": "Send the revision as a new message in this chat.",
+      "image": "This model can’t read images.",
+      "use": "Use {model}",
+      "get": "Get an image model"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "Remove folder from chat"
+    },
+    "i18n/library-entry:first": {
+      "title": "Add your first document",
+      "hint": "Choose a file or drop it here to read it and ask questions in Chat."
+    },
+    "i18n/library-entry:entry": {
+      "drop": "Drop documents here",
+      "pending": "Your files are ready. Enable document search above to continue."
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "Preparing your model…",
+      "hint": "You can write your message while it loads. Loading from USB can take longer.",
+      "ready": "Model prepared",
+      "failed": "The model could not be prepared. Your draft is kept."
+    },
+    "i18n/model-storage:labels": {
+      "0": "Available on model drive",
+      "1": "Size unavailable from source"
+    },
+    "i18n/model-storage:review": {
+      "0": "Checking files and disk space…",
+      "1": "Free up {size} on the model drive to download.",
+      "2": "Includes the vision projector.",
+      "3": "File",
+      "4": "Disk space isn’t checked by this service."
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "Thinking",
+      "audio": "Preparing audio"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "Send messages with Enter",
+      "recent": "Show recent chats on Home",
+      "expanded": "Always open the Quick Window expanded",
+      "modifier": "Ctrl+Enter or ⌘+Enter to send"
     }
   },
   "he": {
@@ -35442,7 +36772,8 @@
       "5": "File imported. Runtime compatibility is not yet verified.",
       "6": "Choose one .gguf file between 1 MiB and 32 GiB. Split files and projectors are not supported here.",
       "7": "The import was not confirmed. Inspect installed models before trying again.",
-      "8": "Refresh installed models"
+      "8": "Refresh installed models",
+      "9": "Finishing import…"
     },
     "i18n/model-library:legacy": {
       "0": "Unpinned revision",
@@ -35946,7 +37277,15 @@
       "redo": "Redo",
       "selectAll": "Select all",
       "zoomIn": "Zoom in",
-      "approvalPolicy": "Action approvals"
+      "approvalPolicy": "Action approvals",
+      "startupPreparing": "Preparing your model",
+      "startupPreparingBody": "Getting your first reply ready. Loading from USB can take about a minute.",
+      "startupOpenPreparing": "Open workspace while preparing",
+      "startupOpen": "Open workspace",
+      "startupRetryModel": "Retry preparation",
+      "startupOpeningBody": "Restoring your workspace and getting things ready.",
+      "startupSlowBody": "Still preparing. Larger models and USB drives can take longer.",
+      "startupModelFailed": "The model could not be prepared. You can retry or open your workspace."
     },
     "desktop/folder-trust": {
       "remember": "Remember this exact folder, account, service and permission level",
@@ -36257,6 +37596,67 @@
     },
     "i18n/talk:interruption": {
       "": "Tap the microphone to interrupt playback."
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "Archive finished work",
+      "1": "Move {count} finished entries to Archived? You can restore them there. Your conversations stay available in Chat.",
+      "2": "{count} entries could not be archived. Review them and try again.",
+      "3": "This entry belongs to a conversation. Its history is kept with the chat."
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "Custom chat instructions",
+      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "sampling": "Sampling",
+      "temperature": "Temperature",
+      "defaults": "Default",
+      "reset": "Reset to defaults",
+      "help": "Lower temperature gives more predictable replies. Top P limits the pool of possible next words. Native text workers use their own sampling settings."
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "Edit message",
+      "again": "Send again",
+      "hint": "Send the revision as a new message in this chat.",
+      "image": "This model can’t read images.",
+      "use": "Use {model}",
+      "get": "Get an image model"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "Remove folder from chat"
+    },
+    "i18n/library-entry:first": {
+      "title": "Add your first document",
+      "hint": "Choose a file or drop it here to read it and ask questions in Chat."
+    },
+    "i18n/library-entry:entry": {
+      "drop": "Drop documents here",
+      "pending": "Your files are ready. Enable document search above to continue."
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "Preparing your model…",
+      "hint": "You can write your message while it loads. Loading from USB can take longer.",
+      "ready": "Model prepared",
+      "failed": "The model could not be prepared. Your draft is kept."
+    },
+    "i18n/model-storage:labels": {
+      "0": "Available on model drive",
+      "1": "Size unavailable from source"
+    },
+    "i18n/model-storage:review": {
+      "0": "Checking files and disk space…",
+      "1": "Free up {size} on the model drive to download.",
+      "2": "Includes the vision projector.",
+      "3": "File",
+      "4": "Disk space isn’t checked by this service."
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "Thinking",
+      "audio": "Preparing audio"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "Send messages with Enter",
+      "recent": "Show recent chats on Home",
+      "expanded": "Always open the Quick Window expanded",
+      "modifier": "Ctrl+Enter or ⌘+Enter to send"
     }
   },
   "fr": {

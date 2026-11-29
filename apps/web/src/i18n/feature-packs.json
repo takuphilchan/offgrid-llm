@@ -1217,7 +1217,8 @@
       "5": "Arquivo importado. A compatibilidade de execução ainda não foi verificada.",
       "6": "Escolha um arquivo .gguf entre 1 MiB e 32 GiB. Arquivos divididos e projetores não são suportados aqui.",
       "7": "A importação não foi confirmada. Inspecione os modelos instalados antes de tentar novamente.",
-      "8": "Atualizar modelos instalados"
+      "8": "Atualizar modelos instalados",
+      "9": "Concluindo a importação…"
     },
     "i18n/model-library:legacy": {
       "0": "Revisão não fixada",
@@ -1626,7 +1627,15 @@
       "approvalPolicy": "Aprovações de ações",
       "askEveryTime": "Perguntar sempre",
       "scopedChanges": "Aprovar alterações com escopo",
-      "fullTask": "Acesso total à tarefa"
+      "fullTask": "Acesso total à tarefa",
+      "startupPreparing": "Preparando seu modelo",
+      "startupPreparingBody": "Preparando a primeira resposta. O carregamento via USB pode levar cerca de um minuto.",
+      "startupOpenPreparing": "Abrir o espaço de trabalho durante a preparação",
+      "startupOpen": "Abrir espaço de trabalho",
+      "startupRetryModel": "Tentar preparar novamente",
+      "startupOpeningBody": "Restaurando o espaço de trabalho e concluindo a preparação.",
+      "startupSlowBody": "A preparação continua. Modelos maiores e unidades USB podem demorar mais.",
+      "startupModelFailed": "Não foi possível preparar o modelo. Tente novamente ou abra o espaço de trabalho."
     },
     "desktop/folder-trust": {
       "manage": "Gerenciar pastas lembradas…",
@@ -2058,6 +2067,67 @@
     },
     "i18n/talk:interruption": {
       "": "Toque no microfone para interromper a reprodução."
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "Arquivar trabalhos concluídos",
+      "1": "Mover {count} registros concluídos para Arquivados? Você pode restaurá-los lá. As conversas continuam disponíveis no Chat.",
+      "2": "Não foi possível arquivar {count} registros. Revise-os e tente novamente.",
+      "3": "Este registro pertence a uma conversa. O histórico fica salvo com ela."
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "Instruções personalizadas do chat",
+      "hint": "Estas instruções valem a partir da próxima mensagem, inclusive em conversas com agentes. Limpe o campo para usar o padrão.",
+      "sampling": "Amostragem",
+      "temperature": "Temperatura",
+      "defaults": "Padrão",
+      "reset": "Restaurar padrões",
+      "help": "Uma temperatura menor gera respostas mais previsíveis. Top P limita as próximas palavras possíveis. Os processos nativos de texto usam suas próprias configurações de amostragem."
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "Editar mensagem",
+      "again": "Enviar novamente",
+      "hint": "Enviar a versão revisada como nova mensagem nesta conversa.",
+      "image": "Este modelo não consegue ler imagens.",
+      "use": "Usar {model}",
+      "get": "Obter um modelo de visão"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "Remover pasta da conversa"
+    },
+    "i18n/library-entry:first": {
+      "title": "Adicione seu primeiro documento",
+      "hint": "Escolha um arquivo ou solte-o aqui para ler e fazer perguntas no Chat."
+    },
+    "i18n/library-entry:entry": {
+      "drop": "Solte os documentos aqui",
+      "pending": "Seus arquivos estão prontos. Ative a busca de documentos acima para continuar."
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "Preparando seu modelo…",
+      "hint": "Você pode escrever enquanto o modelo carrega. Carregar de um dispositivo USB pode demorar mais.",
+      "ready": "Modelo preparado",
+      "failed": "Não foi possível preparar o modelo. Seu rascunho foi mantido."
+    },
+    "i18n/model-storage:labels": {
+      "0": "Espaço disponível no disco dos modelos",
+      "1": "A origem não informa o tamanho"
+    },
+    "i18n/model-storage:review": {
+      "0": "Verificando arquivos e espaço em disco…",
+      "1": "Libere {size} no disco dos modelos para baixar.",
+      "2": "Inclui o projetor de visão.",
+      "3": "Arquivo",
+      "4": "Este serviço não verifica o espaço em disco."
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "Pensando",
+      "audio": "Preparando áudio"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "Enviar mensagens com Enter",
+      "recent": "Mostrar conversas recentes na página inicial",
+      "expanded": "Sempre abrir a janela rápida expandida",
+      "modifier": "Ctrl+Enter ou ⌘+Enter para enviar"
     }
   },
   "pt-PT": {
@@ -3278,7 +3348,8 @@
       "5": "Ficheiro importado. A compatibilidade de execução ainda não foi verificada.",
       "6": "Escolha um ficheiro .gguf entre 1 MiB e 32 GiB. Ficheiros divididos e projetores não são suportados aqui.",
       "7": "A importação não foi confirmada. Inspecione os modelos instalados antes de tentar novamente.",
-      "8": "Atualizar modelos instalados"
+      "8": "Atualizar modelos instalados",
+      "9": "A concluir a importação…"
     },
     "i18n/model-library:legacy": {
       "0": "Revisão não fixada",
@@ -3687,7 +3758,15 @@
       "approvalPolicy": "Aprovações de ações",
       "askEveryTime": "Perguntar sempre",
       "scopedChanges": "Aprovar alterações com âmbito definido",
-      "fullTask": "Acesso total à tarefa"
+      "fullTask": "Acesso total à tarefa",
+      "startupPreparing": "A preparar o modelo",
+      "startupPreparingBody": "A preparar a primeira resposta. O carregamento a partir de USB pode demorar cerca de um minuto.",
+      "startupOpenPreparing": "Abrir o espaço de trabalho durante a preparação",
+      "startupOpen": "Abrir espaço de trabalho",
+      "startupRetryModel": "Voltar a preparar",
+      "startupOpeningBody": "A restaurar e preparar o espaço de trabalho.",
+      "startupSlowBody": "A preparação continua. Os modelos maiores e as unidades USB podem demorar mais.",
+      "startupModelFailed": "Não foi possível preparar o modelo. Pode tentar novamente ou abrir o espaço de trabalho."
     },
     "desktop/folder-trust": {
       "manage": "Gerir pastas memorizadas…",
@@ -4119,6 +4198,67 @@
     },
     "i18n/talk:interruption": {
       "": "Toque no microfone para interromper a reprodução."
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "Arquivar trabalhos concluídos",
+      "1": "Mover {count} entradas concluídas para Arquivados? Pode restaurá-las nessa secção. As conversas continuam disponíveis no Chat.",
+      "2": "Não foi possível arquivar {count} entradas. Reveja-as e tente novamente.",
+      "3": "Esta entrada pertence a uma conversa. O histórico é guardado com a conversa."
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "Instruções personalizadas do chat",
+      "hint": "Aplicam-se a partir da próxima mensagem, incluindo conversas com agentes. Limpe o campo para usar a predefinição.",
+      "sampling": "Amostragem",
+      "temperature": "Temperatura",
+      "defaults": "Predefinição",
+      "reset": "Repor predefinições",
+      "help": "Uma temperatura mais baixa torna as respostas mais previsíveis. Top P limita as palavras que podem surgir a seguir. Os processos de texto nativos usam as suas próprias definições de amostragem."
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "Editar mensagem",
+      "again": "Enviar novamente",
+      "hint": "Enviar a revisão como nova mensagem nesta conversa.",
+      "image": "Este modelo não consegue ler imagens.",
+      "use": "Usar {model}",
+      "get": "Obter um modelo de visão"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "Remover pasta da conversa"
+    },
+    "i18n/library-entry:first": {
+      "title": "Adicione o seu primeiro documento",
+      "hint": "Escolha um ficheiro ou largue-o aqui para o ler e fazer perguntas no Chat."
+    },
+    "i18n/library-entry:entry": {
+      "drop": "Largue os documentos aqui",
+      "pending": "Os ficheiros estão prontos. Ative a pesquisa de documentos acima para continuar."
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "A preparar o modelo…",
+      "hint": "Pode escrever enquanto o modelo é carregado. O carregamento a partir de USB pode demorar mais.",
+      "ready": "Modelo preparado",
+      "failed": "Não foi possível preparar o modelo. O rascunho foi mantido."
+    },
+    "i18n/model-storage:labels": {
+      "0": "Espaço disponível no disco dos modelos",
+      "1": "A origem não indica o tamanho"
+    },
+    "i18n/model-storage:review": {
+      "0": "A verificar ficheiros e espaço em disco…",
+      "1": "Liberte {size} no disco dos modelos para transferir.",
+      "2": "Inclui o projetor de visão.",
+      "3": "Ficheiro",
+      "4": "Este serviço não verifica o espaço em disco."
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "A pensar",
+      "audio": "A preparar o áudio"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "Enviar mensagens com Enter",
+      "recent": "Mostrar conversas recentes na página inicial",
+      "expanded": "Abrir sempre a janela rápida expandida",
+      "modifier": "Ctrl+Enter ou ⌘+Enter para enviar"
     }
   },
   "it": {
@@ -5339,7 +5479,8 @@
       "5": "File importato. La compatibilità di runtime non è ancora verificata.",
       "6": "Scegli un file .gguf tra 1 MiB e 32 GiB. File divisi e proiettori non sono supportati qui.",
       "7": "L'importazione non è stata confermata. Ispeziona i modelli installati prima di riprovare.",
-      "8": "Aggiorna i modelli installati"
+      "8": "Aggiorna i modelli installati",
+      "9": "Completamento dell’importazione…"
     },
     "i18n/model-library:providerDetails": {
       "0": "Stato del provider",
@@ -5748,7 +5889,15 @@
       "approvalPolicy": "Approvazioni delle azioni",
       "askEveryTime": "Chiedi ogni volta",
       "scopedChanges": "Approva modifiche limitate",
-      "fullTask": "Accesso completo al compito"
+      "fullTask": "Accesso completo al compito",
+      "startupPreparing": "Preparazione del modello",
+      "startupPreparingBody": "Preparazione della prima risposta. Il caricamento da USB può richiedere circa un minuto.",
+      "startupOpenPreparing": "Apri l’area di lavoro durante la preparazione",
+      "startupOpen": "Apri area di lavoro",
+      "startupRetryModel": "Riprova la preparazione",
+      "startupOpeningBody": "Ripristino e preparazione dell’area di lavoro.",
+      "startupSlowBody": "La preparazione è ancora in corso. I modelli più grandi e le unità USB possono richiedere più tempo.",
+      "startupModelFailed": "Impossibile preparare il modello. Puoi riprovare o aprire l’area di lavoro."
     },
     "desktop/folder-trust": {
       "manage": "Gestisci cartelle memorizzate…",
@@ -6180,6 +6329,67 @@
     },
     "i18n/talk:interruption": {
       "": "Tocca il microfono per interrompere la riproduzione."
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "Archivia attività completate",
+      "1": "Spostare {count} voci completate in Archivio? Puoi ripristinarle da lì. Le conversazioni restano disponibili in Chat.",
+      "2": "Impossibile archiviare {count} voci. Controllale e riprova.",
+      "3": "Questa voce appartiene a una conversazione. La cronologia viene conservata insieme alla chat."
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "Istruzioni personalizzate per la chat",
+      "hint": "Si applicano dal prossimo messaggio, anche nelle chat con un agente. Lascia vuoto il campo per usare le impostazioni predefinite.",
+      "sampling": "Campionamento",
+      "temperature": "Temperatura",
+      "defaults": "Predefinito",
+      "reset": "Ripristina impostazioni predefinite",
+      "help": "Una temperatura più bassa rende le risposte più prevedibili. Top P limita la scelta della parola successiva. I processi di testo nativi usano impostazioni di campionamento proprie."
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "Modifica messaggio",
+      "again": "Invia di nuovo",
+      "hint": "Invia la versione modificata come nuovo messaggio in questa chat.",
+      "image": "Questo modello non può leggere le immagini.",
+      "use": "Usa {model}",
+      "get": "Ottieni un modello per immagini"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "Rimuovi cartella dalla chat"
+    },
+    "i18n/library-entry:first": {
+      "title": "Aggiungi il tuo primo documento",
+      "hint": "Scegli un file o trascinalo qui per leggerlo e fare domande in Chat."
+    },
+    "i18n/library-entry:entry": {
+      "drop": "Trascina qui i documenti",
+      "pending": "I file sono pronti. Per continuare, attiva la ricerca nei documenti qui sopra."
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "Preparazione del modello…",
+      "hint": "Puoi scrivere mentre il modello si carica. Il caricamento da USB può richiedere più tempo.",
+      "ready": "Modello pronto",
+      "failed": "Impossibile preparare il modello. La bozza è stata conservata."
+    },
+    "i18n/model-storage:labels": {
+      "0": "Spazio disponibile sul disco dei modelli",
+      "1": "La fonte non indica la dimensione"
+    },
+    "i18n/model-storage:review": {
+      "0": "Verifica dei file e dello spazio su disco…",
+      "1": "Libera {size} sul disco dei modelli per scaricare.",
+      "2": "Include il proiettore visivo.",
+      "3": "File",
+      "4": "Questo servizio non verifica lo spazio su disco."
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "Elaborazione",
+      "audio": "Preparazione dell’audio"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "Invia i messaggi con Invio",
+      "recent": "Mostra le chat recenti nella pagina iniziale",
+      "expanded": "Apri sempre la finestra rapida in modalità estesa",
+      "modifier": "Ctrl+Invio o ⌘+Invio per inviare"
     }
   },
   "ru": {
@@ -7400,7 +7610,8 @@
       "5": "Файл импортирован. Совместимость времени выполнения еще не проверена.",
       "6": "Выберите один файл .gguf размером от 1 МиБ до 32 ГиБ. Разделенные файлы и проекторы здесь не поддерживаются.",
       "7": "Импорт не подтвержден. Проверьте установленные модели перед повторной попыткой.",
-      "8": "Обновить установленные модели"
+      "8": "Обновить установленные модели",
+      "9": "Завершение импорта…"
     },
     "i18n/model-library:legacy": {
       "0": "Не закрепленная ревизия",
@@ -7809,7 +8020,15 @@
       "approvalPolicy": "Утверждение действий",
       "askEveryTime": "Спрашивать каждый раз",
       "scopedChanges": "Утвердить ограниченные изменения",
-      "fullTask": "Полный доступ к задаче"
+      "fullTask": "Полный доступ к задаче",
+      "startupPreparing": "Подготовка модели",
+      "startupPreparingBody": "Готовимся к первому ответу. Загрузка с USB может занять около минуты.",
+      "startupOpenPreparing": "Открыть рабочую область во время подготовки",
+      "startupOpen": "Открыть рабочую область",
+      "startupRetryModel": "Повторить подготовку",
+      "startupOpeningBody": "Восстановление и подготовка рабочей области.",
+      "startupSlowBody": "Подготовка продолжается. Большие модели и USB-накопители могут потребовать больше времени.",
+      "startupModelFailed": "Не удалось подготовить модель. Повторите попытку или откройте рабочую область."
     },
     "desktop/folder-trust": {
       "manage": "Управление запомненными папками…",
@@ -8241,6 +8460,67 @@
     },
     "i18n/talk:interruption": {
       "": "Нажмите на микрофон, чтобы прервать воспроизведение."
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "Архивировать завершённые задачи",
+      "1": "Переместить завершённые записи ({count}) в архив? Оттуда их можно восстановить. Переписка останется в чате.",
+      "2": "Не удалось архивировать записи ({count}). Проверьте их и повторите попытку.",
+      "3": "Эта запись относится к беседе. Её история хранится вместе с чатом."
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "Свои инструкции для чата",
+      "hint": "Действуют со следующего сообщения, в том числе в чатах с агентом. Очистите поле, чтобы вернуть настройки по умолчанию.",
+      "sampling": "Сэмплирование",
+      "temperature": "Температура",
+      "defaults": "По умолчанию",
+      "reset": "Восстановить настройки по умолчанию",
+      "help": "Чем ниже температура, тем предсказуемее ответы. Top P ограничивает набор возможных следующих слов. Нативные обработчики текста используют свои настройки сэмплирования."
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "Изменить сообщение",
+      "again": "Отправить ещё раз",
+      "hint": "Отправить исправленный текст как новое сообщение в этом чате.",
+      "image": "Эта модель не распознаёт изображения.",
+      "use": "Использовать {model}",
+      "get": "Скачать модель для изображений"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "Убрать папку из чата"
+    },
+    "i18n/library-entry:first": {
+      "title": "Добавьте первый документ",
+      "hint": "Выберите файл или перетащите его сюда, чтобы прочитать и задать вопросы в чате."
+    },
+    "i18n/library-entry:entry": {
+      "drop": "Перетащите документы сюда",
+      "pending": "Файлы готовы. Включите поиск по документам выше, чтобы продолжить."
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "Подготовка модели…",
+      "hint": "Можно писать сообщение, пока загружается модель. Загрузка с USB может занять больше времени.",
+      "ready": "Модель готова",
+      "failed": "Не удалось подготовить модель. Черновик сохранён."
+    },
+    "i18n/model-storage:labels": {
+      "0": "Свободно на диске моделей",
+      "1": "Источник не указал размер"
+    },
+    "i18n/model-storage:review": {
+      "0": "Проверка файлов и места на диске…",
+      "1": "Для загрузки освободите {size} на диске моделей.",
+      "2": "Включает проектор для изображений.",
+      "3": "Файл",
+      "4": "Этот сервис не проверяет место на диске."
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "Обдумывание ответа",
+      "audio": "Подготовка звука"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "Отправлять сообщения клавишей Enter",
+      "recent": "Показывать недавние чаты на главной",
+      "expanded": "Всегда открывать быстрое окно в развёрнутом виде",
+      "modifier": "Ctrl+Enter или ⌘+Enter для отправки"
     }
   },
   "uk": {
@@ -9461,7 +9741,8 @@
       "5": "Файл імпортовано. Сумісність із середовищем виконання ще не перевірена.",
       "6": "Оберіть один файл .gguf розміром від 1 МіБ до 32 ГБ. Розділені файли та проєктори тут не підтримуються.",
       "7": "Імпорт не підтверджено. Перегляньте встановлені моделі, перш ніж спробувати знову.",
-      "8": "Оновити встановлені моделі"
+      "8": "Оновити встановлені моделі",
+      "9": "Завершення імпорту…"
     },
     "i18n/model-library:legacy": {
       "0": "Незакріплена ревізія",
@@ -9870,7 +10151,15 @@
       "approvalPolicy": "Схвалення дій",
       "askEveryTime": "Запитувати щоразу",
       "scopedChanges": "Схвалити обмежені зміни",
-      "fullTask": "Повний доступ до завдання"
+      "fullTask": "Повний доступ до завдання",
+      "startupPreparing": "Підготовка моделі",
+      "startupPreparingBody": "Готуємося до першої відповіді. Завантаження з USB може тривати близько хвилини.",
+      "startupOpenPreparing": "Відкрити робочий простір під час підготовки",
+      "startupOpen": "Відкрити робочий простір",
+      "startupRetryModel": "Повторити підготовку",
+      "startupOpeningBody": "Відновлення та підготовка робочого простору.",
+      "startupSlowBody": "Підготовка триває. Великі моделі та USB-накопичувачі можуть потребувати більше часу.",
+      "startupModelFailed": "Не вдалося підготувати модель. Спробуйте ще раз або відкрийте робочий простір."
     },
     "desktop/folder-trust": {
       "manage": "Керувати запам'ятованими папками…",
@@ -10302,6 +10591,67 @@
     },
     "i18n/talk:interruption": {
       "": "Натисніть на мікрофон, щоб перервати відтворення."
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "Архівувати завершені завдання",
+      "1": "Перемістити завершені записи ({count}) до архіву? Звідти їх можна відновити. Розмови залишаться в чаті.",
+      "2": "Не вдалося архівувати записи ({count}). Перегляньте їх і спробуйте ще раз.",
+      "3": "Цей запис належить до розмови. Його історія зберігається разом із чатом."
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "Власні інструкції для чату",
+      "hint": "Діють із наступного повідомлення, зокрема в чатах з агентом. Очистьте поле, щоб повернути типові налаштування.",
+      "sampling": "Семплювання",
+      "temperature": "Температура",
+      "defaults": "Типове значення",
+      "reset": "Відновити типові налаштування",
+      "help": "Нижча температура робить відповіді передбачуванішими. Top P обмежує набір можливих наступних слів. Нативні обробники тексту використовують власні налаштування семплювання."
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "Редагувати повідомлення",
+      "again": "Надіслати ще раз",
+      "hint": "Надіслати виправлений текст як нове повідомлення в цьому чаті.",
+      "image": "Ця модель не розпізнає зображень.",
+      "use": "Використати {model}",
+      "get": "Завантажити модель для зображень"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "Прибрати теку з чату"
+    },
+    "i18n/library-entry:first": {
+      "title": "Додайте перший документ",
+      "hint": "Виберіть файл або перетягніть його сюди, щоб прочитати й поставити запитання в чаті."
+    },
+    "i18n/library-entry:entry": {
+      "drop": "Перетягніть документи сюди",
+      "pending": "Файли готові. Щоб продовжити, увімкніть пошук у документах вище."
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "Підготовка моделі…",
+      "hint": "Поки модель завантажується, можна писати повідомлення. Завантаження з USB може тривати довше.",
+      "ready": "Модель готова",
+      "failed": "Не вдалося підготувати модель. Чернетку збережено."
+    },
+    "i18n/model-storage:labels": {
+      "0": "Вільно на диску моделей",
+      "1": "Джерело не вказало розмір"
+    },
+    "i18n/model-storage:review": {
+      "0": "Перевірка файлів і місця на диску…",
+      "1": "Для завантаження звільніть {size} на диску моделей.",
+      "2": "Містить проєктор для зображень.",
+      "3": "Файл",
+      "4": "Цей сервіс не перевіряє місце на диску."
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "Обмірковування відповіді",
+      "audio": "Підготовка звуку"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "Надсилати повідомлення клавішею Enter",
+      "recent": "Показувати нещодавні чати на головній",
+      "expanded": "Завжди відкривати швидке вікно розгорнутим",
+      "modifier": "Ctrl+Enter або ⌘+Enter для надсилання"
     }
   },
   "tr": {
@@ -11522,7 +11872,8 @@
       "5": "Dosya içe aktarıldı. Çalışma zamanı uyumluluğu henüz doğrulanmadı.",
       "6": "1 MiB ile 32 GiB arasında bir .gguf dosyası seçin. Bölünmüş dosyalar ve projektörler burada desteklenmemektedir.",
       "7": "İçe aktarma onaylanmadı. Tekrar denemeden önce yüklü modelleri inceleyin.",
-      "8": "Yüklü modelleri yenile"
+      "8": "Yüklü modelleri yenile",
+      "9": "İçe aktarma tamamlanıyor…"
     },
     "i18n/model-library:legacy": {
       "0": "Sabitlenmemiş revizyon",
@@ -11931,7 +12282,15 @@
       "approvalPolicy": "Eylem onayları",
       "askEveryTime": "Her seferinde sor",
       "scopedChanges": "Kapsamlı değişiklikleri onayla",
-      "fullTask": "Tam görev erişimi"
+      "fullTask": "Tam görev erişimi",
+      "startupPreparing": "Modeliniz hazırlanıyor",
+      "startupPreparingBody": "İlk yanıtınız için hazırlık yapılıyor. USB’den yükleme yaklaşık bir dakika sürebilir.",
+      "startupOpenPreparing": "Hazırlık sürerken çalışma alanını aç",
+      "startupOpen": "Çalışma alanını aç",
+      "startupRetryModel": "Hazırlığı yeniden dene",
+      "startupOpeningBody": "Çalışma alanınız geri yükleniyor ve hazırlanıyor.",
+      "startupSlowBody": "Hazırlık sürüyor. Büyük modeller ve USB sürücüler daha uzun sürebilir.",
+      "startupModelFailed": "Model hazırlanamadı. Yeniden deneyebilir veya çalışma alanınızı açabilirsiniz."
     },
     "desktop/folder-trust": {
       "manage": "Hatırlanan klasörleri yönet...",
@@ -12363,6 +12722,67 @@
     },
     "i18n/talk:interruption": {
       "": "Oynatmayı kesmek için mikrofona dokunun."
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "Tamamlanan işleri arşivle",
+      "1": "Tamamlanan {count} kayıt arşive taşınsın mı? Kayıtları oradan geri yükleyebilirsiniz. Konuşmalarınız Sohbet bölümünde kalır.",
+      "2": "{count} kayıt arşivlenemedi. Kayıtları inceleyip yeniden deneyin.",
+      "3": "Bu kayıt bir konuşmaya ait. Geçmişi sohbetle birlikte saklanır."
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "Özel sohbet talimatları",
+      "hint": "Bir sonraki mesajınızdan itibaren, ajanla yapılan sohbetler dahil, geçerli olur. Varsayılanı kullanmak için alanı temizleyin.",
+      "sampling": "Örnekleme",
+      "temperature": "Sıcaklık",
+      "defaults": "Varsayılan",
+      "reset": "Varsayılanlara dön",
+      "help": "Daha düşük sıcaklık yanıtları daha öngörülebilir kılar. Top P, sıradaki sözcük için seçenekleri sınırlar. Yerel metin işleyicileri kendi örnekleme ayarlarını kullanır."
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "Mesajı düzenle",
+      "again": "Yeniden gönder",
+      "hint": "Düzenlenen metni bu sohbette yeni bir mesaj olarak gönder.",
+      "image": "Bu model görüntüleri okuyamıyor.",
+      "use": "{model} kullan",
+      "get": "Görüntü modeli edin"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "Klasörü sohbetten kaldır"
+    },
+    "i18n/library-entry:first": {
+      "title": "İlk belgenizi ekleyin",
+      "hint": "Bir dosya seçin veya buraya bırakın. Ardından dosyayı okuyabilir ve Sohbet bölümünde soru sorabilirsiniz."
+    },
+    "i18n/library-entry:entry": {
+      "drop": "Belgeleri buraya bırakın",
+      "pending": "Dosyalarınız hazır. Devam etmek için yukarıdan belge aramasını etkinleştirin."
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "Modeliniz hazırlanıyor…",
+      "hint": "Model yüklenirken mesajınızı yazabilirsiniz. USB’den yükleme daha uzun sürebilir.",
+      "ready": "Model hazır",
+      "failed": "Model hazırlanamadı. Taslağınız korundu."
+    },
+    "i18n/model-storage:labels": {
+      "0": "Model sürücüsünde kullanılabilir alan",
+      "1": "Kaynak boyutu belirtmiyor"
+    },
+    "i18n/model-storage:review": {
+      "0": "Dosyalar ve disk alanı denetleniyor…",
+      "1": "İndirmek için model sürücüsünde {size} yer açın.",
+      "2": "Görüntü projektörü dahildir.",
+      "3": "Dosya",
+      "4": "Bu hizmet disk alanını denetlemiyor."
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "Düşünüyor",
+      "audio": "Ses hazırlanıyor"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "Mesajları Enter ile gönder",
+      "recent": "Son sohbetleri ana sayfada göster",
+      "expanded": "Hızlı pencereyi her zaman genişletilmiş aç",
+      "modifier": "Göndermek için Ctrl+Enter veya ⌘+Enter"
     }
   },
   "zh-Hans": {
@@ -13583,7 +14003,8 @@
       "5": "文件已导入。运行时兼容性尚未验证。",
       "6": "请选择一个大小在 1 MiB 到 32 GiB 之间的 .gguf 文件。不支持分卷文件和投影仪。",
       "7": "导入未确认。请检查已安装的模型后再试。",
-      "8": "刷新已安装的模型"
+      "8": "刷新已安装的模型",
+      "9": "正在完成导入…"
     },
     "i18n/model-library:legacy": {
       "0": "未固定版本",
@@ -13992,7 +14413,15 @@
       "approvalPolicy": "操作审批",
       "askEveryTime": "每次都询问",
       "scopedChanges": "批准范围内的更改",
-      "fullTask": "完整任务访问"
+      "fullTask": "完整任务访问",
+      "startupPreparing": "正在准备模型",
+      "startupPreparingBody": "正在为第一次回复做准备。从 USB 加载可能需要约一分钟。",
+      "startupOpenPreparing": "在准备期间打开工作区",
+      "startupOpen": "打开工作区",
+      "startupRetryModel": "重新准备",
+      "startupOpeningBody": "正在恢复工作区并完成准备工作。",
+      "startupSlowBody": "仍在准备中。较大的模型和 USB 驱动器可能需要更长时间。",
+      "startupModelFailed": "无法准备模型。你可以重试或打开工作区。"
     },
     "desktop/folder-trust": {
       "manage": "管理已记住的文件夹…",
@@ -14424,6 +14853,67 @@
     },
     "i18n/talk:interruption": {
       "": "点按麦克风可打断播放。"
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "归档已完成的工作",
+      "1": "将 {count} 条已完成的记录移到归档中？你可以从那里恢复。对话仍保留在聊天中。",
+      "2": "有 {count} 条记录未能归档。请检查后重试。",
+      "3": "此记录属于一个对话，历史记录随对话保存。"
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "自定义聊天指令",
+      "hint": "从下一条消息起生效，包括与智能体的对话。清空此字段即可使用默认设置。",
+      "sampling": "采样",
+      "temperature": "温度",
+      "defaults": "默认",
+      "reset": "恢复默认设置",
+      "help": "温度越低，回复越可预测。Top P 会限制下一个词的候选范围。原生文本处理程序使用自己的采样设置。"
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "编辑消息",
+      "again": "重新发送",
+      "hint": "将修改后的内容作为新消息发送到此对话。",
+      "image": "此模型无法读取图像。",
+      "use": "使用 {model}",
+      "get": "获取视觉模型"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "从对话中移除文件夹"
+    },
+    "i18n/library-entry:first": {
+      "title": "添加第一份文档",
+      "hint": "选择文件或将其拖到此处，即可阅读并在聊天中提问。"
+    },
+    "i18n/library-entry:entry": {
+      "drop": "将文档拖到此处",
+      "pending": "文件已就绪。请在上方启用文档搜索以继续。"
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "正在准备模型…",
+      "hint": "模型加载期间可以先写消息。从 USB 加载可能需要更长时间。",
+      "ready": "模型已就绪",
+      "failed": "无法准备模型。草稿已保留。"
+    },
+    "i18n/model-storage:labels": {
+      "0": "模型所在磁盘的可用空间",
+      "1": "来源未提供大小"
+    },
+    "i18n/model-storage:review": {
+      "0": "正在检查文件和磁盘空间…",
+      "1": "请在模型所在磁盘释放 {size} 空间后下载。",
+      "2": "包含视觉投影器。",
+      "3": "文件",
+      "4": "此服务不会检查磁盘空间。"
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "正在思考",
+      "audio": "正在准备音频"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "按 Enter 发送消息",
+      "recent": "在首页显示近期对话",
+      "expanded": "始终以展开模式打开快捷窗口",
+      "modifier": "按 Ctrl+Enter 或 ⌘+Enter 发送"
     }
   },
   "zh-Hant": {
@@ -15644,7 +16134,8 @@
       "5": "檔案已匯入。尚未驗證執行時期相容性。",
       "6": "請選擇一個大小介於 1 MiB 至 32 GiB 的 .gguf 檔案。此處不支援分割檔案和投影器。",
       "7": "匯入未確認。請檢查已安裝的模型後再試。",
-      "8": "重新整理已安裝的模型"
+      "8": "重新整理已安裝的模型",
+      "9": "正在完成匯入…"
     },
     "i18n/model-library:legacy": {
       "0": "未釘選的修訂版本",
@@ -16053,7 +16544,15 @@
       "approvalPolicy": "動作核准",
       "askEveryTime": "每次都詢問",
       "scopedChanges": "核准範圍內的變更",
-      "fullTask": "完整任務存取權"
+      "fullTask": "完整任務存取權",
+      "startupPreparing": "正在準備模型",
+      "startupPreparingBody": "正在為第一次回覆做準備。從 USB 載入可能需要約一分鐘。",
+      "startupOpenPreparing": "在準備期間開啟工作區",
+      "startupOpen": "開啟工作區",
+      "startupRetryModel": "重新準備",
+      "startupOpeningBody": "正在還原工作區並完成準備。",
+      "startupSlowBody": "仍在準備中。較大的模型和 USB 磁碟機可能需要較長時間。",
+      "startupModelFailed": "無法準備模型。你可以再試一次或開啟工作區。"
     },
     "desktop/folder-trust": {
       "manage": "管理已記住的資料夾…",
@@ -16485,6 +16984,67 @@
     },
     "i18n/talk:interruption": {
       "": "點選麥克風即可中斷播放。"
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "封存已完成的工作",
+      "1": "要將 {count} 筆已完成的紀錄移至封存區嗎？你可以在那裡還原。對話仍會保留在聊天中。",
+      "2": "有 {count} 筆紀錄無法封存。請檢查後再試一次。",
+      "3": "這筆紀錄屬於一段對話，歷程會隨對話儲存。"
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "自訂聊天指示",
+      "hint": "從下一則訊息開始套用，也適用於與代理程式的對話。清空欄位即可使用預設設定。",
+      "sampling": "取樣",
+      "temperature": "溫度",
+      "defaults": "預設",
+      "reset": "還原預設值",
+      "help": "溫度愈低，回覆愈容易預測。Top P 會限制下一個詞的候選範圍。原生文字處理程序使用各自的取樣設定。"
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "編輯訊息",
+      "again": "重新傳送",
+      "hint": "將修改後的內容作為新訊息傳送到這段對話。",
+      "image": "此模型無法讀取影像。",
+      "use": "使用 {model}",
+      "get": "取得視覺模型"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "從對話移除資料夾"
+    },
+    "i18n/library-entry:first": {
+      "title": "新增第一份文件",
+      "hint": "選擇檔案或將它拖放至此，即可閱讀並在聊天中提問。"
+    },
+    "i18n/library-entry:entry": {
+      "drop": "將文件拖放至此",
+      "pending": "檔案已就緒。請在上方啟用文件搜尋以繼續。"
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "正在準備模型…",
+      "hint": "模型載入期間可以先寫訊息。從 USB 載入可能需要較長時間。",
+      "ready": "模型已就緒",
+      "failed": "無法準備模型。草稿已保留。"
+    },
+    "i18n/model-storage:labels": {
+      "0": "模型所在磁碟的可用空間",
+      "1": "來源未提供大小"
+    },
+    "i18n/model-storage:review": {
+      "0": "正在檢查檔案和磁碟空間…",
+      "1": "請在模型所在磁碟釋出 {size} 空間後下載。",
+      "2": "包含視覺投影器。",
+      "3": "檔案",
+      "4": "此服務不會檢查磁碟空間。"
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "正在思考",
+      "audio": "正在準備音訊"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "按 Enter 傳送訊息",
+      "recent": "在首頁顯示近期對話",
+      "expanded": "一律以展開模式開啟快速視窗",
+      "modifier": "按 Ctrl+Enter 或 ⌘+Enter 傳送"
     }
   },
   "ja": {
@@ -17705,7 +18265,8 @@
       "5": "ファイルがインポートされました。ランタイム互換性はまだ検証されていません。",
       "6": "1 MiBから32 GiBの間の.ggufファイルを1つ選択してください。分割ファイルやプロジェクターはここではサポートされていません。",
       "7": "インポートが確認されませんでした。再度試す前に、インストールされているモデルを確認してください。",
-      "8": "インストールされているモデルを更新"
+      "8": "インストールされているモデルを更新",
+      "9": "インポートを完了しています…"
     },
     "i18n/model-library:legacy": {
       "0": "ピン留めされていないリビジョン",
@@ -18114,7 +18675,15 @@
       "approvalPolicy": "アクション承認",
       "askEveryTime": "毎回尋ねる",
       "scopedChanges": "スコープ付きの変更を承認",
-      "fullTask": "フルタスクアクセス"
+      "fullTask": "フルタスクアクセス",
+      "startupPreparing": "モデルを準備しています",
+      "startupPreparingBody": "最初の回答に向けて準備しています。USB からの読み込みには約 1 分かかる場合があります。",
+      "startupOpenPreparing": "準備中にワークスペースを開く",
+      "startupOpen": "ワークスペースを開く",
+      "startupRetryModel": "準備をやり直す",
+      "startupOpeningBody": "ワークスペースを復元して準備しています。",
+      "startupSlowBody": "準備が続いています。大きなモデルや USB ドライブでは時間がかかる場合があります。",
+      "startupModelFailed": "モデルを準備できませんでした。再試行するか、ワークスペースを開いてください。"
     },
     "desktop/folder-trust": {
       "manage": "記憶されたフォルダーを管理…",
@@ -18546,6 +19115,67 @@
     },
     "i18n/talk:interruption": {
       "": "マイクをタップすると再生が止まります。"
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "完了した作業をアーカイブ",
+      "1": "完了した項目 {count} 件をアーカイブに移しますか？あとで復元できます。会話は引き続きチャットで確認できます。",
+      "2": "{count} 件をアーカイブできませんでした。内容を確認してもう一度お試しください。",
+      "3": "この項目は会話の一部です。履歴はチャットと一緒に保存されます。"
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "チャットへのカスタム指示",
+      "hint": "エージェントとの会話を含め、次のメッセージから適用されます。空欄にすると既定の設定を使います。",
+      "sampling": "サンプリング",
+      "temperature": "温度",
+      "defaults": "既定",
+      "reset": "既定値に戻す",
+      "help": "温度を下げると回答のばらつきが小さくなります。Top P は次に選ぶ単語の候補を絞ります。ネイティブのテキスト処理は独自のサンプリング設定を使います。"
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "メッセージを編集",
+      "again": "再送信",
+      "hint": "編集した内容をこのチャットに新しいメッセージとして送信します。",
+      "image": "このモデルは画像を読み取れません。",
+      "use": "{model} を使用",
+      "get": "画像対応モデルを入手"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "チャットからフォルダーを外す"
+    },
+    "i18n/library-entry:first": {
+      "title": "最初の文書を追加",
+      "hint": "ファイルを選ぶかここにドロップすると、文書を読んだりチャットで質問したりできます。"
+    },
+    "i18n/library-entry:entry": {
+      "drop": "ここに文書をドロップ",
+      "pending": "ファイルの準備ができました。上の文書検索を有効にして続けてください。"
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "モデルを準備しています…",
+      "hint": "読み込み中もメッセージを入力できます。USB からの読み込みには時間がかかる場合があります。",
+      "ready": "モデルの準備ができました",
+      "failed": "モデルを準備できませんでした。下書きは保持されています。"
+    },
+    "i18n/model-storage:labels": {
+      "0": "モデル用ドライブの空き容量",
+      "1": "配布元にサイズ情報がありません"
+    },
+    "i18n/model-storage:review": {
+      "0": "ファイルとディスクの空き容量を確認しています…",
+      "1": "ダウンロードするにはモデル用ドライブに {size} の空きを確保してください。",
+      "2": "画像用プロジェクターを含みます。",
+      "3": "ファイル",
+      "4": "このサービスはディスクの空き容量を確認しません。"
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "考えています",
+      "audio": "音声を準備しています"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "Enter キーで送信",
+      "recent": "ホームに最近のチャットを表示",
+      "expanded": "クイックウィンドウを常に展開して開く",
+      "modifier": "Ctrl+Enter または ⌘+Enter で送信"
     }
   },
   "ko": {
@@ -19766,7 +20396,8 @@
       "5": "파일이 가져와졌습니다. 런타임 호환성은 아직 확인되지 않았습니다.",
       "6": "1 MiB에서 32 GiB 사이의 .gguf 파일 하나를 선택하십시오. 분할 파일 및 프로젝터는 여기서 지원되지 않습니다.",
       "7": "가져오기가 확인되지 않았습니다. 다시 시도하기 전에 설치된 모델을 검사하십시오.",
-      "8": "설치된 모델 새로고침"
+      "8": "설치된 모델 새로고침",
+      "9": "가져오기 마무리 중…"
     },
     "i18n/model-library:legacy": {
       "0": "고정되지 않은 리비전",
@@ -20175,7 +20806,15 @@
       "approvalPolicy": "작업 승인",
       "askEveryTime": "매번 묻기",
       "scopedChanges": "범위 지정된 변경 사항 승인",
-      "fullTask": "전체 작업 액세스"
+      "fullTask": "전체 작업 액세스",
+      "startupPreparing": "모델 준비 중",
+      "startupPreparingBody": "첫 응답을 준비하고 있습니다. USB에서 불러오는 데 약 1분이 걸릴 수 있습니다.",
+      "startupOpenPreparing": "준비 중에 작업 공간 열기",
+      "startupOpen": "작업 공간 열기",
+      "startupRetryModel": "준비 다시 시도",
+      "startupOpeningBody": "작업 공간을 복원하고 준비하고 있습니다.",
+      "startupSlowBody": "아직 준비 중입니다. 큰 모델이나 USB 드라이브는 시간이 더 걸릴 수 있습니다.",
+      "startupModelFailed": "모델을 준비하지 못했습니다. 다시 시도하거나 작업 공간을 열 수 있습니다."
     },
     "desktop/folder-trust": {
       "manage": "기억된 폴더 관리…",
@@ -20607,6 +21246,67 @@
     },
     "i18n/talk:interruption": {
       "": "재생을 중단하려면 마이크를 누르세요."
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "완료된 작업 보관",
+      "1": "완료된 항목 {count}개를 보관함으로 옮길까요? 보관함에서 복원할 수 있습니다. 대화는 채팅에 그대로 남습니다.",
+      "2": "항목 {count}개를 보관하지 못했습니다. 확인 후 다시 시도하세요.",
+      "3": "이 항목은 대화에 속합니다. 기록은 채팅과 함께 저장됩니다."
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "맞춤 채팅 지침",
+      "hint": "에이전트와의 채팅을 포함해 다음 메시지부터 적용됩니다. 기본값을 사용하려면 이 칸을 비우세요.",
+      "sampling": "샘플링",
+      "temperature": "온도",
+      "defaults": "기본값",
+      "reset": "기본값으로 복원",
+      "help": "온도가 낮을수록 응답을 예측하기 쉬워집니다. Top P는 다음 단어의 후보 범위를 제한합니다. 네이티브 텍스트 처리기는 자체 샘플링 설정을 사용합니다."
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "메시지 편집",
+      "again": "다시 보내기",
+      "hint": "수정한 내용을 이 채팅에 새 메시지로 보냅니다.",
+      "image": "이 모델은 이미지를 읽을 수 없습니다.",
+      "use": "{model} 사용",
+      "get": "이미지 모델 받기"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "채팅에서 폴더 제거"
+    },
+    "i18n/library-entry:first": {
+      "title": "첫 문서 추가",
+      "hint": "파일을 선택하거나 여기에 놓으세요. 문서를 읽고 채팅에서 질문할 수 있습니다."
+    },
+    "i18n/library-entry:entry": {
+      "drop": "문서를 여기에 놓으세요",
+      "pending": "파일이 준비되었습니다. 계속하려면 위에서 문서 검색을 켜세요."
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "모델 준비 중…",
+      "hint": "모델을 불러오는 동안 메시지를 작성할 수 있습니다. USB에서 불러오면 시간이 더 걸릴 수 있습니다.",
+      "ready": "모델 준비 완료",
+      "failed": "모델을 준비하지 못했습니다. 작성 중인 메시지는 유지됩니다."
+    },
+    "i18n/model-storage:labels": {
+      "0": "모델 드라이브의 여유 공간",
+      "1": "출처에서 크기를 제공하지 않음"
+    },
+    "i18n/model-storage:review": {
+      "0": "파일 및 디스크 공간 확인 중…",
+      "1": "다운로드하려면 모델 드라이브에 {size}의 공간을 확보하세요.",
+      "2": "비전 프로젝터가 포함되어 있습니다.",
+      "3": "파일",
+      "4": "이 서비스는 디스크 여유 공간을 확인하지 않습니다."
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "생각 중",
+      "audio": "오디오 준비 중"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "Enter로 메시지 보내기",
+      "recent": "홈에 최근 채팅 표시",
+      "expanded": "빠른 창을 항상 펼쳐서 열기",
+      "modifier": "Ctrl+Enter 또는 ⌘+Enter로 보내기"
     }
   },
   "hi": {
@@ -21827,7 +22527,8 @@
       "5": "फ़ाइल आयात हो गई है। रनटाइम संगतता अभी तक सत्यापित नहीं की गई है।",
       "6": "1 MiB और 32 GiB के बीच एक .gguf फ़ाइल चुनें। विभाजित फ़ाइलें और प्रोजेक्टर यहां समर्थित नहीं हैं।",
       "7": "आयात की पुष्टि नहीं की गई। फिर से प्रयास करने से पहले स्थापित मॉडलों का निरीक्षण करें।",
-      "8": "स्थापित मॉडलों को रीफ़्रेश करें"
+      "8": "स्थापित मॉडलों को रीफ़्रेश करें",
+      "9": "आयात पूरा हो रहा है…"
     },
     "i18n/model-library:legacy": {
       "0": "अनपिन की गई संशोधन",
@@ -22236,7 +22937,15 @@
       "approvalPolicy": "कार्रवाई अनुमोदन",
       "askEveryTime": "हर बार पूछें",
       "scopedChanges": "स्कोप किए गए परिवर्तनों को अनुमोदित करें",
-      "fullTask": "पूर्ण कार्य पहुंच"
+      "fullTask": "पूर्ण कार्य पहुंच",
+      "startupPreparing": "मॉडल तैयार हो रहा है",
+      "startupPreparingBody": "पहले उत्तर की तैयारी हो रही है। USB से लोड होने में लगभग एक मिनट लग सकता है।",
+      "startupOpenPreparing": "तैयारी के दौरान कार्यक्षेत्र खोलें",
+      "startupOpen": "कार्यक्षेत्र खोलें",
+      "startupRetryModel": "फिर से तैयारी करें",
+      "startupOpeningBody": "आपका कार्यक्षेत्र बहाल किया जा रहा है और तैयारी चल रही है।",
+      "startupSlowBody": "तैयारी चल रही है। बड़े मॉडल और USB ड्राइव में अधिक समय लग सकता है।",
+      "startupModelFailed": "मॉडल तैयार नहीं हो सका। फिर कोशिश करें या अपना कार्यक्षेत्र खोलें।"
     },
     "desktop/folder-trust": {
       "manage": "याद की गई फ़ोल्डरों का प्रबंधन करें…",
@@ -22668,6 +23377,67 @@
     },
     "i18n/talk:interruption": {
       "": "प्लेबैक रोकने के लिए माइक्रोफ़ोन पर टैप करें।"
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "पूरा हुआ काम संग्रह में रखें",
+      "1": "पूरी हो चुकी {count} प्रविष्टियाँ संग्रह में ले जाएँ? आप उन्हें वहाँ से वापस ला सकते हैं। आपकी बातचीत चैट में उपलब्ध रहेगी।",
+      "2": "{count} प्रविष्टियाँ संग्रह में नहीं रखी जा सकीं। उन्हें जाँचें और फिर कोशिश करें।",
+      "3": "यह प्रविष्टि एक बातचीत का हिस्सा है। इसका इतिहास चैट के साथ सहेजा जाता है।"
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "चैट के लिए अपने निर्देश",
+      "hint": "ये अगले संदेश से लागू होते हैं, एजेंट के साथ चैट में भी। डिफ़ॉल्ट निर्देश इस्तेमाल करने के लिए यह फ़ील्ड खाली करें।",
+      "sampling": "सैंपलिंग",
+      "temperature": "तापमान",
+      "defaults": "डिफ़ॉल्ट",
+      "reset": "डिफ़ॉल्ट सेटिंग बहाल करें",
+      "help": "कम तापमान से उत्तर अधिक अनुमानित होते हैं। Top P अगले संभावित शब्दों का दायरा सीमित करता है। नेटिव टेक्स्ट वर्कर अपनी सैंपलिंग सेटिंग इस्तेमाल करते हैं।"
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "संदेश संपादित करें",
+      "again": "फिर भेजें",
+      "hint": "संपादित पाठ को इसी चैट में नए संदेश के रूप में भेजें।",
+      "image": "यह मॉडल चित्र नहीं पढ़ सकता।",
+      "use": "{model} इस्तेमाल करें",
+      "get": "चित्रों के लिए मॉडल प्राप्त करें"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "फ़ोल्डर को चैट से हटाएँ"
+    },
+    "i18n/library-entry:first": {
+      "title": "अपना पहला दस्तावेज़ जोड़ें",
+      "hint": "फ़ाइल चुनें या यहाँ छोड़ें। फिर आप उसे पढ़ सकते हैं और चैट में सवाल पूछ सकते हैं।"
+    },
+    "i18n/library-entry:entry": {
+      "drop": "दस्तावेज़ यहाँ छोड़ें",
+      "pending": "आपकी फ़ाइलें तैयार हैं। जारी रखने के लिए ऊपर दस्तावेज़ खोज चालू करें।"
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "मॉडल तैयार हो रहा है…",
+      "hint": "मॉडल लोड होते समय आप संदेश लिख सकते हैं। USB से लोड होने में अधिक समय लग सकता है।",
+      "ready": "मॉडल तैयार है",
+      "failed": "मॉडल तैयार नहीं हो सका। आपका ड्राफ़्ट सुरक्षित है।"
+    },
+    "i18n/model-storage:labels": {
+      "0": "मॉडल वाली ड्राइव पर खाली जगह",
+      "1": "स्रोत से आकार की जानकारी नहीं मिली"
+    },
+    "i18n/model-storage:review": {
+      "0": "फ़ाइलें और डिस्क पर खाली जगह जाँची जा रही हैं…",
+      "1": "डाउनलोड करने के लिए मॉडल वाली ड्राइव पर {size} जगह खाली करें।",
+      "2": "विज़न प्रोजेक्टर शामिल है।",
+      "3": "फ़ाइल",
+      "4": "यह सेवा डिस्क पर खाली जगह नहीं जाँचती।"
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "सोच रहा है",
+      "audio": "ऑडियो तैयार हो रहा है"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "Enter से संदेश भेजें",
+      "recent": "होम पर हाल की चैट दिखाएँ",
+      "expanded": "त्वरित विंडो को हमेशा विस्तृत रूप में खोलें",
+      "modifier": "भेजने के लिए Ctrl+Enter या ⌘+Enter दबाएँ"
     }
   },
   "bn": {
@@ -23870,7 +24640,8 @@
       "5": "ফাইল আমদানি করা হয়েছে। রানটাইম সামঞ্জস্য এখনও যাচাই করা হয়নি।",
       "6": "১ MiB থেকে ৩২ GiB এর মধ্যে একটি .gguf ফাইল নির্বাচন করুন। বিভক্ত ফাইল এবং প্রজেক্টর এখানে সমর্থিত নয়।",
       "7": "আমদানি নিশ্চিত করা হয়নি। আবার চেষ্টা করার আগে ইনস্টল করা মডেলগুলি পরিদর্শন করুন।",
-      "8": "ইনস্টল করা মডেলগুলি রিফ্রেশ করুন"
+      "8": "ইনস্টল করা মডেলগুলি রিফ্রেশ করুন",
+      "9": "আমদানি শেষ হচ্ছে…"
     },
     "i18n/model-library:legacy": {
       "0": "পিন করা হয়নি এমন রিভিশন",
@@ -24264,7 +25035,15 @@
       "approvalPolicy": "ক্রিয়া অনুমোদন",
       "askEveryTime": "প্রতিবার জিজ্ঞাসা করুন",
       "scopedChanges": "স্কোপড পরিবর্তন অনুমোদন করুন",
-      "fullTask": "সম্পূর্ণ কাজ অ্যাক্সেস"
+      "fullTask": "সম্পূর্ণ কাজ অ্যাক্সেস",
+      "startupPreparing": "মডেল প্রস্তুত হচ্ছে",
+      "startupPreparingBody": "প্রথম উত্তরের প্রস্তুতি চলছে। USB থেকে লোড হতে প্রায় এক মিনিট লাগতে পারে।",
+      "startupOpenPreparing": "প্রস্তুতি চলাকালীন কর্মক্ষেত্র খুলুন",
+      "startupOpen": "কর্মক্ষেত্র খুলুন",
+      "startupRetryModel": "আবার প্রস্তুত করুন",
+      "startupOpeningBody": "কর্মক্ষেত্র ফিরিয়ে আনা হচ্ছে এবং প্রস্তুতি চলছে।",
+      "startupSlowBody": "প্রস্তুতি এখনও চলছে। বড় মডেল ও USB ড্রাইভে সময় বেশি লাগতে পারে।",
+      "startupModelFailed": "মডেল প্রস্তুত করা যায়নি। আবার চেষ্টা করুন অথবা কর্মক্ষেত্র খুলুন।"
     },
     "desktop/folder-trust": {
       "manage": "স্মরণ করা ফোল্ডারগুলি পরিচালনা করুন…",
@@ -24729,6 +25508,67 @@
     },
     "i18n/talk:interruption": {
       "": "প্লেব্যাক থামাতে মাইক্রোফোনে ট্যাপ করুন।"
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "শেষ হওয়া কাজ আর্কাইভ করুন",
+      "1": "শেষ হওয়া {count}টি এন্ট্রি আর্কাইভে সরাবেন? সেখান থেকে সেগুলি ফিরিয়ে আনা যাবে। কথোপকথন চ্যাটে থাকবে।",
+      "2": "{count}টি এন্ট্রি আর্কাইভ করা যায়নি। সেগুলি দেখে আবার চেষ্টা করুন।",
+      "3": "এই এন্ট্রিটি একটি কথোপকথনের অংশ। এর ইতিহাস চ্যাটের সঙ্গেই সংরক্ষিত থাকে।"
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "চ্যাটের জন্য নিজের নির্দেশনা",
+      "hint": "এজেন্টের সঙ্গে চ্যাটসহ পরের বার্তা থেকে এগুলি কার্যকর হবে। ডিফল্ট নির্দেশনা ব্যবহার করতে ঘরটি খালি রাখুন।",
+      "sampling": "স্যাম্পলিং",
+      "temperature": "তাপমাত্রা",
+      "defaults": "ডিফল্ট",
+      "reset": "ডিফল্ট সেটিংস ফিরিয়ে আনুন",
+      "help": "তাপমাত্রা কমালে উত্তরে বৈচিত্র্য কমে। Top P পরের শব্দ বাছাইয়ের পরিসর সীমিত করে। নেটিভ টেক্সট ওয়ার্কারগুলি নিজস্ব স্যাম্পলিং সেটিংস ব্যবহার করে।"
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "বার্তা সম্পাদনা করুন",
+      "again": "আবার পাঠান",
+      "hint": "সম্পাদিত লেখাটি এই চ্যাটে নতুন বার্তা হিসেবে পাঠান।",
+      "image": "এই মডেল ছবি পড়তে পারে না।",
+      "use": "{model} ব্যবহার করুন",
+      "get": "ছবির জন্য মডেল নিন"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "চ্যাট থেকে ফোল্ডার সরান"
+    },
+    "i18n/library-entry:first": {
+      "title": "প্রথম নথি যোগ করুন",
+      "hint": "ফাইল বেছে নিন বা এখানে ছেড়ে দিন। তারপর সেটি পড়তে এবং চ্যাটে প্রশ্ন করতে পারবেন।"
+    },
+    "i18n/library-entry:entry": {
+      "drop": "নথি এখানে ছেড়ে দিন",
+      "pending": "ফাইলগুলি প্রস্তুত। এগিয়ে যেতে উপরে নথি অনুসন্ধান চালু করুন।"
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "মডেল প্রস্তুত হচ্ছে…",
+      "hint": "মডেল লোড হওয়ার সময়ও বার্তা লিখতে পারবেন। USB থেকে লোড হতে বেশি সময় লাগতে পারে।",
+      "ready": "মডেল প্রস্তুত",
+      "failed": "মডেল প্রস্তুত করা যায়নি। আপনার খসড়া রাখা হয়েছে।"
+    },
+    "i18n/model-storage:labels": {
+      "0": "মডেলের ড্রাইভে খালি জায়গা",
+      "1": "উৎস থেকে ফাইলের আকার জানা যায়নি"
+    },
+    "i18n/model-storage:review": {
+      "0": "ফাইল ও ডিস্কের খালি জায়গা পরীক্ষা করা হচ্ছে…",
+      "1": "ডাউনলোড করতে মডেলের ড্রাইভে {size} জায়গা খালি করুন।",
+      "2": "ভিশন প্রজেক্টর অন্তর্ভুক্ত।",
+      "3": "ফাইল",
+      "4": "এই পরিষেবা ডিস্কের খালি জায়গা পরীক্ষা করে না।"
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "ভাবছে",
+      "audio": "অডিও প্রস্তুত হচ্ছে"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "Enter চেপে বার্তা পাঠান",
+      "recent": "হোমে সাম্প্রতিক চ্যাট দেখান",
+      "expanded": "দ্রুত উইন্ডো সবসময় প্রসারিত অবস্থায় খুলুন",
+      "modifier": "পাঠাতে Ctrl+Enter বা ⌘+Enter চাপুন"
     }
   },
   "ta": {
@@ -25949,7 +26789,8 @@
       "5": "கோப்பு இறக்குமதி செய்யப்பட்டது. இயக்க நேர இணக்கத்தன்மை இன்னும் சரிபார்க்கப்படவில்லை.",
       "6": "1 MiB முதல் 32 GiB வரையிலான ஒரு .gguf கோப்பைத் தேர்ந்தெடுக்கவும். கோப்புகளைப் பிரித்தல் மற்றும் ப்ரொஜெக்டர்கள் இங்கே ஆதரிக்கப்படவில்லை.",
       "7": "இறக்குமதி உறுதிப்படுத்தப்படவில்லை. மீண்டும் முயற்சிக்கும் முன் நிறுவப்பட்ட மாதிரிகளைச் சரிபார்க்கவும்.",
-      "8": "நிறுவப்பட்ட மாதிரிகளைப் புதுப்பிக்கவும்"
+      "8": "நிறுவப்பட்ட மாதிரிகளைப் புதுப்பிக்கவும்",
+      "9": "இறக்குமதி நிறைவடைகிறது…"
     },
     "i18n/model-library:legacy": {
       "0": "பின் வைக்கப்படாத திருத்தம்",
@@ -26358,7 +27199,15 @@
       "workspaceCommands": "உங்கள் இயக்க முறைமைக் கணக்கின் அதிகாரத்துடன் கோப்புகளைப் படிக்கவும் திருத்தவும் நம்பகமான திட்டக் கட்டளைகளை இயக்கவும். கட்டளைகள் தனிமைப்படுத்தப்பட்ட சூழலில் இயக்கப்படுவதில்லை.",
       "resetZoom": "பெரிதாக்கத்தை மீட்டமை",
       "zoomIn": "பெரிதாக்கு",
-      "zoomOut": "சிறிதாக்கு"
+      "zoomOut": "சிறிதாக்கு",
+      "startupPreparing": "மாதிரி தயாராகிறது",
+      "startupPreparingBody": "முதல் பதிலுக்கான ஏற்பாடுகள் நடக்கின்றன. USB இலிருந்து ஏற்ற சுமார் ஒரு நிமிடம் ஆகலாம்.",
+      "startupOpenPreparing": "தயாராகும்போதே பணியிடத்தைத் திற",
+      "startupOpen": "பணியிடத்தைத் திற",
+      "startupRetryModel": "மீண்டும் தயாரி",
+      "startupOpeningBody": "பணியிடம் மீட்டெடுக்கப்பட்டுத் தயாராகிறது.",
+      "startupSlowBody": "தயாரிப்பு தொடர்கிறது. பெரிய மாதிரிகளுக்கும் USB இயக்ககங்களுக்கும் கூடுதல் நேரம் ஆகலாம்.",
+      "startupModelFailed": "மாதிரியைத் தயாரிக்க முடியவில்லை. மீண்டும் முயலலாம் அல்லது பணியிடத்தைத் திறக்கலாம்."
     },
     "desktop/folder-trust": {
       "manage": "நினைவில் உள்ள கோப்புறைகளை நிர்வகி...",
@@ -26790,6 +27639,67 @@
     },
     "i18n/talk:interruption": {
       "": "ஒலிப்பை நிறுத்த மைக்ரோஃபோனைத் தட்டவும்."
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "முடிந்த பணிகளைக் காப்பகப்படுத்து",
+      "1": "முடிந்த {count} பதிவுகளைக் காப்பகத்திற்கு நகர்த்தவா? அங்கிருந்து அவற்றை மீட்டெடுக்கலாம். உங்கள் உரையாடல்கள் அரட்டையில் இருக்கும்.",
+      "2": "{count} பதிவுகளைக் காப்பகப்படுத்த முடியவில்லை. அவற்றைச் சரிபார்த்து மீண்டும் முயலவும்.",
+      "3": "இந்தப் பதிவு ஓர் உரையாடலைச் சேர்ந்தது. இதன் வரலாறு அரட்டையுடன் சேமிக்கப்படும்."
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "அரட்டைக்கான தனிப்பயன் வழிமுறைகள்",
+      "hint": "முகவருடனான அரட்டை உட்பட அடுத்த செய்தியிலிருந்து இவை பொருந்தும். இயல்புநிலையைப் பயன்படுத்த இந்தப் புலத்தைக் காலியாக விடவும்.",
+      "sampling": "மாதிரித் தேர்வு",
+      "temperature": "வெப்பநிலை",
+      "defaults": "இயல்புநிலை",
+      "reset": "இயல்புநிலைகளை மீட்டமை",
+      "help": "வெப்பநிலையைக் குறைத்தால் பதில்களைக் கணிப்பது எளிதாகும். Top P அடுத்து வரக்கூடிய சொற்களின் தேர்வைக் கட்டுப்படுத்தும். சொந்த உரைச் செயலிகள் அவற்றின் மாதிரித் தேர்வு அமைப்புகளைப் பயன்படுத்தும்."
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "செய்தியைத் திருத்து",
+      "again": "மீண்டும் அனுப்பு",
+      "hint": "திருத்திய உரையை இந்த அரட்டையில் புதிய செய்தியாக அனுப்பவும்.",
+      "image": "இந்த மாதிரியால் படங்களைப் படிக்க முடியாது.",
+      "use": "{model} பயன்படுத்து",
+      "get": "படங்களுக்கான மாதிரியைப் பெறு"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "அரட்டையிலிருந்து கோப்புறையை அகற்று"
+    },
+    "i18n/library-entry:first": {
+      "title": "முதல் ஆவணத்தைச் சேர்க்கவும்",
+      "hint": "ஒரு கோப்பைத் தேர்ந்தெடுக்கவும் அல்லது இங்கே இழுத்து விடவும். அதைப் படித்து அரட்டையில் கேள்விகள் கேட்கலாம்."
+    },
+    "i18n/library-entry:entry": {
+      "drop": "ஆவணங்களை இங்கே விடவும்",
+      "pending": "கோப்புகள் தயார். தொடர மேலே ஆவணத் தேடலை இயக்கவும்."
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "மாதிரி தயாராகிறது…",
+      "hint": "மாதிரி ஏற்றப்படும்போதே செய்தியை எழுதலாம். USB இலிருந்து ஏற்ற அதிக நேரம் ஆகலாம்.",
+      "ready": "மாதிரி தயார்",
+      "failed": "மாதிரியைத் தயாரிக்க முடியவில்லை. உங்கள் வரைவு பாதுகாக்கப்பட்டுள்ளது."
+    },
+    "i18n/model-storage:labels": {
+      "0": "மாதிரி உள்ள இயக்ககத்தில் கிடைக்கும் இடம்",
+      "1": "மூலத்தில் அளவு குறிப்பிடப்படவில்லை"
+    },
+    "i18n/model-storage:review": {
+      "0": "கோப்புகளும் வட்டில் உள்ள இடமும் சரிபார்க்கப்படுகின்றன…",
+      "1": "பதிவிறக்க மாதிரி உள்ள இயக்ககத்தில் {size} இடத்தை விடுவிக்கவும்.",
+      "2": "காட்சிப் புரொஜெக்டர் சேர்க்கப்பட்டுள்ளது.",
+      "3": "கோப்பு",
+      "4": "இந்தச் சேவை வட்டில் உள்ள இடத்தைச் சரிபார்க்காது."
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "சிந்திக்கிறது",
+      "audio": "ஒலி தயாராகிறது"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "Enter விசையால் செய்திகளை அனுப்பு",
+      "recent": "முகப்பில் சமீபத்திய அரட்டைகளைக் காட்டு",
+      "expanded": "விரைவுச் சாளரத்தை எப்போதும் விரித்துத் திற",
+      "modifier": "அனுப்ப Ctrl+Enter அல்லது ⌘+Enter"
     }
   },
   "ur": {
@@ -27998,7 +28908,8 @@
       "5": "فائل درآمد ہو گئی۔ رن ٹائم مطابقت ابھی تک تصدیق نہیں کی گئی ہے۔",
       "6": "1 MiB اور 32 GiB کے درمیان ایک .gguf فائل کا انتخاب کریں۔ یہاں تقسیم شدہ فائلیں اور پروجیکٹرز قابلِ حمایت نہیں ہیں۔",
       "7": "درجت کی تصدیق نہیں کی گئی۔ دوبارہ کوشش کرنے سے پہلے نصب شدہ ماڈلز کا معائنہ کریں۔",
-      "8": "نصب شدہ ماڈلز کو تازہ کریں"
+      "8": "نصب شدہ ماڈلز کو تازہ کریں",
+      "9": "درآمد مکمل ہو رہی ہے…"
     },
     "i18n/model-library:providerDetails": {
       "0": "فراہمی کنندہ کی حیثیت",
@@ -28400,7 +29311,15 @@
       "approvalPolicy": "عمل کی منظوری",
       "askEveryTime": "ہر بار پوچھیں",
       "scopedChanges": "محدود شدہ تبدیلیوں کی منظوری دیں",
-      "fullTask": "مکمل کام تک رسائی"
+      "fullTask": "مکمل کام تک رسائی",
+      "startupPreparing": "ماڈل تیار ہو رہا ہے",
+      "startupPreparingBody": "پہلے جواب کی تیاری ہو رہی ہے۔ USB سے لوڈ ہونے میں تقریباً ایک منٹ لگ سکتا ہے۔",
+      "startupOpenPreparing": "تیاری کے دوران کام کی جگہ کھولیں",
+      "startupOpen": "کام کی جگہ کھولیں",
+      "startupRetryModel": "تیاری دوبارہ شروع کریں",
+      "startupOpeningBody": "آپ کی کام کی جگہ بحال اور تیار کی جا رہی ہے۔",
+      "startupSlowBody": "تیاری جاری ہے۔ بڑے ماڈلز اور USB ڈرائیوز پر زیادہ وقت لگ سکتا ہے۔",
+      "startupModelFailed": "ماڈل تیار نہیں ہو سکا۔ دوبارہ کوشش کریں یا اپنی کام کی جگہ کھولیں۔"
     },
     "desktop/folder-trust": {
       "manage": "یاد کی گئی فولڈرز کا انتظام کریں…",
@@ -28851,6 +29770,67 @@
     },
     "i18n/talk:interruption": {
       "": "آواز روکنے کے لیے مائیکروفون پر ٹیپ کریں۔"
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "مکمل کام محفوظات میں منتقل کریں",
+      "1": "کیا {count} مکمل اندراجات محفوظات میں منتقل کیے جائیں؟ آپ انہیں وہاں سے بحال کر سکتے ہیں۔ آپ کی گفتگو چیٹ میں دستیاب رہے گی۔",
+      "2": "{count} اندراجات محفوظات میں منتقل نہیں ہو سکے۔ انہیں دیکھیں اور دوبارہ کوشش کریں۔",
+      "3": "یہ اندراج ایک گفتگو کا حصہ ہے۔ اس کی سرگزشت چیٹ کے ساتھ محفوظ رہتی ہے۔"
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "چیٹ کے لیے اپنی ہدایات",
+      "hint": "یہ اگلے پیغام سے لاگو ہوں گی، ایجنٹ کے ساتھ چیٹ میں بھی۔ طے شدہ ہدایات کے لیے یہ خانہ خالی کریں۔",
+      "sampling": "سیمپلنگ",
+      "temperature": "درجۂ حرارت",
+      "defaults": "طے شدہ",
+      "reset": "طے شدہ ترتیبات بحال کریں",
+      "help": "کم درجۂ حرارت سے جوابات زیادہ قابلِ پیش گوئی ہوتے ہیں۔ Top P اگلے ممکنہ الفاظ کا دائرہ محدود کرتا ہے۔ مقامی ٹیکسٹ ورکرز اپنی سیمپلنگ ترتیبات استعمال کرتے ہیں۔"
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "پیغام میں ترمیم کریں",
+      "again": "دوبارہ بھیجیں",
+      "hint": "ترمیم شدہ متن کو اسی چیٹ میں نئے پیغام کے طور پر بھیجیں۔",
+      "image": "یہ ماڈل تصاویر نہیں پڑھ سکتا۔",
+      "use": "{model} استعمال کریں",
+      "get": "تصاویر کے لیے ماڈل حاصل کریں"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "چیٹ سے فولڈر ہٹائیں"
+    },
+    "i18n/library-entry:first": {
+      "title": "اپنی پہلی دستاویز شامل کریں",
+      "hint": "فائل منتخب کریں یا اسے یہاں چھوڑیں تاکہ آپ اسے پڑھ سکیں اور چیٹ میں سوال پوچھ سکیں۔"
+    },
+    "i18n/library-entry:entry": {
+      "drop": "دستاویزات یہاں چھوڑیں",
+      "pending": "آپ کی فائلیں تیار ہیں۔ جاری رکھنے کے لیے اوپر دستاویزات کی تلاش فعال کریں۔"
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "ماڈل تیار ہو رہا ہے…",
+      "hint": "ماڈل لوڈ ہوتے وقت آپ اپنا پیغام لکھ سکتے ہیں۔ USB سے لوڈ ہونے میں زیادہ وقت لگ سکتا ہے۔",
+      "ready": "ماڈل تیار ہے",
+      "failed": "ماڈل تیار نہیں ہو سکا۔ آپ کا مسودہ محفوظ ہے۔"
+    },
+    "i18n/model-storage:labels": {
+      "0": "ماڈل والی ڈرائیو پر خالی جگہ",
+      "1": "ماخذ نے حجم نہیں بتایا"
+    },
+    "i18n/model-storage:review": {
+      "0": "فائلیں اور ڈسک پر خالی جگہ جانچی جا رہی ہیں…",
+      "1": "ڈاؤن لوڈ کرنے کے لیے ماڈل والی ڈرائیو پر {size} جگہ خالی کریں۔",
+      "2": "ویژن پروجیکٹر شامل ہے۔",
+      "3": "فائل",
+      "4": "یہ سروس ڈسک پر خالی جگہ نہیں جانچتی۔"
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "غور جاری ہے",
+      "audio": "آڈیو تیار ہو رہی ہے"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "Enter سے پیغامات بھیجیں",
+      "recent": "ہوم پر حالیہ چیٹس دکھائیں",
+      "expanded": "فوری ونڈو ہمیشہ پھیلی ہوئی کھولیں",
+      "modifier": "بھیجنے کے لیے Ctrl+Enter یا ⌘+Enter دبائیں"
     }
   },
   "fa": {
@@ -30071,7 +31051,8 @@
       "5": "فایل با موفقیت وارد شد. سازگاری زمان اجرا هنوز تأیید نشده است.",
       "6": "یک فایل .gguf بین ۱ مگابایت و ۳۲ گیگابایت را انتخاب کنید. فایل‌های تقسیم شده و پروژکتورها در اینجا پشتیبانی نمی‌شوند.",
       "7": "وارد کردن تأیید نشد. قبل از تلاش مجدد، مدل‌های نصب شده را بررسی کنید.",
-      "8": "مدل‌های نصب شده را تازه‌سازی کنید"
+      "8": "مدل‌های نصب شده را تازه‌سازی کنید",
+      "9": "در حال تکمیل ورود فایل…"
     },
     "i18n/model-library:legacy": {
       "0": "بازبینی پین نشده",
@@ -30471,7 +31452,15 @@
       "approvalPolicy": "تأییدیه‌های اقدام",
       "askEveryTime": "هر بار بپرس",
       "scopedChanges": "تغییرات محدود شده را تأیید کن",
-      "fullTask": "دسترسی کامل به وظیفه"
+      "fullTask": "دسترسی کامل به وظیفه",
+      "startupPreparing": "در حال آماده‌سازی مدل",
+      "startupPreparingBody": "در حال آماده‌سازی برای نخستین پاسخ. بارگیری از USB ممکن است حدود یک دقیقه طول بکشد.",
+      "startupOpenPreparing": "باز کردن فضای کار هنگام آماده‌سازی",
+      "startupOpen": "باز کردن فضای کار",
+      "startupRetryModel": "تلاش دوباره برای آماده‌سازی",
+      "startupOpeningBody": "در حال بازیابی و آماده‌سازی فضای کار شما.",
+      "startupSlowBody": "آماده‌سازی ادامه دارد. مدل‌های بزرگ‌تر و درایوهای USB ممکن است زمان بیشتری نیاز داشته باشند.",
+      "startupModelFailed": "مدل آماده نشد. می‌توانید دوباره تلاش کنید یا فضای کار را باز کنید."
     },
     "desktop/folder-trust": {
       "manage": "مدیریت پوشه‌های به خاطر سپرده شده…",
@@ -30912,6 +31901,67 @@
     },
     "i18n/talk:interruption": {
       "": "برای قطع پخش، روی میکروفون بزنید."
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "بایگانی کارهای تمام‌شده",
+      "1": "{count} مورد تمام‌شده به بایگانی منتقل شود؟ می‌توانید آن‌ها را از آنجا برگردانید. گفت‌وگوهایتان در بخش چت باقی می‌مانند.",
+      "2": "بایگانی {count} مورد ممکن نشد. آن‌ها را بررسی کنید و دوباره تلاش کنید.",
+      "3": "این مورد به یک گفت‌وگو تعلق دارد. سابقهٔ آن همراه گفت‌وگو نگهداری می‌شود."
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "دستورهای سفارشی چت",
+      "hint": "از پیام بعدی، حتی در گفت‌وگو با عامل، اعمال می‌شود. برای استفاده از پیش‌فرض این کادر را خالی کنید.",
+      "sampling": "نمونه‌گیری",
+      "temperature": "دما",
+      "defaults": "پیش‌فرض",
+      "reset": "بازگرداندن پیش‌فرض‌ها",
+      "help": "با دمای کمتر، پاسخ‌ها قابل‌پیش‌بینی‌تر می‌شوند. Top P دامنهٔ انتخاب واژهٔ بعدی را محدود می‌کند. پردازشگرهای متنی بومی از تنظیمات نمونه‌گیری خود استفاده می‌کنند."
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "ویرایش پیام",
+      "again": "ارسال دوباره",
+      "hint": "متن ویرایش‌شده را به‌صورت پیامی جدید در همین گفت‌وگو بفرستید.",
+      "image": "این مدل نمی‌تواند تصویر بخواند.",
+      "use": "استفاده از {model}",
+      "get": "دریافت مدل بینایی"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "حذف پوشه از گفت‌وگو"
+    },
+    "i18n/library-entry:first": {
+      "title": "نخستین سند خود را اضافه کنید",
+      "hint": "فایلی را انتخاب کنید یا اینجا رها کنید تا آن را بخوانید و در چت سؤال بپرسید."
+    },
+    "i18n/library-entry:entry": {
+      "drop": "سندها را اینجا رها کنید",
+      "pending": "فایل‌هایتان آماده‌اند. برای ادامه، جست‌وجوی سند را در بالا فعال کنید."
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "در حال آماده‌سازی مدل…",
+      "hint": "هنگام بارگیری مدل می‌توانید پیامتان را بنویسید. بارگیری از USB ممکن است بیشتر طول بکشد.",
+      "ready": "مدل آماده است",
+      "failed": "مدل آماده نشد. پیش‌نویس شما حفظ شده است."
+    },
+    "i18n/model-storage:labels": {
+      "0": "فضای آزاد درایو مدل",
+      "1": "منبع، اندازه را اعلام نکرده است"
+    },
+    "i18n/model-storage:review": {
+      "0": "در حال بررسی فایل‌ها و فضای دیسک…",
+      "1": "برای دانلود، {size} فضا در درایو مدل آزاد کنید.",
+      "2": "شامل پروژکتور بینایی است.",
+      "3": "فایل",
+      "4": "این سرویس فضای دیسک را بررسی نمی‌کند."
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "در حال فکر کردن",
+      "audio": "در حال آماده‌سازی صدا"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "ارسال پیام با Enter",
+      "recent": "نمایش گفت‌وگوهای اخیر در صفحهٔ اصلی",
+      "expanded": "پنجرهٔ سریع همیشه به‌شکل گسترده باز شود",
+      "modifier": "برای ارسال، Ctrl+Enter یا ⌘+Enter را بزنید"
     }
   },
   "he": {
@@ -32132,7 +33182,8 @@
       "5": "הקובץ יובא. תאימות זמן ריצה טרם אושרה.",
       "6": "בחר קובץ .gguf אחד בטווח של 1 MiB עד 32 GiB. קבצים מפוצלים ומקרנים אינם נתמכים כאן.",
       "7": "הייבוא לא אושר. בדוק מודלים מותקנים לפני שניסית שוב.",
-      "8": "רענן מודלים מותקנים"
+      "8": "רענן מודלים מותקנים",
+      "9": "הייבוא מסתיים…"
     },
     "i18n/model-library:legacy": {
       "0": "גרסה ללא פין",
@@ -32515,7 +33566,15 @@
       "redo": "הצג",
       "selectAll": "בחר הכל",
       "zoomIn": "הגדל",
-      "approvalPolicy": "אישורי פעולה"
+      "approvalPolicy": "אישורי פעולה",
+      "startupPreparing": "המודל בהכנה",
+      "startupPreparingBody": "מתבצעת הכנה לתשובה הראשונה. טעינה מכונן USB עשויה להימשך כדקה.",
+      "startupOpenPreparing": "פתיחת סביבת העבודה במהלך ההכנה",
+      "startupOpen": "פתיחת סביבת העבודה",
+      "startupRetryModel": "ניסיון הכנה נוסף",
+      "startupOpeningBody": "סביבת העבודה שלך בתהליך שחזור והכנה.",
+      "startupSlowBody": "ההכנה נמשכת. מודלים גדולים וכונני USB עשויים לדרוש זמן רב יותר.",
+      "startupModelFailed": "הכנת המודל נכשלה. אפשר לנסות שוב או לפתוח את סביבת העבודה."
     },
     "desktop/folder-trust": {
       "remember": "זכור תיקייה, חשבון, שירות ורמת הרשאה מדויקים אלה",
@@ -32973,6 +34032,67 @@
     },
     "i18n/talk:interruption": {
       "": "כדי לעצור את ההשמעה, יש להקיש על המיקרופון."
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "העברת עבודות שהסתיימו לארכיון",
+      "1": "להעביר לארכיון {count} רשומות שהסתיימו? אפשר לשחזר אותן משם. השיחות יישארו זמינות בצ׳אט.",
+      "2": "לא ניתן היה להעביר לארכיון {count} רשומות. כדאי לבדוק אותן ולנסות שוב.",
+      "3": "הרשומה שייכת לשיחה. ההיסטוריה שלה נשמרת עם הצ׳אט."
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "הנחיות מותאמות אישית לצ׳אט",
+      "hint": "ההנחיות יחולו מההודעה הבאה, גם בשיחות עם סוכן. כדי להשתמש בברירת המחדל יש להשאיר את השדה ריק.",
+      "sampling": "דגימה",
+      "temperature": "טמפרטורה",
+      "defaults": "ברירת מחדל",
+      "reset": "איפוס לברירות המחדל",
+      "help": "טמפרטורה נמוכה יותר מניבה תשובות צפויות יותר. Top P מגביל את מבחר המילים האפשריות בהמשך. תהליכי עיבוד הטקסט המקומיים משתמשים בהגדרות דגימה משלהם."
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "עריכת הודעה",
+      "again": "שליחה חוזרת",
+      "hint": "הנוסח הערוך יישלח כהודעה חדשה בשיחה הזאת.",
+      "image": "המודל הזה לא יכול לקרוא תמונות.",
+      "use": "שימוש ב־{model}",
+      "get": "הורדת מודל לניתוח תמונות"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "הסרת התיקייה מהצ׳אט"
+    },
+    "i18n/library-entry:first": {
+      "title": "הוספת המסמך הראשון",
+      "hint": "אפשר לבחור קובץ או לגרור אותו לכאן כדי לקרוא אותו ולשאול שאלות בצ׳אט."
+    },
+    "i18n/library-entry:entry": {
+      "drop": "אפשר לגרור מסמכים לכאן",
+      "pending": "הקבצים מוכנים. כדי להמשיך יש להפעיל למעלה את החיפוש במסמכים."
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "המודל בהכנה…",
+      "hint": "אפשר לכתוב הודעה בזמן טעינת המודל. טעינה מכונן USB עשויה להימשך זמן רב יותר.",
+      "ready": "המודל מוכן",
+      "failed": "הכנת המודל נכשלה. הטיוטה נשמרה."
+    },
+    "i18n/model-storage:labels": {
+      "0": "מקום פנוי בכונן המודלים",
+      "1": "המקור לא מספק מידע על הגודל"
+    },
+    "i18n/model-storage:review": {
+      "0": "מתבצעת בדיקה של הקבצים והמקום הפנוי בדיסק…",
+      "1": "כדי להוריד יש לפנות {size} בכונן המודלים.",
+      "2": "כולל רכיב הקרנה לעיבוד תמונות.",
+      "3": "קובץ",
+      "4": "השירות הזה אינו בודק את המקום הפנוי בדיסק."
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "בחישוב תשובה",
+      "audio": "בהכנת שמע"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "שליחת הודעות בלחיצה על Enter",
+      "recent": "הצגת שיחות אחרונות בדף הבית",
+      "expanded": "פתיחת החלון המהיר תמיד במצב מורחב",
+      "modifier": "לשליחה יש ללחוץ על Ctrl+Enter או ⌘+Enter"
     }
   },
   "id": {
@@ -34193,7 +35313,8 @@
       "5": "File berhasil diimpor. Kompatibilitas runtime belum diverifikasi.",
       "6": "Pilih satu file .gguf antara 1 MiB dan 32 GiB. File terpisah dan proyektor tidak didukung di sini.",
       "7": "Impor tidak dikonfirmasi. Periksa model yang terinstal sebelum mencoba lagi.",
-      "8": "Segarkan model yang terinstal"
+      "8": "Segarkan model yang terinstal",
+      "9": "Menyelesaikan impor…"
     },
     "i18n/model-library:legacy": {
       "0": "Revisi yang tidak disematkan",
@@ -34602,7 +35723,15 @@
       "approvalPolicy": "Persetujuan tindakan",
       "askEveryTime": "Tanyakan setiap saat",
       "scopedChanges": "Setujui perubahan terbatas",
-      "fullTask": "Akses tugas penuh"
+      "fullTask": "Akses tugas penuh",
+      "startupPreparing": "Menyiapkan model Anda",
+      "startupPreparingBody": "Menyiapkan jawaban pertama. Memuat dari USB dapat memakan waktu sekitar satu menit.",
+      "startupOpenPreparing": "Buka ruang kerja selama persiapan",
+      "startupOpen": "Buka ruang kerja",
+      "startupRetryModel": "Ulangi persiapan",
+      "startupOpeningBody": "Memulihkan dan menyiapkan ruang kerja Anda.",
+      "startupSlowBody": "Persiapan masih berlangsung. Model yang lebih besar dan drive USB mungkin memerlukan waktu lebih lama.",
+      "startupModelFailed": "Model tidak dapat disiapkan. Anda dapat mencoba lagi atau membuka ruang kerja."
     },
     "desktop/folder-trust": {
       "manage": "Kelola folder yang diingat…",
@@ -35034,6 +36163,67 @@
     },
     "i18n/talk:interruption": {
       "": "Ketuk mikrofon untuk menghentikan pemutaran."
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "Arsipkan pekerjaan yang selesai",
+      "1": "Pindahkan {count} entri yang selesai ke Arsip? Anda dapat memulihkannya dari sana. Percakapan tetap tersedia di Obrolan.",
+      "2": "{count} entri tidak dapat diarsipkan. Periksa entri tersebut lalu coba lagi.",
+      "3": "Entri ini adalah bagian dari percakapan. Riwayatnya disimpan bersama obrolan."
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "Petunjuk khusus obrolan",
+      "hint": "Berlaku mulai pesan berikutnya, termasuk dalam obrolan dengan agen. Kosongkan kolom ini untuk memakai pengaturan bawaan.",
+      "sampling": "Pengambilan sampel",
+      "temperature": "Suhu",
+      "defaults": "Bawaan",
+      "reset": "Kembalikan ke pengaturan bawaan",
+      "help": "Suhu yang lebih rendah menghasilkan jawaban yang lebih mudah diprediksi. Top P membatasi pilihan kata berikutnya. Pemroses teks native memakai pengaturan pengambilan sampelnya sendiri."
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "Edit pesan",
+      "again": "Kirim lagi",
+      "hint": "Kirim hasil revisi sebagai pesan baru dalam obrolan ini.",
+      "image": "Model ini tidak dapat membaca gambar.",
+      "use": "Gunakan {model}",
+      "get": "Dapatkan model untuk gambar"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "Hapus folder dari obrolan"
+    },
+    "i18n/library-entry:first": {
+      "title": "Tambahkan dokumen pertama Anda",
+      "hint": "Pilih file atau letakkan di sini untuk membacanya dan mengajukan pertanyaan di Obrolan."
+    },
+    "i18n/library-entry:entry": {
+      "drop": "Letakkan dokumen di sini",
+      "pending": "File Anda sudah siap. Aktifkan pencarian dokumen di atas untuk melanjutkan."
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "Menyiapkan model Anda…",
+      "hint": "Anda dapat menulis pesan saat model dimuat. Memuat dari USB mungkin lebih lama.",
+      "ready": "Model siap",
+      "failed": "Model tidak dapat disiapkan. Draf Anda tetap tersimpan."
+    },
+    "i18n/model-storage:labels": {
+      "0": "Ruang tersedia pada drive model",
+      "1": "Ukuran tidak tersedia dari sumber"
+    },
+    "i18n/model-storage:review": {
+      "0": "Memeriksa file dan ruang disk…",
+      "1": "Kosongkan {size} pada drive model untuk mengunduh.",
+      "2": "Termasuk proyektor visual.",
+      "3": "File",
+      "4": "Layanan ini tidak memeriksa ruang disk."
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "Sedang berpikir",
+      "audio": "Menyiapkan audio"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "Kirim pesan dengan Enter",
+      "recent": "Tampilkan obrolan terbaru di Beranda",
+      "expanded": "Selalu buka Jendela Cepat dalam tampilan luas",
+      "modifier": "Ctrl+Enter atau ⌘+Enter untuk mengirim"
     }
   },
   "vi": {
@@ -36254,7 +37444,8 @@
       "5": "Tệp đã được nhập. Khả năng tương thích thời gian chạy chưa được xác minh.",
       "6": "Chọn một tệp .gguf từ 1 MiB đến 32 GiB. Các tệp chia nhỏ và bộ chiếu không được hỗ trợ ở đây.",
       "7": "Việc nhập không được xác nhận. Vui lòng kiểm tra các mô hình đã cài đặt trước khi thử lại.",
-      "8": "Làm mới các mô hình đã cài đặt"
+      "8": "Làm mới các mô hình đã cài đặt",
+      "9": "Đang hoàn tất nhập…"
     },
     "i18n/model-library:legacy": {
       "0": "Phiên bản chưa ghim",
@@ -36663,7 +37854,15 @@
       "approvalPolicy": "Phê duyệt hành động",
       "askEveryTime": "Hỏi mỗi lần",
       "scopedChanges": "Phê duyệt các thay đổi phạm vi",
-      "fullTask": "Truy cập tác vụ đầy đủ"
+      "fullTask": "Truy cập tác vụ đầy đủ",
+      "startupPreparing": "Đang chuẩn bị mô hình",
+      "startupPreparingBody": "Đang chuẩn bị cho câu trả lời đầu tiên. Tải từ USB có thể mất khoảng một phút.",
+      "startupOpenPreparing": "Mở không gian làm việc trong khi chuẩn bị",
+      "startupOpen": "Mở không gian làm việc",
+      "startupRetryModel": "Thử chuẩn bị lại",
+      "startupOpeningBody": "Đang khôi phục và chuẩn bị không gian làm việc.",
+      "startupSlowBody": "Vẫn đang chuẩn bị. Mô hình lớn và ổ USB có thể cần nhiều thời gian hơn.",
+      "startupModelFailed": "Không thể chuẩn bị mô hình. Bạn có thể thử lại hoặc mở không gian làm việc."
     },
     "desktop/folder-trust": {
       "manage": "Quản lý các thư mục đã ghi nhớ…",
@@ -37095,6 +38294,67 @@
     },
     "i18n/talk:interruption": {
       "": "Nhấn vào micrô để ngắt phát âm thanh."
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "Lưu trữ công việc đã hoàn tất",
+      "1": "Chuyển {count} mục đã hoàn tất vào kho lưu trữ? Bạn có thể khôi phục chúng từ đó. Các cuộc trò chuyện vẫn có trong phần Trò chuyện.",
+      "2": "Không thể lưu trữ {count} mục. Hãy kiểm tra rồi thử lại.",
+      "3": "Mục này thuộc một cuộc trò chuyện. Lịch sử của mục được lưu cùng cuộc trò chuyện."
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "Chỉ dẫn trò chuyện tùy chỉnh",
+      "hint": "Áp dụng từ tin nhắn tiếp theo, kể cả khi trò chuyện với tác nhân. Để trống để dùng mặc định.",
+      "sampling": "Lấy mẫu",
+      "temperature": "Nhiệt độ",
+      "defaults": "Mặc định",
+      "reset": "Khôi phục mặc định",
+      "help": "Nhiệt độ thấp hơn giúp câu trả lời dễ đoán hơn. Top P giới hạn tập hợp các từ có thể xuất hiện tiếp theo. Các trình xử lý văn bản gốc dùng thiết lập lấy mẫu riêng."
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "Sửa tin nhắn",
+      "again": "Gửi lại",
+      "hint": "Gửi bản sửa dưới dạng tin nhắn mới trong cuộc trò chuyện này.",
+      "image": "Mô hình này không đọc được hình ảnh.",
+      "use": "Dùng {model}",
+      "get": "Tải mô hình đọc ảnh"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "Gỡ thư mục khỏi cuộc trò chuyện"
+    },
+    "i18n/library-entry:first": {
+      "title": "Thêm tài liệu đầu tiên",
+      "hint": "Chọn tệp hoặc thả vào đây để đọc và đặt câu hỏi trong phần Trò chuyện."
+    },
+    "i18n/library-entry:entry": {
+      "drop": "Thả tài liệu vào đây",
+      "pending": "Tệp đã sẵn sàng. Bật tìm kiếm tài liệu ở trên để tiếp tục."
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "Đang chuẩn bị mô hình…",
+      "hint": "Bạn có thể viết tin nhắn trong khi mô hình tải. Tải từ USB có thể lâu hơn.",
+      "ready": "Mô hình đã sẵn sàng",
+      "failed": "Không thể chuẩn bị mô hình. Bản nháp của bạn vẫn được giữ lại."
+    },
+    "i18n/model-storage:labels": {
+      "0": "Dung lượng trống trên ổ chứa mô hình",
+      "1": "Nguồn không cung cấp kích thước"
+    },
+    "i18n/model-storage:review": {
+      "0": "Đang kiểm tra tệp và dung lượng ổ đĩa…",
+      "1": "Hãy giải phóng {size} trên ổ chứa mô hình để tải xuống.",
+      "2": "Bao gồm bộ chiếu thị giác.",
+      "3": "Tệp",
+      "4": "Dịch vụ này không kiểm tra dung lượng ổ đĩa."
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "Đang suy nghĩ",
+      "audio": "Đang chuẩn bị âm thanh"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "Gửi tin nhắn bằng Enter",
+      "recent": "Hiện các cuộc trò chuyện gần đây trên Trang chủ",
+      "expanded": "Luôn mở Cửa sổ nhanh ở dạng mở rộng",
+      "modifier": "Nhấn Ctrl+Enter hoặc ⌘+Enter để gửi"
     }
   },
   "th": {
@@ -38315,7 +39575,8 @@
       "5": "นำเข้าไฟล์แล้ว ความเข้ากันได้ในการรันไทม์ยังไม่ได้รับการตรวจสอบ",
       "6": "เลือกรไฟล์ .gguf ขนาดระหว่าง 1 MiB ถึง 32 GiB ไม่รองรับไฟล์ที่แยกส่วนและโปรเจคเตอร์ที่นี่",
       "7": "การนำเข้าไม่ได้รับการยืนยัน ตรวจสอบโมเดลที่ติดตั้งก่อนลองอีกครั้ง",
-      "8": "รีเฟรชโมเดลที่ติดตั้ง"
+      "8": "รีเฟรชโมเดลที่ติดตั้ง",
+      "9": "กำลังดำเนินการนำเข้าขั้นสุดท้าย…"
     },
     "i18n/model-library:legacy": {
       "0": "รีวิชั่นที่ไม่ได้ปักหมุด",
@@ -38724,7 +39985,15 @@
       "approvalPolicy": "การอนุมัติการดำเนินการ",
       "askEveryTime": "ถามทุกครั้ง",
       "scopedChanges": "อนุมัติการเปลี่ยนแปลงที่จำกัดขอบเขต",
-      "fullTask": "การเข้าถึงงานเต็มรูปแบบ"
+      "fullTask": "การเข้าถึงงานเต็มรูปแบบ",
+      "startupPreparing": "กำลังเตรียมโมเดล",
+      "startupPreparingBody": "กำลังเตรียมพร้อมสำหรับคำตอบแรก การโหลดจาก USB อาจใช้เวลาประมาณหนึ่งนาที",
+      "startupOpenPreparing": "เปิดพื้นที่ทำงานระหว่างเตรียมโมเดล",
+      "startupOpen": "เปิดพื้นที่ทำงาน",
+      "startupRetryModel": "ลองเตรียมโมเดลอีกครั้ง",
+      "startupOpeningBody": "กำลังกู้คืนและเตรียมพื้นที่ทำงานของคุณ",
+      "startupSlowBody": "ยังอยู่ระหว่างเตรียม โมเดลขนาดใหญ่และไดรฟ์ USB อาจใช้เวลานานขึ้น",
+      "startupModelFailed": "เตรียมโมเดลไม่สำเร็จ คุณสามารถลองอีกครั้งหรือเปิดพื้นที่ทำงานได้"
     },
     "desktop/folder-trust": {
       "manage": "จัดการโฟลเดอร์ที่จดจำ...",
@@ -39156,6 +40425,67 @@
     },
     "i18n/talk:interruption": {
       "": "แตะไมโครโฟนเพื่อหยุดการเล่นเสียง"
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "เก็บงานที่เสร็จแล้วเข้าคลัง",
+      "1": "ย้ายรายการที่เสร็จแล้ว {count} รายการไปยังคลังหรือไม่ คุณสามารถกู้คืนจากคลังได้ การสนทนาจะยังอยู่ในแชต",
+      "2": "เก็บ {count} รายการเข้าคลังไม่ได้ โปรดตรวจสอบแล้วลองอีกครั้ง",
+      "3": "รายการนี้เป็นส่วนหนึ่งของการสนทนา ประวัติจะถูกเก็บไว้กับแชต"
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "คำสั่งแชตที่กำหนดเอง",
+      "hint": "ใช้ตั้งแต่ข้อความถัดไป รวมถึงเมื่อแชตกับเอเจนต์ เว้นช่องนี้ว่างเพื่อใช้ค่าเริ่มต้น",
+      "sampling": "การสุ่มตัวอย่าง",
+      "temperature": "อุณหภูมิ",
+      "defaults": "ค่าเริ่มต้น",
+      "reset": "คืนค่าเริ่มต้น",
+      "help": "อุณหภูมิที่ต่ำลงทำให้คำตอบคาดเดาได้มากขึ้น Top P จำกัดชุดคำที่อาจถูกเลือกเป็นคำถัดไป ตัวประมวลผลข้อความแบบเนทีฟใช้ค่าการสุ่มตัวอย่างของตนเอง"
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "แก้ไขข้อความ",
+      "again": "ส่งอีกครั้ง",
+      "hint": "ส่งข้อความที่แก้ไขเป็นข้อความใหม่ในแชตนี้",
+      "image": "โมเดลนี้อ่านรูปภาพไม่ได้",
+      "use": "ใช้ {model}",
+      "get": "ดาวน์โหลดโมเดลสำหรับรูปภาพ"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "เอาโฟลเดอร์ออกจากแชต"
+    },
+    "i18n/library-entry:first": {
+      "title": "เพิ่มเอกสารฉบับแรก",
+      "hint": "เลือกไฟล์หรือลากมาวางที่นี่เพื่ออ่านและถามคำถามในแชต"
+    },
+    "i18n/library-entry:entry": {
+      "drop": "วางเอกสารที่นี่",
+      "pending": "ไฟล์พร้อมแล้ว เปิดการค้นหาเอกสารด้านบนเพื่อดำเนินการต่อ"
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "กำลังเตรียมโมเดล…",
+      "hint": "คุณสามารถพิมพ์ข้อความระหว่างโหลดโมเดลได้ การโหลดจาก USB อาจใช้เวลานานขึ้น",
+      "ready": "โมเดลพร้อมแล้ว",
+      "failed": "เตรียมโมเดลไม่สำเร็จ ข้อความร่างยังคงอยู่"
+    },
+    "i18n/model-storage:labels": {
+      "0": "พื้นที่ว่างในไดรฟ์ที่เก็บโมเดล",
+      "1": "แหล่งที่มาไม่ได้ระบุขนาด"
+    },
+    "i18n/model-storage:review": {
+      "0": "กำลังตรวจสอบไฟล์และพื้นที่ดิสก์…",
+      "1": "เพิ่มพื้นที่ว่าง {size} ในไดรฟ์ที่เก็บโมเดลเพื่อดาวน์โหลด",
+      "2": "มีตัวฉายภาพสำหรับโมเดลรวมอยู่ด้วย",
+      "3": "ไฟล์",
+      "4": "บริการนี้ไม่ได้ตรวจสอบพื้นที่ดิสก์"
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "กำลังคิด",
+      "audio": "กำลังเตรียมเสียง"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "กด Enter เพื่อส่งข้อความ",
+      "recent": "แสดงแชตล่าสุดในหน้าแรก",
+      "expanded": "เปิดหน้าต่างด่วนแบบขยายเสมอ",
+      "modifier": "กด Ctrl+Enter หรือ ⌘+Enter เพื่อส่ง"
     }
   },
   "fil": {
@@ -40364,7 +41694,8 @@
       "5": "Na-import ang file. Hindi pa nabe-verify ang runtime compatibility.",
       "6": "Pumili ng isang .gguf file sa pagitan ng 1 MiB at 32 GiB. Hindi sinusuportahan dito ang mga pinaghihiwalay na file at projector.",
       "7": "Hindi nakumpirma ang import. Suriin ang mga naka-install na modelo bago muling subukan.",
-      "8": "I-refresh ang mga naka-install na modelo"
+      "8": "I-refresh ang mga naka-install na modelo",
+      "9": "Tinatapos ang pag-import…"
     },
     "i18n/model-library:legacy": {
       "0": "Hindi nakapako na rebisyon",
@@ -40762,7 +42093,15 @@
       "approvalPolicy": "Mga pag-apruba ng aksyon",
       "askEveryTime": "Magtanong sa bawat pagkakataon",
       "scopedChanges": "Aprubahan ang mga nakasentro na pagbabago",
-      "fullTask": "Buong pag-access sa gawain"
+      "fullTask": "Buong pag-access sa gawain",
+      "startupPreparing": "Inihahanda ang modelo",
+      "startupPreparingBody": "Inihahanda ang unang sagot. Maaaring tumagal nang halos isang minuto ang pag-load mula sa USB.",
+      "startupOpenPreparing": "Buksan ang workspace habang naghahanda",
+      "startupOpen": "Buksan ang workspace",
+      "startupRetryModel": "Subukang ihanda muli",
+      "startupOpeningBody": "Ibinabalik at inihahanda ang iyong workspace.",
+      "startupSlowBody": "Naghahanda pa rin. Maaaring mas matagal kapag malaki ang modelo o mula sa USB drive.",
+      "startupModelFailed": "Hindi naihanda ang modelo. Maaari kang sumubok muli o buksan ang workspace."
     },
     "desktop/folder-trust": {
       "manage": "Pamahalaan ang mga naaalala na folder…",
@@ -41217,6 +42556,67 @@
     },
     "i18n/talk:interruption": {
       "": "Pindutin ang mikropono para ihinto ang pag-play."
+    },
+    "i18n/activity-archive:cleanup": {
+      "0": "I-archive ang natapos na gawain",
+      "1": "Ilipat sa archive ang {count} natapos na entry? Maaari mong ibalik ang mga ito mula roon. Mananatili sa Chat ang iyong mga pag-uusap.",
+      "2": "Hindi na-archive ang {count} entry. Suriin ang mga ito at subukang muli.",
+      "3": "Bahagi ng isang pag-uusap ang entry na ito. Kasamang naka-save sa chat ang kasaysayan nito."
+    },
+    "i18n/chat-generation:copy": {
+      "instructions": "Sariling tagubilin sa chat",
+      "hint": "Magkakabisa sa susunod na mensahe, pati sa mga chat na may agent. Iwang blangko para gamitin ang default.",
+      "sampling": "Sampling",
+      "temperature": "Temperatura",
+      "defaults": "Default",
+      "reset": "Ibalik ang mga default",
+      "help": "Mas madaling mahulaan ang sagot kapag mas mababa ang temperatura. Nililimitahan ng Top P ang mga pagpipiliang susunod na salita. May sariling setting sa sampling ang mga native na tagaproseso ng teksto."
+    },
+    "i18n/chat-message-actions:actions": {
+      "edit": "I-edit ang mensahe",
+      "again": "Ipadala ulit",
+      "hint": "Ipadala ang binagong teksto bilang bagong mensahe sa chat na ito.",
+      "image": "Hindi nakakabasa ng larawan ang modelong ito.",
+      "use": "Gamitin ang {model}",
+      "get": "Kumuha ng modelo para sa larawan"
+    },
+    "i18n/execution-workspace:removeChatFolder": {
+      "": "Alisin ang folder sa chat"
+    },
+    "i18n/library-entry:first": {
+      "title": "Idagdag ang una mong dokumento",
+      "hint": "Pumili ng file o i-drop ito rito para basahin at magtanong sa Chat."
+    },
+    "i18n/library-entry:entry": {
+      "drop": "I-drop ang mga dokumento rito",
+      "pending": "Handa na ang mga file. I-enable ang paghahanap ng dokumento sa itaas para magpatuloy."
+    },
+    "i18n/model-preparation:modelPreparationText": {
+      "preparing": "Inihahanda ang modelo…",
+      "hint": "Maaari kang magsulat habang nilo-load ang modelo. Maaaring mas matagal kapag mula sa USB.",
+      "ready": "Handa na ang modelo",
+      "failed": "Hindi naihanda ang modelo. Naka-save pa rin ang iyong draft."
+    },
+    "i18n/model-storage:labels": {
+      "0": "Libreng espasyo sa drive ng modelo",
+      "1": "Walang ibinigay na laki ang pinagmulan"
+    },
+    "i18n/model-storage:review": {
+      "0": "Sinusuri ang mga file at espasyo sa disk…",
+      "1": "Magbakante ng {size} sa drive ng modelo para makapag-download.",
+      "2": "Kasama ang vision projector.",
+      "3": "File",
+      "4": "Hindi sinusuri ng serbisyong ito ang espasyo sa disk."
+    },
+    "i18n/talk:phaseLabels": {
+      "reply": "Nag-iisip",
+      "audio": "Inihahanda ang audio"
+    },
+    "i18n/workspace-behavior:settings": {
+      "enter": "Ipadala ang mensahe gamit ang Enter",
+      "recent": "Ipakita sa Home ang mga kamakailang chat",
+      "expanded": "Palaging buksan ang Quick Window nang pinalawak",
+      "modifier": "Ctrl+Enter o ⌘+Enter para ipadala"
     }
   },
   "fr": {

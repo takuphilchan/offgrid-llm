@@ -25,10 +25,12 @@ let legacy = false;
 const legacyBuild = JSON.parse(await readFile(join(root, 'apps/desktop/legacy-compatibility.json'), 'utf8')).entries[0].ui_build_id;
 let requests = 0;
 let hang = false;
-const server = createServer((request, response) => {
+const firstIdentity = Promise.withResolvers();
+const server = createServer(async (request, response) => {
   if (request.url === '/api/v2/system') {
     requests++;
     if (hang) return;
+    await firstIdentity.promise;
     response.setHeader('Content-Type', 'application/json');
     response.end(JSON.stringify({ product: 'offgrid', version: responseVersion, api_version: 2, ui_build_id: legacy ? legacyBuild : uiBuild,
       workspace_id:'startup-fixture', ...(legacy ? {} : {desktop_bridge:{status:'ready',schema_version:1,protocol:bridgeProtocol,ui_build_id:uiBuild}}),
@@ -70,9 +72,14 @@ try {
   const start = performance.now();
   app = await launch(profile);
   const page = await app.firstWindow();
+  // Electron exposes the window handle before its first paint. Hold the
+  // service response until the composed entrance is actually on screen.
+  await require('@playwright/test').expect.poll(() =>
+    app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isVisible())
+  ).toBe(true);
   const firstWindowMs = Math.round(performance.now() - start);
-  assert.equal(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isVisible()), true,
-    'Desktop must show its native startup window before backend recovery completes');
+  assert.equal(await page.locator('#recovery').isVisible(), false);
+  firstIdentity.resolve();
   await page.locator('#recovery:not([hidden])').waitFor();
   assert.equal(await page.title(), 'OffGrid', 'Startup keeps a stable, uncluttered app title');
   const recoveryMs = Math.round(performance.now() - start);
@@ -243,6 +250,7 @@ try {
   }
   console.log(JSON.stringify({ passed: true, platform: process.platform, firstWindowMs, recoveryMs, evidence }, null, 2));
 } finally {
+  firstIdentity.resolve();
   if (app) await app.close();
   server.closeAllConnections();
   server.close();
