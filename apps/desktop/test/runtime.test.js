@@ -8,11 +8,22 @@ function fixture(inspect, extra = {}) {
   const child = new EventEmitter();
   child.stdout = child.stderr = { resume() {} };
   child.kill = signal => { calls.kill.push(signal); queueMicrotask(() => child.emit('exit', 0)); };
+  // Advance the startup deadline by the requested retry interval. Scheduling
+  // delays on a busy runner must not consume a simulated service's grace period.
+  let elapsed = 0;
+  const startupClock = {
+    now: () => elapsed,
+    wait: async (ms, signal) => {
+      await new Promise(resolve => setImmediate(resolve));
+      signal.throwIfAborted();
+      elapsed += ms;
+    }
+  };
   const runtime = new DesktopRuntime({
     url: 'http://127.0.0.1:11611', version: '0.4.4', uiBuildID: 'a'.repeat(64), binary: '/app/offgrid', uiDir: '/app/ui',
     workspace: { models: '/original/models', data: '/original/data' },
     isolatedWorkspace: { models: '/separate/models', data: '/separate/data' },
-    timeoutMs: 35, retryMs: 2, availablePort: async () => 34567, inspect,
+    startupClock, timeoutMs: 35, retryMs: 2, availablePort: async () => 34567, inspect,
     fs: { access: async () => {}, mkdir: async p => calls.mkdir.push(p) },
     spawn: (...args) => { calls.spawn.push(args); return child; }, ...extra
   });
@@ -240,12 +251,17 @@ test('explicit isolated recovery does not overwrite the remembered external endp
 });
 
 for (const initial of ['offline', 'unavailable']) test(`remembered service recovers from ${initial} during startup without a child`, async () => {
-  let probes = 0;
-  const {runtime,calls} = fixture(async()=>({state:++probes < 3 ? initial : 'ready',workspaceID:'original'}), {
+  const budgets = [];
+  const {runtime,calls} = fixture(async(_url,_version,_build,remaining)=>{
+    budgets.push(remaining);
+    return {state:budgets.length < 3 ? initial : 'ready',workspaceID:'original'};
+  }, {
     attachments:{load:async()=>true,save:async()=>{}}
   });
   const states=[]; runtime.on('status', state=>states.push(state));
   assert.equal((await runtime.connect()).state, 'ready');
+  assert.deepEqual(budgets,[35,33,31]);
+  assert.equal(runtime.snapshot().elapsedMs,4);
   assert.ok(states.some(state=>state.state === 'checking' && state.autoReconnect));
   assert.equal(runtime.snapshot().autoReconnect,false);
   assert.equal(calls.spawn.length,0);

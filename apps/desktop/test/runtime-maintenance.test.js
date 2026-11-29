@@ -4,7 +4,7 @@ const {DesktopRuntime}=require('../runtime');
 function fixture(){
  const children=[],calls=[];let occupied=false;
  const runtime=new DesktopRuntime({url:'http://127.0.0.1:11611',version:'test',uiBuildID:'a'.repeat(64),binary:'/test/offgrid',uiDir:'/test/ui',workspace:{models:'/test/models',data:'/test/data'},
-  ownedStdio:true,pinBinary:async()=>({digest:'pinned'}),maintenanceGraceMs:10,retryMs:1,timeoutMs:50,
+  ownedStdio:true,pinBinary:async()=>({digest:'pinned'}),maintenanceGraceMs:10,
   fs:{access:async()=>{},mkdir:async()=>{}},inspect:async()=>({state:runtime.child||occupied?'ready':'offline',workspaceID:'original',uiBuildID:'a'.repeat(64),bridgeProtocol:1}),
   spawn:(binary,args,options)=>{calls.push({binary,args,options});const child=new EventEmitter();child.stdout=child.stderr={resume(){}};child.stdin=new EventEmitter();child.stdin.end=()=>{child.ended=true;queueMicrotask(()=>child.emit('exit',0,null));};child.kill=()=>{throw Error('unexpected signal');};children.push(child);return child;}});
  return {runtime,children,calls,occupy:()=>{occupied=true;}};

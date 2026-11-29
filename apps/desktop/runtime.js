@@ -22,6 +22,10 @@ class DesktopRuntime extends EventEmitter {
   constructor(options) {
     super();
     this.options = { inspect: inspectBackend, spawn, fs, availablePort, timeoutMs: 30000, retryMs: 250, reconnectMs: 5000, ...options };
+    this.startupClock = options.startupClock ?? {
+      now: () => Math.floor(performance.now()),
+      wait: (ms, signal) => delay(ms, undefined, {signal})
+    };
     this.url = options.url;
     this.workspace = options.workspace;
     this.child = null;
@@ -33,7 +37,7 @@ class DesktopRuntime extends EventEmitter {
   snapshot() { return { ...this.state, url: this.url, managedByDesktop: Boolean(this.child) }; }
 
   publish(update) {
-    this.state = { ...this.state, ...update, elapsedMs: this.started ? Date.now() - this.started : 0 };
+    this.state = { ...this.state, ...update, elapsedMs: this.started === undefined ? 0 : this.startupClock.now() - this.started };
     this.emit('status', this.snapshot());
     return this.snapshot();
   }
@@ -67,8 +71,8 @@ class DesktopRuntime extends EventEmitter {
       return Promise.resolve(this.snapshot());
     }
     clearTimeout(this.reconnectTimer);
-    if (!background) this.started = Date.now();
-    this.attemptStarted = Date.now();
+    this.attemptStarted = this.startupClock.now();
+    if (!background) this.started = this.attemptStarted;
     this.abort = new AbortController();
     this.pending = this.run(isolated, background).catch(() => {
       if (!this.closing) this.publish({ state: 'error', autoReconnect: false, reason: 'The desktop service could not start. Check that its files and workspace are accessible, then retry.' });
@@ -102,7 +106,7 @@ class DesktopRuntime extends EventEmitter {
       if (this.closing) return this.snapshot();
     }
     const probe = () => this.options.inspect(this.url, this.options.version, this.options.uiBuildID,
-      Math.max(1, Math.min(2000, this.options.timeoutMs - (Date.now() - this.attemptStarted))), this.abort.signal, this.child ? 'owned' : 'external');
+      Math.max(1, Math.min(2000, this.options.timeoutMs - (this.startupClock.now() - this.attemptStarted))), this.abort.signal, this.child ? 'owned' : 'external');
     let result = await probe();
     if (this.closing) return this.snapshot();
     if (this.options.portable && !this.child && result.state !== 'offline') {
@@ -124,9 +128,9 @@ class DesktopRuntime extends EventEmitter {
         this.acceptedIdentity = null;
       }
       if (this.closing) return this.snapshot();
-      while (!background && Date.now() - this.attemptStarted < this.options.timeoutMs) {
+      while (!background && this.startupClock.now() - this.attemptStarted < this.options.timeoutMs) {
         this.publish({ state: 'checking', autoReconnect: true });
-        await delay(this.options.retryMs, undefined, { signal: this.abort.signal }).catch(() => {});
+        await this.startupClock.wait(this.options.retryMs, this.abort.signal).catch(() => {});
         if (this.closing) return this.snapshot();
         result = await probe();
         if (this.closing) return this.snapshot();
@@ -173,12 +177,12 @@ class DesktopRuntime extends EventEmitter {
       child.once('error', stopped);
       child.once('exit', stopped);
     }
-    while (!this.closing && this.child && Date.now() - this.started < this.options.timeoutMs) {
+    while (!this.closing && this.child && this.startupClock.now() - this.started < this.options.timeoutMs) {
       result = await probe();
       if (this.closing || !this.child) break;
       if (result.state === 'ready' || result.state === 'incompatible') return this.accept(result);
       this.publish({ state: 'starting' });
-      await delay(this.options.retryMs, undefined, { signal: this.abort.signal }).catch(() => {});
+      await this.startupClock.wait(this.options.retryMs, this.abort.signal).catch(() => {});
     }
     if (!this.closing && this.child) this.publish({ state: 'unavailable', reason: 'Startup is taking longer than expected. You can retry the connection; the existing startup process will not be duplicated.' });
     return this.snapshot();
