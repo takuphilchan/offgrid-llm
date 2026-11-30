@@ -1,5 +1,35 @@
 # Tasks
 
+## 11. Hands-free native document workflow
+
+- [x] 11.1 Preserve a verified document reference through a browser detour and correction under independently active grants. Conversation and provider fixtures exercise fresh window addresses, the wrong process, window, tab or editor, manual changes, revoked scope, uncertain replies and a verified edit. Actual speech and app testing remains in 11.3.
+- [x] 11.2 Export complete verified native text into the approved execution folder using exclusive creation and independent file read-back. Runner and workspace fixtures cover verified export, collision, incomplete or stale source, current host permissions and recovery without replay.
+- [ ] 11.3 Qualify launch, fresh document creation, edit, save, return and spoken read-back on disposable Windows, macOS, X11 and Wayland desktops. Record real app and Talk evidence separately from fixtures.
+- [x] 11.4 Carry the user's requested native scope and approval policy from canonical conversation preferences into newly admitted work. The dictation-admission and legacy-session fixtures passed, including a delayed decision after the conversation moved to a broader policy. Preference validation and persistence tests passed.
+- [ ] 11.5 Verify the single-window document adapter on packaged TextEdit and a Linux AT-SPI editor with a document-text frame. Exercise a changed represented file, multiple visible editors, protected content and composition. Keep tabless unsaved TextEdit creation and unproven Linux editing unavailable until the native provider can prove each operation.
+
+The Linux and macOS desktop editor pickers use locally confirmed launch and
+window selection. Six launcher fixtures passed for the retained selection,
+driver, stale or repeated launch and Linux desktop-entry handling. The Electron
+controller and managed utility also exercised repeat window discovery after
+launch under the same pending request. Fresh targets supersede the previous
+list. The application selection is consumed before dispatch on all platforms.
+Task-wide
+registered application discovery/launch, a reviewed document-creation command
+and an installed editor qualification remain open on those platforms. Windows
+full desktop mode can preserve a live UIA document identity through task
+release while the worker remains running. A real Notepad and microphone
+workflow still requires an expressly disposable desktop.
+
+On the Windows development host, the computer and agent Go package suites
+passed. Targeted server suites for continuation, window focus, document
+creation, editing, read-back and approved-folder export passed. The broad
+server suite reported failures in endpoint-owner and execution-host fixture
+ancestry, hardware introspection and package staging free space. Seven worker
+storage fixture tests rejected this host's temporary-directory ancestry.
+The desktop-session JavaScript tests passed (6), the API generation check
+passed, and the documentation checker found 0 problems in 530 Markdown files.
+
 Implementation is in progress. Read proposal.md, design.md and all three spec
 deltas before applying. Existing uncertain tasks and personal application state
 must remain untouched. A checked task requires its implementation, regression
@@ -77,3 +107,14 @@ corresponding task incomplete.
 - [x] 10.2 Persist bounded semantic no-progress feedback for trusted native reads without counting timestamps or repeated metadata as progress. Test changed target/content, restart, low iteration limits and no forced mutations with `go test ./internal/agents ./internal/server`; document explicit pause/budget behavior.
 - [x] 10.3 Repair unsupported-document fallback using actual durable result envelopes and fresh target observation. Test no new grants, no unsupported document emulation and no mutation replay with `go test ./internal/server ./internal/agents ./internal/computer`; document surface-specific capability limits.
 - [x] 10.4 Run affected Go/race, API, desktop and documentation checks, then repeat the full real-local-model synthetic document workflow three times. Record browser full-flow and real-platform evidence separately, preserving all failures and unavailable qualification gates. No deployment claim from a fixture pass.
+
+## 12. Reopen the verified saved file
+
+- [x] Check starter planning and larger profiles separately. Keep the admitted context, output allowance and decision budget through desktop attachment and recovery. Exercise the explicit user-named catalog lookup and post-launch readiness check as independently authorized reads. Preserve the model’s decision to launch, edit and save, Stop boundaries, and fresh-disk verification. See the scripted and real-model results in `docs/quality/hands-free-demo-acceptance.md`.
+
+- [x] 12.1 Bind Windows file and approved root identity to a verified exclusive-create receipt, match both local grants, dispatch the constrained Notepad file activation through the existing supervisor and differentiate editor evidence from the disk receipt. Cover changed contents, same-byte replacement, foreign host, revocation and isolated save routing.
+- [ ] 12.2 Qualify the actual packaged Notepad tab association and corrected content using a disposable desktop. Exercise physical Talk, two tabs, Stop, reconnect and the installed editor version. Qualify equivalent file activation and association on other supported desktops before advertising this feature there.
+
+## 13. Finish a standalone application launch
+
+- [x] 13.1 Bind completion to the requested catalog name and a separately verified application window. Exercise the reported 8,192-token workflow, compound requests and stale evidence. Distinguish Windows focus refusal from an accepted request whose outcome cannot be checked. Preserve desktop receipts and the verified part of historical Chat and Talk results.

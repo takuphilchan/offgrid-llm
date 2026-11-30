@@ -59,6 +59,18 @@ repeat text input or claim an earlier mutation was rolled back.
 - **THEN** the task pauses with its launch and diagnostic evidence preserved
 - **AND** further catalog reads do not reset the repair budget indefinitely
 
+#### Scenario: The requested launch is already verified
+
+- **WHEN** the sole requested result is opening the uniquely named catalog application and the desktop verifies its window after dispatch
+- **THEN** the task can finish from that evidence without another focus, activation or model decision
+- **AND** an additional requested edit, search, save or newer instruction still requires its own result
+
+#### Scenario: An uncertain window switch follows a confirmed launch
+
+- **WHEN** the task recorded a verified application and a later focus request has an uncertain outcome
+- **THEN** the conversation may report the verified application and distinguish the later unconfirmed switch using the recorded window identities
+- **AND** opening the conversation or its details never retries either action
+
 #### Scenario: Launch rejected before dispatch
 
 - **WHEN** a multi-call launch proposal is rejected before any host mutation

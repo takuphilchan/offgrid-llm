@@ -1,5 +1,20 @@
 # Design
 
+## Hands-free continuation and export
+
+A document reference only narrows a new operation. Session-bound or revoked identifiers from another grant cannot confer permission. Dispatch needs a current local grant, a freshly observed native identity and matching content before edits. Titles, element order, and matching text alone do not establish continuity. Hosts must expose separately proven activation and selected-window capabilities on each platform. Export composes native read-back with an independently granted host folder. Create exclusively and verify the persisted bytes after reopening the selected entry. This does not imply that the editor changed its own file association.
+
+The executor and native companion can pair from different devices. An
+executor write receipt carries a location and content revision. The native
+desktop grant identifies its own OS session and authorized application. Neither
+protocol carries a common host identity or a file capability transferable
+between them. Opening the saved file visibly in the editor would require a
+local supervisor handoff bound to both live grants, the parent directory and
+file identity, and the verified revision. The native worker would need to
+redeem that capability once, open the file using a supported application
+operation and read back the new document. The current verified export ends at
+the executor's file read-back.
+
 ## Context
 
 See proposal.md for the approved behavior and acceptance cases. Architecture and
@@ -415,3 +430,16 @@ alter canonical schemas, replay actions or substitute for host verification.
 
 These migration steps describe delivery requirements, not authorization to deploy,
 reinstall the user's app, commit or publish during this change's planning.
+
+## Same-device editor reopen
+
+The local desktop supervisor owns both the execution child and the native
+companion. It matches the actor, workspace and full live folder grant before
+supplying the selected root through their private channel. An explicit folder
+session opt-in permits this handoff. The source tab and snapshot are checked
+again immediately before opening. Windows pins the original file identity,
+content and non-reparse directory chain across Shell activation. The native
+worker uses its existing approval scope, action budget, journal and Stop.
+A verified result requires the selected Notepad package, active tab association
+with the pinned path and complete UIA text. If the provider exposes only a
+basename, report the file activation and leave editor verification open.

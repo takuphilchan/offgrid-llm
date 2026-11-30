@@ -69,7 +69,7 @@ creation and editing are the new behavior. Browser tab selection/new blank tabs
 use the same supported native-surface rules; this is not personal-profile CDP
 attachment, network policy, browser research qualification or credential access.
 
-Excluded: general file APIs, saving/exporting documents, spreadsheet semantics,
+Outside the hands-free extension below, exclusions include general file APIs, saving/exporting documents, spreadsheet semantics,
 closing or discarding existing documents, arbitrary shortcuts/scripts, general
 visual automation, new consent scope, macOS/Linux task-wide launch infrastructure,
 and claims that every application is controllable. Existing unsupported hosts
@@ -80,6 +80,10 @@ Native tests must use an explicitly isolated desktop/account and disposable
 documents. No personal-app control, task reconciliation, container replacement,
 installed-app update, model download, commit, push or release is authorized by
 these planning artifacts.
+
+## Hands-free native document extension (2026-11-30)
+
+For the approved device demo, continue a previously verified editor document across spoken turns and a managed-browser detour. Revalidate the exact host, window, document, editor and last observed content before changing it. Ask for a fresh selection if continuity cannot be established. Add an export of complete verified editor text into the separately approved host folder, with exclusive creation, reopen and byte read-back. A folder grant and native access must both be current. Do not use a service path or a general Save As dialog. Native application launch, create, edit, return, and read-back are assessed separately for Windows UIA, macOS AX, Linux/X11 and Linux/Wayland. Existing launch or portal limitations must remain visible until the platform implements the missing operations and real qualification succeeds.
 
 ## Capabilities
 
@@ -114,3 +118,7 @@ requirements remain controlling; these additions build on them.
   latency breakdowns and qualification gaps belong in
   `docs/advanced/product-reliability-plan.md`; release gates remain in
   `docs/advanced/production-readiness.md`.
+
+The approved hands-free extension includes visibly opening the exact saved file
+in the supported editor on the same device. Implement a Windows packaged
+Notepad adapter first. Other platforms retain independent qualification gates.

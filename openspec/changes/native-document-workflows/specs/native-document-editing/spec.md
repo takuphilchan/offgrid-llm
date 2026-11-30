@@ -7,6 +7,43 @@ and verify the result while preserving existing documents and user input.
 
 ## ADDED Requirements
 
+### Requirement: Native task lifetime under an explicit Full desktop session
+
+On Windows, supported desktop tasks SHALL continue while their explicitly enabled Full desktop session remains authorized on the same connected service, workspace, actor and signed-in desktop. Task enrollment and local activation SHALL bind that lifetime to the specific run, input and live native worker. Individual step grants, exact target checks, Stop and the dispatch journal SHALL continue to govern each change.
+
+#### Scenario: Editing beyond the ordinary task limits
+
+- **WHEN** the same live Full-session editor task crosses an hour and 500 changes
+- **THEN** its next allowed edit can proceed without another consent dialog or replaying any prior action
+- **AND** Stop, loss of the worker or connection, lock and account or workspace changes end the associated authority
+
+#### Scenario: A bounded task or older participant
+
+- **WHEN** any participant lacks session lifetime support, the task has only one-task approval, or the owner chose a different policy
+- **THEN** the service and local companion enforce the effective one-task limits, and a stored preference or narrower grant cannot acquire the longer lifetime
+
+### Requirement: Spoken document continuation and verified export
+
+The assistant SHALL preserve a previously verified native document as a reference for subsequent work in the same conversation and SHALL independently revalidate its identity, revision and current access before editing or exporting it. Export SHALL require complete host read-back and a current approved folder, and SHALL preserve existing files.
+
+#### Scenario: Competing open documents
+- **WHEN** the user returns from the browser with a second document open
+- **THEN** the assistant re-observes the exact prior window, document and expected text revision before editing it
+- **AND** a closed, changed, ambiguous or unavailable target requires clarification without input
+
+#### Scenario: Saving an editor snapshot
+- **WHEN** a user requests a new file inside their granted host folder
+- **THEN** the assistant uses a complete verified native read, creates a new file exclusively, reopens it and checks its contents before reporting success
+- **AND** a filename collision preserves the existing file and an uncertain save is never replayed automatically
+
+#### Scenario: Opening the verified file in the selected editor
+
+- **WHEN** an editor advertises saved-file reopening, its native task grant is current and the local user enabled reopening for the active writable folder
+- **THEN** the desktop supervisor SHALL match the executor's full grant reference, account and workspace to its own live child and supply the approved folder through private IPC
+- **AND** the opener SHALL reject changed, renamed or replaced files before activating the editor, including a replacement with identical contents
+- **AND** verified editor reopening SHALL require the active file association and exact corrected text observed in the approved editor. An unavailable handoff, activation without read-back and uncertain dispatch SHALL remain distinguishable from a verified result
+- **AND** recovery of the original save receipt SHALL never launch the editor again
+
 ### Requirement: Document operations require negotiated host support
 
 The service SHALL expose document operations only when the connected host and
@@ -46,6 +83,12 @@ is reused. Discovery MUST NOT activate tabs or infer identity from title text.
 - **THEN** selection uses the exact host-issued document identity rather than title or position
 - **AND** a stale or ambiguous identity is rejected
 
+#### Scenario: A selected editor exposes a single document without a tab group
+
+- **WHEN** the local provider identifies one represented document and a unique editor within its complete accessibility tree
+- **THEN** the host may read that document under the selected-window grant
+- **AND** a replaced represented file, conflicting document, ambiguous editor or protected text invalidates the affected binding
+
 #### Scenario: Incomplete discovery
 
 - **WHEN** the host cannot establish a complete active-document/editor binding
@@ -70,6 +113,11 @@ prompt, or select an arbitrary restored document to simulate creation.
 - **WHEN** creation was dispatched but its result is delayed or acknowledgment is lost
 - **THEN** OffGrid can inspect for its result without dispatching creation again
 - **AND** unresolved creation effects remain uncertain rather than being replayed
+
+#### Scenario: Blank inventory arrives out of order
+
+- **WHEN** a complete blank-document read has a different observation ID but its native sequence or capture time fails to advance past the pre-creation inventory
+- **THEN** OffGrid leaves creation unverified and requires a later read before writing to that document
 
 #### Scenario: Creation opens a template or confirmation dialog
 
@@ -205,3 +253,12 @@ logs or support bundles by default.
 - **WHEN** a user navigates away and returns during document work
 - **THEN** the same task and its evidence are displayed through the current UI
 - **AND** navigation does not create, edit, approve or replay work
+
+### Requirement: Canonical native preferences reach admitted work
+
+The service SHALL persist an optional pair of requested native scope and approval policy in conversation restrictions and enforce both when admitting computer work. A preference SHALL grant no host access. Services supporting this pair SHALL advertise `conversation-computer-policy-v1`.
+
+#### Scenario: Selected window and explicit approval survive a follow-up
+
+- **WHEN** a computer-enabled conversation chooses selected-window access with per-action approval and a later spoken input creates work
+- **THEN** the admitted task requests that scope and approval mode, rejects a full desktop attachment, and waits for an authorized matching local session
