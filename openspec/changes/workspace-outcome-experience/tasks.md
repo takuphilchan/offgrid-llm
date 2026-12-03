@@ -727,3 +727,18 @@ The owner's active goal authorizes implementation of the existing direction and 
 - [x] 46.10 Correct Help heading/scroll/search composition, nested Workspace access layout/focus and structured Settings search results; verify browser and staged Windows views without granting host access or changing the directory card. Evidence: `docs/quality/evidence/help-workspace-layout-2026-11-22.md`.
 - [x] 46.11 Replace the expanded startup stack, glow, greeting carousel and timer with a compact shared entrance; preserve readiness/retry/native recovery boundaries and verify light/dark, all locales, reduced motion, narrow/short, forced colors, actual Windows handoff and enlarged RTL. Evidence: `docs/quality/evidence/startup-entrance-2026-11-22.md`; the intact-mark animation remains and the recovery divider is removed.
 - [x] 46.12 Qualify and install the combined Help, Workspace, Settings and startup presentation payload when the installed app is idle; verify exact renderer/native identities, preserve runtime/data/concurrent work and retain rollback. Installed 23 November; actual installed startup and Help/Workspace/Settings matrices passed. See `docs/quality/evidence/startup-entrance-2026-11-22.md`.
+
+## 47. Native localization gaps (owner-approved 2026-11-30)
+
+- [x] 47.1 Catalog and translate saved-file reopening permission copy for all 29 locales, including fallback regression tests.
+- [x] 47.2 Localize portable install, USB preference warnings, progress and accessible names; preserve native permission and installation boundaries.
+- [x] 47.3 Close native recovery labels and first-party guidance gaps; retain English CLI prose by owner choice on 30 November, without translating executable syntax or JSON.
+- [x] 47.4 Extend native coverage checks, run application and translation checks, and record remaining linguistic and platform evidence honestly. Evidence: `docs/quality/evidence/native-localization-2026-11-30.md`; independent language review and full installed translation qualification remain open.
+
+## 48. Chat controls and startup motion
+
+- [x] 48.1 Keep the Chat transcript and layout stable when desktop control begins. Verify message clearance at the scrollbar, emergency Stop and Quick actions in Chat and Talk, and smooth progress through the first animation cycle and desktop-to-workspace handoff, including reduced motion. See `docs/quality/hands-free-demo-acceptance.md` and `docs/quality/evidence/startup-entrance-2026-11-22.md`.
+- [x] 48.2 Present the task outcome first in Activity, distinguish uncertain work from a pending stop during chat deletion, and fit the compact desktop approval chooser to the monitor. Exercise a retained job across service restart, keyboard access on short displays, and narrow and wide Activity layouts.
+- [x] 48.3 Use the Chat search icon for Quick actions throughout the workspace and remove full-width decorative rules from Activity. Verify the packaged header and keyboard shortcut across routes in `workspace-drawer.spec.ts`, and the Activity disclosures at narrow and wide widths in `agent-chat.spec.ts`.
+- [x] 48.4 Keep the startup track aligned through caption initialization and model preparation, and shorten the pause at the first reversal. Check both packaged documents in `desktop-startup-craft.spec.ts` and the delayed Windows entry in `scripts/test/test-desktop-startup-entrance.mjs`. See the December follow-up in `docs/quality/evidence/startup-entrance-2026-11-22.md`.
+- [x] 48.5 Fit the floating composer's attachment, model and response-settings menus to the available display space. Exercise both edges, nested selections, dismissal, focus, draft retention and existing hosts in `desktop-command.spec.ts` and `apps/desktop/test/command-window.test.js`.

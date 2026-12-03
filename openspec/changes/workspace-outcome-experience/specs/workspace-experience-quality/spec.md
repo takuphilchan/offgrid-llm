@@ -59,6 +59,11 @@ focus, selection and progress borders SHALL retain their distinct roles.
 - **THEN** the break renders as one explicit rule using theme or system colors
 - **AND** keyboard focus and selected tabs remain distinguishable
 
+#### Scenario: Move from Chat to Activity
+- **WHEN** a user moves from Chat to another workspace destination
+- **THEN** the header offers the same icon-sized Quick actions control with its localized accessible name, shortcut and keyboard focus
+- **AND** Activity uses spacing to separate work and disclosures, with a short selected-tab indicator and visible keyboard focus
+
 ### Requirement: Theme and language expansion remains lightweight and truthful
 The workspace SHALL provide established themes through shared local data and
 SHALL distinguish incomplete language previews from reviewed translations.

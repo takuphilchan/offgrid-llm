@@ -37,9 +37,10 @@ export function useCommandWindow() {
  return state;
 }
 
-export function CommandWindowHeader() {
+export function CommandWindowHeader({deviceActions}:{deviceActions?:(target:HTMLSpanElement|null)=>void}) {
  const {locale,messages} = useI18n(), copy = desktopCommand(locale);
  return <header className="command-window-header"><strong>{messages.product}</strong><div>
+  <span className="device-access-actions" ref={deviceActions}/>
   <button className="icon-button" aria-label={messages.chat.newChat} title={messages.chat.newChat} onClick={()=>{location.hash='#/chat/new';}}><Icon name="plus" size={18}/></button>
   <button className="icon-button" aria-label={copy.expand} title={copy.expand} onClick={()=>void window.electron?.expandCommandWindow?.()}><Icon name="sidebar" size={18}/></button>
   <button className="icon-button" aria-label={copy.hide} title={copy.hide} onClick={()=>void window.electron?.dismissCommandWindow?.()}><Icon name="close" size={18}/></button>

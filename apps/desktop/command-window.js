@@ -12,6 +12,8 @@ async function saveShortcut(value, persist, configure) {
 }
 function createCommandWindow({ window, screen, globalShortcut, ready, changed, hideTerminal = () => {}, motion = require('./command-window-motion').createCommandWindowMotion() }) {
   let mode = 'full', previous = null, shortcut = '', registered = false, layout = 'input', lastExpandedBounds = null, owner = null, destinationMode = null;
+  let compactBase = null, lastCompactBounds = null, menuBaseHeight = null;
+  const forgetCompact = () => { compactBase = null; lastCompactBounds = null; menuBaseHeight = null; };
   const present = (target, destination, update) => {
     destinationMode = destination;
     return motion.run(target, update);
@@ -20,28 +22,78 @@ function createCommandWindow({ window, screen, globalShortcut, ready, changed, h
   const validWindow = () => {
     const value = window();
     if (!value || value.isDestroyed()) return null;
-    if (owner && owner !== value) { motion.cancel(); mode = 'full'; previous = null; lastExpandedBounds = null; layout = 'input'; }
+    if (owner && owner !== value) { motion.cancel(); mode = 'full'; previous = null; lastExpandedBounds = null; layout = 'input'; forgetCompact(); }
     owner = value;
     return value;
   };
   const snapshot = () => { validWindow(); return { mode, shortcut, registered }; };
   const publish = () => { const value = snapshot(); changed(value); return value; };
   const size = area => ({width:Math.min(layout === 'voice' ? 420 : 680,area.width),height:Math.min(layout === 'voice' ? 540 : layout === 'work' ? 480 : 164,area.height)});
-  const setLayout = (value, options = {}) => {
+  const anchorBounds = target => {
+    const current = target.getNormalBounds();
+    if (!compactBase) return current;
+    if (!lastCompactBounds || motion.active) return compactBase;
+    if (menuBaseHeight === null && (current.width !== lastCompactBounds.width || current.height !== lastCompactBounds.height)) return current;
+    // Keep the requested rectangle across native DPI rounding. If the user
+    // dragged the command window, translate its input rectangle by that move.
+    return {...compactBase, x:compactBase.x + current.x - lastCompactBounds.x, y:compactBase.y + current.y - lastCompactBounds.y};
+  };
+  const fitBounds = (bounds, next, area) => {
+    const width = Math.min(next.width, area.width), height = Math.min(next.height, area.height);
+    return {width, height,
+      x:Math.round(Math.max(area.x, Math.min(bounds.x + (bounds.width - width) / 2, area.x + area.width - width))),
+      y:Math.max(area.y, Math.min(bounds.y, area.y + area.height - height))};
+  };
+  const settleCompact = target => { lastCompactBounds = target.getNormalBounds(); };
+  const setLayout = (value, options = {}, menu) => {
     if (!['input','work','voice'].includes(value)) throw Error('invalid_command_layout');
-    if (value === layout) return motion.active ? motion.settled.then(snapshot) : snapshot();
-    layout = value;
+    if (menu !== undefined && (!menu || !Number.isFinite(menu.height) || menu.height <= 0 || Object.keys(menu).some(key => key !== 'height'))) throw Error('invalid_command_menu');
     const target = validWindow();
-    if (target && mode === 'compact') {
-      const bounds = target.getNormalBounds(), area = screen.getDisplayMatching(bounds).workArea, next = size(area);
-      return motion.run(target, resize => resize({...next,x:Math.round(Math.max(area.x,Math.min(bounds.x+(bounds.width-next.width)/2,area.x+area.width-next.width))),y:Math.max(area.y,Math.min(bounds.y,area.y+area.height-next.height))}), options).then(snapshot);
+    const previousLayout = layout, wantsMenu = !!menu && value === 'input';
+    layout = value;
+    if (!target || mode !== 'compact') return snapshot();
+    if (motion.active && destinationMode === 'full') return motion.settled.then(snapshot);
+    const hadMenu = menuBaseHeight !== null;
+    if (value === previousLayout && !wantsMenu && !hadMenu) return motion.active ? motion.settled.then(snapshot) : snapshot();
+    const bounds = anchorBounds(target), area = screen.getDisplayMatching(bounds).workArea;
+    compactBase = fitBounds(bounds, previousLayout === value ? bounds : size(area), area);
+    lastCompactBounds = null;
+    if (wantsMenu) {
+      const base = compactBase;
+      const current = target.getNormalBounds();
+      if (!hadMenu) menuBaseHeight = previousLayout === 'input' && !motion.active ? current.height : base.height;
+      motion.cancel();
+      const zoom = target.webContents.getZoomFactor?.() || 1;
+      // Electron rectangles are device-independent screen pixels. The menu
+      // reports CSS pixels; display scaling is already included by Electron.
+      const desired = Math.ceil((Math.min(menu.height, 2048) + 16) * zoom);
+      const above = base.y - area.y, below = area.y + area.height - base.y - base.height;
+      const edge = below >= desired || below >= above ? 'below' : 'above';
+      const extra = Math.min(desired, edge === 'below' ? below : above);
+      const next = {...base, y:edge === 'above' ? base.y - extra : base.y, height:base.height + extra};
+      if (!sameBounds(current, next)) target.setBounds(next);
+      settleCompact(target);
+      return {...snapshot(), menuPlacement:{edge, reserve:Math.max(0, lastCompactBounds.height - menuBaseHeight) / zoom}};
     }
-    return snapshot();
+    menuBaseHeight = null;
+    if (hadMenu && value === 'input') {
+      motion.cancel();
+      target.setBounds(compactBase);
+      settleCompact(target);
+      return snapshot();
+    }
+    return motion.run(target, (resize, after) => {
+      resize(compactBase);
+      after(() => settleCompact(target));
+    }, options).then(snapshot);
   };
   const dismiss = () => {
     motion.cancel();
     const target = validWindow();
-    if (target && mode === 'compact') { target.webContents.send('command-window-dismiss'); target.hide(); }
+    if (target && mode === 'compact') {
+      target.webContents.send('command-window-dismiss'); target.hide();
+      if (menuBaseHeight !== null) setLayout('input');
+    }
     return snapshot();
   };
   const expand = () => {
@@ -49,7 +101,7 @@ function createCommandWindow({ window, screen, globalShortcut, ready, changed, h
     if (!target) return snapshot();
     if (mode === 'compact') {
       return present(target, 'full', (resize, after) => {
-      mode = 'full'; target.setAlwaysOnTop(false);
+      mode = 'full'; forgetCompact(); target.setAlwaysOnTop(false);
       target.setResizable(true); target.setMaximizable(true); target.setFullScreenable(true);
       target.setMaximumSize(0, 0);
       const area = screen.getDisplayMatching(previous?.bounds ?? target.getNormalBounds()).workArea;
@@ -95,20 +147,27 @@ function createCommandWindow({ window, screen, globalShortcut, ready, changed, h
       const area = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
       target.setMinimumSize(Math.min(320,area.width), Math.min(144,area.height));
       const {width,height} = size(area);
-      resize({ x: Math.round(area.x + (area.width - width) / 2), y: Math.round(area.y + Math.max(0, (area.height - height) * .3)), width, height });
+      compactBase = { x: Math.round(area.x + (area.width - width) / 2), y: Math.round(area.y + Math.max(0, (area.height - height) * .3)), width, height };
+      lastCompactBounds = null; resize(compactBase);
       target.setResizable(false);
       target.setAlwaysOnTop(true);
       publish();
-      after(() => {if (target.isMinimized()) target.restore(); target.show(); target.focus();});
+      after(() => {settleCompact(target); if (target.isMinimized()) target.restore(); target.show(); target.focus();});
       }).then(snapshot);
     }
+    if (menuBaseHeight !== null && target.isVisible()) {
+      if (target.isMinimized()) target.restore();
+      target.focus(); return snapshot();
+    }
+    const bounds = anchorBounds(target);
     return present(target, 'compact', (resize, after) => {
       // Dismissal can interrupt a resize. Reopening always fits the final
       // requested layout instead of exposing an intermediate native rectangle.
-      const bounds=target.getNormalBounds(),area=screen.getDisplayMatching(bounds).workArea,next=size(area);
-      resize({...next,x:Math.round(Math.max(area.x,Math.min(bounds.x+(bounds.width-next.width)/2,area.x+area.width-next.width))),y:Math.max(area.y,Math.min(bounds.y,area.y+area.height-next.height))});
+      const area = screen.getDisplayMatching(bounds).workArea;
+      compactBase = fitBounds(bounds, size(area), area);
+      lastCompactBounds = null; menuBaseHeight = null; resize(compactBase);
       publish();
-      after(()=>{if(target.isMinimized())target.restore();target.show();target.focus();});
+      after(()=>{settleCompact(target);if(target.isMinimized())target.restore();target.show();target.focus();});
     }).then(snapshot);
   };
   const configure = value => {

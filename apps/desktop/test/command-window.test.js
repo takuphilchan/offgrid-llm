@@ -89,3 +89,78 @@ test('compact presentation disables native maximize and resizing, then restores 
  await f.control.expand();assert.equal(f.window.isMaximized(),true);
  for(const name of ['resizable','maximizable','fullscreenable'])assert.deepEqual(f.calls.filter(call=>call[0]===name).at(-1),[name,true]);
 });
+
+test('measured menus extend the input below or above on a zoomed offset display and restore its rectangle',async()=>{
+ const f=fixture(),full={x:-1320,y:160,width:1200,height:800};
+ Object.assign(f.area,{x:-1440,y:120,width:1440,height:900});
+ f.window.setBounds(full);
+ f.window.webContents.getZoomFactor=()=>1.25;
+ await f.control.open();
+ const input=f.bounds();
+ const below=await f.control.setLayout('input',{}, {height:200});
+ assert.deepEqual(below.menuPlacement,{edge:'below',reserve:216});
+ assert.deepEqual(f.bounds(),{...input,height:input.height+270});
+ const small=await f.control.setLayout('input',{}, {height:64});
+ assert.deepEqual(small.menuPlacement,{edge:'below',reserve:80});
+ assert.deepEqual(f.bounds(),{...input,height:input.height+100});
+ await f.control.setLayout('input');assert.deepEqual(f.bounds(),input);
+ const bottom={...input,y:800};
+ f.window.setBounds(bottom);
+ const above=await f.control.setLayout('input',{}, {height:200});
+ assert.deepEqual(above.menuPlacement,{edge:'above',reserve:216});
+ assert.deepEqual(f.bounds(),{...bottom,y:530,height:bottom.height+270});
+ f.window.setBounds({...f.bounds(),x:bottom.x+14,y:540});
+ await f.control.setLayout('input');assert.deepEqual(f.bounds(),{...bottom,x:bottom.x+14,y:810});
+ await f.control.expand();assert.deepEqual(f.bounds(),full);
+});
+
+test('a constrained display limits the reserve, and larger layouts use their own viewport',async()=>{
+ const f=fixture();
+ Object.assign(f.area,{x:-500,y:-250,width:500,height:250});
+ await f.control.open();
+ const input=f.bounds();
+ const room=f.area.y+f.area.height-input.y-input.height;
+ const limited=await f.control.setLayout('input',{}, {height:30000});
+ assert.deepEqual(limited.menuPlacement,{edge:'below',reserve:room});
+ assert.equal(f.bounds().y+f.bounds().height,0);
+ const work=await f.control.setLayout('work',{}, {height:250});
+ assert.equal(work.menuPlacement,undefined);assert.equal(f.bounds().height,f.area.height);
+ f.area.height=164;
+ const none=await f.control.setLayout('input',{}, {height:200});
+ assert.equal(none.menuPlacement.reserve,0);assert.deepEqual(f.bounds(),{...input,y:f.area.y});
+ assert.throws(()=>f.control.setLayout('input',{}, {height:NaN}),/invalid_command_menu/);
+ assert.throws(()=>f.control.setLayout('input',{}, {x:1000,height:100}),/invalid_command_menu/);
+ await f.control.expand();
+ const expanded=f.bounds();
+ assert.equal((await f.control.setLayout('input',{}, {height:100})).menuPlacement,undefined);
+ assert.deepEqual(f.bounds(),expanded);
+});
+
+test('menu open, dismiss and resummon do not accumulate native DPI rounding or stale reserves',async()=>{
+ const f=fixture(),apply=f.window.setBounds;
+ f.window.setBounds=value=>apply({...value,height:value.height+1});
+ await f.control.open();
+ const actualInput=f.bounds();
+ for(let i=0;i<3;i++){
+  await f.control.setLayout('input',{}, {height:120});
+  assert.equal(f.bounds().height,actualInput.height+136);
+  f.control.dismiss();assert.deepEqual(f.bounds(),actualInput);
+  await f.control.open();assert.deepEqual(f.bounds(),actualInput);
+ }
+ await f.control.setLayout('input',{}, {height:120});
+ f.replaceWindow();assert.equal(f.control.snapshot().mode,'full');
+ await f.control.open();assert.equal(f.bounds().height,actualInput.height);
+});
+
+test('display changes refit an open accessory and oversized menu input stays bounded',async()=>{
+ const f=fixture();f.area.height=10000;
+ await f.control.open();
+ const large=await f.control.setLayout('input',{}, {height:Number.MAX_VALUE});
+ assert.equal(large.menuPlacement.reserve,2064);
+ Object.assign(f.area,{x:150,y:-400,width:560,height:400});
+ const refit=await f.control.setLayout('input',{}, {height:400});
+ assert.equal(refit.menuPlacement.edge,'above');
+ assert.deepEqual(f.bounds(),{x:150,y:-400,width:560,height:400});
+ await f.control.setLayout('input');
+ assert.deepEqual(f.bounds(),{x:150,y:-164,width:560,height:164});
+});

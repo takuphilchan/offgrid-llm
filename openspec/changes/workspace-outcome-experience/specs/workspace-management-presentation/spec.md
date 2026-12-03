@@ -145,6 +145,27 @@ History, document and model maintenance SHALL use consistent labelled controls, 
 - **WHEN** a history row's action menu opens
 - **THEN** actions use a compact anchored list without nested button frames, preserve keyboard dismissal/focus restoration and remain usable on narrow, RTL and coarse-pointer surfaces
 
+#### Scenario: Delete a conversation with an unconfirmed action
+- **WHEN** a conversation has a recorded task whose action outcome is unknown
+- **THEN** deletion identifies the affected task and offers an explicit choice to keep its record in Activity while deleting the conversation
+- **AND** opening its record, retrying deletion, or retaining it never repeats the action or overwrites the recorded outcome
+- **AND** a worker still stopping and an unresolved conversation turn are reported separately, with recovery appropriate to each
+
+#### Scenario: Inspect an outcome in Activity
+- **WHEN** a user opens saved work from Activity, Chat, or a deletion dialog
+- **THEN** the task title, current state and available outcome precede changes and technical activity in reading and keyboard order
+- **AND** a user can report an observation for an uncertain action, open its diagnostics or return to Activity at narrow and wide widths
+
+#### Scenario: Change approval mode from the compact desktop window
+- **WHEN** the user opens Action approvals from the floating command window
+- **THEN** the choices and Settings are reachable in the available display work area, with no clipped controls
+- **AND** dismissing the menu restores the compact composer and preserves the current draft
+
+#### Scenario: Open a dropdown from the floating composer
+- **WHEN** a user opens attachments, the model picker, or response settings in a compact input window
+- **THEN** a supporting desktop host makes room above or below the draft according to the menu contents and the current display work area
+- **AND** nested choices stay reachable by keyboard, dismissal restores focus and the input bounds, and opening a menu does not submit the draft or change access
+
 #### Scenario: Partial deletion
 - **WHEN** some selected items cannot be removed or deletion is stopped
 - **THEN** processed and remaining items are distinguished and the selection is updated accurately

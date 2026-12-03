@@ -8,7 +8,7 @@
 .command-window>.workspace { width:100%; margin:0; border-radius:0; background:var(--surface-1); }
 .command-window .page-content { padding:0 10px 10px; }
 .command-window .chat-layout { gap:8px; }
-.command-window .conversation { padding:0 10px; }
+.command-window .conversation { padding:0 16px; }
 .command-window .conversation-content { padding-block:12px; }
 .command-window .work-home { display:none; }
 .command-window .chat-layout:has(.work-home) .conversation { display:none; }
@@ -36,7 +36,12 @@
 .command-window .message-actions { margin-block-start:6px; }
 .command-window .message-label { font-size:var(--type-caption); }
 .command-window .message-body { font-size:var(--type-ui); }
-.command-window .composer-context-menu { max-height:calc(var(--workspace-viewport,100dvh) - 70px); }
+.command-window .composer-context-menu { --utility-panel-max-height:100dvh; }
+.command-window[data-menu-edge] > .workspace {
+  position:absolute; inset-inline:0; height:calc(100dvh - var(--command-menu-reserve)); min-height:0;
+}
+.command-window[data-menu-edge=below] > .workspace { top:0; bottom:auto; }
+.command-window[data-menu-edge=above] > .workspace { top:auto; bottom:0; }
 /* Native bounds and React layout settle on the same presentation lane. Fade
    content, never the window itself; keep the selected theme behind the resize. */
 :root[data-window-transition] { background:var(--surface-1); }

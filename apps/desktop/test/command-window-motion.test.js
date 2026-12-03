@@ -33,6 +33,19 @@ test('rapid reversal cancels old frames and full expansion preserves original ge
  assert.equal(f.bounds().height,164);
  await f.control.expand();assert.deepEqual(f.bounds(),{x:100,y:80,width:1200,height:800});
 });
+test('opening a menu during the return to input uses the final input bounds and cancels stale animation frames',async()=>{
+ const f=fixture();await f.control.open();
+ await f.control.setLayout('voice',{prepared:true});
+ const returning=f.control.setLayout('input',{prepared:true});
+ await delay(25);
+ const result=await f.control.setLayout('input',{prepared:true},{height:140});
+ const opened=f.bounds();
+ assert.equal(result.menuPlacement.reserve,156);
+ assert.equal(opened.height,320);
+ await returning;await delay(30);
+ assert.deepEqual(f.bounds(),opened);
+ await f.control.setLayout('input');assert.equal(f.bounds().height,164);
+});
 test('dismiss and destruction cancel resizing without late writes or showing again',async()=>{
  const f=fixture();await f.control.open();
  const voice=f.control.setLayout('voice',{prepared:true});await delay(25);f.control.dismiss();
