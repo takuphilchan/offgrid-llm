@@ -4,8 +4,8 @@ The sidebar gear opens Settings directly. The separate three-dot menu contains
 workspace status, Refresh and account actions; language and appearance live in
 Settings rather than a second preferences menu.
 
-In Settings > General, keep System, Light or Dark as the appearance mode. Below
-it, choose separate light and dark palettes. The collection includes OffGrid,
+In **Settings → Appearance**, choose System, Light or Dark. Below the mode
+selector, choose separate light and dark palettes. The collection includes OffGrid,
 Slate, Warm, Forest, High contrast, Catppuccin (Latte/Mocha), Tokyo Night
 (Day/Night), Gruvbox, Solarized, Rosé Pine (Dawn/Main), Nord (dark), and Dracula
 (Alucard/Dark): 12 families, 23 variants. They are OffGrid adaptations with
@@ -38,16 +38,11 @@ window backgrounds and Windows caption controls follow the saved palette.
 Terminal font/cursor/scrollback preferences
 remain separate. No terminal output or user data is sent to a model by these controls.
 
-New interface copy is supplied for all nine existing languages. These additions
-are translation drafts pending native-language review. Twenty additional packs
-are available in the **Preview** group: Brazilian/European Portuguese, Italian,
-Russian, Ukrainian, Turkish, Simplified/Traditional Chinese, Japanese, Korean,
-Hindi, Bengali, Tamil, Urdu, Persian, Hebrew, Indonesian, Vietnamese, Thai and
-Filipino. These currently have drafts for 139 of 1,319 inventoried messages, including
-navigation, main management screens, settings and theme controls. Missing messages fall back individually
-to English, so most advanced content remains English. The selector shows a native-language
-notice; previews are never enabled automatically from browser language.
-They are not complete or independently reviewed translations.
+In **Settings → General**, choose from 29 interface languages. The 20 languages
+in the **Preview** group have translations throughout the interface catalog and
+await independent language review. Select a preview yourself to use it. Some
+CLI output, service diagnostics and labels supplied by the operating system can
+still appear in English. [Language coverage and review](../development/localization.md)
 
 The in-app OffGrid mark follows the selected theme. Decorative dividers blend
 with their containing surface; control borders, selected tabs and keyboard focus
