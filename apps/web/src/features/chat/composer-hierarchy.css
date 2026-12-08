@@ -77,6 +77,14 @@
   .composer.composer-compact:has(.voice-input-compact:not([data-capture-phase='idle'])) .composer-submit:disabled { display: none; }
   .composer.composer-compact .voice-input-compact:not([data-capture-phase='idle']) { display: flex; flex-direction: row; align-items: center; flex: 1; min-width: 0; max-width: none; gap: 6px; }
   .voice-capture-feedback { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; padding-inline: 8px; color: var(--muted); font-size: var(--type-meta); }
+  @container composer (max-width: 520px) {
+    /* Give the recording meter its own row. Every button stays in the normal
+       toolbar flow, including the device Stop when it is present. */
+    .chat-page .composer.composer-compact .composer-footer:has(.voice-capture-feedback) { flex-wrap: wrap; }
+    .chat-page .composer.composer-compact .composer-footer > .composer-actions:has(.voice-capture-feedback),
+    .chat-page .composer.composer-compact .voice-input-compact:has(.voice-capture-feedback) { display: contents; }
+    .composer .composer-footer .voice-capture-feedback { order: -1; flex: 0 0 100%; }
+  }
   .voice-capture-feedback > [role='status'] { min-width: 0; flex: 1; overflow-wrap: anywhere; }
   .voice-wave { display: flex; align-items: center; gap: 3px; height: 26px; flex: none; color: var(--text); }
   .voice-wave i { display: block; width: 3px; min-height: 3px; border-radius: 2px; background: currentColor; transition: height 90ms linear; }

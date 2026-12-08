@@ -490,6 +490,7 @@
 .composer-device-control > .icon-button:hover { background:var(--surface-2); color:var(--text); }
 .talk-access { display:flex; justify-content:center; align-items:center; gap:4px; }
 .talk-access:not(:has(button)) { display:none; }
+.talk-access :is(.access-mode-trigger,.composer-device-control > .icon-button) { min-inline-size:44px; min-block-size:44px; }
 .composer-device-feedback { grid-column:1 / -1; min-width:0; padding:0 8px 4px; color:var(--muted); font-size:var(--type-meta); }
 .composer-device-feedback p { margin:0; overflow-wrap:anywhere; }
 @media (any-pointer:coarse) { .composer-device-control > .icon-button { min-width:44px; min-height:44px; } }

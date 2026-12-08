@@ -62,10 +62,12 @@ for (const theme of ['light','dark']) for (const viewport of [{width:630,height:
     const fixture = await continuousFixture(page);
     await page.evaluate(theme => {document.documentElement.dataset.theme=theme;},theme);
     const surface=page.locator('.talk-surface');
+    const voiceControls=surface.locator('.talk-surface-controls');
     const screenshot=async (phase:string) => page.screenshot({path:resolve(`../../build/voice-talk-layout-polish-20261124/${viewport.width}x${viewport.height}-${theme}-${phase}.png`),animations:'disabled'});
     const geometry=async()=>{
       await expect(surface.getByRole('button',{name:'Stop Talk',exact:true})).toBeInViewport();
       await expect(surface.getByRole('button',{name:'Stop Talk',exact:true})).toBeEnabled();
+      await expect(surface.locator('.talk-access').getByRole('button',{name:'Workspace',exact:true})).toBeInViewport();
       await expect(surface.locator('[role=status]:visible')).toHaveCount(1);
       expect(await surface.evaluate(element=>element.scrollWidth<=element.clientWidth)).toBe(true);
       const boxes=await surface.locator('button:visible').evaluateAll(buttons=>buttons.map(button=>{
@@ -82,7 +84,7 @@ for (const theme of ['light','dark']) for (const viewport of [{width:630,height:
         const a=boxes[i],b=boxes[j];expect(a.x+a.width<=b.x||b.x+b.width<=a.x||a.y+a.height<=b.y||b.y+b.height<=a.y).toBe(true);
       }
     };
-    await expect(surface.getByRole('button')).toHaveCount(1);
+    await expect(voiceControls.getByRole('button')).toHaveCount(1);
     const stop = surface.getByRole('button',{name:'Stop Talk',exact:true});
     await expect(stop).toHaveText('');
     await expect(stop).toHaveAttribute('title','Stop Talk');
@@ -100,15 +102,15 @@ for (const theme of ['light','dark']) for (const viewport of [{width:630,height:
     await expect(surface.getByRole('button',{name:'Stop Talk',exact:true})).toBeFocused();
     await page.evaluate(() => {(window as any).syntheticCapture.gain.gain.value=.15;});
     await expect(page.locator('[data-capture-phase=recording]')).toBeVisible();
-    await expect(surface.getByRole('button')).toHaveCount(3);
-    await expect(surface.locator('.voice-duration')).toHaveCount(0);
+    await expect(voiceControls.getByRole('button')).toHaveCount(3);
+    await expect(surface.locator('.voice-duration')).toBeHidden();
     expect(await surface.getByRole('button',{name:'Stop Talk',exact:true}).boundingBox()).toEqual(stopPosition);
     await geometry();await screenshot('recording');
     await page.evaluate(() => {(window as any).syntheticCapture.gain.gain.value=0;});
     await page.getByRole('button',{name:'Stop recording',exact:true}).click();
     await expect.poll(()=>page.evaluate(()=>(window as any).mic.pending.length)).toBe(1);
     await expect(surface.locator('.talk-surface-copy [role=status]')).toHaveText('Transcribing');
-    await expect(surface.getByRole('button')).toHaveCount(1);
+    await expect(voiceControls.getByRole('button')).toHaveCount(1);
     await geometry();await screenshot('transcribing');
     await page.evaluate(() => (window as any).mic.pending[0].finish('Explain the offline option.'));
     await expect.poll(() => fixture.submissions().length).toBe(1);

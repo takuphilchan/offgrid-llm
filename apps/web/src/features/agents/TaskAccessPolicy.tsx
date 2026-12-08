@@ -79,6 +79,8 @@ export function TaskAccessPolicy({value,onChange,disabled,scope,onScopeChange,wo
     if(changing||!inspectDesktop&&!inspectBrowser)return;
     let disposed=false, sequence=0, timer:ReturnType<typeof setTimeout>;
     const refresh=async()=>{
+      // The browser dismisses the popover before React receives its toggle event.
+      if(disposed||(panelOpen&&!pendingTarget.current?.closest('[popover]')?.matches(':popover-open')))return;
       const read=++sequence;
       clearTimeout(timer);
       let watch=panelOpen;
@@ -180,7 +182,7 @@ export function TaskAccessPolicy({value,onChange,disabled,scope,onScopeChange,wo
   const currentChoice=taskActive?taskMode:busyHost?undefined:confirmed?value:undefined;
   const stateNote=taskActive?menu.taskGranted:busyHost?menu.busy:disabled?access.selected:undefined;
   return <UtilityPopover label={title} triggerTooltip={false} externalOpen={choosing} triggerDescriptionId={triggerStatus!==title?statusId:undefined} trigger={<>{working?<span aria-hidden="true" className="access-review-indicator"/>:<Icon name={granted?'check':folderOnly?'folder':'shield'} size={16}/>}
-    <span className="access-mode-label" id={triggerStatus===triggerText?statusId:undefined} role={triggerStatus===triggerText?'status':undefined} aria-hidden={triggerStatus!==triggerText||undefined}>{triggerText}</span>
+    <span className="access-mode-label" id={triggerStatus===triggerText?statusId:undefined} role={triggerStatus===triggerText&&triggerStatus!==title?'status':undefined} aria-hidden={triggerStatus!==triggerText||undefined}>{triggerText}</span>
     {triggerStatus!==triggerText&&<span id={statusId} className="access-status-name" role="status">{triggerStatus}</span>}</>}
     onOpenRequest={granted?(_anchor,open)=>{setTaskMode(grantedMode);setNativeView('task');open();}:pending?(_anchor,open)=>{if(!reviewPendingDesktop(pendingTarget.current))open();}:nativeChoice?(anchor,open)=>void openChooser(anchor,open):undefined}
     onOpenChange={open=>{setPanelOpen(open);if(!open){setSettings(false);setNativeView(undefined);}}}

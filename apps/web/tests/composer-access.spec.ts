@@ -50,6 +50,14 @@ test('Talk keeps a direct device Stop beside the selected policy when the servic
   const discard=chat.locator('.voice-input-compact .voice-discard');
   await expect(discard).toBeVisible();
   await expect(chat.getByRole('button',{name:'Stop control',exact:true})).toBeInViewport();
+  const feedback=chat.locator('.voice-capture-feedback');
+  expect(await feedback.evaluate(meter=>{
+    const area=meter.getBoundingClientRect();
+    return [...meter.children].every(child=>{
+      const rect=child.getBoundingClientRect();
+      return rect.left>=area.left&&rect.right<=area.right;
+    });
+  })).toBe(true);
   await discard.click();
   await talkButton.click();
   const controls=page.locator('.talk-access');
@@ -133,6 +141,30 @@ test('a closed access menu performs no recurring permission checks in ordinary C
   const closed=await reads();
   await page.clock.runFor(5200);
   expect(await reads()).toEqual(closed);
+});
+
+test('a native status notification during access menu dismissal does not reread permissions',async({page})=>{
+  await nativeFixture(page,false,'idle');
+  await canonicalTalkFixture(page,{computer:true});
+  await page.evaluate(()=>{
+    const f=window as any;
+    const listeners=new Set<()=>void>();
+    f.electron.onComputerStatusChanged=(listener:()=>void)=>{listeners.add(listener);return ()=>listeners.delete(listener);};
+    f.notifyAccessStatus=()=>{for(const listener of listeners)listener();return listeners.size;};
+  });
+  await page.getByRole('button',{name:'Computer access',exact:true}).click();
+  const panel=page.getByRole('region',{name:'Computer access'});
+  await panel.getByRole('button',{name:'Settings',exact:true}).click();
+  await expect.poll(()=>page.evaluate(()=>(window as any).siteReads)).toBeGreaterThan(0);
+  const result=await panel.evaluate(element=>{
+    const f=window as any;
+    const desktop=f.desktopReads,sites=f.siteReads;
+    (element as HTMLElement).hidePopover();
+    const notified=f.notifyAccessStatus();
+    return {notified,reads:[f.desktopReads-desktop,f.siteReads-sites]};
+  });
+  expect(result.notified).toBeGreaterThan(0);
+  expect(result.reads).toEqual([0,0]);
 });
 
 test('the renderer menu changes policy in Chat and Talk on a host without the Windows chooser',async({page},info)=>{
