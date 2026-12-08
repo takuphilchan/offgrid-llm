@@ -21,7 +21,12 @@
 .command-window .command-window-header strong { font-size:var(--type-meta); color:var(--muted); font-weight:var(--weight-medium); }
 .command-window .composer.composer-compact { border-radius:14px; }
 .command-window .composer-footer :is(button,a):focus-visible { outline-offset:-2px; }
-.command-window .composer.composer-compact .composer-footer { display:flex; gap:4px; }
+/* Compact height is measured again when a menu closes. Only the recording
+   meter needs a second row on a narrow window. */
+.command-window .composer.composer-compact .composer-footer { display:flex; flex-wrap:nowrap; gap:4px; }
+@container composer (max-width:520px) {
+  .command-window .composer.composer-compact .composer-footer:has(.voice-capture-feedback) { flex-wrap:wrap; }
+}
 .command-window .composer.composer-compact .composer-footer > .composer-utilities { flex:0 0 auto; }
 .command-window .chat-layout:has(.work-home) > .composer { max-height:none; overflow:visible; }
 .command-window .chat-layout:has(.work-home) .composer-input textarea { max-height:clamp(2.5rem,24dvh,7rem); overflow-y:auto; }
