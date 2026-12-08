@@ -412,6 +412,43 @@ func (r *Runner) executeUntilBoundary(ctx context.Context, task *Task, grant *Ap
 		} else if applied {
 			cp, grant = task.Checkpoint, nil
 		}
+		if turn := task.ConversationTurn; turn != nil && cp.ExecutingCall == "" && validConversationDecision(turn.Decision) && (turn.Decision.Kind == "new_work" || turn.Decision.Kind == "correction") {
+			// conversation_decide already committed its receipt together with
+			// the inbox decision. Only the coordinator may now admit work or
+			// apply a correction. A resumed older turn can still have a queued,
+			// undispatched follow-up; pair it without executing it a second time.
+			abandonProposals(task, `{"skipped":true,"effects":"none","reason":"foreground_decision_recorded"}`)
+			answer := "Your work request is recorded."
+			if turn.Decision.Kind == "correction" {
+				answer = "Your update is recorded."
+			}
+			return r.finishRecordedAnswer(task, answer)
+		}
+		if task.Config.DocumentReturnNeedsClarification && len(task.Steps) == 0 && len(cp.Calls) == 0 {
+			// A named return did not identify a unique verified document. No
+			// model decision, native effect or delegation is needed to clarify.
+			const question = "Which saved document do you mean? Say its full name. If the names match, say newer or older followed by the name."
+			return r.finishRecordedAnswer(task, question)
+		}
+		// After the control/steering boundary, settle a proven launch before
+		// asking the model to invent a next action in the newly opened window.
+		verifiedLaunch := ""
+		if len(cp.Calls) == 0 && cp.ExecutingCall == "" && len(task.Steps) > 0 && task.Steps[len(task.Steps)-1].ToolName == "computer_verify_application" {
+			if provider, ok := r.tools.(interface{ VerifiedLaunchAnswer(*Task) string }); ok {
+				verifiedLaunch = provider.VerifiedLaunchAnswer(task)
+			}
+		}
+		// A personalized reply gets one text-only decision. The verified
+		// receipt is already sufficient if no wording preference or budget exists.
+		if verifiedLaunch != "" {
+			personalize := strings.TrimSpace(task.Config.ChatInstructions) != ""
+			if profile := task.Config.Profile; profile != nil {
+				personalize = strings.TrimSpace(profile.Settings.Instructions) != ""
+			}
+			if !personalize || max(cp.Iteration, cp.BudgetedModelCalls)+cp.ReservedChildIterations >= task.Config.MaxIterations || r.caller == nil && r.StreamCaller == nil {
+				return r.finishRecordedAnswer(task, verifiedLaunch)
+			}
+		}
 		if len(cp.Calls) > 0 {
 			if cp.SkillAnswerRepairs > 0 || cp.DelegationAnswerRepairs > 0 {
 				task.ErrorCode = "skill_response_contract_tool_rejected"
@@ -617,6 +654,12 @@ func (r *Runner) executeUntilBoundary(ctx context.Context, task *Task, grant *Ap
 					cp.Calls, cp.ExecutingCall, cp.ReadOnlyCall = cp.Calls[1:], "", ""
 					cp.ReadOnlyCapability = nil
 					task.Steps = append(task.Steps, Step{ID: len(task.Steps) + 1, Type: "tool_error", ToolName: call.Function.Name, ToolArgs: string(args), ToolResult: string(encoded), Timestamp: time.Now().UTC()})
+					if capabilities.TrustedNativeRead(descriptor) && call.Function.Name == "computer_verify_application" && failure.Readiness == "surface_ambiguous" && task.ParentID == "" && task.WorkID != "" && task.Origin != nil && task.Config.TaskFirst {
+						abandonNativeReadBatch(task)
+						task.PendingInput = &InputRequest{ID: "input-" + runID(), CallID: call.ID, Kind: "worker_clarification", Mode: "clarification", Target: failure.Message}
+						task.Status, task.SchedulerReady = TaskInput, false
+						return task, r.persistModelProgress(task)
+					}
 					if repaired, repairErr := r.repairWorkspaceReadFailure(task, descriptor, failure); repaired {
 						if repairErr != nil || task.Status != TaskRunning {
 							return task, repairErr
@@ -691,6 +734,9 @@ func (r *Runner) executeUntilBoundary(ctx context.Context, task *Task, grant *Ap
 				cp.ProposalRepairs, cp.ProposalUnresolved, cp.ProposalTool = 0, false, ""
 			}
 			paused := recordNativeReadProgress(task, descriptor, call.Function.Name, result)
+			if !paused && UsesNativeActionContract(task) && companionCapability(descriptor) && (task.Config.CompactNativePlanning() || call.Function.Name == "computer_open_application") {
+				r.queueNativeVerificationRead(task)
+			}
 			if err := r.persistModelProgress(task); err != nil {
 				return nil, err
 			}
@@ -704,13 +750,26 @@ func (r *Runner) executeUntilBoundary(ctx context.Context, task *Task, grant *Ap
 		}
 		stepCtx, cancel := context.WithTimeout(ctx, task.Config.TimeoutPerStep)
 		stepCtx = taskSchedulingContext(stepCtx, task)
-		tools := r.modelStepTools(stepCtx, task)
+		var tools []api.Tool
+		if verifiedLaunch == "" {
+			tools = r.modelStepTools(stepCtx, task)
+		}
+		if cp.ProposedApplication != "" && queueProposedApplication(task, tools) {
+			cancel()
+			if err := r.persist(task); err != nil {
+				return nil, err
+			}
+			continue
+		}
 		if cp.SkillAnswerRepairs > 0 || cp.DelegationAnswerRepairs > 0 {
 			tools = nil
 		}
 		r.pinInputContext(task)
 		if err := reserveModelBudget(task); err != nil {
 			cancel()
+			if verifiedLaunch != "" {
+				return r.finishRecordedAnswer(task, verifiedLaunch)
+			}
 			return r.fail(task, err.Error())
 		}
 		// Context counting can itself enter inference. Reserve before it and
@@ -740,6 +799,10 @@ func (r *Runner) executeUntilBoundary(ctx context.Context, task *Task, grant *Ap
 			// repairable. Joined persistence failures and provider/network errors
 			// remain failures; never infer retry safety from their text.
 			if rejection, ok := err.(*inference.DecisionValidationError); ok && ctx.Err() == nil && cp.ExecutingCall == "" && len(cp.Calls) == 0 {
+				if verifiedLaunch != "" {
+					cp.Iteration++
+					return r.finishRecordedAnswer(task, verifiedLaunch)
+				}
 				if err := r.rejectModelDecision(task, rejection); err != nil {
 					return nil, err
 				}
@@ -754,6 +817,10 @@ func (r *Runner) executeUntilBoundary(ctx context.Context, task *Task, grant *Ap
 			return r.fail(task, err.Error())
 		}
 		if response == nil || len(response.Choices) == 0 {
+			if verifiedLaunch != "" {
+				cp.Iteration++
+				return r.finishRecordedAnswer(task, verifiedLaunch)
+			}
 			return r.fail(task, "Model returned no response.")
 		}
 		settleModelTime(task, elapsed)
@@ -762,6 +829,15 @@ func (r *Runner) executeUntilBoundary(ctx context.Context, task *Task, grant *Ap
 		}
 		if task.Context != nil && response.Usage.PromptTokens > 0 {
 			task.Context.MeasuredPromptTokens = response.Usage.PromptTokens
+		}
+		if verifiedLaunch != "" {
+			choice := response.Choices[0]
+			answer := verifiedLaunch
+			if validateCompletion(choice) == nil && len(choice.Message.ToolCalls) == 0 && strings.TrimSpace(choice.Message.StringContent()) != "" {
+				answer = choice.Message.StringContent()
+			}
+			cp.Iteration++
+			return r.finishRecordedAnswer(task, answer)
 		}
 		if err := validateCompletion(response.Choices[0]); err != nil {
 			// Preserve partial text as explicitly incomplete history, never as
@@ -793,17 +869,8 @@ func (r *Runner) executeUntilBoundary(ctx context.Context, task *Task, grant *Ap
 				if step.ToolName == observe && step.Type == "action" || observe == "browser_observe" && structuredBrowserObservation(step, r.tools) {
 					observed = true
 				}
-				if task.Config.NativeWorkflowVersion == DocumentWorkflowEvidenceVersion && observe == "computer_observe" && step.ToolName == "computer_documents" && step.Type == "action" {
-					var inventory struct {
-						Version     int  `json:"version"`
-						Complete    bool `json:"complete"`
-						Observation struct {
-							ID string `json:"id"`
-						} `json:"observation"`
-					}
-					if json.Unmarshal([]byte(step.ToolResult), &inventory) == nil && inventory.Version == 1 && inventory.Complete && inventory.Observation.ID != "" {
-						observed = true
-					}
+				if !observed && nativeDocumentObservation(task, step, r.tools) {
+					observed = true
 				}
 				if task.Config.ComputerScope == "desktop" && step.Type == "action" && step.ToolName == "computer_verify_application" {
 					var evidence struct {
@@ -822,11 +889,12 @@ func (r *Runner) executeUntilBoundary(ctx context.Context, task *Task, grant *Ap
 			name := message.ToolCalls[0].Function.Name
 			descriptor, known := r.tools.Capability(name)
 			registryTool := known && descriptor.Kind != capabilities.Computer && (descriptor.Namespace == "tools" || descriptor.Namespace == "mcp")
-			// Workspace artifacts are service operations, not desktop input. This
-			// exemption is identity-bound and does not skip normal authorization.
-			artifactTool := known && workspaceArtifactCapability(name, descriptor)
-			needsObservation := !task.Config.TaskFirst || !(registryTool || artifactTool)
-			if task.Config.NativeWorkflowVersion == DocumentWorkflowEvidenceVersion && observe == "computer_observe" && name == "computer_documents" || observe == "browser_observe" && known && structuredBrowserRead(name, descriptor) {
+			// An independently granted folder and a service artifact have their own
+			// authorization. Neither uses the attached desktop to perform the work.
+			workspaceTool := known && (workspaceArtifactCapability(name, descriptor) || workspaceBrowseCapability(name, descriptor))
+			needsObservation := !task.Config.TaskFirst || !(registryTool || workspaceTool)
+			documentRead := task.Config.NativeWorkflowVersion == DocumentWorkflowEvidenceVersion && observe == "computer_observe" && name == "computer_documents" && known && descriptor.Name == name && capabilities.TrustedNativeRead(descriptor)
+			if documentRead || observe == "browser_observe" && known && structuredBrowserRead(name, descriptor) {
 				needsObservation = false
 			}
 			if task.Config.ComputerScope == "desktop" {

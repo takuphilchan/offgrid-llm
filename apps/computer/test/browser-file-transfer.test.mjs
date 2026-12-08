@@ -21,14 +21,25 @@ async function fixture(run,{size}={}){
    receipts.push({size,sha256:hash.digest('hex')});res.end('received');return;
   }
   res.setHeader('Content-Type','text/html');
-  res.end('<input type="file" aria-label="Attach report"><script>const input=document.querySelector("input");input.addEventListener("change",()=>{const file=input.files[0];window.readSelected=async()=>fetch("/received",{method:"POST",body:await file.arrayBuffer()});if(!window.deferRead)void window.readSelected();});</script>');
+  res.end(`<input type="file" aria-label="Attach report"><script>
+    document.querySelector('input').addEventListener('change', event => {
+      const file = event.target.files[0];
+      window.readSelected = async () => {
+        const response = await fetch('/received', {
+          method: 'POST', body: await file.arrayBuffer(), signal: AbortSignal.timeout(120000)
+        });
+        return response.text();
+      };
+      if (!window.deferRead) window.received = window.readSelected();
+    });
+  </script>`);
  });
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));let driver;
  const origin=`http://127.0.0.1:${server.address().port}`;
  const grant={id:randomUUID().replaceAll('-',''),path,name:'selected.txt',size:approved.length,sha256:digest(approved)};
  try{
   driver=await BrowserDriver.open(origin,{headless:true,testLoopback:true,upload:grant,downloadDir:join(directory,'downloads')});
-  await run({driver,path,approved,replacement,receipts,origin});
+  await run({driver,path,approved,replacement,receipts});
  }finally{
   await driver?.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));
   await rm(directory,{recursive:true,force:true});
@@ -36,14 +47,13 @@ async function fixture(run,{size}={}){
 }
 
 test('upload consumes approved snapshot bytes when the selected source changes immediately before assignment',async()=>{
- await fixture(async({driver,path,approved,replacement,receipts,origin})=>{
+ await fixture(async({driver,path,approved,replacement,receipts})=>{
   const view=await driver.observe(),element=view.elements.find(item=>item.label==='Attach report');
   assert.ok(element);const handle=driver.elements.get(element.id),assign=handle.setInputFiles.bind(handle);
   let assignments=0;
   handle.setInputFiles=async(...args)=>{assignments++;await writeFile(path,replacement);return assign(...args);};
-  const received=driver.page.waitForResponse(response=>response.url()===origin+'/received');
   const result=await driver.execute('browser_upload',{observation_id:view.observation_id,element:element.id});
-  await received;assert.equal(assignments,1);
+  assert.equal(await driver.page.evaluate(()=>window.received),'received');assert.equal(assignments,1);
   assert.deepEqual(receipts,[{size:approved.length,sha256:digest(approved)}],'the independent recipient must receive exactly the consented bytes');
   assert.equal(result.verified,true);assert.equal(result.file.sha256,digest(approved));
   assert.equal(result.check,'file_input_matches_grant');assert.equal(result.verification_scope,'file_input_selection');
@@ -84,14 +94,13 @@ test('upload cannot verify a same-name same-size file substituted by the page af
 });
 
 test('upload retains a file above the Playwright buffer limit for a later independent browser read',async()=>{
- await fixture(async({driver,approved,receipts,origin,path,replacement})=>{
+ await fixture(async({driver,approved,receipts,path,replacement})=>{
   await driver.page.evaluate(()=>{window.deferRead=true;});
   const view=await driver.observe(),element=view.elements.find(item=>item.label==='Attach report');assert.ok(element);
   const result=await driver.execute('browser_upload',{observation_id:view.observation_id,element:element.id});
   assert.equal(result.file.size,approved.length);assert.deepEqual(receipts,[]);
   await writeFile(path,replacement);
-  const received=driver.page.waitForResponse(response=>response.url()===origin+'/received');
-  await driver.page.evaluate(()=>window.readSelected());await received;
+  assert.equal(await driver.page.evaluate(()=>window.readSelected()),'received');
   assert.deepEqual(receipts,[{size:approved.length,sha256:digest(approved)}]);
  },{size:51*1024*1024});
 });

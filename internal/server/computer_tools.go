@@ -24,7 +24,9 @@ func configureComputerTask(config *agents.AgentConfig) {
 	// creative sampling default used for ordinary agents. Prompts guide planning;
 	// exact approvals and companion validation remain the execution boundary.
 	config.Temperature = 0
-	config.SystemPrompt += "\n" + conversationTaskProtocol
+	if !strings.HasPrefix(config.SystemPrompt, conversationTaskProtocol) && !strings.HasPrefix(config.SystemPrompt, config.WithProfileIdentity(conversationTaskProtocol)) {
+		config.SystemPrompt += "\n" + conversationTaskProtocol
+	}
 	protocol := computerSequentialProtocol + " Use only the scoped browser tools, one tool call at a time."
 	if config.TaskFirst {
 		protocol = "Browser planning instructions v1: when a tool is needed, use exactly ONE tool call per response. A final answer or clarification has no tool call. Independently authorized registry and MCP tools remain available alongside browser tools. They have their own approval policy, not the computer policy. Before the first browser interaction, call browser_observe with {} and wait for its real result; registry research does not require a browser observation. Never invent observations or tool results."
@@ -40,6 +42,7 @@ func configureComputerTask(config *agents.AgentConfig) {
 		criterion, _ := json.Marshal(config.ComputerExpectedText)
 		config.SystemPrompt += "\nThe user supplied an optional strict FINAL page-text check: " + string(criterion) + ". The last browser_verify must use that exact text; intermediate checks may use different text."
 	}
+	config.SystemPrompt = config.WithProfileIdentity(config.SystemPrompt)
 }
 
 // attachTransientComputerCapture resolves only the immediately preceding
@@ -546,6 +549,11 @@ func (b *browserRunTools) ExecuteWithPolicy(ctx context.Context, name string, ar
 	}
 	result, err := b.server.browserHub.ExecuteAuthorized(ctx, e.Actor, task.Config.ComputerSession, e.RunID, e.CallID, name, args, authorization)
 	if err != nil {
+		if name == "computer_focus_window" && task.Config.ComputerScope == "desktop" && task.Config.ComputerDriver == "windows-uia" {
+			if failure := nativeFocusFailure(err); failure != nil {
+				return "", failure
+			}
+		}
 		if failure := browserFailure(name, err); failure != nil {
 			return "", failure
 		}
@@ -563,6 +571,17 @@ func (b *browserRunTools) ExecuteWithPolicy(ctx context.Context, name string, ar
 	}
 	if !json.Valid([]byte(result)) {
 		return "", fmt.Errorf("invalid companion result")
+	}
+	if name == "computer_windows" {
+		return annotateDocumentWindow(continuedDocument(task), result), nil
+	}
+	if name == "computer_read_text" {
+		if ref := continuedDocument(task); ref != nil {
+			var read computer.DocumentReadback
+			if !decodeNativeModelResult(result, &read) || read.Validate() != nil || !ref.IdentifiesEditor(read.Binding) {
+				return "", nativeReadFailure(computer.ErrDocumentChanged)
+			}
+		}
 	}
 	if name == "computer_verify_application" {
 		if failure := applicationReadinessFailure(result, args); failure != nil {

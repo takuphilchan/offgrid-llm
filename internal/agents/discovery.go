@@ -6,6 +6,7 @@ import (
 	"sort"
 
 	"github.com/takuphilchan/offgrid-llm/internal/capabilities"
+	"github.com/takuphilchan/offgrid-llm/internal/execution"
 	"github.com/takuphilchan/offgrid-llm/pkg/api"
 )
 
@@ -15,6 +16,17 @@ func companionCapability(d capabilities.Descriptor) bool {
 
 func workspaceArtifactCapability(name string, d capabilities.Descriptor) bool {
 	return name == "task_save_artifact" && d.Name == name && d.Kind == capabilities.Write && d.Namespace == "workspace" && d.Source == "workspace"
+}
+
+func workspaceBrowseCapability(name string, d capabilities.Descriptor) bool {
+	if name == execution.AccessRequestTool {
+		return d == execution.AccessRequestDescriptor()
+	}
+	if !execution.FileReadTool(name) && name != "workspace_change_directory" {
+		return false
+	}
+	want, ok := execution.Descriptor(name)
+	return ok && d == want
 }
 
 // ToolsForExecution discovers enabled tools for an authenticated actor/run. It

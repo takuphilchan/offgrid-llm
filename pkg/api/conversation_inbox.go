@@ -22,8 +22,8 @@ type ConversationInboxInput struct {
 	Origin              string                           `json:"origin,omitempty"`
 }
 
-// ChatGenerationOptions is pinned with a foreground input. Profile chats use
-// the reply instructions while retaining the profile's sampling settings.
+// ChatGenerationOptions is pinned with an input for Chat without a profile.
+// A selected agent supplies its own identity, instructions and sampling.
 type ChatGenerationOptions struct {
 	Temperature  *float32 `json:"temperature,omitempty"`
 	TopP         *float32 `json:"top_p,omitempty"`
@@ -111,7 +111,16 @@ type ConversationDecision struct {
 	Kind               string `json:"kind"`
 	InstructionVersion uint64 `json:"instruction_version"`
 	ExpectedResult     string `json:"expected_result,omitempty"`
+	Application        string `json:"application,omitempty"`
 }
+
+// Names used on passive, service-assembled history messages. These distinguish
+// an earlier work decision and its evidence from an ordinary answer in chat.
+const (
+	HistoricalConversationDecision = "offgrid_recorded_decision"
+	HistoricalWorkState            = "offgrid_work_state"
+	HistoricalAgentReply           = "offgrid_previous_agent_reply"
+)
 
 type ConversationDeliveryIssue struct {
 	Code    string    `json:"code"`

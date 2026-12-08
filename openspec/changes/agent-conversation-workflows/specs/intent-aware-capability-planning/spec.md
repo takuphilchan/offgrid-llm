@@ -56,6 +56,23 @@ Plans and verification SHALL distinguish host application work, service files an
 - **WHEN** a user requests a new unsaved Notepad document containing exactly `OffGrid test — café 日本語 12345`
 - **THEN** the task uses native document creation, insertion and read-back or explains unavailable capability, and neither a service file nor an artifact is reported as fulfillment
 
+### Requirement: Optional dated forecast and stock evidence
+Authorized conversational tasks SHALL expose configured read-only providers
+within existing network and profile restrictions and distinguish unavailable,
+ambiguous and partial evidence.
+
+#### Scenario: Weather follow-up
+- **WHEN** a task requests a forecast for tomorrow afternoon or a weekday in a named city
+- **THEN** the tool resolves the local date and reports bounded local-hour evidence and a public forecast source that an authorized browser can open
+
+#### Scenario: Latest complete stock session
+- **WHEN** two listed securities are requested with only one provider result available
+- **THEN** report the verified quote, trading day, freshness and previous-close comparison, and the separate missing result without substituting generated prices
+
+#### Scenario: Missing network or credentials
+- **WHEN** a configured provider cannot return data
+- **THEN** report the unavailable data without exposing credentials, widening host access, or preventing ordinary local work
+
 ### Requirement: Relevant completion
 Agents SHALL conclude a satisfied request using matching evidence without requiring unrelated tool calls. A tool's successful result alone MUST NOT prove an unrelated outcome. Plans and check declarations SHALL be generated from the user's request without a mandatory separate desired-outcome form.
 

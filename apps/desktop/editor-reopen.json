@@ -1,0 +1,176 @@
+{
+  "en": [
+    "Reopen saved files in Notepad?",
+    "A desktop task may reopen the text file it just saved in this folder. This permission lasts until folder access stops.",
+    "Save copies only",
+    "Allow reopen"
+  ],
+  "fr": [
+    "Rouvrir les fichiers enregistrés dans le Bloc-notes ?",
+    "Une tâche peut rouvrir le fichier texte qu’elle vient d’enregistrer dans ce dossier. Cette autorisation expire à la fin de l’accès au dossier.",
+    "Enregistrer des copies",
+    "Autoriser la réouverture"
+  ],
+  "es": [
+    "¿Volver a abrir los archivos guardados en el Bloc de notas?",
+    "Una tarea de escritorio podrá volver a abrir el archivo de texto que acaba de guardar en esta carpeta. El permiso termina al cerrar el acceso a la carpeta.",
+    "Solo guardar copias",
+    "Permitir la reapertura"
+  ],
+  "ar": [
+    "هل تريد إعادة فتح الملفات المحفوظة في المفكرة؟",
+    "يمكن لمهمة سطح المكتب إعادة فتح الملف النصي الذي حفظته للتو في هذا المجلد. ينتهي الإذن عند إيقاف الوصول إلى المجلد.",
+    "حفظ نسخ فقط",
+    "السماح بإعادة الفتح"
+  ],
+  "sw": [
+    "Kufungua tena faili zilizohifadhiwa katika Notepad?",
+    "Kazi ya kompyuta inaweza kufungua tena faili ya maandishi ambayo imehifadhi sasa katika folda hii. Ruhusa inaisha ufikiaji wa folda unapositishwa.",
+    "Hifadhi nakala tu",
+    "Ruhusu kufungua tena"
+  ],
+  "sn": [
+    "Wobvumira kuvhurazve mafaira akachengetwa muNotepad here?",
+    "Basa repakombiyuta rinogona kuvhurazve faira remavara rarichangobva kuchengeta mufolda iyi. Mvumo inopera kana kuwana folda kwamiswa.",
+    "Chengeta makopi chete",
+    "Bvumira kuvhurazve"
+  ],
+  "nd": [
+    "Uyavumela ukuvula futhi amafayela agcinwe ku-Notepad?",
+    "Umsebenzi wekhompyutha ungavula futhi ifayela lombhalo osanda kuligcina kule ifolda. Imvumo iyaphela nxa ukufinyelela ifolda kumiswa.",
+    "Gcina amakhophi kuphela",
+    "Vumela ukuvula futhi"
+  ],
+  "zu": [
+    "Uvumela ukuvula kabusha amafayela agciniwe ku-Notepad?",
+    "Umsebenzi wekhompyutha ungavula kabusha ifayela lombhalo osanda kuligcina kule folda. Imvume iphela lapho ukufinyelela kufolda kumiswa.",
+    "Gcina amakhophi kuphela",
+    "Vumela ukuvula kabusha"
+  ],
+  "de": [
+    "Gespeicherte Dateien im Editor erneut öffnen?",
+    "Eine Desktopaufgabe darf die gerade in diesem Ordner gespeicherte Textdatei erneut öffnen. Die Berechtigung endet mit dem Ordnerzugriff.",
+    "Nur Kopien speichern",
+    "Erneutes Öffnen erlauben"
+  ],
+  "pt-BR": [
+    "Reabrir arquivos salvos no Bloco de Notas?",
+    "Uma tarefa de desktop poderá reabrir o arquivo de texto que acabou de salvar nesta pasta. Esta permissão dura até o acesso à pasta ser encerrado.",
+    "Salvar apenas cópias",
+    "Permitir reabertura"
+  ],
+  "pt-PT": [
+    "Reabrir ficheiros guardados no Bloco de Notas?",
+    "Uma tarefa do computador poderá reabrir o ficheiro de texto que acabou de guardar nesta pasta. Esta permissão termina quando o acesso à pasta for interrompido.",
+    "Guardar apenas cópias",
+    "Permitir reabertura"
+  ],
+  "it": [
+    "Riaprire i file salvati nel Blocco note?",
+    "Un’attività desktop potrà riaprire il file di testo appena salvato in questa cartella. L’autorizzazione termina quando si interrompe l’accesso alla cartella.",
+    "Salva solo copie",
+    "Consenti riapertura"
+  ],
+  "ru": [
+    "Открывать сохранённые файлы в Блокноте?",
+    "Задача на компьютере сможет открыть текстовый файл, который она только что сохранила в этой папке. Разрешение действует до прекращения доступа к папке.",
+    "Только сохранять копии",
+    "Разрешить открытие"
+  ],
+  "uk": [
+    "Відкривати збережені файли в Блокноті?",
+    "Завдання на комп’ютері зможе відкрити текстовий файл, який щойно зберегло в цій папці. Дозвіл діє до припинення доступу до папки.",
+    "Лише зберігати копії",
+    "Дозволити відкриття"
+  ],
+  "tr": [
+    "Kaydedilen dosyalar Not Defteri’nde yeniden açılsın mı?",
+    "Bir masaüstü görevi, bu klasöre az önce kaydettiği metin dosyasını yeniden açabilir. Bu izin, klasör erişimi durdurulana kadar geçerlidir.",
+    "Yalnızca kopyaları kaydet",
+    "Yeniden açmaya izin ver"
+  ],
+  "zh-Hans": [
+    "允许在记事本中重新打开已保存的文件？",
+    "桌面任务可以重新打开它刚刚保存在此文件夹中的文本文件。此权限将在文件夹访问停止时失效。",
+    "仅保存副本",
+    "允许重新打开"
+  ],
+  "zh-Hant": [
+    "允許在記事本中重新開啟已儲存的檔案？",
+    "桌面工作可以重新開啟它剛剛儲存在此資料夾中的文字檔案。此權限會在資料夾存取停止時失效。",
+    "僅儲存副本",
+    "允許重新開啟"
+  ],
+  "ja": [
+    "保存したファイルをメモ帳で再び開くことを許可しますか？",
+    "デスクトップタスクが、このフォルダーに保存したばかりのテキストファイルを再び開けるようになります。この権限はフォルダーへのアクセスを停止するまで有効です。",
+    "コピーの保存のみ",
+    "再び開くことを許可"
+  ],
+  "ko": [
+    "저장된 파일을 메모장에서 다시 열도록 허용할까요?",
+    "데스크톱 작업이 이 폴더에 방금 저장한 텍스트 파일을 다시 열 수 있습니다. 이 권한은 폴더 접근을 중지할 때까지 유지됩니다.",
+    "사본만 저장",
+    "다시 열기 허용"
+  ],
+  "hi": [
+    "सहेजी गई फ़ाइलें नोटपैड में दोबारा खोलने दें?",
+    "डेस्कटॉप कार्य इस फ़ोल्डर में अभी सहेजी गई टेक्स्ट फ़ाइल को दोबारा खोल सकता है। यह अनुमति फ़ोल्डर का ऐक्सेस बंद होने तक रहती है।",
+    "केवल कॉपी सहेजें",
+    "दोबारा खोलने दें"
+  ],
+  "bn": [
+    "সংরক্ষিত ফাইল নোটপ্যাডে আবার খোলার অনুমতি দেবেন?",
+    "একটি ডেস্কটপ কাজ এই ফোল্ডারে সদ্য সংরক্ষণ করা টেক্সট ফাইল আবার খুলতে পারবে। ফোল্ডারে প্রবেশাধিকার বন্ধ হওয়া পর্যন্ত এই অনুমতি থাকবে।",
+    "শুধু কপি সংরক্ষণ করুন",
+    "আবার খোলার অনুমতি দিন"
+  ],
+  "ta": [
+    "சேமித்த கோப்புகளை நோட்பேடில் மீண்டும் திறக்க அனுமதிக்கவா?",
+    "இந்தக் கோப்புறையில் இப்போது சேமித்த உரைக் கோப்பை ஒரு கணினிப் பணி மீண்டும் திறக்கலாம். கோப்புறை அணுகல் நிறுத்தப்படும் வரை இந்த அனுமதி நீடிக்கும்.",
+    "நகல்களை மட்டும் சேமி",
+    "மீண்டும் திறக்க அனுமதி"
+  ],
+  "ur": [
+    "محفوظ فائلیں نوٹ پیڈ میں دوبارہ کھولنے دیں؟",
+    "ڈیسک ٹاپ کا کام اس فولڈر میں ابھی محفوظ کی گئی ٹیکسٹ فائل دوبارہ کھول سکتا ہے۔ یہ اجازت فولڈر تک رسائی بند ہونے تک برقرار رہے گی۔",
+    "صرف نقلیں محفوظ کریں",
+    "دوبارہ کھولنے دیں"
+  ],
+  "fa": [
+    "فایل‌های ذخیره‌شده دوباره در نوت‌پد باز شوند؟",
+    "یک کار دسکتاپ می‌تواند فایل متنی را که همین حالا در این پوشه ذخیره کرده دوباره باز کند. این مجوز تا زمان توقف دسترسی به پوشه معتبر است.",
+    "فقط ذخیره نسخه‌ها",
+    "اجازه باز کردن دوباره"
+  ],
+  "he": [
+    "לאפשר פתיחה חוזרת של קבצים שמורים בפנקס הרשימות?",
+    "משימה במחשב תוכל לפתוח שוב את קובץ הטקסט ששמרה זה עתה בתיקייה הזאת. ההרשאה תקפה עד להפסקת הגישה לתיקייה.",
+    "שמירת עותקים בלבד",
+    "אישור פתיחה חוזרת"
+  ],
+  "id": [
+    "Buka kembali file tersimpan di Notepad?",
+    "Tugas desktop dapat membuka kembali file teks yang baru disimpannya di folder ini. Izin ini berlaku hingga akses folder dihentikan.",
+    "Hanya simpan salinan",
+    "Izinkan membuka kembali"
+  ],
+  "vi": [
+    "Cho phép mở lại tệp đã lưu trong Notepad?",
+    "Một tác vụ trên máy tính có thể mở lại tệp văn bản vừa lưu trong thư mục này. Quyền này có hiệu lực đến khi dừng truy cập thư mục.",
+    "Chỉ lưu bản sao",
+    "Cho phép mở lại"
+  ],
+  "th": [
+    "อนุญาตให้เปิดไฟล์ที่บันทึกไว้ใน Notepad อีกครั้งหรือไม่?",
+    "งานบนเดสก์ท็อปสามารถเปิดไฟล์ข้อความที่เพิ่งบันทึกในโฟลเดอร์นี้อีกครั้งได้ สิทธิ์นี้จะมีผลจนกว่าจะหยุดการเข้าถึงโฟลเดอร์",
+    "บันทึกสำเนาเท่านั้น",
+    "อนุญาตให้เปิดอีกครั้ง"
+  ],
+  "fil": [
+    "Payagang buksang muli sa Notepad ang mga na-save na file?",
+    "Maaaring buksang muli ng isang gawain sa desktop ang text file na kaka-save lang nito sa folder na ito. Tatagal ang pahintulot hanggang ihinto ang access sa folder.",
+    "Mag-save lang ng mga kopya",
+    "Payagang buksang muli"
+  ]
+}

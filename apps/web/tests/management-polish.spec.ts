@@ -133,10 +133,13 @@ test('tool search filters descriptions without changing enabled state', async ({
   expect(state.writes).toEqual([]);
 });
 
-test('Schedules has one section separator, not a second border below the tabs', async ({ page }) => {
+test('the Schedules tab marks the selected view without a full-width rule', async ({ page }) => {
   await craftFixture(page, 'en', 'dark');
   await page.goto('/ui/#/activity');
   await page.getByRole('button', { name: 'Schedules', exact: true }).click();
   await expect(page.locator('.agent-schedules')).toBeVisible();
+  const navigation=page.locator('.activity-page > .workspace-view-nav');
+  await expect(navigation).toHaveCSS('border-block-end-width','0px');
+  await expect(navigation.getByRole('button',{name:'Schedules',exact:true})).toHaveCSS('border-block-end-width','2px');
   await expect(page.locator('.agent-schedules')).toHaveCSS('border-top-width', '0px');
 });

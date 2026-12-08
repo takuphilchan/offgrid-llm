@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -12,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/takuphilchan/offgrid-llm/internal/agentcontext"
 	"github.com/takuphilchan/offgrid-llm/internal/agents"
 	"github.com/takuphilchan/offgrid-llm/internal/sessions"
 	"github.com/takuphilchan/offgrid-llm/internal/users"
@@ -340,9 +342,7 @@ func TestConversationActiveDeletionRequiresChoiceAndConfirmedStop(t *testing.T) 
 			job := f.s.agentManager.ListTasks()[0]
 			w := remove("?work=" + choice)
 			if choice == "stop" {
-				if w.Code != 409 || !strings.Contains(w.Body.String(), "task_stop_pending") {
-					t.Fatal("stop acknowledged before settlement", w.Code, w.Body.String())
-				}
+				requireDeletionBlock(t, w, "task_stop_pending", job, true)
 			} else if w.Code != 200 {
 				t.Fatal(w.Code, w.Body.String())
 			}
@@ -512,6 +512,80 @@ func TestConversationHistoryBudgetsAndPlainChatCompatibility(t *testing.T) {
 	}
 }
 
+func TestSessionAgentUsesRequestedLongReplyAndKeepsProfileStepLimit(t *testing.T) {
+	f := newConversationFixture(t)
+	const reads = 12
+	files := []agentcontext.SkillFile{{Path: "SKILL.md", Content: []byte("---\nname: reference-book\ndescription: Workshop reference sheets\n---\nConsult the requested sheets.")}}
+	for i := 1; i <= reads; i++ {
+		files = append(files, agentcontext.SkillFile{Path: fmt.Sprintf("sheet-%02d.md", i), Content: []byte(fmt.Sprintf("Workshop reference %02d.", i))})
+	}
+	skill, err := f.s.agentManager.ImportSkill(f.s.workspaceID, "local-admin", "", 0, files, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	profile, err := f.s.agentManager.SaveProfile(f.s.workspaceID, "local-admin", "", 0, agents.ProfileSettings{Name: "Workshop reader", Model: "model", MaxIterations: reads + 1, Skills: []agentcontext.SkillReference{skill.SkillReference}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.s.config.MaxContextSize, f.s.config.ChatContextSize = 32768, 8192
+	f.request.Agent = &sessions.AgentSelection{ID: profile.ID, Revision: profile.Revision}
+	f.request.Content = "Read the twelve workshop reference sheets from my attached skill."
+	f.request.Profile, f.request.MaxTokens = "extended", 4096
+	dispatches := make(chan int, reads+1)
+	runner := agents.NewRunner(f.s.agentManager, &browserRunTools{RunTools: f.s.toolRegistry, server: f.s}, func(_ context.Context, task *agents.Task, messages []api.ChatMessage, tools []api.Tool) (*api.ChatCompletionResponse, error) {
+		call := int(f.calls.Add(1))
+		if task.Config.MaxTokens != 4096 || task.Config.ContextWindow != 32768 || call > reads+1 {
+			return nil, fmt.Errorf("unexpected allocation on call %d: %d output, %d context", call, task.Config.MaxTokens, task.Config.ContextWindow)
+		}
+		if call > 1 {
+			previous := messages[len(messages)-1]
+			if previous.Role != "tool" || !strings.Contains(previous.StringContent(), string(files[call-1].Content)) {
+				return nil, fmt.Errorf("call %d lacks the preceding sheet", call)
+			}
+		}
+		message := api.ChatMessage{Role: "assistant", Content: "I read all twelve workshop sheets."}
+		reason := "stop"
+		if call <= reads {
+			available := false
+			for _, tool := range tools {
+				available = available || tool.Function.Name == "skill_load"
+			}
+			if !available {
+				return nil, fmt.Errorf("skill_load missing on call %d", call)
+			}
+			arguments, _ := json.Marshal(map[string]string{"id": skill.ID, "path": files[call].Path})
+			message.Content = ""
+			message.ToolCalls = []api.ToolCall{{ID: fmt.Sprintf("read-%02d", call), Type: "function", Function: api.FunctionCall{Name: "skill_load", Arguments: string(arguments)}}}
+			reason = "tool_calls"
+		}
+		dispatches <- call
+		return &api.ChatCompletionResponse{Choices: []api.ChatCompletionChoice{{Message: message, FinishReason: reason}}}, nil
+	})
+	f.s.agentRunner = runner
+	runner.Observer = f.s.projectConversationTask
+	t.Cleanup(func() { _ = runner.Shutdown(context.Background()) })
+	if w := f.submit(f.request); w.Code != 202 {
+		t.Fatal(w.Code, w.Body.String())
+	}
+	// This turn reads twelve separate sheets. Detect a stalled dispatch, then
+	// check the durable session projection after the final answer is generated.
+	for expected := 1; expected <= reads+1; expected++ {
+		select {
+		case actual := <-dispatches:
+			if actual != expected {
+				t.Fatalf("model dispatch %d, want %d", actual, expected)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatalf("model dispatch %d of %d stalled", expected, reads+1)
+		}
+	}
+	saved := f.waitComplete(t)
+	job, ok := f.s.agentManager.GetTask(saved.Turn.JobID)
+	if !ok || saved.Turn.MaxTokens != 4096 || job.Config.MaxIterations != reads+1 || job.Checkpoint.BudgetedModelCalls != reads+1 || f.calls.Load() != reads+1 {
+		t.Fatal("explicit output and profile step allowance must survive the full workflow", saved.Turn, job)
+	}
+}
+
 type conversationUncertainTools struct {
 	agents.RunTools
 	mutations *atomic.Int32
@@ -556,9 +630,7 @@ func TestConversationUncertainDeletionRetainsRecoveryAndNeverRetries(t *testing.
 	}
 	w := httptest.NewRecorder()
 	f.s.sessionHandlers.HandleSessionDelete(w, httptest.NewRequest("DELETE", "/v1/sessions/chat?work=stop", nil), "chat")
-	if w.Code != 409 {
-		t.Fatal("stop erased uncertain work", w.Code, w.Body.String())
-	}
+	requireDeletionBlock(t, w, "conversation_work_unconfirmed", job, false)
 	if _, err := f.s.sessionHandlers.manager.Load("chat"); err != nil {
 		t.Fatal(err)
 	}
@@ -571,7 +643,7 @@ func TestConversationUncertainDeletionRetainsRecoveryAndNeverRetries(t *testing.
 		t.Fatal(w.Code, w.Body.String())
 	}
 	saved, exists := f.s.agentManager.GetTask(job.ID)
-	if !exists || saved.Status != agents.TaskUncertain || saved.Checkpoint.ExecutingCall == "" || mutations.Load() != 1 || f.calls.Load() != 1 {
+	if !exists || saved.Status != agents.TaskUncertain || saved.Error != job.Error || saved.ControlEpoch != job.ControlEpoch || saved.Checkpoint.ExecutingCall != job.Checkpoint.ExecutingCall || mutations.Load() != 1 || f.calls.Load() != 1 {
 		t.Fatal("lost recovery or replayed uncertain work", saved, mutations.Load(), f.calls.Load())
 	}
 }

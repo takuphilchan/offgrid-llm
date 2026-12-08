@@ -54,7 +54,7 @@ func ParseProjectFile(data []byte) (*ParsedProjectFile, error) {
 }
 
 func validateProjectPreferences(p ConversationPreferences, resources []api.ProjectResourceReference) error {
-	if validateConversationPreferences(p) != nil || p.ProfileID != "" || p.Restrictions.Tools != nil || p.Restrictions.Knowledge != nil || p.Restrictions.Computer != nil || p.Restrictions.Execution != nil || len(resources) > 128 {
+	if validateConversationPreferences(p) != nil || p.ProfileID != "" || p.Restrictions != (ResourceRestrictions{}) || len(resources) > 128 {
 		return ErrControlCommand
 	}
 	seen := map[string]bool{}

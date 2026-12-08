@@ -24,9 +24,13 @@ func approvedExecutionPermissionsFixture(t *testing.T, s *Server, permissions ex
 }
 
 func approvedExecutionCopiesFixture(t *testing.T, s *Server, permissions execution.Permissions, policy execution.WorkingCopyPolicy, projectHostID ...string) (execution.Reference, string) {
+	return approvedActorExecutionFixture(t, s, "local-admin", permissions, policy, projectHostID...)
+}
+
+func approvedActorExecutionFixture(t *testing.T, s *Server, actor string, permissions execution.Permissions, policy execution.WorkingCopyPolicy, projectHostID ...string) (execution.Reference, string) {
 	t.Helper()
 	root := t.TempDir()
-	b := execution.Binding{Actor: "local-admin", Workspace: s.workspaceID, Host: "fixture-host", Session: "fixture-session", Grant: "fixture-local-grant", Revision: 1, Job: "supervisor"}
+	b := execution.Binding{Actor: actor, Workspace: s.workspaceID, Host: "fixture-host", Session: "fixture-session", Grant: "fixture-local-grant", Revision: 1, Job: "supervisor"}
 	config := execution.Context{Version: 1, Binding: b, Backend: "local", Root: root, Directory: ".", Permissions: permissions, WorkerCopies: policy}
 	if len(projectHostID) > 0 {
 		config.ProjectHostID = projectHostID[0]

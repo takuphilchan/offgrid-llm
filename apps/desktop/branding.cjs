@@ -1,6 +1,5 @@
 // Keep the established Electron profile and single-instance scope across rebranding.
-function applyBranding(app) {
-  const userData = app.getPath('userData');
+function applyBranding(app, userData = app.getPath('userData')) {
   app.setName('OffGrid');
   app.setPath('userData', userData);
   return 'OffGrid';

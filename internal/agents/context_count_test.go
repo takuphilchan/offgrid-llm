@@ -36,6 +36,7 @@ func TestLongConversationAnswerArchivesWithoutLosingConstraints(t *testing.T) {
 	cfg := taskConfig()
 	cfg.ContextWindow, cfg.MaxTokens = 8192, 1024
 	answer := strings.Repeat("previous answer ", 2500) + "final citation"
+	cfg.Profile = &AgentProfile{Settings: ProfileSettings{Name: "Field editor", Instructions: "Reply in Shona."}}
 	cfg.ConversationContext = []api.ChatMessage{{Role: "user", Content: "Do not change files."}, {Role: "assistant", Content: answer}}
 	task, err := r.Create("Explain the result", "model", "alice", cfg)
 	if err != nil {
@@ -48,6 +49,9 @@ func TestLongConversationAnswerArchivesWithoutLosingConstraints(t *testing.T) {
 	// This test double proves measured accounting decides compaction, without
 	// asserting tokenizer accuracy for any installed model.
 	r.CountContext = func(_ context.Context, _ *Task, messages []api.ChatMessage, _ []api.Tool) (int, error) {
+		if !strings.HasPrefix(messages[0].StringContent(), cfg.identityPrompt()) {
+			t.Fatal("compaction displaced the selected agent")
+		}
 		for _, message := range messages {
 			if message.StringContent() == answer {
 				return 12000, nil

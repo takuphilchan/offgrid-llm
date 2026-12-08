@@ -34,36 +34,39 @@ type BrowserReply struct {
 	Error  string `json:"error,omitempty"`
 }
 type BrowserSession struct {
-	ID               string            `json:"id"`
-	Origin           string            `json:"origin"`
-	ExpiresAt        time.Time         `json:"expires_at"`
-	Remaining        int               `json:"remaining_actions"`
-	State            string            `json:"state"`
-	RunID            string            `json:"run_id,omitempty"`
-	Actor            string            `json:"-"`
-	Driver           string            `json:"driver,omitempty"`
-	Target           *TargetIdentity   `json:"target,omitempty"`
-	ApprovalMode     ApprovalMode      `json:"approval_mode"`
-	Desktop          *DesktopAuthority `json:"desktop,omitempty"`
-	InputID          string            `json:"input_id,omitempty"`
-	NativeFeatures   NativeFeatures    `json:"native_features,omitempty"`
-	BrowserFeatures  BrowserFeatures   `json:"browser_features,omitempty"`
-	BrowserOrigins   []string          `json:"browser_origins,omitempty"`
-	authorized       bool
-	token            [32]byte
-	run              string
-	pending          *BrowserAction
-	replies          chan BrowserReply
-	delivered        bool
-	seen             time.Time
-	stopped          bool
-	browserWorkspace string
+	ID                   string            `json:"id"`
+	Origin               string            `json:"origin"`
+	ExpiresAt            time.Time         `json:"expires_at"`
+	Remaining            int               `json:"remaining_actions"`
+	State                string            `json:"state"`
+	RunID                string            `json:"run_id,omitempty"`
+	Actor                string            `json:"-"`
+	Driver               string            `json:"driver,omitempty"`
+	Target               *TargetIdentity   `json:"target,omitempty"`
+	ApprovalMode         ApprovalMode      `json:"approval_mode"`
+	SessionBound         bool              `json:"session_bound,omitempty"`
+	SessionBoundEligible bool              `json:"-"`
+	Desktop              *DesktopAuthority `json:"desktop,omitempty"`
+	InputID              string            `json:"input_id,omitempty"`
+	NativeFeatures       NativeFeatures    `json:"native_features,omitempty"`
+	BrowserFeatures      BrowserFeatures   `json:"browser_features,omitempty"`
+	BrowserOrigins       []string          `json:"browser_origins,omitempty"`
+	authorized           bool
+	token                [32]byte
+	run                  string
+	pending              *BrowserAction
+	replies              chan BrowserReply
+	delivered            bool
+	seen                 time.Time
+	stopped              bool
+	browserWorkspace     string
 }
 type pairing struct {
 	actor                 string
 	expires               time.Time
 	run, input, workspace string
 	mode                  ApprovalMode
+	sessionBound          bool
 	browser               *browserPairScope
 }
 
@@ -91,20 +94,22 @@ func NewBrowserHub() *BrowserHub {
 }
 
 func (h *BrowserHub) PairCode(actor string) (string, error) {
-	return h.pairCode(actor, "", "", "", "")
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.pairCodeLocked(pairing{actor: actor})
 }
 
 func (h *BrowserHub) PairTaskCode(actor, run, input, workspace string, mode ApprovalMode) (string, error) {
-	if !opaqueID(run) || !opaqueID(input) || !opaqueID(workspace) || !mode.Valid() {
-		return "", ErrControlScope
-	}
-	return h.pairCode(actor, run, input, workspace, mode)
+	return h.PairTaskCodeWithLifetime(actor, run, input, workspace, mode, false)
 }
 
-func (h *BrowserHub) pairCode(actor, run, input, workspace string, mode ApprovalMode) (string, error) {
+func (h *BrowserHub) PairTaskCodeWithLifetime(actor, run, input, workspace string, mode ApprovalMode, sessionBound bool) (string, error) {
+	if !opaqueID(run) || !opaqueID(input) || !opaqueID(workspace) || !mode.Valid() || (sessionBound && mode != ApprovalFullTask) {
+		return "", ErrControlScope
+	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	return h.pairCodeLocked(pairing{actor: actor, run: run, input: input, workspace: workspace, mode: mode})
+	return h.pairCodeLocked(pairing{actor: actor, run: run, input: input, workspace: workspace, mode: mode, sessionBound: sessionBound})
 }
 func (h *BrowserHub) pairCodeLocked(next pairing) (string, error) {
 	for k, p := range h.pairs {
@@ -177,8 +182,10 @@ func (h *BrowserHub) pair(code, label, driver string, target *TargetIdentity, mo
 }
 
 func (h *BrowserHub) live(s *BrowserSession) bool {
-	return !s.stopped && time.Now().Before(s.ExpiresAt) && time.Since(s.seen) < 30*time.Second
+	return !s.stopped && (s.SessionBound || time.Now().Before(s.ExpiresAt)) && time.Since(s.seen) < 30*time.Second
 }
+
+func (s *BrowserSession) exhausted() bool { return !s.SessionBound && s.Remaining <= 0 }
 func (h *BrowserHub) session(actor, id string) (*BrowserSession, error) {
 	s := h.sessions[id]
 	if s == nil || s.Actor != actor || !h.live(s) {
@@ -193,6 +200,10 @@ func (h *BrowserHub) List(actor string) []BrowserSession {
 	for _, s := range h.sessions {
 		if s.Actor == actor && h.live(s) {
 			copy := *s
+			if s.Desktop != nil {
+				authority := *s.Desktop
+				copy.Desktop = &authority
+			}
 			copy.BrowserOrigins = append([]string(nil), s.BrowserOrigins...)
 			if s.Target != nil {
 				targetCopy := *s.Target
@@ -205,7 +216,7 @@ func (h *BrowserHub) List(actor string) []BrowserSession {
 			if s.Desktop != nil && !s.authorized {
 				copy.State = "awaiting_consent"
 			}
-			if s.Remaining <= 0 {
+			if s.exhausted() {
 				copy.State = "exhausted"
 			}
 			out = append(out, copy)
@@ -223,7 +234,7 @@ func (h *BrowserHub) Reserve(actor, id, run string) error {
 	if err != nil {
 		return err
 	}
-	if run == "" || s.run != "" || s.Remaining <= 0 || (s.Desktop != nil && !s.authorized) {
+	if run == "" || s.run != "" || s.exhausted() || (s.Desktop != nil && !s.authorized) {
 		return ErrSession
 	}
 	s.run = run
@@ -239,7 +250,7 @@ func (h *BrowserHub) ReserveTask(actor, id, run string) error {
 	if err != nil {
 		return err
 	}
-	if run == "" || (s.run != "" && s.run != run) || s.Remaining <= 0 || (s.Desktop != nil && !s.authorized) {
+	if run == "" || (s.run != "" && s.run != run) || s.exhausted() || (s.Desktop != nil && !s.authorized) {
 		return ErrSession
 	}
 	s.run = run
@@ -252,7 +263,7 @@ func (h *BrowserHub) Check(actor, id, run string) error {
 	if err != nil {
 		return err
 	}
-	if s.Remaining <= 0 || (s.run != "" && s.run != run) || (s.Desktop != nil && !s.authorized) {
+	if s.exhausted() || (s.run != "" && s.run != run) || (s.Desktop != nil && !s.authorized) {
 		return ErrSession
 	}
 	return nil
@@ -448,7 +459,7 @@ func (h *BrowserHub) ExecuteAuthorized(ctx context.Context, actor, id, run, call
 		h.mu.Unlock()
 		return "", err
 	}
-	if s.pending != nil || s.Remaining <= 0 || (s.run != "" && s.run != run) || (s.Desktop != nil && !s.authorized) {
+	if s.pending != nil || s.exhausted() || (s.run != "" && s.run != run) || (s.Desktop != nil && !s.authorized) {
 		h.mu.Unlock()
 		return "", ErrSession
 	}
@@ -479,12 +490,16 @@ func (h *BrowserHub) ExecuteAuthorized(ctx context.Context, actor, id, run, call
 		h.mu.Unlock()
 		return "", ErrDocumentUnavailable
 	}
+	if kind == "computer_reopen_saved_document" && (s.NativeFeatures.SavedDocument != 1 || s.Desktop == nil || s.Driver != "windows-uia") {
+		h.mu.Unlock()
+		return "", ErrControlScope
+	}
 	if !document && !sessionAllowsTool(s.Driver, kind) && !(s.Desktop != nil && desktopTool(kind)) {
 		h.mu.Unlock()
 		return "", ErrControlScope
 	}
 	s.run = run
-	if kind != "computer_prepare" && !((document || s.Desktop != nil) && desktopReadOnlyTool(kind)) {
+	if !s.SessionBound && kind != "computer_prepare" && !((document || s.Desktop != nil) && desktopReadOnlyTool(kind)) {
 		s.Remaining--
 	}
 	actionID := run + ":" + call
@@ -529,6 +544,14 @@ func (h *BrowserHub) ExecuteAuthorized(ctx context.Context, actor, id, run, call
 					return "", ErrTargetNotSelected
 				case "computer_application_not_ready":
 					return "", ErrApplicationNotReady
+				case "computer_focus_denied":
+					// Only an enrolled Windows desktop can establish this outcome,
+					// and only for a standalone foreground request.
+					if s.Desktop != nil && s.Driver == "windows-uia" && kind == "computer_focus_window" {
+						return "", ErrFocusDenied
+					}
+					h.Stop(actor)
+					return "", ErrUncertain
 				case "computer_document_changed":
 					return "", ErrDocumentChanged
 				case "computer_document_unavailable":

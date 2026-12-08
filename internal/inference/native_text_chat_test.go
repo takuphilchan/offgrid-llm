@@ -82,7 +82,7 @@ func TestNativeTextChatNormalizesOnlyCompleteTextAndRejectsUnsupportedControls(t
 	defer scheduler.Close()
 	request := &api.ChatCompletionRequest{Model: "native", Messages: []api.ChatMessage{{Role: "user", Content: "say hello"}}}
 	var deltas []string
-	result, err := GenerateNativeTextChat(context.Background(), scheduler, descriptor, request, func(s string) error { deltas = append(deltas, s); return nil })
+	result, err := GenerateNativeTextChat(context.Background(), scheduler, descriptor, descriptor.ContextLength, request, func(s string) error { deltas = append(deltas, s); return nil })
 	if err != nil || result.Response == nil || len(result.Response.Choices) != 1 || result.Response.Choices[0].Message.Content != "café 日本語" || len(deltas) != 1 {
 		t.Fatalf("normalized native response: %+v, deltas=%v, err=%v", result, deltas, err)
 	}
@@ -94,42 +94,42 @@ func TestNativeTextChatNormalizesOnlyCompleteTextAndRejectsUnsupportedControls(t
 	}
 	explicitLimit := 2
 	request.MaxTokens = &explicitLimit
-	if overBudget, err := GenerateNativeTextChat(context.Background(), scheduler, descriptor, request, nil); err == nil || overBudget.Response != nil || fixture.lastRequest.MaxOutputTokens != explicitLimit {
+	if overBudget, err := GenerateNativeTextChat(context.Background(), scheduler, descriptor, descriptor.ContextLength, request, nil); err == nil || overBudget.Response != nil || fixture.lastRequest.MaxOutputTokens != explicitLimit {
 		t.Fatal("native worker exceeded the user's explicit output token budget")
 	}
 	request.MaxTokens = nil
 	fixture.finishReason = "length"
-	limited, err := GenerateNativeTextChat(context.Background(), scheduler, descriptor, request, nil)
+	limited, err := GenerateNativeTextChat(context.Background(), scheduler, descriptor, descriptor.ContextLength, request, nil)
 	if err != nil || limited.Response == nil || limited.Response.Choices[0].FinishReason != "length" {
 		t.Fatalf("token-limited response lost its finish reason: %+v, err=%v", limited, err)
 	}
 	fixture.finishReason = "cancelled"
-	if cancelled, err := GenerateNativeTextChat(context.Background(), scheduler, descriptor, request, nil); err == nil || cancelled.Response != nil {
+	if cancelled, err := GenerateNativeTextChat(context.Background(), scheduler, descriptor, descriptor.ContextLength, request, nil); err == nil || cancelled.Response != nil {
 		t.Fatal("cancelled generation became a completed answer")
 	}
 	fixture.finishReason = ""
 	fixture.omitUsage = true
-	if missing, err := GenerateNativeTextChat(context.Background(), scheduler, descriptor, request, nil); err == nil || missing.Response != nil {
+	if missing, err := GenerateNativeTextChat(context.Background(), scheduler, descriptor, descriptor.ContextLength, request, nil); err == nil || missing.Response != nil {
 		t.Fatal("native worker without measured usage became a completed answer")
 	}
 	fixture.omitUsage = false
 	fixture.terminal = false
-	if result, err := GenerateNativeTextChat(context.Background(), scheduler, descriptor, request, nil); err == nil || result.Response != nil {
+	if result, err := GenerateNativeTextChat(context.Background(), scheduler, descriptor, descriptor.ContextLength, request, nil); err == nil || result.Response != nil {
 		t.Fatal("truncated worker stream became a completed response")
 	}
 	fixture.terminal = true
 	request.Tools = []api.Tool{{Type: "function", Function: api.FunctionDef{Name: "unsafe"}}}
 	before := fixture.generates.Load()
-	if _, err := GenerateNativeTextChat(context.Background(), scheduler, descriptor, request, nil); err == nil || fixture.generates.Load() != before {
+	if _, err := GenerateNativeTextChat(context.Background(), scheduler, descriptor, descriptor.ContextLength, request, nil); err == nil || fixture.generates.Load() != before {
 		t.Fatal("unqualified native tool request reached worker")
 	}
 	request.Tools = nil
 	request.Messages = []api.ChatMessage{{Role: "user", Content: []api.ChatContentPart{{Type: "image_url"}}}}
-	if _, err := GenerateNativeTextChat(context.Background(), scheduler, descriptor, request, nil); err == nil || fixture.generates.Load() != before {
+	if _, err := GenerateNativeTextChat(context.Background(), scheduler, descriptor, descriptor.ContextLength, request, nil); err == nil || fixture.generates.Load() != before {
 		t.Fatal("unqualified multimodal request reached worker")
 	}
 	request.Messages = []api.ChatMessage{{Role: "user", Content: "hello"}}
-	if _, err := GenerateNativeTextChat(context.Background(), scheduler, descriptor, request, func(string) error { return errors.New("client left") }); err == nil {
+	if _, err := GenerateNativeTextChat(context.Background(), scheduler, descriptor, descriptor.ContextLength, request, func(string) error { return errors.New("client left") }); err == nil {
 		t.Fatal("stream callback failure became a completed answer")
 	}
 }

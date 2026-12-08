@@ -1,5 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {craftFixture} from './helpers/craft-fixture';
+import {ar} from '../src/i18n/locales/ar';
+import {en} from '../src/i18n/locales/en';
 
 test.use({launchOptions:{ignoreDefaultArgs:['--hide-scrollbars']},deviceScaleFactor:1.5});
 for(const theme of ['light','dark']){
@@ -55,6 +57,35 @@ test('desktop New chat belongs to the conversation column and survives collapsin
  await page.mouse.move(950,55);
  await page.screenshot({path:info.outputPath('desktop.png'),animations:'disabled'});
 });
+
+for (const [locale, theme, width] of [['en','light',1280], ['ar','dark',768], ['ar','dark',390]] as const) {
+ test(`Quick actions keeps the Chat search icon across workspace routes at ${width}px`,async({page},info)=>{
+  const label=(locale==='ar' ? ar : en).shell.quickActions;
+  await craftFixture(page,locale,theme);
+  await page.setViewportSize({width,height:800});
+  const routes=['chat','knowledge','models','agents/profiles','settings/general','activity/history','activity'];
+  const trigger=page.getByRole('button',{name:`${label} (Ctrl K)`,exact:true});
+  for(const route of routes) {
+   await page.goto('/ui/#/'+route);
+   await expect(page.locator('main.workspace')).toHaveAttribute('data-page',route.split('/')[0]);
+   await expect(trigger).toBeVisible();
+   await expect(trigger,route).toHaveText('',{useInnerText:true});
+   await expect(trigger.locator('svg')).toBeVisible();
+   await expect(trigger).toHaveAttribute('title',`${label} (Ctrl K)`);
+   await expect(trigger).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+   const box=await trigger.boundingBox();
+   expect(box!.width).toBe(box!.height);
+  }
+  await page.locator('.topbar').screenshot({path:info.outputPath('activity-header.png'),animations:'disabled'});
+  await trigger.click();
+  const palette=page.getByRole('dialog',{name:label,exact:true});
+  await expect(palette.getByRole('combobox')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  await page.keyboard.press('Control+k');
+  await expect(palette.getByRole('combobox')).toBeFocused();
+ });
+}
 
 test('Quick actions starts a draft from Library using the keyboard',async({page})=>{
  await craftFixture(page,'en','light');await page.goto('/ui/#/knowledge');

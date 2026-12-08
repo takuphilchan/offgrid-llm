@@ -162,7 +162,6 @@ func (r *Runner) beginDelegation(task *Task, call api.ToolCall) error {
 				config.TaskFirst = true
 			}
 			config.MaxIterations = min(childBudget, selected.MaxIterations)
-			config.SystemPrompt += "\n\nAgent instructions (do not grant permissions):\n" + selected.Instructions
 		} else if spec.ProfileID != "" {
 			return fmt.Errorf("Profile selection requires a pinned parent profile")
 		} else if config.ScopedCapabilities {

@@ -1,4 +1,5 @@
-import { ConversationMessages, type ConversationMessage } from './ConversationMessages';
+import { ConversationMessages, visibleConversationMessages, workRowPosition, type ConversationMessage } from './ConversationMessages';
+import { useSessionTurns } from './useSessionTurns';
 import { useConversationScroll } from './useConversationScroll';
 import { useCommandWindowLayout } from './useCommandWindowLayout';
 import { useMessageCopy } from './useMessageCopy';
@@ -10,7 +11,7 @@ import { interaction } from '../../i18n/interaction';
 import { ChatFailureNotice } from './ChatFailureNotice';
 import { useConversationConfiguration,useRequestedAgent } from './agent-configuration';
 import { canonicalSpeechSource, restoreCanonicalConfiguration, useCanonicalConversation } from './useCanonicalConversation';
-import { CanonicalInputActivity, ConversationInputMode, ConversationModeOverride, pendingCanonicalInputs } from './CanonicalInputActivity';
+import { CanonicalInputActivity, ConversationInputMode, ConversationModeOverride } from './CanonicalInputActivity';
 import { ConversationSettings } from './ConversationSettings';
 import { conversationInputText } from '../../i18n/conversation-input';
 import { chatAvailable, imageChatAvailable } from '../../api/model-capabilities';
@@ -27,7 +28,7 @@ import { useChatHistoryNavigation } from './useChatHistoryNavigation';
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useComposerSizing } from './useComposerSizing';
 import { workspaceRefinement } from '../../i18n/workspace-refinement';
-import { api, APIError, type ChatMessage, type ChatSession, type SessionTurn } from '../../api/client';
+import { api, APIError, type ChatMessage, type ChatSession } from '../../api/client';
 import { composerAttachmentLabel } from '../../i18n/composer';
 import { Icon } from '../../components/Icon';
 import { MarkdownMessage } from '../../components/MarkdownMessage';
@@ -38,17 +39,18 @@ import type { HistoryItem } from '../../components/HistoryDeleteDialog';
 import { ChatHistoryDelete } from './ChatHistoryDelete';
 import { useI18n } from '../../i18n';
 import { clearSubmittedDraft, draftKey, readDraft, useDraft, writeDraft } from '../../lib/drafts';
-import { SessionResponseError, type ChatMetrics, type ChatPhase } from '../../api/session-stream';
+import { SessionResponseError } from '../../api/session-stream';
 import {useResponsePreferences} from './useResponsePreferences';
 import {CanonicalResponsePreview} from './CanonicalResponsePreview';
 import { VoiceInputButton } from '../../components/VoiceInputButton';
 import { stopSpeechEvent } from '../../lib/response-speech';
 import { voiceText } from '../../i18n/voice';
 import { talkText } from '../../i18n/talk';
-import { useTalkDismiss, useTalkIdentity, useTalkMode } from './useTalkMode';
+import { spokenTalkControl, useTalkDismiss, useTalkIdentity, useTalkMode } from './useTalkMode';
 import { useTalkCapture } from './useTalkCapture';
 import {TalkSurface} from './TalkSurface';
 import { useChatSpeech } from './useChatSpeech';
+import { spokenWorkID, spokenWorkResult } from './spoken-work-result';
 import { useKnowledgeReadiness } from './useKnowledgeReadiness';
 import { ComposerSpeech } from './ComposerSpeech';
 import { useVoicePreferences } from '../../lib/voice-preferences';
@@ -59,7 +61,7 @@ import { useSetupHandoff } from '../../lib/setup-handoff';
 import { useKnowledgeSources } from './useKnowledgeSources';
 import { knowledgeScope } from '../../i18n/knowledge-scope';
 import {useComposerImages} from './ComposerImages';
-import {useComposerFiles,createFileConversation,clearCompletedFileDraft} from './ComposerFiles';
+import {useComposerFiles,createFileConversation} from './ComposerFiles';
 import {useChatCapabilities} from './useChatCapabilities';
 import { useDraftScope } from '../../lib/draft-scope';
 import { useWorkActions } from '../../lib/active-work';
@@ -67,8 +69,10 @@ import { unavailableTurnText } from '../../i18n/known-work';
 import { workspaceManagement } from '../../i18n/workspace-management';
 import { AgentSelector, AgentTools } from './AgentSelector';
 import { ConversationWork, workSettled } from './ConversationWork';
-import { useTaskRun } from '../agents/useTaskRun';
-import { TaskAccessPolicy, type TaskComputerPolicy } from '../agents/TaskAccessPolicy';
+import { useConversationDevice } from './useConversationDevice';
+import { useTaskStatus } from '../agents/useTaskStatus';
+import { computerExperience } from '../../i18n/computer-experience';
+import { TaskAccessPolicy } from '../agents/TaskAccessPolicy';
 import { conversationWorkText } from '../../i18n/conversation-work';
 import { ExecutionWorkspace } from './ExecutionWorkspace';
 import {useConversationFolder} from './useConversationFolder';
@@ -81,7 +85,9 @@ import { DocumentWorkspace } from './DocumentWorkspace';
 import {knowledgeUnitLabels} from '../../i18n/knowledge-locators';
 import {workSurface} from '../../i18n/work-surface';
 import { TerminalContextDialog } from './TerminalContextDialog';
-export function ChatPage({ onInitialReady, scope, models, model, setModel, onboardingPending, onFirstResponse, onOpenModels }: ChatPageProps) {
+const emptyWorkRows:never[]=[];
+
+export function ChatPage({ deviceActions, onInitialReady, scope, models, model, setModel, onboardingPending, onFirstResponse, onOpenModels }: ChatPageProps) {
   const { messages: text, locale } = useI18n();
   const sidebar = useContext(SidebarContext);
   const [enterToSend] = useWorkspaceBehavior('enter-to-send');
@@ -106,7 +112,6 @@ export function ChatPage({ onInitialReady, scope, models, model, setModel, onboa
   const [conversation, setConversation] = useState<ConversationMessage[]>([]);
   const [firstSubmission, setFirstSubmission] = useState<ConversationMessage>();
   const [editing, setEditing] = useState<ConversationMessage>();
-  const displayMessages = useMemo(() => conversation.length || !firstSubmission ? conversation : [firstSubmission], [conversation, firstSubmission]);
   useEffect(() => { if(conversation.length)setFirstSubmission(undefined); }, [conversation.length]);
   const { value: draft, setValue: setDraft, unsaved, key: composerDraftKey } = useDraft(draftScope, 'chat', activeName);
   const pageDraft=useDraft(draftScope,'chat-source-page',activeName);
@@ -114,65 +119,90 @@ export function ChatPage({ onInitialReady, scope, models, model, setModel, onboa
   try {const value=JSON.parse(pageDraft.value);if(value.session===activeName&&typeof value.id==='string'&&typeof value.revision==='string'&&Number.isInteger(value.page)&&value.page>0)selectedPage=value;}catch{/* No explicit page scope. */}
   const [knowledge, setKnowledge] = useWorkspaceState('chat.knowledge', false);
   const scopeCopy = knowledgeScope[locale];
-  const {settled:capabilitiesSettled,modelPreparation,preparationProfile,inputOptions,generationOptions,sourceScopes,sourceInputs,conversationAdmission,scopedReady,imageServiceReady,imageOrientationReady,fileServiceReady,executionRequestable}=useChatCapabilities(scope);
+  const capabilities = useChatCapabilities(scope);
+  const {settled:capabilitiesSettled,computerPolicySupported,modelPreparation,preparationProfile,inputOptions,generationOptions,sourceScopes,sourceInputs,conversationAdmission,scopedReady,imageServiceReady,imageOrientationReady,fileServiceReady,executionRequestable}=capabilities;
   const [canonicalID, setCanonicalID] = useState('');
   const agentConfiguration=useConversationConfiguration(), {agent,key:agentKey,restrictions}=agentConfiguration;
   const folder = useConversationFolder(activeName, canonicalID), {value: executionWorkspace, change: setExecutionWorkspace} = folder;
   const [executionReady, setExecutionReady] = useState(false);
-  const [computerPolicy, setComputerPolicy] = useWorkspaceState<TaskComputerPolicy>('chat.agentPolicy', 'full_task');
   const effectiveModel = canonicalID || conversationAdmission ? model || agent?.settings.model || '' : agent?.settings.model ?? model;
   const pinnedModel = !!agent && !canonicalID && !conversationAdmission;
   const unavailableModel = !pinnedModel && !!effectiveModel && !models.some(item => item.id === effectiveModel && chatAvailable(item));
-  const [linkedTurn, setLinkedTurn] = useState<SessionTurn | null>(null);
-  const [recoveryNeeded, setRecoveryNeeded] = useState(false);
-  const { run: linkedRun, connection: jobConnection, error: jobReadError, refresh: refreshJob } = useTaskRun(linkedTurn?.job_id ?? '');
+  const turns = useSessionTurns({
+    activeName, draftScope, stopSpeech, setConversation, setSessions, onSaved: () => { if (onboardingPending) onFirstResponse(); },
+    speakCompleted: (output, runID, turnID, owner) => {
+      if (speakResponses) beginSpeech(false, talk, owner, {sessionKey:activeName, requestID:turnID}, {kind:'session', session:activeName, turnID, runID}).finish(output);
+    },
+  });
+  const {phase, setPhase, streamed, setStreamed, streamAuthor, interrupted, metrics, limited,
+    busy, setBusy, error, errorCode, setError, errorAction, setErrorAction,
+    controller, activeTurn, mounted, selectionRevision, acceptProjection, reset: resetTurns, recoverTurn, stop,
+    linkedTurn, setLinkedTurn, recoveryNeeded, setRecoveryNeeded, linkedRun, linkedUnsettled, canSendInstruction,
+    jobConnection, jobReadError, refreshJob, refreshLinkedConversation, submittedJob} = turns;
   useEffect(()=>{
     if(linkedRun?.execution_workspace&&linkedRun.run_id===linkedTurn?.job_id)setExecutionWorkspace(linkedRun.execution_workspace);
   },[linkedRun?.execution?.session,linkedTurn?.job_id]);
-  const currentLinked = useRef<SessionTurn | null>(null); currentLinked.current = linkedTurn;
-  const linkedUnsettled = !!linkedTurn && !workSettled(linkedRun?.status ?? linkedTurn.status);
-  const canSendInstruction = linkedUnsettled && linkedRun?.can_steer === true;
   const workBlocked = !canonicalID && linkedUnsettled && !canSendInstruction;
   const jobCopy = conversationWorkText[locale];
-  const spokenJob = useRef<{runID: string; turnID: string; session: string; current: () => boolean} | null>(null);
-  const submittedJob = useRef('');
+  const submittedInput=useRef<{id:string;conversation:string}|null>(null);
+  const attemptedAccess=useRef(new Set<string>());
   const [loading, setLoading] = useState(true);
   useRequestedAgent(loading,agentConfiguration.select);
-  const [busy, setBusy] = useState(false);
   const [checkingTurn, setCheckingTurn] = useState(false);
   const imageDraft=useComposerImages(draftScope,activeName,loading||busy||checkingTurn,{service:imageServiceReady,orientation:imageOrientationReady,agent:!!agent&&!sourceInputs,model:models.find(candidate=>candidate.id===effectiveModel),history:conversation});
   const needsVision = imageDraft.blockerCode === 'vision_projector_unavailable';
   const imageModels = useMemo(()=>models.filter(imageChatAvailable),[models]);
   const imageModel = imageModels.find(item=>item.loaded) ?? imageModels[0];
   const actionCopy = chatMessageActions[locale];
-  const [phase, setPhase] = useState<ChatPhase>('queued');
-  const [streamed, setStreamed] = useState('');
-  const [interrupted, setInterrupted] = useState(false);
-  const [metrics, setMetrics] = useState<ChatMetrics>();
-  const [limited, setLimited] = useState(false);
   const [preferences, updatePreferences] = useResponsePreferences(`offgrid.chat.preferences:${encodeURIComponent(scope)}`);
   const { profile, maxTokens } = preferences;
   const visibleStream = preferences.streamResponses || interrupted;
-  const [error, setErrorText] = useState('');
-  const [errorCode, setErrorCode] = useState('');
-  const setError = useCallback((message: string, code = '') => { setErrorText(message); setErrorCode(code); }, []);
-  const [errorAction, setErrorAction] = useState<'history' | 'request' | 'cancel' | null>('history');
   const [deleteItems, setDeleteItems] = useState<HistoryItem[] | null>(null);
   const [historyNotice, setHistoryNotice] = useState('');
   const clearCopyError = useCallback(() => setErrorAction(null), []);
   const { copiedMessage, setCopiedMessage, copyMessage } = useMessageCopy(clearCopyError, setError, text.common.error);
-  const controller = useRef<AbortController | null>(null);
   const composerInput = useRef<HTMLTextAreaElement | null>(null);
-  const activeTurn = useRef<{ name: string; id: string } | null>(null);
-  const mounted = useRef(true);
-  const selectionRevision = useRef(0);
+  const spokenInput = useRef<{id:string; conversation:string; revision:number; current:()=>boolean; question?:string} | null>(null);
   const canonical = useCanonicalConversation(activeName, canonicalID, {
-    receive: (session, turn) => {setConversation(session.messages); setSessions(current => [session, ...current.filter(item => item.name !== session.name)]); setLinkedTurn(turn);},
-    answered: (answer, input) => {finishSpeech(answer, canonicalSpeechSource(activeName, input)); if (onboardingPending) onFirstResponse();},
+    receive: (session, turn) => {if(!acceptProjection(session))return;setConversation(session.messages); setSessions(current => [session, ...current.filter(item => item.name !== session.name)]); setLinkedTurn(turn);},
+    answered: (answer, input) => {
+      const delegated = spokenWorkID(input) || input.decision?.kind === 'new_work' || input.decision?.kind === 'correction';
+      if (!delegated || spokenInput.current?.id !== input.id) finishSpeech(answer, canonicalSpeechSource(activeName, input));
+      if (onboardingPending) onFirstResponse();
+    },
     unavailable: input => {if (stopSpeechFor(canonicalSpeechSource(activeName, input)) && talkActive.current) {talkActive.current = false; setTalkState('needs_attention');}},
   });
+  const displayMessages = useMemo(() => {
+    if (!conversation.length && firstSubmission) return [firstSubmission];
+    return canonicalID ? visibleConversationMessages(conversation, canonical.inputs) : conversation;
+  }, [conversation, firstSubmission, canonicalID, canonical.inputs]);
+  const {computerScope, computerPolicy, computerEnabled, scopedRestrictions, changeAccess, windowOnly,
+    accessTarget, setAccessTarget, currentReview, reviewingRun, onDesktopReview, pendingAccess,
+    canonicalActive, focused, deviceRun, deviceActive, waiting, questionInWork, stopDeviceOrTurn} =
+    useConversationDevice({canonicalID, canonical, agentConfiguration, capabilities, turns});
   const permissions = useWorkspace();
-  const canonicalActive = pendingCanonicalInputs(canonical.inputs)[0];
+  const statusText = useTaskStatus();
+  useEffect(() => {
+    const owner = spokenInput.current;
+    if (!owner || busy || !talkActive.current || owner.revision !== talkRevision.current || owner.conversation !== canonicalID || !owner.current()) return;
+    const input = canonical.inputs.find(entry => entry.id === owner.id);
+    if (!input || input.stopped_at || input.context_unavailable || !focused || spokenWorkID(input) !== focused.work.id) return;
+    const run = focused.run;
+    if (!run || run.run_id !== focused.work.run_id) return;
+    const question = canonical.question;
+    let message: string;
+    if (question && run.status === 'waiting_for_input' && question.work_id === focused.work.id && question.run_id === run.run_id && question.content.trim()) {
+      if (owner.question === question.id) return;
+      owner.question = question.id;
+      message = question.content.slice(0,1200);
+    } else if (workSettled(run.status) || run.status === 'uncertain' || run.status === 'interrupted') {
+      spokenInput.current = null;
+      message = spokenWorkResult(run, locale, statusText);
+    } else return;
+    const playback = beginSpeech(true,talk,mounted,{sessionKey:activeName,requestID:input.id},{...canonicalSpeechSource(activeName,input),runID:run.run_id});
+    owner.current = retainSpeechIntent();
+    playback.finish(message);
+  }, [canonical.inputs,canonical.question,focused,canonicalID,activeName,busy,talkState,locale]);
   const generating = busy || !!canonicalActive;
   const showWelcome = !displayMessages.length && !loading && !checkingTurn && !generating && !streamed && !error;
   const { conversationPane, conversationContent, followOutput, userScrollUntil, showLatest, setShowLatest, followConversation, scrollEvents } = useConversationScroll(showWelcome);
@@ -186,79 +216,6 @@ export function ChatPage({ onInitialReady, scope, models, model, setModel, onboa
   };
   const { sources: selectedSources, transfer: transferSources, clear: clearSources, unsaved:sourcesUnsaved } = useKnowledgeSources(activeName, loading, permissions.knowledge, setKnowledge);
   const {state: knowledgeState, refresh: refreshKnowledge} = useKnowledgeReadiness(permissions.knowledge);
-  const acceptLinkedTurn = (session: ChatSession, turn: SessionTurn, revision: number) => {
-    if (!mounted.current || revision !== selectionRevision.current) return;
-    activeTurn.current = { name: session.name, id: turn.id };
-    setLinkedTurn(turn); setRecoveryNeeded(false); setBusy(false); setStreamed(''); setInterrupted(false);
-    const saved = session.messages.some(message => message.turn_id === turn.id && message.role === 'user');
-    setConversation(saved ? session.messages : [...session.messages, { role: 'user', content: turn.prompt }]);
-    work.rememberChat(session.name, turn.status, turn.job_id);
-  };
-  const refreshLinkedConversation = async (turn: SessionTurn, explicitRecovery = false) => {
-    const revision = selectionRevision.current, name = activeName;
-    if (explicitRecovery) await api.recoverAgentTurn(name, turn.id);
-    const session = await api.session(name);
-    if (!mounted.current || revision !== selectionRevision.current || currentLinked.current?.id !== turn.id) return;
-    const saved = session.messages.some(message => message.turn_id === turn.id && message.role === 'assistant');
-    setRecoveryNeeded(!saved && linkedRun?.status === 'completed');
-    if (saved) {
-      setConversation(session.messages);
-      setSessions(current => [session, ...current.filter(item => item.name !== name)]);
-      const key = draftKey(draftScope, 'chat', name), previous = readDraft(key);
-      if (previous.trim() === turn.prompt) clearSubmittedDraft(key, previous);
-      if (onboardingPending) onFirstResponse();
-    }
-  };
-  useEffect(() => {
-    if (!linkedRun || !linkedTurn) return;
-    work.rememberChat(activeName, linkedRun.status, linkedRun.run_id);
-    if (workSettled(linkedRun.status)) {
-      void refreshLinkedConversation(linkedTurn).catch(reason => { if (currentLinked.current?.id === linkedTurn.id) setError(reason instanceof Error ? reason.message : text.common.error); });
-      if (spokenJob.current?.runID === linkedRun.run_id) {
-        const intent = spokenJob.current; spokenJob.current = null;
-        if (intent.current() && intent.turnID === linkedTurn.id && intent.session === activeName && linkedRun.status === 'completed' && speakResponses && linkedRun.output) {
-          // Begin the audio deadline only when the parent's final response is ready to speak.
-          beginSpeech(false, talk, mounted, {sessionKey: activeName, requestID: linkedTurn.id}, {kind: 'session', session: activeName, turnID: linkedTurn.id, runID: linkedRun.run_id}).finish(linkedRun.output);
-        }
-      }
-    }
-  }, [linkedRun?.run_id, linkedRun?.status, linkedRun?.event_cursor]);
-  const recoverTurn = async (session: ChatSession, turn: SessionTurn, revision: number) => {
-    if (!mounted.current || revision !== selectionRevision.current) return;
-    if (turn.agent || turn.job_id) { acceptLinkedTurn(session, turn, revision); return; }
-    activeTurn.current = { name: session.name, id: turn.id };
-    work.rememberChat(session.name, turn.status);
-    if (!['pending', 'running'].includes(turn.status)) {
-      if (turn.status === 'completed') {
-        const key = draftKey(draftScope, 'chat', session.name), savedDraft = readDraft(key);
-        if (savedDraft.trim() === turn.prompt) {clearSubmittedDraft(key, savedDraft);const user=session.messages.filter(message=>message.role==='user').at(-1);if(user?.images?.length)clearSubmittedDraft(draftKey(draftScope,'chat-images',session.name),JSON.stringify(user.images));clearCompletedFileDraft(draftScope,session.name,user?.attachments);}
-        setMetrics(turn.metrics); setLimited(turn.finish_reason === 'length');
-      } else { setConversation([...session.messages, { role: 'user', content: turn.prompt,images:turn.images,attachments:turn.attachments }]); setStreamed(turn.output); setInterrupted(true); setError(turn.error || text.chatStreaming.unsaved, turn.error_code); }
-      return;
-    }
-    const watch = new AbortController(); controller.current = watch;
-    setBusy(true); setConversation([...session.messages, { role: 'user', content: turn.prompt,images:turn.images,attachments:turn.attachments }]);
-    const display = streamDisplay(value => { if (mounted.current && revision === selectionRevision.current) setStreamed(value); });
-    try {
-      const result = await api.followTurn(session.name, turn.id, event => {
-        if (!mounted.current || revision !== selectionRevision.current) return;
-        if (event.type === 'phase') setPhase(event.phase);
-        else display.append(event.delta);
-      }, watch.signal);
-      if (!mounted.current || revision !== selectionRevision.current) return;
-      setConversation(result.session.messages); setStreamed(''); setMetrics(result.metrics); setLimited(result.finish_reason === 'length');
-      work.rememberChat(session.name, 'completed');
-      const key = draftKey(draftScope, 'chat', session.name), savedDraft = readDraft(key);
-      if (savedDraft.trim() === turn.prompt) {clearSubmittedDraft(key, savedDraft);if(turn.images?.length)clearSubmittedDraft(draftKey(draftScope,'chat-images',session.name),JSON.stringify(turn.images));clearCompletedFileDraft(draftScope,session.name,turn.attachments);}
-      setSessions(current => [result.session, ...current.filter(item => item.name !== session.name)]);
-    } catch (reason) {
-      if (mounted.current && revision === selectionRevision.current) {
-        display.cancel();
-        setStreamed(display.text || turn.output); setInterrupted(true); setErrorAction('request'); setError(reason instanceof Error ? reason.message : text.common.error, reason instanceof SessionResponseError ? reason.code : '');
-        try { const { turn: stored } = await api.currentTurn(session.name); if (mounted.current && revision === selectionRevision.current && stored?.id === turn.id) work.rememberChat(session.name, stored.status); } catch { /* Unknown transport outcome still requires inspection. */ }
-      }
-    } finally { display.cancel(); if (controller.current === watch) { controller.current = null; if (mounted.current) setBusy(false); } }
-  };
   const activate = (session?: ChatSession) => {
     setFirstSubmission(undefined);
     setEditing(undefined);
@@ -266,22 +223,27 @@ export function ChatPage({ onInitialReady, scope, models, model, setModel, onboa
     stopSpeech(); setSpeechError('');
     userScrollUntil.current = 0;
     followOutput.current = true;
-    const revision = ++selectionRevision.current;
+    const revision = resetTurns(session);
+    setCheckingTurn(Boolean(session));
+    submittedInput.current = null;
+    attemptedAccess.current.clear();
     const settingsRevision = agentConfiguration.reset();
-    controller.current?.abort(); controller.current = null; activeTurn.current = null; setBusy(false); setCheckingTurn(Boolean(session)); setError('');
-    setLinkedTurn(null); setRecoveryNeeded(false); spokenJob.current = null; submittedJob.current = '';
     const name = session?.name ?? '';
     setCanonicalID(session?.canonical_id ?? '');
     canonical.replyID.current = '';
     setActiveName(name);
     setMissingSession(false);
     setConversation(session?.messages ?? []);
-    setStreamed(''); setInterrupted(false); setMetrics(undefined); setLimited(false);
     if (session?.model_id && models.some(item => item.id === session.model_id)) setModel(session.model_id);
     writeDraft(sessionKey, name);
     sidebar.close();
     if (session?.canonical_id) {
-      restoreCanonicalConfiguration(session.canonical_id, agentConfiguration, settingsRevision, () => mounted.current && revision === selectionRevision.current, setModel, reason => setError(reason instanceof Error ? reason.message : text.common.error), () => setCheckingTurn(false));
+      restoreCanonicalConfiguration(session.canonical_id, agentConfiguration, settingsRevision, () => mounted.current && revision === selectionRevision.current, setModel, reason => {
+        // Sending from the temporary “No agent” state would overwrite the saved profile.
+        setMissingSession(true);
+        setErrorAction('history');
+        setError(reason instanceof Error ? reason.message : text.common.error);
+      }, () => setCheckingTurn(false));
       return;
     }
     if (session) void Promise.all([
@@ -289,7 +251,7 @@ export function ChatPage({ onInitialReady, scope, models, model, setModel, onboa
       // A detached turn may have saved new messages since history was loaded.
       work.hasChat(session.name) ? api.session(session.name) : Promise.resolve(session),
     ]).then(([{ turn, job }, latest]) => {
-      if (!mounted.current || revision !== selectionRevision.current) return;
+      if (!mounted.current || revision !== selectionRevision.current || !acceptProjection(latest)) return;
       const restoredModel=agentConfiguration.restore(job?.conversation_configuration,settingsRevision);
       if(restoredModel)setModel(restoredModel);
       setConversation(latest.messages);
@@ -312,7 +274,6 @@ export function ChatPage({ onInitialReady, scope, models, model, setModel, onboa
   // A different conversation can have exactly the same dimensions. All later
   // geometry changes (including Markdown and attachments) use the pane observer.
   useLayoutEffect(() => { followConversation(); }, [activeName]);
-  useEffect(() => { mounted.current = true; return () => { mounted.current = false; selectionRevision.current++; controller.current?.abort(); }; }, []);
   useComposerSizing(composerInput, draft);
   const reviewLinkedWork = () => reviewConversationWork(conversationContent.current, followOutput, refreshJob);
   const fileDraft=useComposerFiles(draftScope,activeName,loading||busy||checkingTurn||missingSession,fileServiceReady,!!agent&&!sourceInputs,!!canonicalID&&!sourceInputs,async (select,newConversation)=>{
@@ -324,6 +285,12 @@ export function ChatPage({ onInitialReady, scope, models, model, setModel, onboa
     if(preparationBlocked && !canonical.isAnsweringQuestion())return false;
     setErrorAction('request');
     const inputMode = fromTalk ? 'auto' : canonical.inputMode, answeringQuestion = canonical.isAnsweringQuestion(inputMode);
+    if (!answeringQuestion && computerEnabled && !computerPolicySupported && ((canonicalID || conversationAdmission) && computerPolicy !== 'full_task' || computerScope === 'selected_window')) {
+      const message = computerExperience(locale).scopeUnsupported;
+      setError(message);
+      if (fromTalk) talk.fail(message,setSpeechError);
+      return false;
+    }
     if (!fromTalk && talkActive.current) { talkActive.current = false; talkRevision.current++; setTalkState('off'); }
     const prompt = (voicePrompt ?? draft).trim();
     const images = revisionOf ? revisionOf.images ?? [] : imageDraft.images;
@@ -373,7 +340,7 @@ export function ChatPage({ onInitialReady, scope, models, model, setModel, onboa
     if(!conversation.length)setFirstSubmission({role:'user',content:prompt,images,attachments});
     if(revisionOf)setEditing(undefined);
     setBusy(true);
-    setPhase('queued'); setStreamed(''); setInterrupted(false); setMetrics(undefined); setLimited(false);
+    turns.beginStream(agent?.settings.name ?? '');
     userScrollUntil.current = 0;
     followOutput.current = true;
     setError('');
@@ -403,13 +370,20 @@ export function ChatPage({ onInitialReady, scope, models, model, setModel, onboa
         if (selectedPage && sourceInputs) clearSubmittedDraft(pageDraft.key,pageDraft.value);
       };
       if (canonicalEligible) {
-        await canonical.send({name: sessionName, id: canonicalID, key: draftKey(draftScope, 'canonical-request', sessionName), content: prompt, generation: generationOptions ? preferences.generation : undefined, responseProfile: inputOptions ? (profile==='extended'?'extended':'interactive') : undefined, maxTokens: inputOptions ? maxTokens : undefined, attachments, images, knowledgeDocuments: selectedSources.filter(source=>!source.page&&!source.block_ids?.length).map(source => source.id), knowledgeSelections:selectedSources.filter(source=>source.page||source.block_ids?.length).map(source=>({document_id:source.id,revision:source.revision!,page:source.page,block_ids:source.block_ids})), useKnowledge: knowledge, model: effectiveModel, profile: agent ?? undefined, restrictions, folder: executionReady || !executionWorkspace ? folder.command : undefined, folderApplied: folder.accepted, origin: voicePrompt === undefined || revisionOf ? 'typed' : 'dictation', error: text.common.error, imported: id => {if (currentView()) setCanonicalID(id);}}, submittedTextKey, submitted, currentView, input => {responseSpeech?.bindSource(canonicalSpeechSource(sessionName, input)); if (fromTalk && input.incorporation === 'worker_answer' && input.applied_at) talk.resumeAfterInput(true);}, inputMode);
+        await canonical.send({name: sessionName, id: canonicalID, key: draftKey(draftScope, 'canonical-request', sessionName), content: prompt, generation: generationOptions ? preferences.generation : undefined, responseProfile: inputOptions ? (profile==='extended'?'extended':'interactive') : undefined, maxTokens: inputOptions ? maxTokens : undefined, attachments, images, knowledgeDocuments: selectedSources.filter(source=>!source.page&&!source.block_ids?.length).map(source => source.id), knowledgeSelections:selectedSources.filter(source=>source.page||source.block_ids?.length).map(source=>({document_id:source.id,revision:source.revision!,page:source.page,block_ids:source.block_ids})), useKnowledge: knowledge, model: effectiveModel, profile: agent ?? undefined, restrictions:scopedRestrictions, folder: executionReady || !executionWorkspace ? folder.command : undefined, folderApplied: folder.accepted, origin: voicePrompt === undefined || revisionOf ? 'typed' : 'dictation', error: text.common.error, imported: id => {if (currentView()) setCanonicalID(id);}}, submittedTextKey, submitted, currentView, input => {
+          responseSpeech?.bindSource(canonicalSpeechSource(sessionName, input));
+          submittedInput.current={id:input.id,conversation:input.conversation_id};
+          if (fromTalk && talkActive.current && talkTurnRevision === talkRevision.current && audible()) {
+            spokenInput.current = {id:input.id,conversation:input.conversation_id,revision:talkTurnRevision,current:retainSpeechIntent()};
+            if (input.incorporation === 'worker_answer' && input.applied_at) talk.resumeAfterInput(true);
+          }
+        }, inputMode);
         clearSentAttachments();
         return true;
       }
       if (agent) {
         const intentKey = draftKey(draftScope, 'chat-agent-request', sessionName);
-        const payload = { content: prompt, model_id: agent.settings.model, profile: profile === 'extended' ? 'extended' as const : 'interactive' as const, max_tokens: maxTokens, agent: { id: agent.id, revision: agent.revision }, restrictions, ...(selectedSources.length ? { use_knowledge_base: true, knowledge_documents: selectedSources.map(source => source.id) } : {}), ...(executionWorkspace ? {execution: executionWorkspace.reference} : {}), ...(executionRequestable ? {execution_request_version: 1 as const} : {}), ...(agent.settings.computer && restrictions.computer !== false ? { computer_scope: 'desktop' as const, computer_approval_mode: computerPolicy } : {}) };
+        const payload = { content: prompt, model_id: agent.settings.model, profile: profile === 'extended' ? 'extended' as const : 'interactive' as const, max_tokens: maxTokens, agent: { id: agent.id, revision: agent.revision }, restrictions, ...(selectedSources.length ? { use_knowledge_base: true, knowledge_documents: selectedSources.map(source => source.id) } : {}), ...(executionWorkspace ? {execution: executionWorkspace.reference} : {}), ...(executionRequestable ? {execution_request_version: 1 as const} : {}), ...(agent.settings.computer && restrictions.computer !== false ? { computer_scope: computerScope, computer_approval_mode: computerPolicy } : {}) };
         let intent: { request_id: string; payload: typeof payload } | undefined;
         try { intent = JSON.parse(readDraft(intentKey)); } catch { /* No pending admission. */ }
         if (!intent || JSON.stringify(intent.payload) !== JSON.stringify(payload)) intent = { request_id: requestID, payload };
@@ -421,9 +395,7 @@ export function ChatPage({ onInitialReady, scope, models, model, setModel, onboa
         clearSubmittedDraft(intentKey, JSON.stringify(intent));
         clearSubmittedDraft(submittedTextKey, submitted);
         setConversation(current => [...current, { role: 'user', content: prompt }]);
-        setLinkedTurn(accepted.turn); setRecoveryNeeded(false); setStreamed('');
-        submittedJob.current = accepted.job.run_id;
-        if (speechIntent?.()) spokenJob.current = {runID: accepted.job.run_id, turnID: accepted.turn.id, session: sessionName, current: speechIntent};
+        turns.recordSubmission(accepted.turn, accepted.job.run_id, sessionName, speechIntent);
         return false;
       }
       setLinkedTurn(null); setRecoveryNeeded(false);
@@ -443,7 +415,7 @@ export function ChatPage({ onInitialReady, scope, models, model, setModel, onboa
       }, requestController.signal, requestID, selectedSources.length ? selectedSources.map(source => source.id) : undefined, images.length?images:undefined, attachments.length?attachments:undefined);
       display.cancel();
       if (!currentView()) return false;
-      setStreamed(''); setMetrics(result.metrics); setLimited(result.finish_reason === 'length');
+      turns.completeStream(result);
       clearSubmittedDraft(submittedTextKey, submitted);
       clearSentAttachments();
       setConversation(result.session.messages);
@@ -457,15 +429,15 @@ export function ChatPage({ onInitialReady, scope, models, model, setModel, onboa
       if (fromTalk && talkRevision.current === talkTurnRevision) { talkActive.current = false; setTalkState('needs_attention'); }
       display.cancel();
       if (!currentView()) return false;
-      setStreamed(display.text); setInterrupted(true);
+      turns.interruptStream(display.text);
       setFirstSubmission(undefined);
       if(revisionOf)setEditing({...revisionOf,content:prompt});
       if (requestController.signal.aborted) setErrorAction('history');
-      setError(reason instanceof APIError&&reason.data?.error?.code==='knowledge_scope_unavailable'?workSurface(locale).scopeUnavailable:requestController.signal.aborted ? text.chatStreaming.cancelled : reason instanceof Error ? reason.message : text.common.error, reason instanceof SessionResponseError ? reason.code : reason instanceof APIError ? reason.data?.error?.code : '');
+      setError(reason instanceof APIError&&reason.data?.error?.code==='knowledge_scope_unavailable'?workSurface(locale).scopeUnavailable:requestController.signal.aborted ? text.chatStreaming.cancelled : reason instanceof Error ? reason.message : text.common.error, reason instanceof SessionResponseError ? reason.code : reason instanceof APIError ? (reason.data?.error_code ?? reason.data?.error?.code) : '');
       if (sessionName) {
         try {
           const stored = await api.session(sessionName);
-          if (!currentView()) return false;
+          if (!currentView()||!acceptProjection(stored)) return false;
           setConversation(stored.messages);
           if (stored.turn) work.rememberChat(sessionName, stored.turn.status);
           setSessions(current => [stored, ...current.filter(item => item.name !== stored.name)]);
@@ -478,40 +450,62 @@ export function ChatPage({ onInitialReady, scope, models, model, setModel, onboa
       if (controller.current === requestController) controller.current = null;
     }
   };
-  const stop = async () => {
-    stopSpeech();
-    setErrorAction('cancel');
-    const target = activeTurn.current, watch = controller.current, revision = selectionRevision.current;
-    if (!target) { watch?.abort(); return; }
-    try { await api.cancelTurn(target.name, target.id); if (mounted.current && revision === selectionRevision.current) setErrorAction('history'); watch?.abort(); }
-    catch (reason) { if (mounted.current && revision === selectionRevision.current) setError(reason instanceof Error ? reason.message : text.common.error); }
-  };
   const stopTalk = (cancelTurn = false) => {
     talk.reset();
     stopSpeech();
     if (cancelTurn && controller.current) void stop();
   };
   useTalkDismiss(talk.reset, stopSpeech);
-  const startTalk = () => talk.start({ eligible: !preparationBlocked && (!generating || !!canonicalID) && (!agent || !!canonicalID) && !!effectiveModel && !unavailableModel && !busy && !loading && !checkingTurn && (!linkedUnsettled || !!canonicalID) && !missingSession, hasDraft: !!(draft.trim() || imageDraft.images.length || fileDraft.files.length), preferences: voicePreferences, locale, unavailable: voiceCopy.speechUnavailable, draftError: talkCopy.draft, setError: setSpeechError });
-  const onTalkTranscript = (value: string) => talk.acceptTranscript(value, composerDraftKey, transcript => send(transcript, true));
+  const profileTalkReady = !agent || !!canonicalID || (conversationAdmission && (sourceInputs || (!knowledge && !selectedSources.length && !conversation.some(message => message.images?.length || message.attachments?.length))));
+  const startTalk = () => talk.start({ eligible: !preparationBlocked && (!generating || !!canonicalID) && profileTalkReady && !!effectiveModel && !unavailableModel && !busy && !loading && !checkingTurn && (!linkedUnsettled || !!canonicalID) && !missingSession, hasDraft: !!(draft.trim() || imageDraft.images.length || fileDraft.files.length), preferences: voicePreferences, locale, unavailable: voiceCopy.speechUnavailable, draftError: talkCopy.draft, setError: setSpeechError });
+  const sendSpoken = async (transcript: string, audible?: () => boolean) => {
+    const control = spokenTalkControl(transcript);
+    if (!control) return send(transcript, true, audible);
+    clearSubmittedDraft(composerDraftKey, transcript);
+    stopSpeech();
+    if (control === 'end') stopTalk();
+    if (control === 'stop' && (generating || deviceActive)) {
+      try {
+        await stopDeviceOrTurn();
+      } catch (reason) {
+        const message = reason instanceof Error ? reason.message : text.common.error;
+        setError(message);
+        talk.fail(message, setSpeechError);
+        return false;
+      }
+    }
+    if (control !== 'end') talk.resumeAfterInput(true);
+    return true;
+  };
+  const onTalkTranscript = (value: string) => talk.acceptTranscript(value, composerDraftKey, sendSpoken);
   // Saving the first utterance changes its draft key, not the owned Talk capture.
   // Conversation navigation resets Talk explicitly through activate().
   const talkCapture = useTalkCapture(talk, () => !busy && !loading && !checkingTurn && !canonical.pendingAnswer,
     () => { window.dispatchEvent(new Event(stopSpeechEvent)); stopSpeech(); }, composerDraftKey,
-    (transcript, audible) => send(transcript, true, audible));
+    sendSpoken);
   const speakAgain = () => talk.speakAgain(busy, stopSpeech);
   useTalkIdentity(`${effectiveModel}:${agentKey}`, () => { if (talkActive.current || talkState === 'checking') stopTalk(true); });
-  const { lastAssistant, linkedOutputSaved } = useMemo(() => conversationOutputState(conversation, linkedTurn?.id), [conversation,linkedTurn?.id]);
+  const { lastAssistant, linkedOutputSaved } = useMemo(() => conversationOutputState(displayMessages, linkedTurn?.id), [displayMessages,linkedTurn?.id]);
   const linkedID = linkedRun?.run_id;
-  const linkedAnswerIndex = useMemo(() => linkedID ? conversation.reduce((found, message, index) => message.role === 'assistant' && 'job_id' in message && message.job_id === linkedID ? index : found, -1) : -1, [conversation,linkedID]);
-  const linkedWork = linkedTurn?.job_id && linkedRun && <ConversationWork key={linkedRun.run_id} run={linkedRun} refresh={refreshJob} connection={jobConnection} readError={jobReadError} outputSaved={linkedOutputSaved} recoveryNeeded={recoveryNeeded} recover={() => refreshLinkedConversation(linkedTurn, true)} liveSubmission={submittedJob.current === linkedRun.run_id} />;
+  const localInput=submittedInput.current?.conversation===canonicalID?canonical.inputs.find(input=>input.id===submittedInput.current?.id&&!input.stopped_at&&!input.context_unavailable):undefined;
+  const localRun=localInput&&focused&&spokenWorkID(localInput)===focused.work.id?focused.run.run_id:undefined;
+  const currentAccess={accessTarget:computerPolicySupported?accessTarget:null,attemptedAccess:attemptedAccess.current,folder:executionWorkspace,reviewingRun,onDesktopReview};
+  const linkedWork = linkedTurn?.job_id && linkedRun && <ConversationWork key={linkedRun.run_id} run={linkedRun} refresh={refreshJob} connection={jobConnection} readError={jobReadError} outputSaved={linkedOutputSaved} recoveryNeeded={recoveryNeeded} recover={() => refreshLinkedConversation(linkedTurn, true)} liveSubmission={submittedJob.current === linkedRun.run_id||localRun===linkedRun.run_id} {...currentAccess}/>;
+  const focusedWork = focused && deviceActive && focused.run.run_id !== linkedID && <ConversationWork key={focused.run.run_id} run={focused.run} refresh={canonical.refresh} connection="live" readError="" outputSaved={false} recoveryNeeded={false} recover={async () => canonical.refresh()} liveSubmission={localRun===focused.run.run_id} {...currentAccess}/>;
   const talkRunning = talkState !== 'off' && talkState !== 'needs_attention';
   const editDisabled = generating || checkingTurn || loading || missingSession || linkedUnsettled || preparation.preparing || unavailableModel || !effectiveModel || canonical.answeringQuestion || canonical.inputMode==='new_work' || !!firstSubmission;
   const preparingLabel = preparation.preparing && !needsVision ? modelPreparationText[locale].preparing : undefined;
   const commandLayout = talkState !== 'off' ? 'voice' : conversation.length || generating || error || speechError || imageDraft.images.length || fileDraft.files.length || draft.length > 160 ? 'work' : 'input';
   const voiceVisible = useCommandWindowLayout(commandLayout);
+  const folderAvailable=!!(canonicalID||conversationAdmission||agent&&!executionRequestable||executionWorkspace);
+  const unifiedAccess=computerPolicySupported&&!!(computerEnabled||folderAvailable||pendingAccess);
+  const accessMenu=<>{(unifiedAccess||computerEnabled)&&<TaskAccessPolicy value={computerPolicy} onChange={mode=>changeAccess(computerScope,mode)} disabled={busy||checkingTurn||!!canonicalID&&!canonical.ceiling}
+    computer={computerEnabled} scope={computerScope} onScopeChange={computerPolicySupported&&!windowOnly?scope=>changeAccess(scope,computerPolicy):undefined} workspace={permissions.workspace}
+    requestTarget={unifiedAccess?setAccessTarget:undefined} pending={unifiedAccess&&!!pendingAccess} reviewing={!!currentReview?.working} granted={!!pendingAccess&&!!currentReview?.granted} grantedMode={deviceRun?.requested_computer_approval_mode}
+    folder={unifiedAccess&&folderAvailable&&deviceRun?.pending_input?.kind!=='workspace'&&<ExecutionWorkspace inline value={executionWorkspace} onChange={setExecutionWorkspace} disabled={busy||linkedUnsettled} onReady={setExecutionReady} ceiling={restrictions.execution??agent?.settings.execution}/>}
+  />}<span className="device-access-actions" ref={deviceActions}/></>;
   const stopCurrent = async () => { if (canonicalActive) { try { await canonical.control(canonicalActive, 'stop'); } catch (reason) { setError(reason instanceof Error ? reason.message : text.common.error); } } else await stop(); };
-  const showTalkAction = (!agent || !!canonicalID) && (talkRunning || ((!generating || !!canonicalID) && !preparationBlocked && !draft.trim() && !imageDraft.images.length && !fileDraft.files.length && !fileDraft.pendingHandoff));
+  const showTalkAction = profileTalkReady && (talkRunning || ((!generating || !!canonicalID) && !preparationBlocked && !draft.trim() && !imageDraft.images.length && !fileDraft.files.length && !fileDraft.pendingHandoff));
   const showStop=generating && !(canonicalID && !busy && draft.trim());
   const chooseDocument = fileServiceReady&&!loading&&!busy&&!checkingTurn&&!missingSession&&!fileDraft.processing&&fileDraft.files.length<8?fileDraft.chooseFile:undefined;
   return <DocumentWorkspace scope={`${draftScope}:${activeName}`} addFile={chooseDocument} selectPage={sourceInputs?(source,page)=>{if(source.attachment?.session===activeName){pageDraft.setValue(JSON.stringify({...source.attachment,page,name:source.name}));requestAnimationFrame(()=>composerInput.current?.focus());}}:undefined}><div className="chat-workspace">
@@ -524,17 +518,19 @@ export function ChatPage({ onInitialReady, scope, models, model, setModel, onboa
       <div ref={conversationPane} className="conversation reading-surface" tabIndex={showWelcome ? undefined : 0} {...(showWelcome ? {} : scrollEvents)} onPointerDownCapture={event => inspectConversationWork(event.target,followOutput,userScrollUntil)} onFocusCapture={event => inspectConversationWork(event.target,followOutput,userScrollUntil)}>
         <div ref={conversationContent} className="conversation-content">
         {showWelcome && <WorkHome sessions={sessions} open={session=>{activate(session);location.hash='#/chat';}} addFile={chooseDocument}/>}
-        <ConversationMessages editMessage={setEditing} editDisabled={editDisabled} conversation={displayMessages} activeName={activeName} busy={busy} linkedAnswerIndex={linkedAnswerIndex} linkedWork={linkedWork} linkedJob={linkedTurn?.job_id} lastAssistant={lastAssistant} metrics={metrics} copiedMessage={copiedMessage} copyMessage={copyMessage} />
-        {linkedAnswerIndex < 0 && linkedWork}
+        <ConversationMessages editMessage={setEditing} editDisabled={editDisabled} conversation={displayMessages} activeName={activeName} busy={busy} workRows={!linkedWork&&!focusedWork?emptyWorkRows:[
+          ...(linkedWork?[{before:workRowPosition(displayMessages,canonical.inputs,linkedID,linkedRun?.work_id,linkedTurn?.id),node:linkedWork}]:[]),
+          ...(focusedWork&&focused?[{before:workRowPosition(displayMessages,canonical.inputs,focused.run.run_id,focused.work.id),node:focusedWork}]:[]),
+        ]} linkedJob={linkedTurn?.job_id} lastAssistant={lastAssistant} metrics={metrics} copiedMessage={copiedMessage} copyMessage={copyMessage} />
         {linkedTurn && !linkedRun && <ScopedNotice kind={jobReadError ? 'error' : 'status'} action={<button className="secondary-button" onClick={() => { if (linkedTurn.job_id) refreshJob(); else void api.recoverAgentTurn(activeName, linkedTurn.id).then(result => setLinkedTurn(result.turn)).catch(reason => setError(reason instanceof Error ? reason.message : text.common.error)); }}>{linkedTurn.job_id ? text.common.refresh : jobCopy.attach}</button>}>{jobReadError || (linkedTurn.job_id ? text.common.loading : jobCopy.savedJob)}</ScopedNotice>}
-        {((busy && !linkedRun && !canonicalID && !conversationAdmission) || streamed) && <article className="message assistant streaming-response"><div className="message-heading"><div className="message-label">{text.chat.assistant}</div></div>
+        {((busy && !linkedRun && !canonicalID && !conversationAdmission) || streamed) && <article className="message assistant streaming-response"><div className="message-heading"><div className="message-label" dir="auto">{streamAuthor || text.chat.assistant}</div></div>
           {streamed && visibleStream && <div className="message-body" dir="auto"><MarkdownMessage content={streamed} streaming /></div>}
           {(interrupted || !streamed || !visibleStream) && <div className="generation-status" role="status">{interrupted ? text.chatStreaming.unsaved : text.chatStreaming[phase]}{!interrupted && phase === 'loading' && <p>{text.guidance.coldStart}</p>}</div>}
           {streamed && visibleStream && !interrupted && <div className="message-actions" aria-hidden="true"/>}
           {interrupted && streamed && <footer className="message-actions"><button type="button" className="message-copy" onClick={() => void copyMessage('partial', streamed)} aria-label={copiedMessage === 'partial' ? text.chat.copied : text.chat.copy}><Icon name={copiedMessage === 'partial' ? 'check' : 'copy'} size={16}/></button></footer>}
         </article>}
-        {canonicalID && preferences.streamResponses && <CanonicalResponsePreview inputs={canonical.inputs} messages={conversation} onSettled={canonical.refresh} onPreview={(content,input)=>previewSpeech(content,canonicalSpeechSource(activeName,input))} onRevoked={input=>{if(stopSpeechFor(canonicalSpeechSource(activeName,input))&&talkActive.current){talkActive.current=false;setTalkState('needs_attention');}}} />}
-        {canonicalID && <CanonicalInputActivity inputs={canonical.inputs} control={canonical.control} error={canonical.error} question={canonical.question}/>}
+        {canonicalID && preferences.streamResponses && <CanonicalResponsePreview inputs={canonical.inputs} messages={conversation} onSettled={canonical.refresh} onPreview={(content,input)=>{if (!(computerEnabled && spokenInput.current?.id === input.id) && !spokenWorkID(input)) previewSpeech(content,canonicalSpeechSource(activeName,input));}} onRevoked={input=>{if(stopSpeechFor(canonicalSpeechSource(activeName,input))&&talkActive.current){talkActive.current=false;setTalkState('needs_attention');}}} />}
+        {canonicalID && <CanonicalInputActivity inputs={canonical.inputs} control={canonical.control} error={canonical.error} question={questionInWork ? null : canonical.question}/>}
         {limited && <div className="generation-status" role="status">{text.chatStreaming.limitReached}</div>}
         {(unsaved || sourcesUnsaved || pageDraft.unsaved) && <div className="inline-error" role="alert">{text.recovery.draftWarning}</div>}
         </div>
@@ -542,6 +538,7 @@ export function ChatPage({ onInitialReady, scope, models, model, setModel, onboa
       <div className="chat-recovery">{fileDraft.notice}{error && <ChatFailureNotice error={error} code={errorCode} openSettings={() => setResponseSettingsOpen(true)} chooseModel={() => { handoff.begin({ origin: '#/chat', destination: 'models', draft: { kind: 'chat', id: activeName } }); onOpenModels(); }} action={errorAction && <button className="secondary-button" onClick={() => void (errorAction === 'cancel' ? stop() : loadSessions())}>{errorAction === 'cancel' ? text.chat.stop : errorAction === 'history' ? interaction[locale].refreshHistory : interaction[locale].checkRequest}</button>} />}</div>
       {!showWelcome && showLatest && <button type="button" className="secondary-button chat-latest" onClick={() => { userScrollUntil.current = 0; followOutput.current = true; const pane = conversationPane.current; pane?.focus({ preventScroll: true }); setShowLatest(false); requestAnimationFrame(() => { pane?.scrollTo({ top: pane.scrollHeight, behavior: 'instant' }); }); }}>{refinement.latest}</button>}
       {workBlocked && <ChatWorkBlocker run={linkedRun} review={reviewLinkedWork} refresh={refreshJob} startNew={startNew} />}
+      {!voiceVisible&&currentReview?.message&&<p className="chat-readiness" role="alert">{currentReview.message}</p>}
       {unavailableModel && !needsVision && <p className="chat-readiness" role="status">{chatReadiness[locale].unavailable}</p>}
       {!needsVision && <ModelPreparationNotice preparation={preparation} onOpenModels={onOpenModels}/>}
       <div className="composer composer-compact" onPaste={imageDraft.paste} onDragOver={imageDraft.dragOver} onDrop={event=>{const files=[...event.dataTransfer.files];if(fileServiceReady&&files.some(file=>!file.type.startsWith('image/'))){event.preventDefault();void fileDraft.add(files);}else imageDraft.drop(event);}}>
@@ -557,7 +554,6 @@ export function ChatPage({ onInitialReady, scope, models, model, setModel, onboa
               disabled={busy || checkingTurn} onClick={() => { agentConfiguration.select(null); composerInput.current?.focus(); }}><Icon name="close" size={14}/></button>
           </span>}
           {canonicalID && <ConversationModeOverride mode={canonical.inputMode} chooseMode={canonical.setInputMode} disabled={busy || canonical.pendingAnswer} />}
-          {agent?.settings.computer && restrictions.computer !== false && <TaskAccessPolicy value={computerPolicy} onChange={setComputerPolicy} disabled={busy} scope="desktop" workspace={permissions.workspace} />}
         </div>}
         {fileDraft.preview}{imageDraft.preview}<textarea ref={composerInput} value={draft} onChange={event => { if (talkActive.current) stopTalk(false); setDraft(event.target.value); }} onKeyDown={event => submitComposerInput(event, async () => { await send(); }, enterToSend)} placeholder={text.chat.placeholder} aria-label={text.chat.placeholder} rows={1} disabled={loading || checkingTurn} /><small className="sr-only">{enterToSend?text.chat.enterHint:workspaceBehavior[locale].modifier}</small>{fileDraft.recovery}{imageDraft.blocker && <div className="image-input-notice" role="status">
           <span>{needsVision && !agent ? actionCopy.image : imageDraft.blocker}</span>
@@ -570,10 +566,11 @@ export function ChatPage({ onInitialReady, scope, models, model, setModel, onboa
         {selectedSources.length > 0 ? <div className="composer-source-scope"><strong>{scopeCopy.selected}</strong><span>{selectedSources.map(source => source.name+(source.scopeLabel?' \u00b7 '+source.scopeLabel:'')).join(' · ')}</span><button type="button" className="icon-button" disabled={busy} onClick={clearSources} aria-label={scopeCopy.clear} title={scopeCopy.clear}><Icon name="close" size={16} /></button>{!scopedReady && <p role="status">{scopeCopy.unsupported}</p>}</div> : !agent && knowledge && <p className="composer-retrieval-scope">{workspaceManagement(locale).retrievalScope}</p>}
         <div className="composer-footer">
           <div className="composer-utilities">
-          <UtilityPopover label={composerAttachmentLabel(locale)} trigger={<Icon name="plus" size={20}/>} triggerClassName="icon-button" className="composer-attachments-menu" compact>{fileDraft.control}{imageDraft.control}{fileDraft.saved}
-          {(canonicalID || conversationAdmission || agent && !executionRequestable || executionWorkspace) && <ExecutionWorkspace menu value={executionWorkspace} onChange={setExecutionWorkspace} disabled={busy || linkedUnsettled} onReady={setExecutionReady} ceiling={restrictions.execution??agent?.settings.execution} />}
+          <UtilityPopover floatInCommandWindow label={composerAttachmentLabel(locale)} trigger={<Icon name="plus" size={20}/>} triggerClassName="icon-button" className="composer-attachments-menu" compact>{fileDraft.control}{imageDraft.control}{fileDraft.saved}
+          {!unifiedAccess&&folderAvailable&&<ExecutionWorkspace menu value={executionWorkspace} onChange={setExecutionWorkspace} disabled={busy || linkedUnsettled} onReady={setExecutionReady} ceiling={restrictions.execution??agent?.settings.execution} />}
           </UtilityPopover>
-          <UtilityPopover label={text.chatStreaming.options} trigger={<Icon name="sliders" size={18} />} triggerClassName="icon-button" className="composer-context-menu" defaultOpen={responseSettingsOpen} onOpenChange={setResponseSettingsOpen}>
+          {!voiceVisible&&accessMenu}
+          <UtilityPopover floatInCommandWindow label={text.chatStreaming.options} trigger={<Icon name="sliders" size={18} />} triggerClassName="icon-button" className="composer-context-menu" defaultOpen={responseSettingsOpen} onOpenChange={setResponseSettingsOpen}>
         <div className="composer-context">
           <AgentSelector value={agent} onChange={agentConfiguration.select} disabled={busy} />
           {agent && <AgentTools profile={agent} restrictions={restrictions} onChange={agentConfiguration.update} disabled={busy} />}
@@ -593,7 +590,7 @@ export function ChatPage({ onInitialReady, scope, models, model, setModel, onboa
       </div>
         </div>
         {talkState === 'off' && <ComposerSpeech presentation="status" enabled={speakResponses} checking={checkingSpeech} busy={busy} state={speechState} error={speechError} toggle={toggleSpeech} stop={stopSpeech} />}
-        {voiceVisible && <TalkSurface state={talkState} speechState={speechState} openChat={() => stopTalk()} error={speechError} retry={() => void startTalk()} canRetry={!draft.trim()&&!busy} interrupt={speakAgain} canInterrupt={!!canonicalID && !busy && !canonical.pendingAnswer} end={() => { stopTalk(); if (generating) void stopCurrent(); }} renderCapture={(onLevel,onPhase,onCapability) => talkRunning && talkActive.current ? <VoiceInputButton key={`talk-${talk.session.current}`} speechStatus={talk.speechStatus.current} compact autoStart contextKey={talk.session.current} disabled={loading || checkingTurn || busy} continuous={{sessionID:talk.session.current, monitoring:!busy&&!loading&&!checkingTurn&&!canonical.pendingAnswer, fallbackListening:talkState==='listening'||talkState==='transcribing', playbackActive:speechState==='playing', onCapability, ...talkCapture}} onTranscript={onTalkTranscript} onFailure={message => talk.fail(message, setSpeechError)} onSilence={talk.silence} onPhaseChange={phase=>{talk.capturePhase(phase);onPhase(phase);}} onLevel={onLevel}/> : null}/>}
+        {voiceVisible && <TalkSurface accessMenu={accessMenu} state={talkState} speechState={speechState} attention={canonical.question?.content || waiting} needsPermission={!!deviceRun?.pending_approval || !!deviceRun?.pending_input && !canonical.question} openChat={() => stopTalk()} error={speechError||currentReview?.message||''} retry={() => void startTalk()} canRetry={!draft.trim()&&!busy} interrupt={speakAgain} canInterrupt={!!canonicalID && !busy && !canonical.pendingAnswer} end={() => stopTalk()} renderCapture={(onLevel,onPhase,onCapability) => talkRunning && talkActive.current ? <VoiceInputButton key={`talk-${talk.session.current}`} speechStatus={talk.speechStatus.current} compact autoStart contextKey={talk.session.current} disabled={loading || checkingTurn || busy} continuous={{sessionID:talk.session.current, monitoring:!busy&&!loading&&!checkingTurn&&!canonical.pendingAnswer, fallbackListening:talkState==='listening'||talkState==='transcribing', playbackActive:speechState==='playing', onCapability, ...talkCapture}} onTranscript={onTalkTranscript} onFailure={message => talk.fail(message, setSpeechError)} onSilence={talk.silence} onPhaseChange={phase=>{talk.capturePhase(phase);onPhase(phase);}} onLevel={onLevel}/> : null}/>}
       </div>
     </div>
   </div></DocumentWorkspace>;

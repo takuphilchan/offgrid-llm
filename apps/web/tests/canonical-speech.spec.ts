@@ -1,8 +1,8 @@
 import {expect, test} from '@playwright/test';
 import {craftFixture} from './helpers/craft-fixture';
 
-for (const mode of ['committed', 'streaming', 'revoked', 'denied']) test(`canonical speech owns its input: ${mode}`, async ({page}) => {
-  const streaming = mode !== 'committed';
+for (const mode of ['committed', 'delegated', 'streaming', 'revoked', 'denied']) test(`canonical speech owns its input: ${mode}`, async ({page}) => {
+  const streaming = mode !== 'committed' && mode !== 'delegated';
   await craftFixture(page, 'en', 'dark');
   const model = 'Local-Research-7B-Instruct-Q4_K_M-long-model-name';
   const conversation: any = {id:'voice-conversation',revision:1,project_id:'default',configuration_known:true,preferences:{model,restrictions:{computer:false,tools:[]}}};
@@ -64,6 +64,26 @@ for (const mode of ['committed', 'streaming', 'revoked', 'denied']) test(`canoni
   await page.locator('.composer-submit').click();
   await expect.poll(()=>inputs.length).toBe(1);
   expect(spoken).toEqual([]);
+  if(mode==='delegated'){
+    const parent={run_id:'worker-run',status:'running',steps:[],output:''};
+    let observations=0;
+    await page.route('**/api/v2/work-items/worker',route=>{
+      observations++;
+      return route.fulfill({json:{work:{id:'worker',run_id:parent.run_id,status:parent.status},run:parent}});
+    });
+    Object.assign(inputs[0],{state:'responded',run_status:'completed',run_id:'canonical-run',decision:{kind:'new_work',expected_result:'Prepare notes',instruction_version:0},incorporation:'new_work',created_work_id:'worker',applied_at:inputs[0].accepted_at});
+    conversation.focused_work_id='worker';
+    // Earlier services projected both receipts as assistant messages.
+    for(const content of ['Your work request is recorded.','Ongoing work was accepted. Its result is recorded separately.']){
+      session.messages.push({role:'assistant',content,turn_id:inputs[0].id,job_id:'canonical-run'});
+    }
+    await expect.poll(()=>observations).toBeGreaterThan(1);
+    expect(spoken).toEqual([]);
+    parent.status='completed';parent.output='The notes are ready.';
+    session.messages.push({role:'assistant',content:parent.output,turn_id:inputs[0].id,job_id:parent.run_id});
+    await expect.poll(()=>spoken).toEqual([parent.output]);
+    return;
+  }
   if(streaming){
     Object.assign(inputs[0],{state:'processing',run_status:'running',run_id:'canonical-run'});
     await expect.poll(()=>spoken).toEqual(['First spoken sentence.']);

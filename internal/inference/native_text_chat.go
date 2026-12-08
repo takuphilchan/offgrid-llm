@@ -92,7 +92,8 @@ func hasProviderCapability(descriptor ProviderDescriptor, capability ProviderCap
 // GenerateNativeTextChat is the strict text-only adapter to the shared
 // provider scheduler. It grants no model selection, authorization, or tool
 // capability; those boundaries remain with the service and NativePackageRoutes.
-func GenerateNativeTextChat(ctx context.Context, scheduler *ProviderScheduler, descriptor ProviderDescriptor, request *api.ChatCompletionRequest, onDelta func(string) error) (NativeTextChatResult, error) {
+// The request window may be smaller than the qualified runtime's capacity.
+func GenerateNativeTextChat(ctx context.Context, scheduler *ProviderScheduler, descriptor ProviderDescriptor, window int, request *api.ChatCompletionRequest, onDelta func(string) error) (NativeTextChatResult, error) {
 	var result NativeTextChatResult
 	if scheduler == nil {
 		return result, errors.New("native provider scheduler is unavailable")
@@ -106,12 +107,15 @@ func GenerateNativeTextChat(ctx context.Context, scheduler *ProviderScheduler, d
 		return result, err
 	}
 	id := hex.EncodeToString(identity[:])
-	providerRequest := ProviderRequest{RequestID: id, CancellationID: id, ModelDigest: descriptor.ModelDigest, Prompt: prompt, ContextLength: descriptor.ContextLength}
+	if window == 0 {
+		window = descriptor.ContextLength
+	}
+	providerRequest := ProviderRequest{RequestID: id, CancellationID: id, ModelDigest: descriptor.ModelDigest, Prompt: prompt, ContextLength: window}
 	providerRequest.MaxOutputTokens = 512 // worker's implicit text limit
 	if request.MaxTokens != nil {
 		providerRequest.MaxOutputTokens = *request.MaxTokens
-	} else if descriptor.ContextLength > 0 && descriptor.ContextLength < providerRequest.MaxOutputTokens {
-		providerRequest.MaxOutputTokens = descriptor.ContextLength
+	} else if window > 0 && window < providerRequest.MaxOutputTokens {
+		providerRequest.MaxOutputTokens = window
 	}
 	providerRequest.MaxOutputBytes = max(64<<10, providerRequest.MaxOutputTokens*512)
 	if providerRequest.MaxOutputBytes > 8<<20 {

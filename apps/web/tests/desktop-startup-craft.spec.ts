@@ -1,15 +1,105 @@
 import {pathToFileURL} from 'node:url';
 import { test, expect } from '@playwright/test';
-import { readFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 // Chromium rendering of the real startup assets with an inert bridge. This
 // does not launch Electron, connect a service or exercise native window controls.
-const root=resolve('../..'), desktop=resolve(root,'apps/desktop');
+const root=resolve('../..'), desktop=process.env.OFFGRID_E2E_STARTUP_ASSETS ?? resolve(root,'apps/desktop');
 const copy=JSON.parse(readFileSync(resolve(root,'apps/web/src/i18n/desktop-presentation.json'),'utf8'));
 // Exact startup.css from 7357acae431e40092fd40a5458207d3649d503e8.
 // Keep the historical comparison reproducible in shallow checkouts/source archives.
 const oldCSS=readFileSync(resolve(root,'apps/web/tests/fixtures/desktop-startup-before.css'),'utf8');
+test('the desktop scan keeps its phase across the first turnaround and the workspace handoff', async ({page}, info) => {
+  const startedAt = Date.now();
+  await page.addInitScript(({startedAt, copy}) => {
+    Object.assign(window, {electron: {
+      presentation: {startupStartedAt: startedAt, locale: 'en', effectiveTheme: 'light', copy},
+      getBackendInfo: async () => ({state: 'starting'}),
+      onStartupState: () => () => {}
+    }});
+  }, {startedAt, copy: copy.en});
+  // Hold only the React bundle so the real workspace entrance remains measurable.
+  await page.route(/\/(?:src\/main\.tsx(?:\?.*)?|ui\/assets\/index-[^/]+\.js(?:\?.*)?)$/, route => route.abort());
+  await page.goto(pathToFileURL(resolve(desktop, 'loading.html')).href);
+  const scan = page.locator('.startup-progress span');
+  const sample = (atTurn=false) => scan.evaluate(async (el,atTurn) => {
+    const animation = el.getAnimations()[0];
+    await animation.ready;
+    const timing = animation.effect!.getTiming();
+    const duration = Number(timing.duration);
+    // Use one rendered frame for both the turnaround and its geometry. A second
+    // trip from the test runner can arrive after the bar has started returning.
+    do {
+      await new Promise(requestAnimationFrame);
+    } while (atTurn && Math.abs(Number(animation.currentTime) % (2 * duration) - duration) > 40);
+    const track = el.parentElement!.getBoundingClientRect();
+    const head = el.getBoundingClientRect();
+    return {
+      at: performance.timeOrigin + Number(document.timeline.currentTime),
+      epoch: performance.timeOrigin + Number(animation.startTime),
+      width: track.width,
+      left: head.left - track.left,
+      travel: track.width - head.width,
+      duration,
+      direction: timing.direction
+    };
+  },atTurn);
+  const initial = await sample();
+  const turn = await sample(true);
+  expect(turn.left).toBeGreaterThan(turn.travel * .96);
+  await page.goto('/ui/');
+  const after = await sample();
+  const file = info.outputPath('scan-handoff.json');
+  writeFileSync(file, JSON.stringify({startedAt, initial, turn, after}, null, 2));
+  await info.attach('scan-handoff', {contentType: 'application/json', path: file});
+  expect(Math.abs(after.epoch - initial.epoch)).toBeLessThan(2);
+  expect(Math.abs(initial.epoch - startedAt)).toBeLessThan(2);
+  expect(after.width).toBe(turn.width);
+  expect(turn.direction).toBe('alternate');
+  expect(after.direction).toBe(turn.direction);
+  await page.emulateMedia({reducedMotion: 'reduce'});
+  await expect(scan).toHaveCSS('animation-name', 'none');
+  await page.emulateMedia({reducedMotion: 'no-preference'});
+  await expect.poll(async () => Math.abs((await sample()).epoch - startedAt)).toBeLessThan(2);
+  await page.evaluate(() => dispatchEvent(new CustomEvent('offgrid-workspace-startup', {
+    detail: {error: 'Offline', onRetry: () => {}}
+  })));
+  await expect(scan).toBeHidden();
+  await page.locator('.startup-retry').click();
+  await expect.poll(async () => Math.abs((await sample()).epoch - startedAt)).toBeLessThan(2);
+});
+test('the startup scan turns smoothly at both ends without lingering at the edge', async ({page}) => {
+  await page.addInitScript(() => {
+    Object.assign(window, {electron: {getBackendInfo: async () => ({state:'starting'}), onStartupState: () => () => {}}});
+  });
+  await page.route(/\/(?:src\/main\.tsx(?:\?.*)?|ui\/assets\/index-[^/]+\.js(?:\?.*)?)$/, route => route.abort());
+  for (const target of [pathToFileURL(resolve(desktop,'loading.html')).href, '/ui/']) {
+    await page.goto(target);
+    const turns = await page.locator('.startup-progress span').evaluate(async element => {
+      const animation = element.getAnimations()[0];
+      animation.pause();
+      await animation.ready;
+      const track = element.parentElement!.getBoundingClientRect();
+      const duration = Number(animation.effect!.getTiming().duration);
+      // Sample actual transformed geometry at fixed times so a busy test host
+      // cannot skip over a stationary endpoint.
+      return [1,2].map(turn => [-100,-50,0,50,100].map(offset => {
+        animation.currentTime = turn * duration + offset;
+        const head = element.getBoundingClientRect();
+        return turn === 1 ? track.right - head.right : head.left - track.left;
+      }));
+    });
+    for (const [approaching,before,edge,after,departing] of turns) {
+      expect(Math.abs(edge)).toBeLessThan(.1);
+      expect(before).toBeGreaterThan(1);
+      expect(after).toBeGreaterThan(1);
+      expect(approaching).toBeGreaterThan(before);
+      expect(departing).toBeGreaterThan(after);
+      expect(Math.abs(before - after)).toBeLessThan(.1);
+    }
+  }
+});
 for(const theme of ['light','dark']) for(const locale of ['en','ar']) for(const width of [390,1440]) test(`startup surface ${theme} ${locale} ${width}`,async({page})=>{
   await page.setViewportSize({width,height:900});
   let before=false;
@@ -22,7 +112,7 @@ for(const theme of ['light','dark']) for(const locale of ['en','ar']) for(const 
   },{theme,locale,copy:copy[locale]});
   await page.route('**/*',r=>{
     const name=new URL(r.request().url()).pathname.slice(1);
-    if(!['loading.html','startup.css','startup-surface.css','action-colors.css','scrollbars.css','startup-game.js','startup.js'].includes(name))return r.abort();
+    if(!['loading.html','startup.css','startup-surface.css','action-colors.css','scrollbars.css','startup-game.js','startup-motion.js','startup.js'].includes(name))return r.abort();
     if(name==='startup-surface.css'&&before)return r.fulfill({body:'',contentType:'text/css'});
     if(name==='startup-game.js'&&before)return r.fulfill({body:'',contentType:'text/javascript'});
     return r.fulfill({body:name==='startup.css'&&before?oldCSS:readFileSync(resolve(desktop,name),'utf8'),contentType:name.endsWith('.html')?'text/html':name.endsWith('.css')?'text/css':'text/javascript'});

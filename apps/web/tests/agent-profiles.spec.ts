@@ -359,6 +359,15 @@ for (const width of [390, 1280]) test('directory fits the window and opens the c
   expect(state.mutations).toEqual([]);
 });
 
+test('new computer agent offers Talk before its first canonical turn', async ({page}) => {
+  await fixture(page, [profile('Workshop assistant', {computer:true})]);
+  await page.route('**/api/v2/system', route => route.fulfill({json:{product:'offgrid', api_version:2, workspace_id:'profile-test', capabilities:['agent-profiles-v1','task-first-agents-v2','durable-agent-events-v2','conversation-input-admission-v1']}}));
+  await page.goto('/ui/#/agents');
+  await page.getByRole('button', {name:'Use in Chat',exact:true}).click();
+  await expect(page.locator('.chat-agent-selector > button')).toContainText('Workshop assistant');
+  await expect(page.getByRole('button', {name:'Talk',exact:true})).toBeEnabled();
+});
+
 test('directory chat opens a profile needing attention and keeps the local workspace available', async ({page}) => {
   const state = await fixture(page, [profile('Unavailable', {model:'missing-model'})]);
   await page.goto('/ui/#/agents');

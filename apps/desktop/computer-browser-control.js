@@ -121,6 +121,7 @@ class BrowserControl {
     if(this.runtime.state.state==='manual')return Promise.resolve(this.runtime.state);
     if(this.runtime.state.state!=='ready')throw Error('computer_session_unavailable');
     const op=this.begin('takeover',key,c);
+    this.runtime.browserAccess=null;
     this.publish(c,'taking_over');
     try{op.posted=true;c.child.postMessage({type:'takeover',requestId:op.id,session:key});}
     catch{this.finish(op,Error('computer_handoff_unconfirmed'));}

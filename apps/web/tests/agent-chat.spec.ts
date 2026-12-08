@@ -132,10 +132,10 @@ for(const locale of Object.keys(executionWorkspaceText) as LocaleCode[]) test(`e
   await page.keyboard.press('Escape');
 });
 
-async function fixture(page: Page, startStatus?: string, computer = false) {
+async function fixture(page: Page, startStatus?: string, computer = false, initialPrompt = 'Prepare an outline.') {
   await page.addInitScript(() => { if (!localStorage.getItem('offgrid.locale')) localStorage.setItem('offgrid.locale','en'); localStorage.setItem('offgrid.onboarding.complete','true'); });
   let workspace='chat-agent-fixture', actor='', selectedProfile:any={...profile,settings:{...profile.settings,computer}};
-  let status = startStatus ?? 'running', requestID = 'saved-turn-0001', prompt = 'Prepare an outline.', supported = true;
+  let status = startStatus ?? 'running', requestID = 'saved-turn-0001', prompt = initialPrompt, supported = true;
   let conversation: any = startStatus ? { name:'Existing work', model_id:model, messages:[], jobs:[{turn_id:requestID,job_id:jobID}], created_at:'2026-10-13T00:00:00Z', updated_at:'2026-10-13T00:00:00Z' } : null;
   let pending: any[] = [], extra: any = {}, cursor = 1;
   const submissions: any[] = [], commands: any[] = [], deletes: string[] = [];
@@ -210,6 +210,36 @@ test('small upward scroll stays put when output grows and Latest resumes followi
   await expect(pane).toHaveCSS('background-size', '32px 2px');
   await page.keyboard.press('End');
   await expect.poll(distance).toBeLessThan(2);
+});
+
+for(const [locale,theme,width] of [['en','light',1160],['ar','dark',420]] as const) test(`Chat keeps content away from the scrollbar when computer access starts in ${locale}`,async({page},info)=>{
+  await page.setViewportSize({width,height:720});
+  const f=await fixture(page,'completed',true);
+  f.setMessages(Array.from({length:24},(_,i)=>({role:i%2?'user':'assistant',content:`${i+1}. ${i%2?'Write me a Python program.':'I saved the workshop list.'}`})));
+  await page.addInitScript(({locale,theme})=>{localStorage.setItem('offgrid.locale',locale);localStorage.setItem('offgrid.theme',theme);},{locale,theme});
+  let session=false;
+  await page.route('**/api/v2/computer/sessions',r=>r.fulfill({json:{sessions:session?[{id:'editor',origin:'Demo editor',driver:'windows-uia',state:'in_use',desktop:true,approval_mode:'full_task',remaining_actions:12}]:[]}}));
+  await page.goto('/ui/#/chat');
+  const pane=page.locator('.conversation');
+  await expect(page.getByText('24. Write me a Python program.',{exact:true})).toBeVisible();
+  const bounds=()=>pane.evaluate(el=>{
+    const box=el.getBoundingClientRect();
+    const bubble=el.querySelector('.message.user .message-body')!.getBoundingClientRect();
+    const rtl=getComputedStyle(el).direction==='rtl';
+    return {top:box.top,height:el.clientHeight,overflows:el.scrollHeight>el.clientHeight,rtl,
+      gap:rtl?bubble.left-(box.left+el.clientLeft):box.left+el.clientLeft+el.clientWidth-bubble.right};
+  });
+  const before=await bounds();
+  expect(before.overflows).toBe(true); expect(before.rtl).toBe(locale==='ar');
+  expect(before.gap).toBeGreaterThanOrEqual(15);
+  session=true;
+  await expect(page.locator('.composer-device-control button')).toBeVisible({timeout:15_000});
+  await expect(page.locator('.workspace > .computer-activity')).toHaveCount(0);
+  await expect(page.locator('.command-trigger > span')).toBeHidden();
+  const after=await bounds();
+  expect(after.top).toBe(before.top); expect(after.height).toBe(before.height);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
+  await page.screenshot({path:info.outputPath('chat-device-'+theme+'.png'),animations:'disabled'});
 });
 
 test('Chat follows growing activity without scrolling the page or stealing a manual scroll-up', async ({page}) => {
@@ -337,12 +367,12 @@ async function desktopFixture(page: Page, deferred = false) {
   await page.addInitScript(({ deferred }) => {
     const state = { starts:0, enables:0, stops:0, release: (() => {}) as () => void };
     Object.assign(window, { desktopFixture:state, electron:{
-      isDesktop:true, platform:'win32', desktopComputerProtocol:3,
+      isDesktop:true, platform:'win32', desktopComputerProtocol:3, desktopSessionReuseProtocol:1,
       getApiUrl:async()=>location.origin, getVersion:async()=>'fixture', getServerStatus:async()=>true,
       getSystemTheme:async()=>'light', onThemeChange:()=>()=>{}, getComputerStatus:async()=>({state:'idle',installed:true}),
       getDesktopAccess:async()=>({enabled:!deferred,workspace:'chat-agent-fixture'}),
-      enableDesktopAccess:async()=>{state.enables++; await new Promise<void>(resolve=>{state.release=resolve;}); return {enabled:true,workspace:'chat-agent-fixture'};},
-      startComputerDesktop:async()=>{state.starts++;return {state:'ready',target:{id:'desktop-host',scope:'desktop'}};},
+      enableDesktopAccess:async()=>{state.enables++;return {enabled:true,workspace:'chat-agent-fixture'};},
+      startComputerDesktop:async()=>{state.starts++;if(deferred)await new Promise<void>(resolve=>{state.release=resolve;});return {state:'ready',target:{id:'desktop-host',scope:'desktop'}};},
       stopComputerAccess:async()=>{state.stops++;return {state:'stopped'};},
       stopComputerBrowser:async()=>{state.stops++;return {state:'stopped'};},
     }});
@@ -405,12 +435,17 @@ test('Stop while Chat waits for consent cannot start input after a late consent 
   const f=await fixture(page,undefined,true); await desktopFixture(page,true);
   f.setStatus('waiting_for_input',desktopInput);
   await page.goto('/ui/#/chat'); await sendWithWriter(page);
-  await expect.poll(()=>page.evaluate(()=>(window as any).desktopFixture.enables)).toBe(1);
+  const allow=page.getByRole('button',{name:'Allow desktop access',exact:true});
+  await expect(allow).toBeVisible();
+  expect(await page.evaluate(()=>(window as any).desktopFixture.enables)).toBe(0);
+  await allow.click();
+  await expect.poll(()=>page.evaluate(()=>(window as any).desktopFixture.starts)).toBe(1);
+  expect(await page.evaluate(()=>(window as any).desktopFixture.enables)).toBe(0);
   await page.getByRole('region',{name:'Agent activity'}).getByRole('button',{name:'Stop',exact:true}).first().click();
   await expect.poll(()=>f.commands.some(c=>c.action==='cancel')).toBe(true);
   await page.evaluate(()=>(window as any).desktopFixture.release());
   await expect(page.getByRole('region',{name:'Agent activity'})).toContainText('Cancelled');
-  expect(await page.evaluate(()=>(window as any).desktopFixture.starts)).toBe(0);
+  expect(await page.evaluate(()=>(window as any).desktopFixture.starts)).toBe(1);
   expect(f.commands.filter(c=>c.action==='input')).toEqual([]);
 });
 
@@ -500,10 +535,85 @@ for (const state of ['pending','waiting_for_children','waiting_for_approval','fa
   if(state==='failed') f.setStatus(state,{error:'Provider is unavailable. No retry was sent.'});
   await page.goto('/ui/#/chat');
   await expect(page.getByRole('region',{name:'Agent activity'})).toBeVisible();
-  if(state==='uncertain') { await expect(page.getByText('An action was sent, but its outcome is not confirmed. It will not be repeated automatically.',{exact:true})).toBeVisible(); await expect(page.getByRole('textbox',{name:'Report what you observed',exact:true})).not.toBeVisible(); }
+  if(state==='uncertain') { await expect(page.getByText(conversationWorkText.en.uncertain,{exact:true})).toBeVisible(); await expect(page.getByRole('textbox',{name:'Report what you observed',exact:true})).not.toBeVisible(); }
   await page.reload();
   await expect(page.getByRole('region',{name:'Agent activity'})).toBeVisible();
   expect(f.submissions).toEqual([]); expect(f.commands).toEqual([]);
+});
+
+const windowDiagnostic = 'Tool outcome is unknown. Inspect the target and reconcile before continuing.';
+async function uncertainNotepad(page: Page) {
+  const f = await fixture(page,'uncertain',true,'Open Notepad');
+  const target = {id:'initial-window',driver:'windows-uia',os_session:'session',process_generation:'process',surface:'surface'};
+  f.setStatus('uncertain',{computer_session:'desktop',uncertain_call_id:'focus-4',
+    work_id:'work-history-example',uncertain_call:{tool:'computer_focus_window',arguments:{target_id:'rediscovered-window'}},error:windowDiagnostic,steps:[
+      {type:'action',call_id:'lookup',tool_name:'computer_find_applications',tool_result:JSON.stringify({resolution:'unique',total_matches:1,applications:[{id:'editor',name:'Notepad'}]})},
+      {type:'action',call_id:'verify',tool_name:'computer_verify_application',tool_args:'{"application_id":"editor"}',tool_result:JSON.stringify({verified:true,readiness:'ready',check:'application_open',application_id:'editor',target,view:{observation:{target}}})},
+      {type:'action',call_id:'windows',tool_name:'computer_windows',tool_result:JSON.stringify({surfaces:[{application_id:'editor',identity:{...target,id:'rediscovered-window'}}]})}
+    ]});
+  return f;
+}
+
+test('the saved Notepad check survives an uncertain focus, with the diagnostic behind Activity details', async ({page},info) => {
+  const f = await uncertainNotepad(page);
+  await page.goto('/ui/#/chat');
+  const work = page.getByRole('region',{name:'Agent activity'}), summary = work.locator('.conversation-work-recovery');
+  await expect(summary.getByText('Notepad was open when I checked. I couldn’t confirm whether its window came to the front.',{exact:true})).toBeVisible();
+  await expect(work.getByText(windowDiagnostic,{exact:true})).toBeHidden();
+  expect(await summary.locator('details').evaluate(el=>getComputedStyle(el).borderTopWidth)).toBe('0px');
+  await work.screenshot({path:info.outputPath('uncertain-window.png'),animations:'disabled'});
+  await summary.locator('summary').click();
+  await expect(summary.getByRole('button',{name:'Record observation'})).toBeDisabled();
+  await expect(summary.locator('pre')).toHaveCount(0);
+  await work.locator('.conversation-work-details > summary').click();
+  await expect(work.getByText(windowDiagnostic,{exact:true})).toBeVisible();
+  await work.getByRole('button',{name:'Technical details',exact:true}).click();
+  await expect(page.getByRole('dialog').locator('pre')).toContainText('rediscovered-window');
+  await page.keyboard.press('Escape');
+  await page.reload();
+  await expect(summary.locator('textarea')).toBeHidden();
+  expect(f.commands).toEqual([]); expect(f.submissions).toEqual([]);
+});
+
+test('Activity puts the observed result before its records at desktop and phone widths', async ({page}, info) => {
+  const f = await uncertainNotepad(page);
+  await page.goto(`/ui/#/activity/task/${jobID}`);
+  const surface = page.locator('.task-surface');
+  await expect(surface.getByRole('heading',{name:'Open Notepad'})).toBeVisible();
+  const outcome = surface.getByText('Notepad was open when I checked. I couldn’t confirm whether its window came to the front.',{exact:true});
+  const report = surface.locator('.conversation-work-recovery summary');
+  const changes = surface.locator('.work-changes > summary');
+  const details = surface.locator('.conversation-work-details > summary');
+  const records = surface.locator('.work-inspector-record');
+  for (const boundary of [records, records.locator('.work-changes'), records.locator('.conversation-work-details')]) {
+    await expect(boundary).toHaveCSS('border-block-start-width','0px');
+    await expect(boundary).toHaveCSS('border-block-end-width','0px');
+  }
+  for (const [width,height] of [[1440,900],[390,844]]) {
+    await page.setViewportSize({width,height});
+    for (const element of [outcome,report,changes,details]) await expect(element).toBeVisible();
+    const [resultBox,reportBox,changesBox,detailsBox,recordBox] = await Promise.all([outcome,report,changes,details,records].map(locator=>locator.boundingBox()));
+    expect(resultBox!.y + resultBox!.height).toBeLessThanOrEqual(reportBox!.y + 1);
+    expect(reportBox!.y + reportBox!.height).toBeLessThanOrEqual(changesBox!.y + 1);
+    expect(changesBox!.y + changesBox!.height).toBeLessThanOrEqual(detailsBox!.y + 1);
+    for (const row of [changesBox!,detailsBox!]) {
+      expect(row.height).toBeGreaterThanOrEqual(44);
+      expect(row.width).toBeLessThan(recordBox!.width);
+    }
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    await expect(surface.getByText(windowDiagnostic,{exact:true})).toBeHidden();
+    await surface.screenshot({path:info.outputPath(`activity-detail-${width}.png`),animations:'disabled'});
+  }
+  await report.focus();
+  await page.keyboard.press('Enter');
+  await expect(surface.getByRole('textbox',{name:'Report what you observed'})).toBeVisible();
+  await expect(surface.getByRole('button',{name:'Record observation'})).toBeDisabled();
+  await details.focus();
+  await page.keyboard.press('Enter');
+  await expect(details).toBeFocused();
+  await expect(details).not.toHaveCSS('outline-style','none');
+  await expect(surface.getByText(windowDiagnostic,{exact:true})).toBeVisible();
+  expect(f.commands).toEqual([]); expect(f.submissions).toEqual([]);
 });
 
 test('an old service never silently receives a profile-enabled message as plain Chat', async ({ page }) => {

@@ -583,7 +583,7 @@ test('Talk creates one new conversation and keeps the transcribed turn in it', a
   await page.getByRole('button', { name: 'Stop Talk', exact: true }).click();
 });
 
-test('Stop Talk during generation aborts the turn and never starts speech or another capture', async ({ page }) => {
+test('Stop Talk during generation ends capture and permits silent completion', async ({ page }) => {
   await microphoneFixture(page);
   await page.getByRole('button', { name: 'Talk', exact: true }).click();
   await expect.poll(() => page.evaluate(() => (window as any).micTest.permissions)).toBe(1);
@@ -593,10 +593,11 @@ test('Stop Talk during generation aborts the turn and never starts speech or ano
   await page.evaluate(() => (window as any).micTest.finish());
   await expect.poll(() => page.evaluate(() => typeof (window as any).finishText)).toBe('function');
   await page.getByRole('button', { name: 'Stop Talk', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible();
+  await page.evaluate(() => (window as any).finishText());
+  await expect(page.locator('.composer textarea')).toHaveValue('');
   await expect.poll(() => page.evaluate(() => (window as any).micTest.permissions)).toBe(1);
   expect(await page.evaluate(() => (window as any).speechRequests.length)).toBe(0);
-  await expect(page.locator('.composer textarea')).toHaveValue('spoken text');
 });
 
 test('Talk failure preserves its transcript and does not submit another request', async ({ page }) => {

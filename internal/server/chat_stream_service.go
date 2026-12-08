@@ -62,10 +62,11 @@ func (s *Server) streamSessionChat(ctx context.Context, request *api.ChatComplet
 		return result, err
 	}
 	if native {
-		if err := prepareChatSources(ctx, &prepared, s.chatContextWindowForModel(profile, request.Model), nil); err != nil {
+		window := s.chatProfileWindow(profile, nativeDescriptor.ContextLength)
+		if err := prepareChatSources(ctx, &prepared, window, nil); err != nil {
 			return result, err
 		}
-		return s.streamNativeSessionChat(ctx, &prepared, nativeDescriptor, started, emit)
+		return s.streamNativeSessionChat(ctx, &prepared, nativeDescriptor, window, started, emit)
 	}
 	result.Metrics.ContextWindow = s.chatContextWindowForModel(profile, request.Model)
 	lease, err := s.acquireInferenceLease(ctx, request.Model, result.Metrics.ContextWindow, func() error { return phase("loading") })

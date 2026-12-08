@@ -1,5 +1,22 @@
 {
   "pt-BR": {
+    "i18n/composer-access:copy": {
+      "busy": "Uma tarefa está usando o computador.",
+      "granted": "Concedido",
+      "nextTasks": "Para novas tarefas",
+      "reviewing": "Revisando",
+      "taskGranted": "Acesso concedido para esta tarefa",
+      "fullHelp": "Executar as ações compatíveis dentro do escopo aprovado sem perguntar a cada vez.",
+      "question": "Como o OffGrid deve aprovar ações?",
+      "scope": "Escolha uma pasta para acessar arquivos. O navegador gerenciado usa sites aprovados. O dispositivo também pode pedir permissão.",
+      "sites": "Sites aprovados no navegador"
+    },
+    "i18n/computer-experience:browserSourceText": {
+      "source": "Página lida pelo OffGrid",
+      "blocked": "Sites bloqueados nesta sessão",
+      "hint": "Se faltarem informações na página, inicie uma nova sessão do navegador e informe os sites necessários em Sites adicionais.",
+      "forecast": "Incluir dados de previsão de"
+    },
     "i18n/document-evidence:limited": {
       "": "Parte do conteúdo do documento não foi interpretada. Confira a fonte antes de considerar a resposta completa."
     },
@@ -43,7 +60,7 @@
       "introduction": "Configure agentes reutilizáveis aqui. Converse e trabalhe com eles no Conversas.",
       "edit": "Editar agente",
       "empty": "Crie um agente para o trabalho que você faz frequentemente.",
-      "instructionHint": "Descreva o papel e como ele deve funcionar. Instruções não podem anular limites de acesso. Não insira senhas ou tokens aqui.",
+      "instructionHint": "O agente usa o nome do perfil, a menos que você dê outro nome aqui. Os limites de acesso continuam valendo. Mantenha senhas e tokens em sigilo.",
       "saved": "Agente salvo. Alterações se aplicam a futuras interações.",
       "duplicate": "Duplicar",
       "archive": "Arquivar",
@@ -298,7 +315,7 @@
       "nav.activity": "Atividade",
       "nav.settings": "Configurações",
       "chat.title": "Conversas",
-      "chat.placeholder": "Pergunte, escreva, analise ou planeje…",
+      "chat.placeholder": "Pergunte, escreva, analise ou planeje",
       "chat.send": "Enviar",
       "chat.stop": "Parar",
       "chat.selectModel": "Selecionar um modelo",
@@ -612,6 +629,7 @@
       "additionalSites": "Sites adicionais",
       "additionalSitesHint": "Opcional: um site HTTPS por linha, incluindo sites de recursos. Até 15 sites adicionais, sem caminhos, consultas ou credenciais.",
       "invalidScope": "Insira até 15 sites HTTPS públicos diferentes, sem caminhos, consultas ou credenciais.",
+      "rememberSites": "Lembrar estes sites e esta política para minha conta e meu espaço de trabalho por até uma hora. Parar, bloquear o dispositivo ou sair apaga a permissão.",
       "workspaceConsent": "Esta tarefa pode usar até 8 abas separadas nos sites listados. A política de aprovação selecionada se aplica. Perfis pessoais e logins salvos não são usados. O acesso dura dez minutos. Interrompa a qualquer momento.",
       "scopeChanged": "O serviço, a conta ou o escopo do navegador mudou durante o consentimento. Revise o escopo e tente novamente.",
       "scopeUnsupported": "Atualize o serviço OffGrid para permitir sites adicionais. Nenhum navegador foi iniciado.",
@@ -719,7 +737,7 @@
       "Local folder": "Pasta local",
       "Command running (shell reported)": "Comando em execução (informado pelo shell)",
       "Session open": "Sessão aberta",
-      "Choose a local folder…": "Escolha uma pasta local…",
+      "Starting terminal…": "Iniciando o terminal…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "O ambiente nativo do terminal não está disponível nesta versão. Conversas e Conhecimento continuam disponíveis.",
       "Inspect shell-reported commands or selected output": "Inspecionar comandos informados pelo shell ou a saída selecionada",
       "Commands": "Comandos",
@@ -950,7 +968,9 @@
       "activity": "Atividade do Agente",
       "inspect": "Inspecionar trabalho",
       "details": "Detalhes da atividade",
-      "uncertain": "Uma ação foi enviada, mas seu resultado não foi confirmado. Ela não será repetida automaticamente.",
+      "uncertain": "Não consegui confirmar o resultado. Não vou repetir a ação automaticamente.",
+      "openUnconfirmed": "Não consegui confirmar se {app} abriu.",
+      "focusUnconfirmed": "{app} estava aberto quando verifiquei. Não consegui confirmar se a janela foi para o primeiro plano.",
       "manualReport": "Relatar o que você observou",
       "reportHint": "Inspecione primeiro o aplicativo afetado. Seu relatório é registrado como uma observação humana, não como verificação independente. Isso não repete a ação.",
       "recordReport": "Registrar observação",
@@ -1091,7 +1111,7 @@
       "2": "Configure o Conhecimento primeiro e depois retorne a este arquivo salvo. Sua conversa e rascunho permanecerão aqui."
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "Excluir esta conversa e seus rascunhos locais? Isso não pode ser desfeito. Registros de trabalho salvo e backups são mantidos."
+      "": "Excluir “{name}” remove permanentemente a conversa e seus rascunhos. O trabalho salvo e os backups são mantidos."
     },
     "i18n/interaction:inline1": {
       "adminOnly": "Acesso de administrador necessário",
@@ -1403,7 +1423,7 @@
       "2": "Apenas janela selecionada",
       "3": "Permitir acesso ao desktop",
       "4": "Aprovee uma vez no diálogo do desktop. O OffGrid abrirá e mudará automaticamente os aplicativos suportados.",
-      "5": "Revisando acesso ao desktop…"
+      "5": "Revisando acesso ao desktop"
     },
     "i18n/task-evidence:labels": {
       "0": "Verificações de resultado",
@@ -2076,7 +2096,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "Instruções personalizadas do chat",
-      "hint": "Estas instruções valem a partir da próxima mensagem, inclusive em conversas com agentes. Limpe o campo para usar o padrão.",
+      "hint": "Estas instruções são usadas em conversas por texto e voz quando nenhum agente está selecionado. Cada agente usa suas próprias instruções.",
       "sampling": "Amostragem",
       "temperature": "Temperatura",
       "defaults": "Padrão",
@@ -2128,9 +2148,55 @@
       "recent": "Mostrar conversas recentes na página inicial",
       "expanded": "Sempre abrir a janela rápida expandida",
       "modifier": "Ctrl+Enter ou ⌘+Enter para enviar"
+    },
+    "i18n/spoken-device:labels": {
+      "0": "Salvo no disco",
+      "1": "Reaberto e conferido no editor",
+      "2": "Reabertura no editor não confirmada",
+      "3": "Indisponível",
+      "4": "Qual deles?",
+      "5": "Maior probabilidade de chuva por hora",
+      "6": "Previsão parcial",
+      "7": "Fechamento do mercado",
+      "8": "Fechamento anterior",
+      "9": "Consultado às",
+      "10": "Aberto",
+      "11": "Reabertura no editor indisponível",
+      "12": "Abertura solicitada ao editor"
+    },
+    "i18n/chat-conflict:chatConflict": {
+      "": "Seu rascunho continua aqui. Confira as últimas mensagens e envie-o novamente."
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "O resultado de uma tarefa ainda não foi confirmado. O registro ficará em Atividade.",
+      "stopping": "Uma tarefa ainda está sendo interrompida. Você pode mantê-la em Atividade.",
+      "deleteRetain": "Excluir conversa e manter o trabalho",
+      "pendingTurn": "Abra esta conversa para concluir ou interromper a solicitação pendente.",
+      "openChat": "Abrir conversa",
+      "active": "Escolha o que fazer com o trabalho em andamento.",
+      "retain": "Manter trabalho em Atividade",
+      "failed": "Não foi possível excluir esta conversa. Tente novamente.",
+      "deleted": "Conversa excluída."
     }
   },
   "pt-PT": {
+    "i18n/composer-access:copy": {
+      "busy": "Uma tarefa está a usar o computador.",
+      "granted": "Concedido",
+      "nextTasks": "Para novas tarefas",
+      "reviewing": "A rever",
+      "taskGranted": "Acesso concedido a esta tarefa",
+      "fullHelp": "Executar as ações compatíveis no âmbito aprovado sem perguntar de cada vez.",
+      "question": "Como deve o OffGrid aprovar as ações?",
+      "scope": "Escolha uma pasta para aceder aos ficheiros. O navegador gerido utiliza sites aprovados. O dispositivo também pode pedir autorização.",
+      "sites": "Sites aprovados no navegador"
+    },
+    "i18n/computer-experience:browserSourceText": {
+      "source": "Página lida pelo OffGrid",
+      "blocked": "Sites bloqueados nesta sessão",
+      "hint": "Se faltar informação na página, inicie uma nova sessão do navegador e introduza os sites necessários em Sites adicionais.",
+      "forecast": "Incluir dados de previsão de"
+    },
     "i18n/document-evidence:limited": {
       "": "Parte do conteúdo do documento não foi interpretada. Consulte a fonte antes de considerar a resposta completa."
     },
@@ -2174,7 +2240,7 @@
       "introduction": "Configure agentes reutilizáveis aqui. Fale e trabalhe com eles em Conversas.",
       "edit": "Editar agente",
       "empty": "Crie um agente para o trabalho que faz frequentemente.",
-      "instructionHint": "Descreva o papel e como deve funcionar. As instruções não podem anular os limites de acesso. Não coloque palavras-passe ou tokens aqui.",
+      "instructionHint": "O agente usa o nome do perfil, a menos que lhe dê outro nome aqui. Os limites de acesso continuam em vigor. Mantenha as palavras-passe e os tokens em segredo.",
       "saved": "Agente guardado. As alterações aplicam-se a futuras interações.",
       "duplicate": "Duplicar",
       "archive": "Arquivar",
@@ -2429,7 +2495,7 @@
       "nav.activity": "Atividade",
       "nav.settings": "Definições",
       "chat.title": "Conversas",
-      "chat.placeholder": "Pergunte, escreva, analise ou planeie…",
+      "chat.placeholder": "Pergunte, escreva, analise ou planeie",
       "chat.send": "Enviar",
       "chat.stop": "Parar",
       "chat.selectModel": "Selecionar um modelo",
@@ -2743,6 +2809,7 @@
       "additionalSites": "Sites adicionais",
       "additionalSitesHint": "Opcional: um site HTTPS por linha, incluindo sites de recursos. Até 15 sites adicionais, sem caminhos, consultas ou credenciais.",
       "invalidScope": "Introduza até 15 sites HTTPS públicos diferentes, sem caminhos, consultas ou credenciais.",
+      "rememberSites": "Memorizar estes sites e esta política para a minha conta e área de trabalho durante uma hora, no máximo. Parar, bloquear o dispositivo ou sair elimina a permissão.",
       "workspaceConsent": "Esta tarefa pode utilizar até 8 separadores distintos nos sites listados. Aplica-se a política de aprovação selecionada. Não são utilizados perfis pessoais nem inícios de sessão guardados. O acesso dura dez minutos. Pare a qualquer momento.",
       "scopeChanged": "O serviço, a conta ou o âmbito do navegador mudou durante o consentimento. Reveja o âmbito e tente novamente.",
       "scopeUnsupported": "Atualize o serviço OffGrid para permitir sites adicionais. Não foi iniciado nenhum navegador.",
@@ -2850,7 +2917,7 @@
       "Local folder": "Pasta local",
       "Command running (shell reported)": "Comando em execução (indicado pela shell)",
       "Session open": "Sessão aberta",
-      "Choose a local folder…": "Escolha uma pasta local…",
+      "Starting terminal…": "A iniciar o terminal…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "O ambiente nativo do terminal não está disponível nesta versão. Conversas e Conhecimento continuam disponíveis.",
       "Inspect shell-reported commands or selected output": "Inspecionar comandos indicados pela shell ou a saída selecionada",
       "Commands": "Comandos",
@@ -3081,7 +3148,9 @@
       "activity": "Atividade do Agente",
       "inspect": "Inspecionar trabalho",
       "details": "Detalhes da atividade",
-      "uncertain": "Uma ação foi enviada, mas o seu resultado não está confirmado. Não será repetida automaticamente.",
+      "uncertain": "Não consegui confirmar o resultado. Não vou repetir a ação automaticamente.",
+      "openUnconfirmed": "Não consegui confirmar se {app} abriu.",
+      "focusUnconfirmed": "{app} estava aberto quando verifiquei. Não consegui confirmar se a janela passou para primeiro plano.",
       "manualReport": "Relatar o que observou",
       "reportHint": "Inspecione primeiro a aplicação afetada. O seu relatório é registado como uma observação humana, não como verificação independente. Isto não repete a ação.",
       "recordReport": "Registar observação",
@@ -3222,7 +3291,7 @@
       "2": "Configure o Conhecimento primeiro e depois volte a este ficheiro guardado. A sua conversa e rascunho permanecerão aqui."
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "Eliminar esta conversa e os seus rascunhos locais? Isto não pode ser desfeito. Os registos de trabalho guardados e os backups são mantidos."
+      "": "Eliminar «{name}» remove permanentemente a conversa e os seus rascunhos. O trabalho guardado e as cópias de segurança são mantidos."
     },
     "i18n/interaction:inline1": {
       "adminOnly": "Acesso de administrador necessário",
@@ -3562,7 +3631,7 @@
       "2": "Apenas janela selecionada",
       "3": "Permitir acesso ao desktop",
       "4": "Aprovar uma vez no diálogo do desktop. O OffGrid abrirá e mudará automaticamente para as aplicações suportadas.",
-      "5": "A rever o acesso ao desktop…"
+      "5": "A rever o acesso ao desktop"
     },
     "i18n/task-evidence:labels": {
       "0": "Verificações de resultado",
@@ -4207,7 +4276,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "Instruções personalizadas do chat",
-      "hint": "Aplicam-se a partir da próxima mensagem, incluindo conversas com agentes. Limpe o campo para usar a predefinição.",
+      "hint": "Estas instruções aplicam-se às conversas por texto e voz quando não está selecionado nenhum agente. Cada agente usa as suas próprias instruções.",
       "sampling": "Amostragem",
       "temperature": "Temperatura",
       "defaults": "Predefinição",
@@ -4259,9 +4328,55 @@
       "recent": "Mostrar conversas recentes na página inicial",
       "expanded": "Abrir sempre a janela rápida expandida",
       "modifier": "Ctrl+Enter ou ⌘+Enter para enviar"
+    },
+    "i18n/spoken-device:labels": {
+      "0": "Guardado no disco",
+      "1": "Reaberto e verificado no editor",
+      "2": "Reabertura no editor por confirmar",
+      "3": "Indisponível",
+      "4": "Qual deles?",
+      "5": "Maior probabilidade de chuva por hora",
+      "6": "Previsão parcial",
+      "7": "Fecho do mercado",
+      "8": "Fecho anterior",
+      "9": "Consultado às",
+      "10": "Aberto",
+      "11": "Reabertura no editor indisponível",
+      "12": "Abertura solicitada ao editor"
+    },
+    "i18n/chat-conflict:chatConflict": {
+      "": "O seu rascunho continua aqui. Reveja as últimas mensagens e envie-o novamente."
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "O resultado de uma tarefa ainda não foi confirmado. O registo ficará em Atividade.",
+      "stopping": "Uma tarefa ainda está a parar. Pode mantê-la em Atividade.",
+      "deleteRetain": "Eliminar conversa e manter o trabalho",
+      "pendingTurn": "Abra esta conversa para concluir ou parar o pedido pendente.",
+      "openChat": "Abrir conversa",
+      "active": "Escolha o que fazer com o trabalho em curso.",
+      "retain": "Manter o trabalho em Atividade",
+      "failed": "Não foi possível eliminar esta conversa. Tente novamente.",
+      "deleted": "Conversa eliminada."
     }
   },
   "it": {
+    "i18n/composer-access:copy": {
+      "busy": "Un’attività sta usando il computer.",
+      "granted": "Concesso",
+      "nextTasks": "Per le nuove attività",
+      "reviewing": "Verifica",
+      "taskGranted": "Accesso concesso per questa attività",
+      "fullHelp": "Esegui le azioni supportate entro i limiti approvati senza chiedere ogni volta.",
+      "question": "Come deve approvare le azioni OffGrid?",
+      "scope": "Scegli una cartella per accedere ai file. Il browser gestito usa i siti approvati. Anche il dispositivo può chiedere il permesso.",
+      "sites": "Siti approvati nel browser"
+    },
+    "i18n/computer-experience:browserSourceText": {
+      "source": "Pagina letta da OffGrid",
+      "blocked": "Siti bloccati in questa sessione",
+      "hint": "Se nella pagina mancano informazioni, avvia una nuova sessione del browser e inserisci i siti necessari in Siti aggiuntivi.",
+      "forecast": "Includi i dati meteo di"
+    },
     "i18n/document-evidence:limited": {
       "": "Parte del contenuto del documento non è stata interpretata. Controlla la fonte prima di considerare completa la risposta."
     },
@@ -4305,7 +4420,7 @@
       "introduction": "Configura agenti riutilizzabili qui. Parla e lavora con loro in Chat.",
       "edit": "Modifica agente",
       "empty": "Crea un agente per il lavoro che svolgi spesso.",
-      "instructionHint": "Descrivi il ruolo e come dovrebbe funzionare. Le istruzioni non possono sovrascrivere i limiti di accesso. Non inserire password o token qui.",
+      "instructionHint": "L’agente usa il nome del profilo, a meno che tu non gli dia un altro nome qui. I limiti di accesso restano validi. Mantieni riservati password e token.",
       "saved": "Agente salvato. Le modifiche si applicano ai turni futuri.",
       "duplicate": "Duplica",
       "archive": "Archivia",
@@ -4560,7 +4675,7 @@
       "nav.activity": "Attività",
       "nav.settings": "Impostazioni",
       "chat.title": "Chat",
-      "chat.placeholder": "Chiedi, scrivi, analizza o pianifica…",
+      "chat.placeholder": "Chiedi, scrivi, analizza o pianifica",
       "chat.send": "Invia",
       "chat.stop": "Interrompi",
       "chat.selectModel": "Seleziona un modello",
@@ -4874,6 +4989,7 @@
       "additionalSites": "Siti aggiuntivi",
       "additionalSitesHint": "Facoltativo: un sito HTTPS per riga, inclusi i siti delle risorse. Fino a 15 siti aggiuntivi, senza percorsi, query o credenziali.",
       "invalidScope": "Inserisci fino a 15 siti HTTPS pubblici diversi, senza percorsi, query o credenziali.",
+      "rememberSites": "Ricorda questi siti e questa modalità per il mio account e la mia area di lavoro per un massimo di un’ora. Arrestare il controllo, bloccare il dispositivo o uscire revoca il permesso.",
       "workspaceConsent": "Questa attività può usare fino a 8 schede separate sui siti elencati. Si applica la politica di approvazione scelta. Non vengono usati profili personali o accessi salvati. L’accesso dura dieci minuti. Puoi interromperlo in qualsiasi momento.",
       "scopeChanged": "Il servizio, l’account o l’ambito del browser è cambiato durante il consenso. Controlla l’ambito e riprova.",
       "scopeUnsupported": "Aggiorna il servizio OffGrid per consentire siti aggiuntivi. Nessun browser è stato avviato.",
@@ -4981,7 +5097,7 @@
       "Local folder": "Cartella locale",
       "Command running (shell reported)": "Comando in esecuzione (segnalato dalla shell)",
       "Session open": "Sessione aperta",
-      "Choose a local folder…": "Scegli una cartella locale…",
+      "Starting terminal…": "Avvio del terminale…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "L’ambiente nativo del terminale non è disponibile in questa versione. Chat e Conoscenze restano disponibili.",
       "Inspect shell-reported commands or selected output": "Esamina i comandi segnalati dalla shell o l'output selezionato",
       "Commands": "Comandi",
@@ -5212,7 +5328,9 @@
       "activity": "Attività dell'Agente",
       "inspect": "Ispeziona lavoro",
       "details": "Dettagli attività",
-      "uncertain": "È stato inviato un'azione, ma il suo esito non è confermato. Non verrà ripetuta automaticamente.",
+      "uncertain": "Non ho potuto confermare il risultato. Non ripeterò automaticamente l’azione.",
+      "openUnconfirmed": "Non ho potuto confermare se {app} si è aperta.",
+      "focusUnconfirmed": "Al momento della verifica, {app} era aperta. Non ho potuto confermare se la sua finestra è passata in primo piano.",
       "manualReport": "Segnala ciò che hai osservato",
       "reportHint": "Ispeziona prima l'applicazione interessata. Il tuo rapporto è registrato come osservazione umana, non come verifica indipendente. Ciò non ripete l'azione.",
       "recordReport": "Registra osservazione",
@@ -5353,7 +5471,7 @@
       "2": "Configura prima Conoscenze, quindi torna a questo file salvato. La tua conversazione e la bozza rimarranno qui."
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "Eliminare questa conversazione e le sue bozze locali? Questo non può essere annullato. Vengono conservati i registri di lavoro salvati e i backup."
+      "": "Se elimini «{name}», la chat e le sue bozze verranno eliminate definitivamente. Il lavoro salvato e i backup verranno conservati."
     },
     "i18n/interaction:inline1": {
       "adminOnly": "Accesso amministratore richiesto",
@@ -5665,7 +5783,7 @@
       "2": "Solo finestra selezionata",
       "3": "Consenti l'accesso alla scrivania",
       "4": "Approva una volta nella finestra di dialogo della scrivania. OffGrid si aprirà e cambierà autonomamente le applicazioni supportate.",
-      "5": "Revisione dell'accesso alla scrivania…"
+      "5": "Revisione dell'accesso alla scrivania"
     },
     "i18n/task-evidence:labels": {
       "0": "Controlli dell'esito",
@@ -6338,7 +6456,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "Istruzioni personalizzate per la chat",
-      "hint": "Si applicano dal prossimo messaggio, anche nelle chat con un agente. Lascia vuoto il campo per usare le impostazioni predefinite.",
+      "hint": "Queste istruzioni valgono per le chat di testo e vocali quando non è selezionato alcun agente. Ogni agente usa le proprie istruzioni.",
       "sampling": "Campionamento",
       "temperature": "Temperatura",
       "defaults": "Predefinito",
@@ -6390,9 +6508,55 @@
       "recent": "Mostra le chat recenti nella pagina iniziale",
       "expanded": "Apri sempre la finestra rapida in modalità estesa",
       "modifier": "Ctrl+Invio o ⌘+Invio per inviare"
+    },
+    "i18n/spoken-device:labels": {
+      "0": "Salvato su disco",
+      "1": "Riaperto e verificato nell’editor",
+      "2": "Riapertura nell’editor non confermata",
+      "3": "Non disponibile",
+      "4": "Quale?",
+      "5": "Probabilità oraria di pioggia più alta",
+      "6": "Previsioni parziali",
+      "7": "Chiusura del mercato",
+      "8": "Chiusura precedente",
+      "9": "Verificato alle",
+      "10": "Aperto",
+      "11": "Riapertura nell’editor non disponibile",
+      "12": "Apertura richiesta all’editor"
+    },
+    "i18n/chat-conflict:chatConflict": {
+      "": "La bozza è ancora qui. Controlla gli ultimi messaggi e inviala di nuovo."
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "Il risultato di un’attività è incerto. Il suo record rimarrà in Attività.",
+      "stopping": "Un’operazione si sta ancora arrestando. Puoi conservarla in Attività.",
+      "deleteRetain": "Elimina la chat e conserva il lavoro",
+      "pendingTurn": "Apri questa chat per completare o interrompere la richiesta in sospeso.",
+      "openChat": "Apri chat",
+      "active": "Scegli cosa fare con il lavoro in corso.",
+      "retain": "Conserva il lavoro in Attività",
+      "failed": "Impossibile eliminare questa conversazione. Riprova.",
+      "deleted": "Conversazione eliminata."
     }
   },
   "ru": {
+    "i18n/composer-access:copy": {
+      "busy": "Задача использует компьютер.",
+      "granted": "Разрешено",
+      "nextTasks": "Для новых задач",
+      "reviewing": "Проверка",
+      "taskGranted": "Доступ для этой задачи предоставлен",
+      "fullHelp": "Выполнять поддерживаемые действия в разрешённых пределах без повторных запросов.",
+      "question": "Как OffGrid должен подтверждать действия?",
+      "scope": "Выберите папку для доступа к файлам. Управляемый браузер использует разрешённые сайты. Устройство также может запросить разрешение.",
+      "sites": "Разрешённые сайты браузера"
+    },
+    "i18n/computer-experience:browserSourceText": {
+      "source": "Страница, прочитанная OffGrid",
+      "blocked": "Сайты, заблокированные в этом сеансе",
+      "hint": "Если на странице не хватает информации, начните новый сеанс браузера и укажите нужные сайты в поле «Дополнительные сайты».",
+      "forecast": "Включить данные прогноза с сайта"
+    },
     "i18n/document-evidence:limited": {
       "": "Часть содержимого документа не была интерпретирована. Проверьте источник, прежде чем считать ответ полным."
     },
@@ -6436,7 +6600,7 @@
       "introduction": "Настройте многократно используемых агентов здесь. Общайтесь и работайте с ними в Чат.",
       "edit": "Редактировать агента",
       "empty": "Создайте агента для часто выполняемой вами работы.",
-      "instructionHint": "Опишите роль и как он должен работать. Инструкции не могут отменять ограничения доступа. Не указывайте здесь пароли или токены.",
+      "instructionHint": "Агент использует имя из профиля, если здесь не указано другое. Ограничения доступа продолжают действовать. Храните пароли и токены в тайне.",
       "saved": "Агент сохранен. Изменения применяются к будущим диалогам.",
       "duplicate": "Дублировать",
       "archive": "Архивировать",
@@ -6691,7 +6855,7 @@
       "nav.activity": "Активность",
       "nav.settings": "Настройки",
       "chat.title": "Чат",
-      "chat.placeholder": "Задайте вопрос, создайте текст, проанализируйте данные или составьте план…",
+      "chat.placeholder": "Задайте вопрос, создайте текст, проанализируйте данные или составьте план",
       "chat.send": "Отправить",
       "chat.stop": "Остановить",
       "chat.selectModel": "Выберите модель",
@@ -7005,6 +7169,7 @@
       "additionalSites": "Дополнительные сайты",
       "additionalSitesHint": "Необязательно: один сайт HTTPS в строке, включая сайты ресурсов. До 15 дополнительных сайтов, без путей, запросов и учётных данных.",
       "invalidScope": "Введите до 15 разных общедоступных сайтов HTTPS без путей, запросов и учётных данных.",
+      "rememberSites": "Запомнить эти сайты и режим для моей учётной записи и рабочей области на срок до часа. Остановка, блокировка устройства или выход отменяют разрешение.",
       "workspaceConsent": "Эта задача может использовать до 8 отдельных вкладок на перечисленных сайтах. Действует выбранная политика подтверждения. Личные профили и сохранённые входы не используются. Доступ действует десять минут. Остановить можно в любое время.",
       "scopeChanged": "Во время подтверждения изменились служба, учётная запись или область доступа браузера. Проверьте область доступа и повторите попытку.",
       "scopeUnsupported": "Обновите службу OffGrid, чтобы разрешить дополнительные сайты. Браузер не запущен.",
@@ -7112,7 +7277,7 @@
       "Local folder": "Локальная папка",
       "Command running (shell reported)": "Команда выполняется (по данным оболочки)",
       "Session open": "Сеанс открыт",
-      "Choose a local folder…": "Выберите локальную папку…",
+      "Starting terminal…": "Запуск терминала…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "В этой сборке недоступна нативная среда терминала. Чат и База знаний по-прежнему доступны.",
       "Inspect shell-reported commands or selected output": "Просмотреть команды, переданные оболочкой, или выделенный вывод",
       "Commands": "Команды",
@@ -7343,7 +7508,9 @@
       "activity": "Активность агента",
       "inspect": "Просмотреть работу",
       "details": "Подробности активности",
-      "uncertain": "Действие было отправлено, но его результат не подтвержден. Оно не будет повторено автоматически.",
+      "uncertain": "Не удалось подтвердить результат. Действие не будет повторено автоматически.",
+      "openUnconfirmed": "Не удалось подтвердить, открылось ли приложение {app}.",
+      "focusUnconfirmed": "Во время проверки приложение {app} было открыто. Не удалось подтвердить, что его окно вышло на передний план.",
       "manualReport": "Сообщить о наблюдении",
       "reportHint": "Сначала просмотрите затронутое приложение. Ваш отчет регистрируется как человеческое наблюдение, а не как независимая проверка. Это не повторяет действие.",
       "recordReport": "Записать наблюдение",
@@ -7484,7 +7651,7 @@
       "2": "Сначала настройте Базу знаний, затем вернитесь к этому сохраненному файлу. Ваш чат и черновик останутся здесь."
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "Удалить этот чат и его локальные черновики? Это нельзя отменить. Записи сохраненной работы и резервные копии сохраняются."
+      "": "При удалении «{name}» чат и его черновики будут удалены навсегда. Сохранённые задачи и резервные копии останутся."
     },
     "i18n/interaction:inline1": {
       "adminOnly": "Требуется доступ администратора",
@@ -7792,7 +7959,7 @@
       "2": "Только выбранное окно",
       "3": "Разрешить доступ к рабочему столу",
       "4": "Подтвердите один раз в диалоговом окне рабочего стола. OffGrid откроется и самостоятельно переключится на поддерживаемые приложения.",
-      "5": "Проверка доступа к рабочему столу…"
+      "5": "Проверка доступа к рабочему столу"
     },
     "i18n/task-evidence:labels": {
       "0": "Проверки результатов",
@@ -8469,7 +8636,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "Свои инструкции для чата",
-      "hint": "Действуют со следующего сообщения, в том числе в чатах с агентом. Очистите поле, чтобы вернуть настройки по умолчанию.",
+      "hint": "Эти инструкции действуют в текстовом и голосовом чате, когда агент не выбран. У каждого агента свои инструкции.",
       "sampling": "Сэмплирование",
       "temperature": "Температура",
       "defaults": "По умолчанию",
@@ -8521,9 +8688,55 @@
       "recent": "Показывать недавние чаты на главной",
       "expanded": "Всегда открывать быстрое окно в развёрнутом виде",
       "modifier": "Ctrl+Enter или ⌘+Enter для отправки"
+    },
+    "i18n/spoken-device:labels": {
+      "0": "Сохранено на диске",
+      "1": "Файл повторно открыт и проверен в редакторе",
+      "2": "Повторное открытие в редакторе не подтверждено",
+      "3": "Недоступно",
+      "4": "Какой вариант?",
+      "5": "Наибольшая почасовая вероятность дождя",
+      "6": "Неполный прогноз",
+      "7": "Закрытие рынка",
+      "8": "Предыдущее закрытие",
+      "9": "Время проверки",
+      "10": "Открыто",
+      "11": "Повторное открытие в редакторе недоступно",
+      "12": "Отправлен запрос на открытие в редакторе"
+    },
+    "i18n/chat-conflict:chatConflict": {
+      "": "Ваш черновик сохранён. Просмотрите последние сообщения и отправьте его снова."
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "Результат задачи не подтверждён. Запись сохранится в разделе «Активность».",
+      "stopping": "Задача ещё останавливается. Её можно сохранить в разделе «Активность».",
+      "deleteRetain": "Удалить чат и сохранить работу",
+      "pendingTurn": "Откройте чат, чтобы завершить или остановить ожидающий запрос.",
+      "openChat": "Открыть чат",
+      "active": "Выберите, что делать с текущей работой.",
+      "retain": "Сохранить работу в разделе «Активность»",
+      "failed": "Не удалось удалить этот чат. Попробуйте ещё раз.",
+      "deleted": "Чат удалён."
     }
   },
   "uk": {
+    "i18n/composer-access:copy": {
+      "busy": "Завдання використовує комп’ютер.",
+      "granted": "Дозволено",
+      "nextTasks": "Для нових завдань",
+      "reviewing": "Перевірка",
+      "taskGranted": "Доступ для цього завдання надано",
+      "fullHelp": "Виконувати підтримувані дії в дозволених межах без повторних запитів.",
+      "question": "Як OffGrid має схвалювати дії?",
+      "scope": "Виберіть папку для доступу до файлів. Керований браузер використовує схвалені сайти. Пристрій також може попросити дозволу.",
+      "sites": "Схвалені сайти браузера"
+    },
+    "i18n/computer-experience:browserSourceText": {
+      "source": "Сторінка, яку прочитав OffGrid",
+      "blocked": "Сайти, заблоковані в цьому сеансі",
+      "hint": "Якщо на сторінці бракує інформації, розпочніть новий сеанс браузера й укажіть потрібні сайти в полі «Додаткові сайти».",
+      "forecast": "Додати дані прогнозу із сайту"
+    },
     "i18n/document-evidence:limited": {
       "": "Частину вмісту документа не було інтерпретовано. Перевірте джерело, перш ніж вважати відповідь повною."
     },
@@ -8567,7 +8780,7 @@
       "introduction": "Налаштуйте багаторазово використовуваних агентів тут. Спілкуйтеся та працюйте з ними в Чат.",
       "edit": "Редагувати агента",
       "empty": "Створіть агента для часто виконуваної роботи.",
-      "instructionHint": "Опишіть роль та як він має працювати. Інструкції не можуть перевизначати обмеження доступу. Не вказуйте тут паролі чи токени.",
+      "instructionHint": "Агент використовує ім’я з профілю, якщо тут не вказано інше. Обмеження доступу залишаються чинними. Тримайте паролі й токени в таємниці.",
       "saved": "Агент збережено. Зміни застосовуються до майбутніх ходів.",
       "duplicate": "Копія",
       "archive": "Архівувати",
@@ -8822,7 +9035,7 @@
       "nav.activity": "Активність",
       "nav.settings": "Налаштування",
       "chat.title": "Чат",
-      "chat.placeholder": "Поставте запитання, напишіть текст, проаналізуйте дані або складіть план…",
+      "chat.placeholder": "Поставте запитання, напишіть текст, проаналізуйте дані або складіть план",
       "chat.send": "Надіслати",
       "chat.stop": "Зупинити",
       "chat.selectModel": "Виберіть модель",
@@ -9136,6 +9349,7 @@
       "additionalSites": "Додаткові сайти",
       "additionalSitesHint": "Необов’язково: один сайт HTTPS у рядку, включно із сайтами ресурсів. До 15 додаткових сайтів, без шляхів, запитів і облікових даних.",
       "invalidScope": "Введіть до 15 різних загальнодоступних сайтів HTTPS без шляхів, запитів і облікових даних.",
+      "rememberSites": "Запам’ятати ці сайти й режим для мого облікового запису та робочої області щонайбільше на годину. Зупинка, блокування пристрою або вихід скасовують дозвіл.",
       "workspaceConsent": "Це завдання може використовувати до 8 окремих вкладок на перелічених сайтах. Діє вибрана політика підтвердження. Особисті профілі та збережені входи не використовуються. Доступ триває десять хвилин. Зупинити можна будь-коли.",
       "scopeChanged": "Під час підтвердження змінилися служба, обліковий запис або область доступу браузера. Перевірте область доступу та спробуйте ще раз.",
       "scopeUnsupported": "Оновіть службу OffGrid, щоб дозволити додаткові сайти. Браузер не запущено.",
@@ -9243,7 +9457,7 @@
       "Local folder": "Локальна папка",
       "Command running (shell reported)": "Команда виконується (за даними оболонки)",
       "Session open": "Сеанс відкрито",
-      "Choose a local folder…": "Виберіть локальну папку…",
+      "Starting terminal…": "Запуск термінала…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "У цій збірці недоступне нативне середовище термінала. Чат і База знань залишаються доступними.",
       "Inspect shell-reported commands or selected output": "Переглянути команди, повідомлені оболонкою, або вибраний вивід",
       "Commands": "Команди",
@@ -9474,7 +9688,9 @@
       "activity": "Активність агента",
       "inspect": "Переглянути роботу",
       "details": "Деталі активності",
-      "uncertain": "Дія була надіслана, але її результат не підтверджено. Вона не буде повторена автоматично.",
+      "uncertain": "Не вдалося підтвердити результат. Дію не буде повторено автоматично.",
+      "openUnconfirmed": "Не вдалося підтвердити, чи відкрився застосунок {app}.",
+      "focusUnconfirmed": "Під час перевірки застосунок {app} був відкритий. Не вдалося підтвердити, чи його вікно вийшло на передній план.",
       "manualReport": "Повідомити про спостереження",
       "reportHint": "Спочатку перегляньте уражену програму. Ваш звіт реєструється як людське спостереження, а не як незалежна перевірка. Це не повторює дію.",
       "recordReport": "Записати спостереження",
@@ -9615,7 +9831,7 @@
       "2": "Спочатку налаштуйте Базу знань, а потім поверніться до цього збереженого файлу. Ваша розмова та чернетка залишаться тут."
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "Видалити цю розмову та її локальні чернетки? Це неможливо скасувати. Збережені записи роботи та резервні копії зберігаються."
+      "": "Видалення «{name}» назавжди видалить розмову та її чернетки. Збережені завдання й резервні копії залишаться."
     },
     "i18n/interaction:inline1": {
       "adminOnly": "Потрібен доступ адміністратора",
@@ -9927,7 +10143,7 @@
       "2": "Лише вибране вікно",
       "3": "Дозволити доступ до робочого столу",
       "4": "Підтвердіть один раз у діалоговому вікні робочого столу. OffGrid відкриється та самостійно переключиться на підтримувані програми.",
-      "5": "Перевірка доступу до робочого столу…"
+      "5": "Перевірка доступу до робочого столу"
     },
     "i18n/task-evidence:labels": {
       "0": "Перевірки результату",
@@ -10600,7 +10816,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "Власні інструкції для чату",
-      "hint": "Діють із наступного повідомлення, зокрема в чатах з агентом. Очистьте поле, щоб повернути типові налаштування.",
+      "hint": "Ці інструкції діють у текстовому й голосовому чаті, коли агента не вибрано. Кожен агент має власні інструкції.",
       "sampling": "Семплювання",
       "temperature": "Температура",
       "defaults": "Типове значення",
@@ -10652,9 +10868,55 @@
       "recent": "Показувати нещодавні чати на головній",
       "expanded": "Завжди відкривати швидке вікно розгорнутим",
       "modifier": "Ctrl+Enter або ⌘+Enter для надсилання"
+    },
+    "i18n/spoken-device:labels": {
+      "0": "Збережено на диску",
+      "1": "Файл повторно відкрито й перевірено в редакторі",
+      "2": "Повторне відкриття в редакторі не підтверджено",
+      "3": "Недоступно",
+      "4": "Який варіант?",
+      "5": "Найвища погодинна ймовірність дощу",
+      "6": "Неповний прогноз",
+      "7": "Закриття ринку",
+      "8": "Попереднє закриття",
+      "9": "Час перевірки",
+      "10": "Відкрито",
+      "11": "Повторне відкриття в редакторі недоступне",
+      "12": "Надіслано запит на відкриття в редакторі"
+    },
+    "i18n/chat-conflict:chatConflict": {
+      "": "Чернетку збережено. Перегляньте останні повідомлення та надішліть її ще раз."
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "Результат завдання не підтверджено. Запис залишиться в розділі «Активність».",
+      "stopping": "Завдання ще зупиняється. Ви можете зберегти його в розділі «Активність».",
+      "deleteRetain": "Видалити чат і зберегти роботу",
+      "pendingTurn": "Відкрийте чат, щоб завершити або зупинити запит, що очікує.",
+      "openChat": "Відкрити чат",
+      "active": "Виберіть, що робити з поточною роботою.",
+      "retain": "Зберегти роботу в розділі «Активність»",
+      "failed": "Не вдалося видалити цю розмову. Спробуйте ще раз.",
+      "deleted": "Розмову видалено."
     }
   },
   "tr": {
+    "i18n/composer-access:copy": {
+      "busy": "Bir görev bilgisayarı kullanıyor.",
+      "granted": "İzin verildi",
+      "nextTasks": "Yeni görevler için",
+      "reviewing": "İnceleniyor",
+      "taskGranted": "Bu görev için erişim izni verildi",
+      "fullHelp": "Desteklenen işlemleri onaylanan kapsamda her seferinde sormadan gerçekleştir.",
+      "question": "OffGrid işlemleri nasıl onaylasın?",
+      "scope": "Dosya erişimi için bir klasör seçin. Yönetilen tarayıcı onaylanan siteleri kullanır. Cihazınız ayrıca izin isteyebilir.",
+      "sites": "Onaylanan tarayıcı siteleri"
+    },
+    "i18n/computer-experience:browserSourceText": {
+      "source": "OffGrid tarafından okunan sayfa",
+      "blocked": "Bu oturumda engellenen siteler",
+      "hint": "Sayfada bilgi eksikse yeni bir tarayıcı oturumu başlatın ve gerekli siteleri Ek siteler alanına girin.",
+      "forecast": "Tahmin verilerinin alınacağı site"
+    },
     "i18n/document-evidence:limited": {
       "": "Belge içeriğinin bir kısmı yorumlanmadı. Yanıtı eksiksiz kabul etmeden önce kaynağı inceleyin."
     },
@@ -10698,7 +10960,7 @@
       "introduction": "Yeniden kullanılabilir ajanları burada yapılandırın. Sohbet'te onlarla konuşun ve çalışın.",
       "edit": "Ajanı düzenle",
       "empty": "Sık sık yaptığınız işler için bir ajan oluşturun.",
-      "instructionHint": "Rolü ve nasıl çalışması gerektiğini açıklayın. Talimatlar erişim sınırlarını geçersiz kılamaz. Buraya şifre veya belirteç koymayın.",
+      "instructionHint": "Burada başka bir ad vermediğiniz sürece ajan profil adını kullanır. Erişim sınırları geçerliliğini korur. Parolaları ve erişim belirteçlerini gizli tutun.",
       "saved": "Ajan kaydedildi. Değişiklikler gelecekteki dönüşlere uygulanır.",
       "duplicate": "Kopya",
       "archive": "Arşivle",
@@ -10953,7 +11215,7 @@
       "nav.activity": "Etkinlik",
       "nav.settings": "Ayarlar",
       "chat.title": "Sohbet",
-      "chat.placeholder": "Sorun, yazın, analiz edin veya planlayın…",
+      "chat.placeholder": "Sorun, yazın, analiz edin veya planlayın",
       "chat.send": "Gönder",
       "chat.stop": "Durdur",
       "chat.selectModel": "Model seçin",
@@ -11267,6 +11529,7 @@
       "additionalSites": "Ek siteler",
       "additionalSitesHint": "İsteğe bağlı: kaynak siteleri dahil her satıra bir HTTPS sitesi. Yol, sorgu veya giriş bilgisi içermeyen en fazla 15 ek site.",
       "invalidScope": "Yol, sorgu veya giriş bilgisi içermeyen en fazla 15 farklı herkese açık HTTPS sitesi girin.",
+      "rememberSites": "Bu siteleri ve bu ilkeyi hesabım ve çalışma alanım için en fazla bir saat hatırla. Durdurma, cihazı kilitleme veya çıkış izni kaldırır.",
       "workspaceConsent": "Bu görev listelenen sitelerde en fazla 8 ayrı sekme kullanabilir. Seçilen onay ilkesi geçerlidir. Kişisel profiller ve kayıtlı girişler kullanılmaz. Erişim on dakika sürer. İstediğiniz zaman durdurun.",
       "scopeChanged": "Onay sırasında hizmet, hesap veya tarayıcı kapsamı değişti. Kapsamı inceleyip yeniden deneyin.",
       "scopeUnsupported": "Ek sitelere izin vermek için OffGrid hizmetini güncelleyin. Tarayıcı başlatılmadı.",
@@ -11374,7 +11637,7 @@
       "Local folder": "Yerel klasör",
       "Command running (shell reported)": "Komut çalışıyor (kabuk bildirimi)",
       "Session open": "Oturum açık",
-      "Choose a local folder…": "Yerel klasör seçin…",
+      "Starting terminal…": "Terminal başlatılıyor…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "Bu derlemede yerel terminal çalışma ortamı kullanılamıyor. Sohbet ve Bilgi tabanı kullanılabilir.",
       "Inspect shell-reported commands or selected output": "Kabuğun bildirdiği komutları veya seçili çıktıyı incele",
       "Commands": "Komutlar",
@@ -11605,7 +11868,9 @@
       "activity": "Ajan etkinliği",
       "inspect": "İşi incele",
       "details": "Etkinlik ayrıntıları",
-      "uncertain": "Bir eylem gönderildi ancak sonucu onaylanmadı. Otomatik olarak tekrarlanmayacaktır.",
+      "uncertain": "Sonucu doğrulayamadım. İşlemi otomatik olarak tekrarlamayacağım.",
+      "openUnconfirmed": "{app} uygulamasının açılıp açılmadığını doğrulayamadım.",
+      "focusUnconfirmed": "Kontrol ettiğimde {app} açıktı. Pencerenin öne gelip gelmediğini doğrulayamadım.",
       "manualReport": "Gözlemlediğinizi raporlayın",
       "reportHint": "Öncelikle etkilenen uygulamayı inceleyin. Raporunuz bağımsız doğrulama değil, insan gözlemi olarak kaydedilir. Bu eylemi tekrarlamaz.",
       "recordReport": "Gözlemi kaydet",
@@ -11746,7 +12011,7 @@
       "2": "Önce Bilgi tabanını kurun, ardından bu kaydedilmiş dosyaya geri dönün. Konuşmanız ve taslağınız burada kalacaktır."
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "Bu konuşmayı ve yerel taslaklarını silmek istiyor musunuz? Bu geri alınamaz. Kaydedilmiş çalışma kayıtları ve yedeklemeler saklanır."
+      "": "“{name}” silinirse sohbet ve taslakları kalıcı olarak kaldırılır. Kayıtlı çalışmalar ve yedekler korunur."
     },
     "i18n/interaction:inline1": {
       "adminOnly": "Yönetici erişimi gereklidir",
@@ -12058,7 +12323,7 @@
       "2": "Yalnızca seçili pencere",
       "3": "Masaüstü erişimine izin ver",
       "4": "Masaüstü iletişim kutusunda bir kez onaylayın. OffGrid açılacak ve desteklenen uygulamalar arasında otomatik olarak geçiş yapacaktır.",
-      "5": "Masaüstü erişimi inceleniyor…"
+      "5": "Masaüstü erişimi inceleniyor"
     },
     "i18n/task-evidence:labels": {
       "0": "Sonuç kontrolleri",
@@ -12731,7 +12996,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "Özel sohbet talimatları",
-      "hint": "Bir sonraki mesajınızdan itibaren, ajanla yapılan sohbetler dahil, geçerli olur. Varsayılanı kullanmak için alanı temizleyin.",
+      "hint": "Bir ajan seçmediğinizde yazılı ve sesli sohbette bu talimatlar kullanılır. Her ajan kendi talimatlarını kullanır.",
       "sampling": "Örnekleme",
       "temperature": "Sıcaklık",
       "defaults": "Varsayılan",
@@ -12783,9 +13048,55 @@
       "recent": "Son sohbetleri ana sayfada göster",
       "expanded": "Hızlı pencereyi her zaman genişletilmiş aç",
       "modifier": "Göndermek için Ctrl+Enter veya ⌘+Enter"
+    },
+    "i18n/spoken-device:labels": {
+      "0": "Diske kaydedildi",
+      "1": "Düzenleyicide yeniden açıldı ve doğrulandı",
+      "2": "Düzenleyicide yeniden açıldığı doğrulanamadı",
+      "3": "Kullanılamıyor",
+      "4": "Hangisi?",
+      "5": "Saatlik en yüksek yağmur olasılığı",
+      "6": "Kısmi tahmin",
+      "7": "Piyasa kapanışı",
+      "8": "Önceki kapanış",
+      "9": "Kontrol zamanı",
+      "10": "Açıldı",
+      "11": "Düzenleyicide yeniden açma kullanılamıyor",
+      "12": "Düzenleyiciye açma isteği gönderildi"
+    },
+    "i18n/chat-conflict:chatConflict": {
+      "": "Taslağınız hâlâ burada. Son mesajları gözden geçirip yeniden gönderin."
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "Bir görevin sonucu doğrulanamadı. Kaydı Etkinlik bölümünde kalacak.",
+      "stopping": "Bir görev hâlâ durduruluyor. Görevi Etkinlik bölümünde tutabilirsiniz.",
+      "deleteRetain": "Sohbeti sil ve çalışmayı koru",
+      "pendingTurn": "Bekleyen isteği tamamlamak veya durdurmak için bu sohbeti açın.",
+      "openChat": "Sohbeti aç",
+      "active": "Süren çalışmayla ne yapılacağını seçin.",
+      "retain": "Çalışmayı Etkinlik bölümünde tut",
+      "failed": "Bu sohbet silinemedi. Tekrar deneyin.",
+      "deleted": "Sohbet silindi."
     }
   },
   "zh-Hans": {
+    "i18n/composer-access:copy": {
+      "busy": "当前任务正在使用电脑。",
+      "granted": "已授权",
+      "nextTasks": "新任务的审批方式",
+      "reviewing": "审核中",
+      "taskGranted": "已为此任务授予访问权限",
+      "fullHelp": "在已批准的范围内执行支持的电脑操作，无需每次询问。",
+      "question": "OffGrid 应如何批准操作？",
+      "scope": "选择一个文件夹以访问文件。托管浏览器会使用获准的网站。设备也可能请求权限。",
+      "sites": "已批准的浏览器网站"
+    },
+    "i18n/computer-experience:browserSourceText": {
+      "source": "OffGrid 读取的页面",
+      "blocked": "本次会话中被屏蔽的网站",
+      "hint": "如果页面缺少信息，请开始新的浏览器会话，并在“其他网站”中输入需要的网站。",
+      "forecast": "包含来自以下网站的天气预报数据"
+    },
     "i18n/document-evidence:limited": {
       "": "部分文档内容尚未解读。在认定回答完整之前，请检查原始资料。"
     },
@@ -12829,7 +13140,7 @@
       "introduction": "在此配置可重用智能体。在对话中与它们交谈和协作。",
       "edit": "编辑智能体",
       "empty": "为您经常进行的工作创建一个智能体。",
-      "instructionHint": "描述角色及其工作方式。指令不能覆盖访问限制。请勿在此处放置密码或令牌。",
+      "instructionHint": "智能体默认使用其配置名称，也可以在此为其指定其他名字。访问限制仍然有效。请妥善保管密码和令牌。",
       "saved": "智能体已保存。更改将应用于未来的对话轮次。",
       "duplicate": "复制",
       "archive": "存档",
@@ -13084,7 +13395,7 @@
       "nav.activity": "活动",
       "nav.settings": "设置",
       "chat.title": "对话",
-      "chat.placeholder": "提问、写作、分析或规划…",
+      "chat.placeholder": "提问、写作、分析或规划",
       "chat.send": "发送",
       "chat.stop": "停止",
       "chat.selectModel": "选择模型",
@@ -13398,6 +13709,7 @@
       "additionalSites": "其他网站",
       "additionalSitesHint": "可选：每行填写一个 HTTPS 网站，包括资源网站。最多可添加 15 个网站，不含路径、查询参数或登录凭据。",
       "invalidScope": "请输入最多 15 个不同的公开 HTTPS 网站，不含路径、查询参数或登录凭据。",
+      "rememberSites": "为我的账户和工作区记住这些网站和此批准策略，最多一小时。停止、锁屏或退出后会清除此权限。",
       "workspaceConsent": "此任务可在所列网站上使用最多 8 个独立标签页，并遵循所选审批策略。不使用个人浏览器配置或已保存的登录信息。访问权限持续十分钟，可随时停止。",
       "scopeChanged": "确认期间，服务、账户或浏览器访问范围发生了变化。请检查范围后重试。",
       "scopeUnsupported": "请更新 OffGrid 服务以允许其他网站。浏览器尚未启动。",
@@ -13505,7 +13817,7 @@
       "Local folder": "本地文件夹",
       "Command running (shell reported)": "命令正在运行（由命令行环境报告）",
       "Session open": "会话已打开",
-      "Choose a local folder…": "选择本地文件夹…",
+      "Starting terminal…": "正在启动终端…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "此版本不支持原生终端运行环境。您仍可使用对话和知识库。",
       "Inspect shell-reported commands or selected output": "查看命令行环境报告的命令或所选输出",
       "Commands": "命令",
@@ -13736,7 +14048,9 @@
       "activity": "智能体活动",
       "inspect": "检查工作",
       "details": "活动详情",
-      "uncertain": "已发送操作，但结果未确认。它不会自动重复。",
+      "uncertain": "我未能确认结果，不会自动重复此操作。",
+      "openUnconfirmed": "我未能确认 {app} 是否已打开。",
+      "focusUnconfirmed": "我检查时，{app} 已打开，但我未能确认它的窗口是否切换到了前台。",
       "manualReport": "报告观察到的情况",
       "reportHint": "请先检查受影响的应用程序。您的报告被记录为人工观察，而非独立验证。这不会重复该操作。",
       "recordReport": "记录观察",
@@ -13877,7 +14191,7 @@
       "2": "首先设置知识库，然后返回此已保存的文件。您的对话和草稿将保留在此处。"
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "删除此对话及其本地草稿？此操作不可撤销。已保存的工作记录和备份将被保留。"
+      "": "删除“{name}”将永久移除此聊天及其草稿。已保存的任务和备份将保留。"
     },
     "i18n/interaction:inline1": {
       "adminOnly": "需要管理员权限",
@@ -14189,7 +14503,7 @@
       "2": "仅选定窗口",
       "3": "允许桌面访问",
       "4": "在桌面对话框中一次批准。OffGrid 将自行打开并切换支持的应用程序。",
-      "5": "正在审查桌面访问……"
+      "5": "正在审查桌面访问…"
     },
     "i18n/task-evidence:labels": {
       "0": "结果检查",
@@ -14862,7 +15176,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "自定义聊天指令",
-      "hint": "从下一条消息起生效，包括与智能体的对话。清空此字段即可使用默认设置。",
+      "hint": "未选择智能体时，文字和语音聊天使用这些指令。每个智能体都有自己的指令。",
       "sampling": "采样",
       "temperature": "温度",
       "defaults": "默认",
@@ -14914,9 +15228,55 @@
       "recent": "在首页显示近期对话",
       "expanded": "始终以展开模式打开快捷窗口",
       "modifier": "按 Ctrl+Enter 或 ⌘+Enter 发送"
+    },
+    "i18n/spoken-device:labels": {
+      "0": "已保存到磁盘",
+      "1": "已在编辑器中重新打开并核对",
+      "2": "尚未确认是否已在编辑器中重新打开",
+      "3": "暂不可用",
+      "4": "你指的是哪一个？",
+      "5": "最高每小时降雨概率",
+      "6": "预报数据不完整",
+      "7": "收盘",
+      "8": "前收盘价",
+      "9": "查询时间",
+      "10": "已打开",
+      "11": "无法在编辑器中重新打开",
+      "12": "已请求编辑器打开文件"
+    },
+    "i18n/chat-conflict:chatConflict": {
+      "": "草稿已保留。请查看最新对话后重新发送。"
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "一项任务的结果尚未确认。记录将保留在“活动”中。",
+      "stopping": "一项任务仍在停止中。你可以将其保留在“活动”中。",
+      "deleteRetain": "删除聊天并保留任务",
+      "pendingTurn": "打开此聊天以完成或停止待处理的请求。",
+      "openChat": "打开聊天",
+      "active": "选择如何处理正在进行的工作。",
+      "retain": "在“活动”中保留任务",
+      "failed": "无法删除此对话。请重试。",
+      "deleted": "对话已删除。"
     }
   },
   "zh-Hant": {
+    "i18n/composer-access:copy": {
+      "busy": "目前的工作正在使用電腦。",
+      "granted": "已授權",
+      "nextTasks": "新工作的核准方式",
+      "reviewing": "審核中",
+      "taskGranted": "已授予此工作存取權",
+      "fullHelp": "在已核准的範圍內執行受支援的電腦操作，無須每次詢問。",
+      "question": "OffGrid 應如何核准操作？",
+      "scope": "選擇一個資料夾以存取檔案。受管理的瀏覽器會使用經核准的網站。裝置也可能要求權限。",
+      "sites": "已核准的瀏覽器網站"
+    },
+    "i18n/computer-experience:browserSourceText": {
+      "source": "OffGrid 讀取的頁面",
+      "blocked": "本次工作階段中封鎖的網站",
+      "hint": "如果頁面缺少資訊，請開始新的瀏覽器工作階段，並在「其他網站」輸入所需的網站。",
+      "forecast": "包含來自以下網站的天氣預報資料"
+    },
     "i18n/document-evidence:limited": {
       "": "部分文件內容尚未解讀。在認定回答完整之前，請檢查原始資料。"
     },
@@ -14960,7 +15320,7 @@
       "introduction": "在此設定可重複使用的代理程式。在對話中與它們交談和協作。",
       "edit": "編輯代理程式",
       "empty": "為您經常執行的工作建立一個代理程式。",
-      "instructionHint": "描述角色及其應如何運作。指示不能覆蓋存取限制。請勿在此處放置密碼或令牌。",
+      "instructionHint": "代理程式預設使用設定檔名稱，也可以在此為它指定其他名字。存取限制仍然有效。請妥善保管密碼和權杖。",
       "saved": "代理程式已儲存。變更將適用於未來的對話。",
       "duplicate": "複製",
       "archive": "封存",
@@ -15215,7 +15575,7 @@
       "nav.activity": "活動",
       "nav.settings": "設定",
       "chat.title": "對話",
-      "chat.placeholder": "提問、撰寫、分析或規劃…",
+      "chat.placeholder": "提問、撰寫、分析或規劃",
       "chat.send": "傳送",
       "chat.stop": "停止",
       "chat.selectModel": "選擇模型",
@@ -15529,6 +15889,7 @@
       "additionalSites": "其他網站",
       "additionalSitesHint": "選填：每行填寫一個 HTTPS 網站，包括資源網站。最多可新增 15 個網站，不含路徑、查詢參數或登入憑證。",
       "invalidScope": "請輸入最多 15 個不同的公開 HTTPS 網站，不含路徑、查詢參數或登入憑證。",
+      "rememberSites": "為我的帳戶和工作區記住這些網站和此核准原則，最多一小時。停止、鎖定裝置或結束程式後會清除此權限。",
       "workspaceConsent": "此工作可在所列網站上使用最多 8 個獨立分頁，並遵循所選核准原則。不使用個人瀏覽器設定檔或已儲存的登入資訊。存取權限持續十分鐘，可隨時停止。",
       "scopeChanged": "確認期間，服務、帳戶或瀏覽器存取範圍已變更。請檢查範圍後重試。",
       "scopeUnsupported": "請更新 OffGrid 服務以允許其他網站。瀏覽器尚未啟動。",
@@ -15636,7 +15997,7 @@
       "Local folder": "本機資料夾",
       "Command running (shell reported)": "指令執行中（由命令列環境回報）",
       "Session open": "工作階段已開啟",
-      "Choose a local folder…": "選擇本機資料夾…",
+      "Starting terminal…": "正在啟動終端機…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "此版本無法使用原生終端機執行環境。您仍可使用對話和知識庫。",
       "Inspect shell-reported commands or selected output": "檢視命令列環境回報的指令或所選輸出",
       "Commands": "指令",
@@ -15867,7 +16228,9 @@
       "activity": "代理程式活動",
       "inspect": "檢視工作",
       "details": "活動詳情",
-      "uncertain": "已發送操作，但結果尚未確認。它不會自動重複。",
+      "uncertain": "我未能確認結果，不會自動重複此操作。",
+      "openUnconfirmed": "我未能確認 {app} 是否已開啟。",
+      "focusUnconfirmed": "我檢查時，{app} 已開啟，但我未能確認它的視窗是否已切換到最前方。",
       "manualReport": "回報您觀察到的情況",
       "reportHint": "請先檢視受影響的應用程式。您的回報被記錄為人工觀察，而非獨立驗證。這不會重複該操作。",
       "recordReport": "記錄觀察",
@@ -16008,7 +16371,7 @@
       "2": "請先設定知識庫，然後返回此已儲存的檔案。您的對話和草稿將保留在此處。"
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "刪除此對話及其本地草稿？此操作不可撤銷。已儲存的工作記錄和備份將保留。"
+      "": "刪除「{name}」將永久移除此聊天及其草稿。已儲存的工作和備份會保留。"
     },
     "i18n/interaction:inline1": {
       "adminOnly": "需要管理員權限",
@@ -16320,7 +16683,7 @@
       "2": "僅限選定的視窗",
       "3": "允許桌面存取",
       "4": "在桌面對話框中一次批准。OffGrid 將自行開啟並切換支援的應用程式。",
-      "5": "正在審查桌面存取…"
+      "5": "正在審查桌面存取"
     },
     "i18n/task-evidence:labels": {
       "0": "結果檢查",
@@ -16993,7 +17356,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "自訂聊天指示",
-      "hint": "從下一則訊息開始套用，也適用於與代理程式的對話。清空欄位即可使用預設設定。",
+      "hint": "未選取代理程式時，文字和語音聊天會使用這些指示。每個代理程式都有自己的指示。",
       "sampling": "取樣",
       "temperature": "溫度",
       "defaults": "預設",
@@ -17045,9 +17408,55 @@
       "recent": "在首頁顯示近期對話",
       "expanded": "一律以展開模式開啟快速視窗",
       "modifier": "按 Ctrl+Enter 或 ⌘+Enter 傳送"
+    },
+    "i18n/spoken-device:labels": {
+      "0": "已儲存至磁碟",
+      "1": "已在編輯器中重新開啟並核對",
+      "2": "尚未確認是否已在編輯器中重新開啟",
+      "3": "暫時無法使用",
+      "4": "你指的是哪一個？",
+      "5": "最高每小時降雨機率",
+      "6": "預報資料不完整",
+      "7": "收盤",
+      "8": "前一交易日收盤價",
+      "9": "查詢時間",
+      "10": "已開啟",
+      "11": "無法在編輯器中重新開啟",
+      "12": "已要求編輯器開啟檔案"
+    },
+    "i18n/chat-conflict:chatConflict": {
+      "": "草稿已保留。請查看最新對話後重新傳送。"
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "一項工作的結果尚未確認。記錄將保留在「活動」中。",
+      "stopping": "一項工作仍在停止中。你可以將其保留在「活動」中。",
+      "deleteRetain": "刪除聊天並保留工作",
+      "pendingTurn": "開啟此聊天以完成或停止待處理的要求。",
+      "openChat": "開啟聊天",
+      "active": "選擇如何處理進行中的工作。",
+      "retain": "在「活動」中保留工作",
+      "failed": "無法刪除此對話。請再試一次。",
+      "deleted": "已刪除對話。"
     }
   },
   "ja": {
+    "i18n/composer-access:copy": {
+      "busy": "タスクがコンピューターを使用中です。",
+      "granted": "許可済み",
+      "nextTasks": "新しいタスクの承認方法",
+      "reviewing": "確認中",
+      "taskGranted": "このタスクのアクセスは許可済みです",
+      "fullHelp": "許可した範囲内の対応操作を、毎回確認せずに実行します。",
+      "question": "OffGrid の操作をどのように承認しますか？",
+      "scope": "ファイルにアクセスするフォルダーを選択してください。管理対象のブラウザーでは承認済みのサイトを使用します。デバイスから許可を求められることもあります。",
+      "sites": "ブラウザーで承認済みのサイト"
+    },
+    "i18n/computer-experience:browserSourceText": {
+      "source": "OffGrid が読み取ったページ",
+      "blocked": "このセッションでブロックされたサイト",
+      "hint": "ページに必要な情報がない場合は、新しいブラウザーセッションを開始し、「追加サイト」に必要なサイトを入力してください。",
+      "forecast": "次のサイトの天気予報データを含める"
+    },
     "i18n/document-evidence:limited": {
       "": "文書の一部の内容は解釈されていません。回答を完全なものと判断する前に、原文を確認してください。"
     },
@@ -17091,7 +17500,7 @@
       "introduction": "ここで再利用可能なエージェントを設定します。チャットでそれらと会話したり作業したりできます。",
       "edit": "エージェントを編集",
       "empty": "頻繁に行う作業のためのエージェントを作成してください。",
-      "instructionHint": "役割と動作方法を説明してください。指示はアクセス制限を上書きできません。パスワードやトークンをここに入力しないでください。",
+      "instructionHint": "ここで別の名前を指定しない限り、エージェントはプロフィール名を使います。アクセス制限は引き続き適用されます。パスワードやトークンは入力しないでください。",
       "saved": "エージェントを保存しました。変更は今後のターンに適用されます。",
       "duplicate": "複製",
       "archive": "アーカイブ",
@@ -17346,7 +17755,7 @@
       "nav.activity": "アクティビティ",
       "nav.settings": "設定",
       "chat.title": "チャット",
-      "chat.placeholder": "質問、下書き、分析、計画などを入力…",
+      "chat.placeholder": "質問、下書き、分析、計画などを入力",
       "chat.send": "送信",
       "chat.stop": "停止",
       "chat.selectModel": "モデルを選択",
@@ -17660,6 +18069,7 @@
       "additionalSites": "追加のサイト",
       "additionalSitesHint": "任意：リソース用サイトを含め、1 行に 1 つの HTTPS サイトを入力します。追加は最大 15 サイトで、パス、クエリ、ログイン情報は含めません。",
       "invalidScope": "パス、クエリ、ログイン情報を含まない、異なる公開 HTTPS サイトを最大 15 件入力してください。",
+      "rememberSites": "このアカウントとワークスペースで、これらのサイトと承認方針を最長1時間記憶する。停止、画面ロック、または終了で許可を取り消します。",
       "workspaceConsent": "このタスクは、一覧のサイトで最大 8 個の独立したタブを使用できます。選択した承認ポリシーが適用されます。個人プロファイルや保存済みログインは使用しません。アクセスは 10 分間有効で、いつでも停止できます。",
       "scopeChanged": "同意の確認中にサービス、アカウント、またはブラウザーの範囲が変わりました。範囲を確認して再試行してください。",
       "scopeUnsupported": "追加のサイトを許可するには OffGrid サービスを更新してください。ブラウザーは起動していません。",
@@ -17767,7 +18177,7 @@
       "Local folder": "ローカルフォルダー",
       "Command running (shell reported)": "コマンド実行中（シェルの報告）",
       "Session open": "セッション開始済み",
-      "Choose a local folder…": "ローカルフォルダーを選択…",
+      "Starting terminal…": "ターミナルを起動しています…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "このビルドではネイティブターミナルの実行環境を利用できません。チャットとナレッジは引き続き利用できます。",
       "Inspect shell-reported commands or selected output": "シェルが報告したコマンドや選択した出力を確認",
       "Commands": "コマンド",
@@ -17998,7 +18408,9 @@
       "activity": "エージェントのアクティビティ",
       "inspect": "作業を検査",
       "details": "アクティビティの詳細",
-      "uncertain": "アクションは送信されましたが、その結果は確認されていません。自動的に繰り返されません。",
+      "uncertain": "結果を確認できませんでした。この操作を自動で繰り返すことはありません。",
+      "openUnconfirmed": "{app} が開いたかどうか確認できませんでした。",
+      "focusUnconfirmed": "確認した時点で {app} は開いていました。ウィンドウが最前面に表示されたかどうかは確認できませんでした。",
       "manualReport": "観察したことを報告する",
       "reportHint": "まず影響を受けたアプリケーションを検査してください。あなたの報告は独立した検証ではなく、人間の観察として記録されます。このアクションは繰り返されません。",
       "recordReport": "観察を記録する",
@@ -18139,7 +18551,7 @@
       "2": "まずナレッジを設定してから、この保存されたファイルに戻ってください。会話と下書きはここに残ります。"
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "この会話とそのローカル下書きを削除しますか？これは元に戻せません。保存された作業記録とバックアップは保持されます。"
+      "": "「{name}」を削除すると、このチャットと下書きが完全に削除されます。保存済みの作業とバックアップは保持されます。"
     },
     "i18n/interaction:inline1": {
       "adminOnly": "管理者アクセスが必要です",
@@ -18451,7 +18863,7 @@
       "2": "選択されたウィンドウのみ",
       "3": "デスクトップへのアクセスを許可する",
       "4": "デスクトップダイアログで一度承認してください。OffGridが自動的に開き、サポートされているアプリケーションに切り替えます。",
-      "5": "デスクトップアクセスを確認中…"
+      "5": "デスクトップアクセスを確認中"
     },
     "i18n/task-evidence:labels": {
       "0": "結果の確認",
@@ -19124,7 +19536,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "チャットへのカスタム指示",
-      "hint": "エージェントとの会話を含め、次のメッセージから適用されます。空欄にすると既定の設定を使います。",
+      "hint": "エージェントを選んでいないとき、テキストと音声での会話に適用されます。各エージェントは専用の指示を使います。",
       "sampling": "サンプリング",
       "temperature": "温度",
       "defaults": "既定",
@@ -19176,9 +19588,55 @@
       "recent": "ホームに最近のチャットを表示",
       "expanded": "クイックウィンドウを常に展開して開く",
       "modifier": "Ctrl+Enter または ⌘+Enter で送信"
+    },
+    "i18n/spoken-device:labels": {
+      "0": "ディスクに保存しました",
+      "1": "エディターで開き直して内容を確認しました",
+      "2": "エディターで開き直せたかは未確認です",
+      "3": "利用できません",
+      "4": "どちらですか？",
+      "5": "1時間ごとの降水確率の最高値",
+      "6": "一部の時間帯の予報",
+      "7": "取引終了時",
+      "8": "前回の終値",
+      "9": "確認時刻",
+      "10": "開きました",
+      "11": "エディターでは開き直せません",
+      "12": "エディターにファイルを開くよう要求しました"
+    },
+    "i18n/chat-conflict:chatConflict": {
+      "": "下書きは残っています。最新の会話を確認してからもう一度送信してください。"
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "タスクの結果は未確認です。記録は「アクティビティ」に残ります。",
+      "stopping": "タスクを停止中です。「アクティビティ」に残すことができます。",
+      "deleteRetain": "チャットを削除して作業を残す",
+      "pendingTurn": "このチャットを開き、保留中のリクエストを完了または停止してください。",
+      "openChat": "チャットを開く",
+      "active": "進行中の作業をどうするか選んでください。",
+      "retain": "作業を「アクティビティ」に残す",
+      "failed": "この会話を削除できませんでした。もう一度お試しください。",
+      "deleted": "会話を削除しました。"
     }
   },
   "ko": {
+    "i18n/composer-access:copy": {
+      "busy": "작업이 컴퓨터를 사용 중입니다.",
+      "granted": "허용됨",
+      "nextTasks": "새 작업의 승인 방식",
+      "reviewing": "검토 중",
+      "taskGranted": "이 작업에 접근 권한이 부여되었습니다",
+      "fullHelp": "승인된 범위 내에서 지원되는 작업을 매번 묻지 않고 실행합니다.",
+      "question": "OffGrid가 작업을 어떻게 승인할까요?",
+      "scope": "파일에 접근할 폴더를 선택하세요. 관리되는 브라우저는 승인된 사이트를 사용합니다. 기기에서 별도로 권한을 요청할 수 있습니다.",
+      "sites": "승인된 브라우저 사이트"
+    },
+    "i18n/computer-experience:browserSourceText": {
+      "source": "OffGrid가 읽은 페이지",
+      "blocked": "이번 세션에서 차단된 사이트",
+      "hint": "페이지에 필요한 정보가 없으면 새 브라우저 세션을 시작하고 추가 사이트에 필요한 사이트를 입력하세요.",
+      "forecast": "다음 사이트의 예보 데이터 포함"
+    },
     "i18n/document-evidence:limited": {
       "": "문서 내용 중 일부가 해석되지 않았습니다. 답변이 완전하다고 판단하기 전에 원본을 확인하세요."
     },
@@ -19222,7 +19680,7 @@
       "introduction": "여기서 재사용 가능한 에이전트를 구성하세요. 채팅에서 에이전트와 대화하고 작업하세요.",
       "edit": "에이전트 편집",
       "empty": "자주 하는 작업을 위한 에이전트를 생성하세요.",
-      "instructionHint": "역할을 설명하고 어떻게 작동해야 하는지 기술하세요. 지침은 접근 제한을 무시할 수 없습니다. 비밀번호나 토큰을 여기에 넣지 마십시오.",
+      "instructionHint": "여기에 다른 이름을 지정하지 않으면 에이전트는 프로필 이름을 사용합니다. 접근 제한은 계속 적용됩니다. 비밀번호와 토큰은 비공개로 보관하세요.",
       "saved": "에이전트가 저장되었습니다. 변경 사항은 향후 대화에 적용됩니다.",
       "duplicate": "복제",
       "archive": "보관",
@@ -19477,7 +19935,7 @@
       "nav.activity": "활동",
       "nav.settings": "설정",
       "chat.title": "채팅",
-      "chat.placeholder": "질문, 초안 작성, 분석 또는 계획을 입력하세요…",
+      "chat.placeholder": "질문, 초안 작성, 분석 또는 계획을 입력하세요",
       "chat.send": "보내기",
       "chat.stop": "중지",
       "chat.selectModel": "모델 선택",
@@ -19791,6 +20249,7 @@
       "additionalSites": "추가 사이트",
       "additionalSitesHint": "선택 사항: 리소스 사이트를 포함해 한 줄에 HTTPS 사이트 하나를 입력하세요. 경로, 쿼리 또는 로그인 정보 없이 최대 15개를 추가할 수 있습니다.",
       "invalidScope": "경로, 쿼리 또는 로그인 정보 없이 서로 다른 공개 HTTPS 사이트를 최대 15개 입력하세요.",
+      "rememberSites": "이 계정과 작업 공간에 대해 해당 사이트와 승인 정책을 최대 한 시간 동안 기억합니다. 중지하거나 기기를 잠그거나 앱을 종료하면 권한이 해제됩니다.",
       "workspaceConsent": "이 작업은 나열된 사이트에서 최대 8개의 별도 탭을 사용할 수 있습니다. 선택한 승인 정책이 적용됩니다. 개인 프로필이나 저장된 로그인은 사용하지 않습니다. 접근 권한은 10분간 유효하며 언제든 중지할 수 있습니다.",
       "scopeChanged": "동의 확인 중 서비스, 계정 또는 브라우저 범위가 변경되었습니다. 범위를 확인하고 다시 시도하세요.",
       "scopeUnsupported": "추가 사이트를 허용하려면 OffGrid 서비스를 업데이트하세요. 브라우저가 시작되지 않았습니다.",
@@ -19898,7 +20357,7 @@
       "Local folder": "로컬 폴더",
       "Command running (shell reported)": "명령 실행 중(셸 보고)",
       "Session open": "세션 열림",
-      "Choose a local folder…": "로컬 폴더 선택…",
+      "Starting terminal…": "터미널을 시작하는 중…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "이 빌드에서는 네이티브 터미널 실행 환경을 사용할 수 없습니다. 채팅과 지식은 계속 사용할 수 있습니다.",
       "Inspect shell-reported commands or selected output": "셸이 보고한 명령 또는 선택한 출력 확인",
       "Commands": "명령",
@@ -20129,7 +20588,9 @@
       "activity": "에이전트 활동",
       "inspect": "작업 검사",
       "details": "활동 세부 정보",
-      "uncertain": "작업이 전송되었지만 결과가 확인되지 않았습니다. 자동으로 반복되지 않습니다.",
+      "uncertain": "결과를 확인하지 못했습니다. 이 작업을 자동으로 반복하지 않겠습니다.",
+      "openUnconfirmed": "{app} 앱이 열렸는지 확인하지 못했습니다.",
+      "focusUnconfirmed": "확인했을 때 {app} 앱은 열려 있었습니다. 창이 맨 앞으로 왔는지는 확인하지 못했습니다.",
       "manualReport": "관찰한 내용 보고",
       "reportHint": "먼저 영향을 받은 애플리케이션을 검사하십시오. 귀하의 보고서는 독립적인 검증이 아닌 인간의 관찰로 기록됩니다. 이 작업은 반복되지 않습니다.",
       "recordReport": "관찰 기록",
@@ -20270,7 +20731,7 @@
       "2": "먼저 지식을 설정한 다음 이 저장된 파일로 돌아오십시오. 귀하의 대화와 초안은 여기에 유지됩니다."
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "이 대화와 로컬 초안을 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다. 저장된 작업 기록 및 백업은 유지됩니다."
+      "": "‘{name}’을(를) 삭제하면 채팅과 초안이 영구 삭제됩니다. 저장된 작업과 백업은 유지됩니다."
     },
     "i18n/interaction:inline1": {
       "adminOnly": "관리자 액세스 필요",
@@ -20582,7 +21043,7 @@
       "2": "선택된 창만",
       "3": "데스크톱 액세스 허용",
       "4": "데스크톱 대화 상자에서 한 번 승인하세요. OffGrid가 열리고 지원되는 애플리케이션을 자체적으로 전환합니다.",
-      "5": "데스크톱 액세스 검토 중…"
+      "5": "데스크톱 액세스 검토 중"
     },
     "i18n/task-evidence:labels": {
       "0": "결과 확인",
@@ -21255,7 +21716,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "맞춤 채팅 지침",
-      "hint": "에이전트와의 채팅을 포함해 다음 메시지부터 적용됩니다. 기본값을 사용하려면 이 칸을 비우세요.",
+      "hint": "에이전트를 선택하지 않은 경우 텍스트 및 음성 대화에 이 지침을 사용합니다. 각 에이전트는 자체 지침을 사용합니다.",
       "sampling": "샘플링",
       "temperature": "온도",
       "defaults": "기본값",
@@ -21307,9 +21768,55 @@
       "recent": "홈에 최근 채팅 표시",
       "expanded": "빠른 창을 항상 펼쳐서 열기",
       "modifier": "Ctrl+Enter 또는 ⌘+Enter로 보내기"
+    },
+    "i18n/spoken-device:labels": {
+      "0": "디스크에 저장했습니다",
+      "1": "편집기에서 다시 열어 내용을 확인했습니다",
+      "2": "편집기에서 다시 열렸는지 확인되지 않았습니다",
+      "3": "이용할 수 없습니다",
+      "4": "어느 것인가요?",
+      "5": "시간대별 최고 강수 확률",
+      "6": "일부 시간대의 예보",
+      "7": "장 마감",
+      "8": "직전 종가",
+      "9": "확인 시각",
+      "10": "열었습니다",
+      "11": "편집기에서 다시 열 수 없습니다",
+      "12": "편집기에 파일 열기를 요청했습니다"
+    },
+    "i18n/chat-conflict:chatConflict": {
+      "": "초안이 남아 있습니다. 최신 대화를 확인한 후 다시 보내세요."
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "작업 결과가 확인되지 않았습니다. 기록은 활동에 남습니다.",
+      "stopping": "작업을 중지하는 중입니다. 활동에 보관할 수 있습니다.",
+      "deleteRetain": "채팅 삭제 및 작업 보관",
+      "pendingTurn": "이 채팅을 열어 대기 중인 요청을 완료하거나 중지하세요.",
+      "openChat": "채팅 열기",
+      "active": "진행 중인 작업을 어떻게 처리할지 선택하세요.",
+      "retain": "활동에 작업 보관",
+      "failed": "이 대화를 삭제할 수 없습니다. 다시 시도하세요.",
+      "deleted": "대화를 삭제했습니다."
     }
   },
   "hi": {
+    "i18n/composer-access:copy": {
+      "busy": "एक काम कंप्यूटर का उपयोग कर रहा है।",
+      "granted": "अनुमति मिली",
+      "nextTasks": "नए कामों के लिए",
+      "reviewing": "समीक्षा जारी",
+      "taskGranted": "इस काम को अनुमति मिल गई है",
+      "fullHelp": "स्वीकृत दायरे में समर्थित कंप्यूटर कार्रवाइयाँ हर बार पूछे बिना चलाएँ।",
+      "question": "OffGrid कार्रवाइयों को कैसे स्वीकृत करे?",
+      "scope": "फ़ाइलों तक पहुँच के लिए फ़ोल्डर चुनें। प्रबंधित ब्राउज़र स्वीकृत साइटों का उपयोग करता है। आपका डिवाइस भी अनुमति माँग सकता है।",
+      "sites": "ब्राउज़र की स्वीकृत साइटें"
+    },
+    "i18n/computer-experience:browserSourceText": {
+      "source": "OffGrid ने यह पेज पढ़ा",
+      "blocked": "इस सत्र में ब्लॉक की गई साइटें",
+      "hint": "अगर पेज पर जानकारी अधूरी है, तो नया ब्राउज़र सत्र शुरू करें और अतिरिक्त साइटें वाले फ़ील्ड में ज़रूरी साइटें दर्ज करें।",
+      "forecast": "इस साइट से पूर्वानुमान डेटा शामिल करें"
+    },
     "i18n/document-evidence:limited": {
       "": "दस्तावेज़ की कुछ सामग्री की व्याख्या नहीं हुई है। उत्तर को पूर्ण मानने से पहले स्रोत की जाँच करें।"
     },
@@ -21353,7 +21860,7 @@
       "introduction": "यहां पुन: प्रयोज्य एजेंट कॉन्फ़िगर करें। चैट में उनके साथ बात करें और काम करें।",
       "edit": "एजेंट संपादित करें",
       "empty": "आपके अक्सर किए जाने वाले काम के लिए एक एजेंट बनाएं।",
-      "instructionHint": "भूमिका का वर्णन करें और यह कैसे काम करना चाहिए। निर्देश पहुँच सीमाओं को ओवरराइड नहीं कर सकते। यहाँ पासवर्ड या टोकन न डालें।",
+      "instructionHint": "यहाँ दूसरा नाम देने तक एजेंट अपने प्रोफ़ाइल का नाम इस्तेमाल करता है। पहुँच की सीमाएँ लागू रहती हैं। पासवर्ड और टोकन गोपनीय रखें।",
       "saved": "एजेंट सहेजा गया। परिवर्तन भविष्य के टर्न पर लागू होंगे।",
       "duplicate": "डुप्लिकेट",
       "archive": "संग्रह करें",
@@ -21608,7 +22115,7 @@
       "nav.activity": "गतिविधि",
       "nav.settings": "सेटिंग",
       "chat.title": "चैट",
-      "chat.placeholder": "सवाल पूछें, लिखें, विश्लेषण करें या योजना बनाएँ…",
+      "chat.placeholder": "सवाल पूछें, लिखें, विश्लेषण करें या योजना बनाएँ",
       "chat.send": "भेजें",
       "chat.stop": "रोकें",
       "chat.selectModel": "मॉडल चुनें",
@@ -21922,6 +22429,7 @@
       "additionalSites": "अतिरिक्त साइटें",
       "additionalSitesHint": "वैकल्पिक: संसाधन साइटों सहित हर पंक्ति में एक HTTPS साइट। पाथ, क्वेरी या लॉगिन जानकारी के बिना अधिकतम 15 अतिरिक्त साइटें।",
       "invalidScope": "पाथ, क्वेरी या लॉगिन जानकारी के बिना अधिकतम 15 अलग-अलग सार्वजनिक HTTPS साइटें दर्ज करें।",
+      "rememberSites": "मेरे खाते और कार्यक्षेत्र के लिए इन साइटों और इस नीति को ज़्यादा से ज़्यादा एक घंटे तक याद रखें। रोकने, डिवाइस लॉक करने या ऐप से बाहर निकलने पर अनुमति हट जाएगी।",
       "workspaceConsent": "यह कार्य सूचीबद्ध साइटों पर अधिकतम 8 अलग टैब इस्तेमाल कर सकता है। चुनी गई अनुमति नीति लागू होती है। निजी प्रोफ़ाइल और सहेजे गए लॉगिन इस्तेमाल नहीं होते। पहुँच दस मिनट तक रहती है। कभी भी रोकें।",
       "scopeChanged": "सहमति के दौरान सेवा, खाता या ब्राउज़र का दायरा बदल गया। दायरा जाँचकर फिर कोशिश करें।",
       "scopeUnsupported": "अतिरिक्त साइटों की अनुमति के लिए OffGrid सेवा अपडेट करें। कोई ब्राउज़र शुरू नहीं हुआ।",
@@ -22029,7 +22537,7 @@
       "Local folder": "स्थानीय फ़ोल्डर",
       "Command running (shell reported)": "कमांड चल रही है (शेल की सूचना)",
       "Session open": "सत्र खुला है",
-      "Choose a local folder…": "स्थानीय फ़ोल्डर चुनें…",
+      "Starting terminal…": "टर्मिनल शुरू हो रहा है…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "इस बिल्ड में नेटिव टर्मिनल रनटाइम उपलब्ध नहीं है। चैट और ज्ञान भंडार अभी भी उपलब्ध हैं।",
       "Inspect shell-reported commands or selected output": "शेल द्वारा बताई गई कमांड या चुने हुए आउटपुट की जाँच करें",
       "Commands": "कमांड",
@@ -22260,7 +22768,9 @@
       "activity": "एजेंट गतिविधि",
       "inspect": "कार्य का निरीक्षण करें",
       "details": "गतिविधि विवरण",
-      "uncertain": "एक कार्रवाई भेजी गई थी, लेकिन इसका परिणाम पुष्टि नहीं किया गया है। इसे स्वचालित रूप से दोहराया नहीं जाएगा।",
+      "uncertain": "मैं परिणाम की पुष्टि नहीं कर सका। यह कार्रवाई अपने आप दोहराई नहीं जाएगी।",
+      "openUnconfirmed": "मैं पुष्टि नहीं कर सका कि {app} खुला या नहीं।",
+      "focusUnconfirmed": "जब मैंने जाँचा, तब {app} खुला था। मैं पुष्टि नहीं कर सका कि उसकी विंडो सबसे आगे आई या नहीं।",
       "manualReport": "आपने जो देखा उसका रिपोर्ट करें",
       "reportHint": "पहले प्रभावित एप्लिकेशन का निरीक्षण करें। आपकी रिपोर्ट एक मानव अवलोकन के रूप में दर्ज की जाती है, न कि स्वतंत्र सत्यापन के रूप में। यह कार्रवाई को दोहराता नहीं है।",
       "recordReport": "अवलोकन रिकॉर्ड करें",
@@ -22401,7 +22911,7 @@
       "2": "पहले ज्ञान भंडार सेट करें, फिर इस सहेजी गई फ़ाइल पर वापस आएं। आपकी बातचीत और मसौदा यहीं रहेगा।"
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "इस बातचीत और इसके स्थानीय मसौदों को हटाएँ? इसे पूर्ववत नहीं किया जा सकता। सहेजे गए कार्य रिकॉर्ड और बैकअप रखे जाते हैं।"
+      "": "“{name}” हटाने पर यह चैट और इसके ड्राफ़्ट हमेशा के लिए मिट जाएँगे। सहेजे गए कार्य और बैकअप बने रहेंगे।"
     },
     "i18n/interaction:inline1": {
       "adminOnly": "प्रशासक पहुंच आवश्यक है",
@@ -22713,7 +23223,7 @@
       "2": "केवल चयनित विंडो",
       "3": "डेस्कटॉप एक्सेस की अनुमति दें",
       "4": "डेस्कटॉप संवाद में एक बार अनुमोदित करें। OffGrid स्वयं खुलेगा और समर्थित अनुप्रयोगों पर स्विच करेगा।",
-      "5": "डेस्कटॉप एक्सेस की समीक्षा की जा रही है…"
+      "5": "डेस्कटॉप एक्सेस की समीक्षा की जा रही है"
     },
     "i18n/task-evidence:labels": {
       "0": "परिणाम जाँचें",
@@ -23386,7 +23896,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "चैट के लिए अपने निर्देश",
-      "hint": "ये अगले संदेश से लागू होते हैं, एजेंट के साथ चैट में भी। डिफ़ॉल्ट निर्देश इस्तेमाल करने के लिए यह फ़ील्ड खाली करें।",
+      "hint": "कोई एजेंट न चुनने पर टेक्स्ट और वॉइस चैट में ये निर्देश लागू होते हैं। हर एजेंट अपने निर्देशों का उपयोग करता है।",
       "sampling": "सैंपलिंग",
       "temperature": "तापमान",
       "defaults": "डिफ़ॉल्ट",
@@ -23438,9 +23948,55 @@
       "recent": "होम पर हाल की चैट दिखाएँ",
       "expanded": "त्वरित विंडो को हमेशा विस्तृत रूप में खोलें",
       "modifier": "भेजने के लिए Ctrl+Enter या ⌘+Enter दबाएँ"
+    },
+    "i18n/spoken-device:labels": {
+      "0": "डिस्क पर सहेजा गया",
+      "1": "संपादक में फिर से खोलकर जाँच की गई",
+      "2": "संपादक में दोबारा खुलने की पुष्टि नहीं हुई",
+      "3": "उपलब्ध नहीं है",
+      "4": "आपका मतलब कौन सा है?",
+      "5": "किसी एक घंटे में बारिश की सबसे अधिक संभावना",
+      "6": "आंशिक पूर्वानुमान",
+      "7": "बाज़ार बंद होने पर",
+      "8": "पिछला बंद भाव",
+      "9": "जाँच का समय",
+      "10": "खोला गया",
+      "11": "संपादक में दोबारा खोलना उपलब्ध नहीं है",
+      "12": "संपादक में खोलने का अनुरोध भेजा गया"
+    },
+    "i18n/chat-conflict:chatConflict": {
+      "": "आपका ड्राफ़्ट यहीं है। बातचीत के नए संदेश देखें और इसे फिर से भेजें।"
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "एक कार्य के नतीजे की पुष्टि नहीं हुई है। उसका रिकॉर्ड गतिविधि में रहेगा।",
+      "stopping": "एक कार्य अभी रुक रहा है। आप उसे गतिविधि में रख सकते हैं।",
+      "deleteRetain": "चैट हटाएँ और कार्य रखें",
+      "pendingTurn": "लंबित अनुरोध पूरा करने या रोकने के लिए यह चैट खोलें।",
+      "openChat": "चैट खोलें",
+      "active": "चुनें कि जारी कार्य का क्या करना है।",
+      "retain": "कार्य को गतिविधि में रखें",
+      "failed": "यह बातचीत हटाई नहीं जा सकी। फिर कोशिश करें।",
+      "deleted": "बातचीत हटा दी गई।"
     }
   },
   "bn": {
+    "i18n/composer-access:copy": {
+      "busy": "একটি কাজ কম্পিউটার ব্যবহার করছে।",
+      "granted": "অনুমোদিত",
+      "nextTasks": "নতুন কাজের জন্য",
+      "reviewing": "পর্যালোচনা চলছে",
+      "taskGranted": "এই কাজের জন্য অনুমতি দেওয়া হয়েছে",
+      "fullHelp": "প্রতিবার জিজ্ঞাসা না করে অনুমোদিত সীমার মধ্যে সমর্থিত কাজগুলো চালান।",
+      "question": "OffGrid কীভাবে কাজের অনুমোদন দেবে?",
+      "scope": "ফাইল ব্যবহারের জন্য একটি ফোল্ডার বেছে নিন। পরিচালিত ব্রাউজার অনুমোদিত সাইট ব্যবহার করে। আপনার ডিভাইসও অনুমতি চাইতে পারে।",
+      "sites": "ব্রাউজারের অনুমোদিত সাইট"
+    },
+    "i18n/computer-experience:browserSourceText": {
+      "source": "OffGrid যে পৃষ্ঠাটি পড়েছে",
+      "blocked": "এই সেশনে অবরুদ্ধ সাইট",
+      "hint": "পৃষ্ঠায় তথ্য না থাকলে নতুন ব্রাউজার সেশন শুরু করুন এবং অতিরিক্ত সাইটের ঘরে প্রয়োজনীয় সাইটগুলি লিখুন।",
+      "forecast": "এই সাইটের পূর্বাভাসের তথ্য অন্তর্ভুক্ত করুন"
+    },
     "i18n/document-evidence:limited": {
       "": "নথির কিছু বিষয়বস্তু ব্যাখ্যা করা হয়নি। উত্তরটি সম্পূর্ণ বলে ধরে নেওয়ার আগে উৎসটি যাচাই করুন।"
     },
@@ -23484,7 +24040,7 @@
       "introduction": "এখানে পুনরায় ব্যবহারযোগ্য এজেন্টগুলি কনফিগার করুন। চ্যাটে তাদের সাথে কথা বলুন এবং কাজ করুন।",
       "edit": "এজেন্ট সম্পাদনা করুন",
       "empty": "আপনি প্রায়শই যে কাজগুলি করেন তার জন্য একটি এজেন্ট তৈরি করুন।",
-      "instructionHint": "ভূমিকা বর্ণনা করুন এবং এটি কীভাবে কাজ করা উচিত তা বলুন। নির্দেশাবলী অ্যাক্সেস সীমা অতিক্রম করতে পারে না। এখানে পাসওয়ার্ড বা টোকেন রাখবেন না।",
+      "instructionHint": "এখানে অন্য কোনো নাম না দিলে এজেন্ট তার প্রোফাইলের নাম ব্যবহার করে। অ্যাক্সেসের সীমা বহাল থাকে। পাসওয়ার্ড ও টোকেন গোপন রাখুন।",
       "saved": "এজেন্ট সংরক্ষিত হয়েছে। পরিবর্তনগুলি ভবিষ্যতের পালাগুলিতে প্রযোজ্য হবে।",
       "duplicate": "অনুলিপি",
       "archive": "আর্কাইভ",
@@ -23739,7 +24295,7 @@
       "nav.activity": "কার্যকলাপ",
       "nav.settings": "সেটিংস",
       "chat.title": "চ্যাট",
-      "chat.placeholder": "প্রশ্ন করুন, লিখুন, বিশ্লেষণ করুন বা পরিকল্পনা করুন…",
+      "chat.placeholder": "প্রশ্ন করুন, লিখুন, বিশ্লেষণ করুন বা পরিকল্পনা করুন",
       "chat.send": "পাঠান",
       "chat.stop": "থামান",
       "chat.selectModel": "মডেল নির্বাচন করুন",
@@ -24053,6 +24609,7 @@
       "additionalSites": "অতিরিক্ত সাইট",
       "additionalSitesHint": "ঐচ্ছিক: রিসোর্স সাইটসহ প্রতি লাইনে একটি HTTPS সাইট। পাথ, কোয়েরি বা লগইন তথ্য ছাড়া সর্বোচ্চ 15টি অতিরিক্ত সাইট।",
       "invalidScope": "পাথ, কোয়েরি বা লগইন তথ্য ছাড়া সর্বোচ্চ 15টি ভিন্ন প্রকাশ্য HTTPS সাইট লিখুন।",
+      "rememberSites": "আমার অ্যাকাউন্ট ও কর্মক্ষেত্রের জন্য এই সাইটগুলি এবং নীতি সর্বোচ্চ এক ঘণ্টা মনে রাখুন। থামালে, ডিভাইস লক করলে বা বেরিয়ে গেলে অনুমতি মুছে যাবে।",
       "workspaceConsent": "এই কাজটি তালিকাভুক্ত সাইটে সর্বোচ্চ 8টি আলাদা ট্যাব ব্যবহার করতে পারে। নির্বাচিত অনুমোদন নীতি প্রযোজ্য। ব্যক্তিগত প্রোফাইল বা সংরক্ষিত লগইন ব্যবহার করা হয় না। প্রবেশাধিকার দশ মিনিট থাকে। যেকোনো সময় থামান।",
       "scopeChanged": "সম্মতির সময় পরিষেবা, অ্যাকাউন্ট বা ব্রাউজারের পরিধি বদলেছে। পরিধি পরীক্ষা করে আবার চেষ্টা করুন।",
       "scopeUnsupported": "অতিরিক্ত সাইটের অনুমতির জন্য OffGrid পরিষেবা হালনাগাদ করুন। কোনো ব্রাউজার চালু হয়নি।",
@@ -24160,7 +24717,7 @@
       "Local folder": "স্থানীয় ফোল্ডার",
       "Command running (shell reported)": "কমান্ড চলছে (শেলের প্রতিবেদন)",
       "Session open": "সেশন খোলা আছে",
-      "Choose a local folder…": "স্থানীয় ফোল্ডার বেছে নিন…",
+      "Starting terminal…": "টার্মিনাল চালু হচ্ছে…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "এই বিল্ডে নেটিভ টার্মিনাল রানটাইম নেই। চ্যাট ও জ্ঞানভান্ডার ব্যবহার করা যাবে।",
       "Inspect shell-reported commands or selected output": "শেলের জানানো কমান্ড বা নির্বাচিত আউটপুট পরীক্ষা করুন",
       "Commands": "কমান্ড",
@@ -24391,7 +24948,9 @@
       "activity": "এজেন্টের কার্যকলাপ",
       "inspect": "কাজ পরিদর্শন করুন",
       "details": "কার্যকলাপের বিবরণ",
-      "uncertain": "একটি ক্রিয়া পাঠানো হয়েছে, কিন্তু এর ফলাফল নিশ্চিত করা হয়নি। এটি স্বয়ংক্রিয়ভাবে পুনরাবৃত্তি হবে না।",
+      "uncertain": "ফলাফল নিশ্চিত করতে পারিনি। কাজটি স্বয়ংক্রিয়ভাবে আর করব না।",
+      "openUnconfirmed": "{app} খুলেছে কি না তা নিশ্চিত করতে পারিনি।",
+      "focusUnconfirmed": "যাচাই করার সময় {app} খোলা ছিল। এর উইন্ডোটি সামনে এসেছিল কি না তা নিশ্চিত করতে পারিনি।",
       "manualReport": "আপনি যা পর্যবেক্ষণ করেছেন তা রিপোর্ট করুন",
       "reportHint": "প্রথমে প্রভাবিত অ্যাপ্লিকেশনটি পরিদর্শন করুন। আপনার রিপোর্টটি স্বাধীন যাচাইকরণ হিসাবে নয়, একটি মানবিক পর্যবেক্ষণ হিসাবে রেকর্ড করা হয়েছে। এটি কাজটি পুনরাবৃত্তি করে না।",
       "recordReport": "পর্যবেক্ষণ রেকর্ড করুন",
@@ -24811,7 +25370,7 @@
       "2": "শুধুমাত্র নির্বাচিত উইন্ডো",
       "3": "ডেস্কটপ অ্যাক্সেস অনুমতি দিন",
       "4": "ডেস্কটপ ডায়ালগে একবার অনুমোদন করুন। OffGrid স্বয়ংক্রিয়ভাবে খুলবে এবং সমর্থিত অ্যাপ্লিকেশনগুলিতে স্যুইচ করবে।",
-      "5": "ডেস্কটপ অ্যাক্সেস পর্যালোচনা করা হচ্ছে…"
+      "5": "ডেস্কটপ অ্যাক্সেস পর্যালোচনা করা হচ্ছে"
     },
     "i18n/task-evidence:labels": {
       "0": "ফলাফল পরীক্ষা",
@@ -25065,7 +25624,7 @@
       "2": "আগে জ্ঞানভান্ডার সেট আপ করুন, তারপর এই সংরক্ষিত ফাইলে ফিরে আসুন। আপনার কথোপকথন ও খসড়া এখানেই থাকবে।"
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "এই কথোপকথন ও এর স্থানীয় খসড়াগুলি মুছে ফেলবেন? এই কাজটি ফিরিয়ে নেওয়া যাবে না। সংরক্ষিত কাজের রেকর্ড ও ব্যাকআপ রাখা হবে।"
+      "": "“{name}” মুছলে এই চ্যাট ও এর খসড়াগুলি স্থায়ীভাবে মুছে যাবে। সংরক্ষিত কাজ ও ব্যাকআপ থাকবে।"
     },
     "i18n/external-integrations:externalSetupLabel": {
       "": "সেটআপ নির্দেশাবলী"
@@ -25517,7 +26076,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "চ্যাটের জন্য নিজের নির্দেশনা",
-      "hint": "এজেন্টের সঙ্গে চ্যাটসহ পরের বার্তা থেকে এগুলি কার্যকর হবে। ডিফল্ট নির্দেশনা ব্যবহার করতে ঘরটি খালি রাখুন।",
+      "hint": "কোনো এজেন্ট বেছে না নিলে টেক্সট ও ভয়েস চ্যাটে এই নির্দেশাবলি ব্যবহৃত হয়। প্রতিটি এজেন্ট তার নিজস্ব নির্দেশাবলি অনুসরণ করে।",
       "sampling": "স্যাম্পলিং",
       "temperature": "তাপমাত্রা",
       "defaults": "ডিফল্ট",
@@ -25569,9 +26128,55 @@
       "recent": "হোমে সাম্প্রতিক চ্যাট দেখান",
       "expanded": "দ্রুত উইন্ডো সবসময় প্রসারিত অবস্থায় খুলুন",
       "modifier": "পাঠাতে Ctrl+Enter বা ⌘+Enter চাপুন"
+    },
+    "i18n/spoken-device:labels": {
+      "0": "ডিস্কে সংরক্ষণ করা হয়েছে",
+      "1": "সম্পাদকে আবার খুলে যাচাই করা হয়েছে",
+      "2": "সম্পাদকে আবার খোলা হয়েছে কি না নিশ্চিত নয়",
+      "3": "পাওয়া যাচ্ছে না",
+      "4": "কোনটি বোঝাচ্ছেন?",
+      "5": "কোনো এক ঘণ্টায় বৃষ্টির সর্বোচ্চ সম্ভাবনা",
+      "6": "আংশিক পূর্বাভাস",
+      "7": "বাজার বন্ধের সময়",
+      "8": "আগের বন্ধের দর",
+      "9": "যাচাইয়ের সময়",
+      "10": "খোলা হয়েছে",
+      "11": "সম্পাদকে আবার খোলা যাচ্ছে না",
+      "12": "সম্পাদকে খোলার অনুরোধ পাঠানো হয়েছে"
+    },
+    "i18n/chat-conflict:chatConflict": {
+      "": "আপনার খসড়া এখানেই আছে। সর্বশেষ কথোপকথন দেখে আবার পাঠান।"
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "একটি কাজের ফলাফল নিশ্চিত হয়নি। এর রেকর্ড কার্যকলাপে থাকবে।",
+      "stopping": "একটি কাজ থামানো হচ্ছে। আপনি সেটি কার্যকলাপে রাখতে পারেন।",
+      "deleteRetain": "চ্যাট মুছুন এবং কাজ রাখুন",
+      "pendingTurn": "অপেক্ষমাণ অনুরোধটি শেষ করতে বা থামাতে এই চ্যাট খুলুন।",
+      "openChat": "চ্যাট খুলুন",
+      "active": "চলমান কাজটি কী করবেন বেছে নিন।",
+      "retain": "কার্যকলাপে কাজ রাখুন",
+      "failed": "এই কথোপকথন মোছা যায়নি। আবার চেষ্টা করুন।",
+      "deleted": "কথোপকথন মোছা হয়েছে।"
     }
   },
   "ta": {
+    "i18n/composer-access:copy": {
+      "busy": "ஒரு பணி கணினியைப் பயன்படுத்துகிறது.",
+      "granted": "அனுமதித்தது",
+      "nextTasks": "புதிய பணிகளுக்கு",
+      "reviewing": "சரிபார்க்கிறது",
+      "taskGranted": "இந்தப் பணிக்கு அனுமதி வழங்கப்பட்டது",
+      "fullHelp": "ஒவ்வொரு முறையும் கேட்காமல் அங்கீகரிக்கப்பட்ட வரம்புக்குள் ஆதரிக்கப்படும் செயல்களை இயக்கவும்.",
+      "question": "OffGrid செயல்களுக்கு எவ்வாறு ஒப்புதல் அளிக்க வேண்டும்?",
+      "scope": "கோப்புகளை அணுக ஒரு கோப்புறையைத் தேர்ந்தெடுக்கவும். நிர்வகிக்கப்படும் உலாவி அனுமதிக்கப்பட்ட தளங்களைப் பயன்படுத்தும். உங்கள் சாதனமும் அனுமதி கேட்கலாம்.",
+      "sites": "உலாவியில் அனுமதிக்கப்பட்ட தளங்கள்"
+    },
+    "i18n/computer-experience:browserSourceText": {
+      "source": "OffGrid படித்த பக்கம்",
+      "blocked": "இந்த அமர்வில் தடுக்கப்பட்ட தளங்கள்",
+      "hint": "பக்கத்தில் தகவல் விடுபட்டிருந்தால், புதிய உலாவி அமர்வைத் தொடங்கி, கூடுதல் தளங்கள் என்ற இடத்தில் தேவையான தளங்களை உள்ளிடுங்கள்.",
+      "forecast": "இந்தத் தளத்தின் வானிலை முன்னறிவிப்புத் தரவைச் சேர்க்கவும்"
+    },
     "i18n/document-evidence:limited": {
       "": "ஆவணத்தின் சில உள்ளடக்கங்கள் விளக்கப்படவில்லை. பதில் முழுமையானது என்று கருதுவதற்கு முன் மூலத்தைச் சரிபார்க்கவும்."
     },
@@ -25615,7 +26220,7 @@
       "introduction": "மீண்டும் பயன்படுத்தக்கூடிய ஏஜெண்டுகளை இங்கே கட்டமைக்கவும். அரட்டையில் அவர்களுடன் பேசுங்கள் மற்றும் வேலை செய்யுங்கள்.",
       "edit": "ஏஜெண்டைத் திருத்து",
       "empty": "நீங்கள் அடிக்கடி செய்யும் வேலைக்கு ஒரு ஏஜெண்டை உருவாக்கவும்.",
-      "instructionHint": "பங்கை விவரிக்கவும் மற்றும் அது எவ்வாறு செயல்பட வேண்டும் என்பதைக் குறிப்பிடவும். அறிவுறுத்தல்கள் அணுகல் வரம்புகளை மீற முடியாது. கடவுச்சொற்கள் அல்லது டோக்கன்களை இங்கே வைக்க வேண்டாம்.",
+      "instructionHint": "இங்கே வேறு பெயர் கொடுக்காவிட்டால், முகவர் அதன் சுயவிவரப் பெயரைப் பயன்படுத்தும். அணுகல் வரம்புகள் தொடர்ந்து பொருந்தும். கடவுச்சொற்களையும் டோக்கன்களையும் ரகசியமாக வைத்திருங்கள்.",
       "saved": "ஏஜெண்ட் சேமிக்கப்பட்டது. மாற்றங்கள் எதிர்கால திருப்பங்களுக்குப் பொருந்தும்.",
       "duplicate": "நகல்",
       "archive": "ஆவணப்படுத்து",
@@ -25870,7 +26475,7 @@
       "nav.activity": "செயல்பாடு",
       "nav.settings": "அமைப்புகள்",
       "chat.title": "அரட்டை",
-      "chat.placeholder": "கேளுங்கள், எழுதுங்கள், பகுப்பாய்வு செய்யுங்கள் அல்லது திட்டமிடுங்கள்…",
+      "chat.placeholder": "கேளுங்கள், எழுதுங்கள், பகுப்பாய்வு செய்யுங்கள் அல்லது திட்டமிடுங்கள்",
       "chat.send": "அனுப்பு",
       "chat.stop": "நிறுத்து",
       "chat.selectModel": "மாதிரியைத் தேர்ந்தெடு",
@@ -26184,6 +26789,7 @@
       "additionalSites": "கூடுதல் தளங்கள்",
       "additionalSitesHint": "விருப்பம்: வளத் தளங்கள் உட்பட ஒவ்வொரு வரியிலும் ஒரு HTTPS தளம். பாதை, வினவல் அல்லது உள்நுழைவு விவரங்கள் இல்லாமல் அதிகபட்சம் 15 கூடுதல் தளங்கள்.",
       "invalidScope": "பாதை, வினவல் அல்லது உள்நுழைவு விவரங்கள் இல்லாமல் அதிகபட்சம் 15 வெவ்வேறு பொதுவான HTTPS தளங்களை உள்ளிடவும்.",
+      "rememberSites": "என் கணக்கிற்கும் பணியிடத்திற்கும் இந்தத் தளங்களையும் அனுமதிக் கொள்கையையும் ஒரு மணிநேரம் வரை நினைவில் கொள். நிறுத்தினால், சாதனத்தைப் பூட்டினால் அல்லது செயலியிலிருந்து வெளியேறினால் அனுமதி நீங்கும்.",
       "workspaceConsent": "இந்தப் பணி பட்டியலிட்ட தளங்களில் அதிகபட்சம் 8 தனித் தாவல்களைப் பயன்படுத்தலாம். தேர்ந்தெடுத்த ஒப்புதல் கொள்கை பொருந்தும். தனிப்பட்ட சுயவிவரங்களும் சேமித்த உள்நுழைவுகளும் பயன்படுத்தப்படாது. அணுகல் பத்து நிமிடங்கள் நீடிக்கும். எப்போது வேண்டுமானாலும் நிறுத்தலாம்.",
       "scopeChanged": "ஒப்புதலின்போது சேவை, கணக்கு அல்லது உலாவி வரம்பு மாறியது. வரம்பைச் சரிபார்த்து மீண்டும் முயலவும்.",
       "scopeUnsupported": "கூடுதல் தளங்களை அனுமதிக்க OffGrid சேவையைப் புதுப்பிக்கவும். எந்த உலாவியும் தொடங்கப்படவில்லை.",
@@ -26291,7 +26897,7 @@
       "Local folder": "உள்ளூர் கோப்புறை",
       "Command running (shell reported)": "கட்டளை இயங்குகிறது (ஷெல் அறிக்கையின்படி)",
       "Session open": "அமர்வு திறந்துள்ளது",
-      "Choose a local folder…": "உள்ளூர் கோப்புறையைத் தேர்ந்தெடுக்கவும்…",
+      "Starting terminal…": "முனையம் தொடங்குகிறது…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "இந்தப் பதிப்பில் நேட்டிவ் முனைய இயக்கச் சூழல் கிடைக்கவில்லை. அரட்டையையும் அறிவுக் களஞ்சியத்தையும் தொடர்ந்து பயன்படுத்தலாம்.",
       "Inspect shell-reported commands or selected output": "ஷெல் அறிக்கையிட்ட கட்டளைகளை அல்லது தேர்ந்தெடுத்த வெளியீட்டை ஆராயவும்",
       "Commands": "கட்டளைகள்",
@@ -26522,7 +27128,9 @@
       "activity": "ஏஜென்ட் செயல்பாடு",
       "inspect": "வேலையை ஆய்வு செய்",
       "details": "செயல்பாட்டு விவரங்கள்",
-      "uncertain": "ஒரு செயல்பாடு அனுப்பப்பட்டது, ஆனால் அதன் விளைவு உறுதிப்படுத்தப்படவில்லை. இது தானாக மீண்டும் செய்யப்படாது.",
+      "uncertain": "முடிவை உறுதிப்படுத்த முடியவில்லை. இந்தச் செயல் தானாக மீண்டும் நடைபெறாது.",
+      "openUnconfirmed": "{app} திறந்ததா என்பதை உறுதிப்படுத்த முடியவில்லை.",
+      "focusUnconfirmed": "நான் சரிபார்த்தபோது {app} திறந்திருந்தது. அதன் சாளரம் முன்னே வந்ததா என்பதை உறுதிப்படுத்த முடியவில்லை.",
       "manualReport": "நீங்கள் கவனித்ததை அறிக்கை செய்யவும்",
       "reportHint": "முதலில் பாதிக்கப்பட்ட பயன்பாட்டை ஆய்வு செய்யவும். உங்கள் அறிக்கை சுயாதீனமான சரிபார்ப்பாக அல்ல, மனித கவனிப்பாகப் பதிவு செய்யப்படுகிறது. இது செயலை மீண்டும் செய்யாது.",
       "recordReport": "கவனிப்பை பதிவு செய்யவும்",
@@ -26663,7 +27271,7 @@
       "2": "முதலில் அறிவுக் களஞ்சியத்தை அமைக்கவும், பின்னர் இந்த சேமிக்கப்பட்ட கோப்புக்குத் திரும்பவும். உங்கள் உரையாடலும் வரைவும் இங்கே அப்படியே இருக்கும்."
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "இந்த உரையாடலையும் அதன் உள்ளூர் வரைவுகளையும் நீக்கவா? இதைச் செயல்தவிர்க்க முடியாது. சேமித்த பணிப் பதிவுகளும் காப்புப்பிரதிகளும் பாதுகாக்கப்படும்."
+      "": "“{name}” என்பதை நீக்கினால் இந்த அரட்டையும் அதன் வரைவுகளும் நிரந்தரமாக நீக்கப்படும். சேமித்த பணிகளும் காப்புப்பிரதிகளும் இருக்கும்."
     },
     "i18n/interaction:inline1": {
       "adminOnly": "நிர்வாகி அணுகல் தேவை",
@@ -26975,7 +27583,7 @@
       "2": "தேர்ந்தெடுக்கப்பட்ட சாளரம் மட்டும்",
       "3": "டெஸ்க்டாப் அணுகலை அனுமதிக்கவும்",
       "4": "டெஸ்க்டாப் உரையாடலில் ஒருமுறை அங்கீகரிக்கவும். OffGrid தானாகத் திறந்து ஆதரிக்கப்படும் பயன்பாடுகளை மாற்றும்.",
-      "5": "டெஸ்க்டாப் அணுகலை மதிப்பாய்வு செய்கிறது…"
+      "5": "டெஸ்க்டாப் அணுகலை மதிப்பாய்வு செய்கிறது"
     },
     "i18n/task-evidence:labels": {
       "0": "விளைவு சோதனைகள்",
@@ -27648,7 +28256,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "அரட்டைக்கான தனிப்பயன் வழிமுறைகள்",
-      "hint": "முகவருடனான அரட்டை உட்பட அடுத்த செய்தியிலிருந்து இவை பொருந்தும். இயல்புநிலையைப் பயன்படுத்த இந்தப் புலத்தைக் காலியாக விடவும்.",
+      "hint": "எந்த முகவரையும் தேர்ந்தெடுக்காதபோது உரை மற்றும் குரல் உரையாடல்களில் இந்த வழிமுறைகள் பயன்படும். ஒவ்வொரு முகவரும் அதன் சொந்த வழிமுறைகளைப் பயன்படுத்தும்.",
       "sampling": "மாதிரித் தேர்வு",
       "temperature": "வெப்பநிலை",
       "defaults": "இயல்புநிலை",
@@ -27700,9 +28308,55 @@
       "recent": "முகப்பில் சமீபத்திய அரட்டைகளைக் காட்டு",
       "expanded": "விரைவுச் சாளரத்தை எப்போதும் விரித்துத் திற",
       "modifier": "அனுப்ப Ctrl+Enter அல்லது ⌘+Enter"
+    },
+    "i18n/spoken-device:labels": {
+      "0": "வட்டில் சேமிக்கப்பட்டது",
+      "1": "தொகுப்பியில் மீண்டும் திறந்து சரிபார்க்கப்பட்டது",
+      "2": "தொகுப்பியில் மீண்டும் திறந்தது உறுதியாகவில்லை",
+      "3": "கிடைக்கவில்லை",
+      "4": "எதைக் குறிப்பிடுகிறீர்கள்?",
+      "5": "ஒரு மணி நேரத்தில் மழைக்கான அதிகபட்ச வாய்ப்பு",
+      "6": "பகுதியளவு முன்னறிவிப்பு",
+      "7": "சந்தை முடிவில்",
+      "8": "முந்தைய முடிவு விலை",
+      "9": "சரிபார்த்த நேரம்",
+      "10": "திறக்கப்பட்டது",
+      "11": "தொகுப்பியில் மீண்டும் திறக்க இயலவில்லை",
+      "12": "தொகுப்பியில் திறக்கக் கோரப்பட்டது"
+    },
+    "i18n/chat-conflict:chatConflict": {
+      "": "உங்கள் வரைவு இங்கேயே உள்ளது. அண்மைய உரையாடலைப் பார்த்து மீண்டும் அனுப்பவும்."
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "ஒரு பணியின் முடிவு உறுதியாகவில்லை. அதன் பதிவு செயல்பாடுகளில் இருக்கும்.",
+      "stopping": "ஒரு பணி இன்னும் நிறுத்தப்படுகிறது. அதைச் செயல்பாடுகளில் வைத்திருக்கலாம்.",
+      "deleteRetain": "அரட்டையை நீக்கிப் பணியை வைத்திரு",
+      "pendingTurn": "காத்திருக்கும் கோரிக்கையை முடிக்க அல்லது நிறுத்த இந்த அரட்டையைத் திறக்கவும்.",
+      "openChat": "அரட்டையைத் திற",
+      "active": "நடந்துகொண்டிருக்கும் பணியை என்ன செய்வது எனத் தேர்ந்தெடுக்கவும்.",
+      "retain": "பணியைச் செயல்பாடுகளில் வைத்திரு",
+      "failed": "இந்த உரையாடலை நீக்க முடியவில்லை. மீண்டும் முயலவும்.",
+      "deleted": "உரையாடல் நீக்கப்பட்டது."
     }
   },
   "ur": {
+    "i18n/composer-access:copy": {
+      "busy": "ایک کام کمپیوٹر استعمال کر رہا ہے۔",
+      "granted": "اجازت مل گئی",
+      "nextTasks": "نئے کاموں کے لیے",
+      "reviewing": "جائزہ جاری ہے",
+      "taskGranted": "اس کام کے لیے اجازت دے دی گئی ہے",
+      "fullHelp": "ہر بار پوچھے بغیر منظور شدہ دائرے میں دستیاب کام انجام دیں۔",
+      "question": "OffGrid کاموں کی منظوری کیسے دے؟",
+      "scope": "فائلوں تک رسائی کے لیے فولڈر منتخب کریں۔ زیر انتظام براؤزر منظور شدہ سائٹس استعمال کرتا ہے۔ آپ کا آلہ بھی اجازت مانگ سکتا ہے۔",
+      "sites": "براؤزر کی منظور شدہ سائٹس"
+    },
+    "i18n/computer-experience:browserSourceText": {
+      "source": "OffGrid کا پڑھا ہوا صفحہ",
+      "blocked": "اس سیشن میں مسدود سائٹس",
+      "hint": "اگر صفحے پر معلومات کم ہیں تو براؤزر کا نیا سیشن شروع کریں اور اضافی سائٹس کے خانے میں درکار سائٹس درج کریں۔",
+      "forecast": "اس سائٹ کی پیش گوئی کا ڈیٹا شامل کریں"
+    },
     "i18n/document-evidence:limited": {
       "": "دستاویز کے کچھ مواد کی تشریح نہیں ہوئی۔ جواب کو مکمل سمجھنے سے پہلے ماخذ کا جائزہ لیں۔"
     },
@@ -27746,7 +28400,7 @@
       "introduction": "یہاں دوبارہ استعمال کے قابل ایجنٹس کو ترتیب دیں۔ چیٹ میں ان سے بات کریں اور کام کریں۔",
       "edit": "ایجنٹ میں ترمیم کریں",
       "empty": "اپنے اکثر کیے جانے والے کام کے لیے ایک ایجنٹ بنائیں।",
-      "instructionHint": "کردار بیان کریں اور یہ کیسے کام کرنا چاہیے اس کی وضاحت کریں۔ ہدایات رسائی کی حدود کو تبدیل نہیں کر سکتیں۔ یہاں پاس ورڈز یا ٹوکنز نہ ڈالیں۔",
+      "instructionHint": "اگر آپ یہاں کوئی دوسرا نام نہیں دیتے تو ایجنٹ اپنی پروفائل کا نام استعمال کرتا ہے۔ رسائی کی حدود بدستور لاگو رہتی ہیں۔ پاس ورڈ اور ٹوکن خفیہ رکھیں۔",
       "saved": "ایجنٹ محفوظ ہو گیا۔ تبدیلیاں مستقبل کے موڑوں پر لاگو ہوں گی۔",
       "duplicate": "نقل شدہ",
       "archive": "آرکائیو",
@@ -28001,7 +28655,7 @@
       "nav.activity": "سرگرمی",
       "nav.settings": "ترتیبات",
       "chat.title": "چیٹ",
-      "chat.placeholder": "سوال پوچھیں، لکھیں، تجزیہ کریں یا منصوبہ بنائیں…",
+      "chat.placeholder": "سوال پوچھیں، لکھیں، تجزیہ کریں یا منصوبہ بنائیں",
       "chat.send": "بھیجیں",
       "chat.stop": "روکیں",
       "chat.selectModel": "ماڈل منتخب کریں",
@@ -28315,6 +28969,7 @@
       "additionalSites": "اضافی سائٹس",
       "additionalSitesHint": "اختیاری: وسائل کی سائٹس سمیت ہر سطر میں ایک HTTPS سائٹ۔ راستے، استفسار یا لاگ ان معلومات کے بغیر زیادہ سے زیادہ 15 اضافی سائٹس۔",
       "invalidScope": "راستے، استفسار یا لاگ ان معلومات کے بغیر زیادہ سے زیادہ 15 مختلف عوامی HTTPS سائٹس درج کریں۔",
+      "rememberSites": "میرے اکاؤنٹ اور ورک اسپیس کے لیے یہ سائٹس اور پالیسی زیادہ سے زیادہ ایک گھنٹے تک یاد رکھیں۔ روکنے، آلہ لاک کرنے یا ایپ بند کرنے سے اجازت ختم ہو جاتی ہے۔",
       "workspaceConsent": "یہ کام درج شدہ سائٹس پر زیادہ سے زیادہ 8 الگ ٹیب استعمال کر سکتا ہے۔ منتخب منظوری کی پالیسی لاگو ہوتی ہے۔ ذاتی پروفائل اور محفوظ لاگ ان استعمال نہیں ہوتے۔ رسائی دس منٹ رہتی ہے۔ کسی بھی وقت روکیں۔",
       "scopeChanged": "رضامندی کے دوران سروس، اکاؤنٹ یا براؤزر کا دائرہ بدل گیا۔ دائرہ دیکھ کر دوبارہ کوشش کریں۔",
       "scopeUnsupported": "اضافی سائٹس کی اجازت کے لیے OffGrid سروس اپ ڈیٹ کریں۔ کوئی براؤزر شروع نہیں ہوا۔",
@@ -28422,7 +29077,7 @@
       "Local folder": "مقامی فولڈر",
       "Command running (shell reported)": "کمانڈ چل رہی ہے (شیل کی اطلاع کے مطابق)",
       "Session open": "سیشن کھلا ہے",
-      "Choose a local folder…": "مقامی فولڈر منتخب کریں…",
+      "Starting terminal…": "ٹرمینل شروع ہو رہا ہے…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "اس ورژن میں مقامی ٹرمینل رن ٹائم دستیاب نہیں۔ چیٹ اور معلوماتی ذخیرہ اب بھی دستیاب ہیں۔",
       "Inspect shell-reported commands or selected output": "شیل کی بتائی ہوئی کمانڈز یا منتخب آؤٹ پٹ کا جائزہ لیں",
       "Commands": "کمانڈز",
@@ -28653,7 +29308,9 @@
       "activity": "ایجنٹ کی سرگرمی",
       "inspect": "کام کا معائنہ کریں",
       "details": "سرگرمی کی تفصیلات",
-      "uncertain": "ایک کارروائی بھیجی گئی تھی، لیکن اس کا نتیجہ تصدیق شدہ نہیں ہے۔ اسے خودکار طور پر دہرایا نہیں جائے گا۔",
+      "uncertain": "میں نتیجے کی تصدیق نہیں کر سکا۔ یہ کارروائی خود بخود نہیں دہرائی جائے گی۔",
+      "openUnconfirmed": "میں تصدیق نہیں کر سکا کہ {app} کھلا یا نہیں۔",
+      "focusUnconfirmed": "جب میں نے جانچ کی تو {app} کھلا تھا۔ میں تصدیق نہیں کر سکا کہ اس کی ونڈو سامنے آئی یا نہیں۔",
       "manualReport": "آپ نے جو دیکھا اس کی رپورٹ کریں",
       "reportHint": "پہلے متاثرہ ایپلیکیشن کا معائنہ کریں۔ آپ کی رپورٹ ایک انسانی مشاہدے کے طور پر ریکارڈ کی جاتی ہے، نہ کہ آزاد تصدیق کے طور پر۔ یہ کارروائی کو دہراتی نہیں ہے۔",
       "recordReport": "مشاہدہ ریکارڈ کریں",
@@ -28782,7 +29439,7 @@
       "2": "پہلے معلوماتی ذخیرہ سیٹ اپ کریں، پھر اس محفوظ شدہ فائل پر واپس آئیں۔ آپ کی گفتگو اور مسودہ یہاں رہے گا۔"
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "کیا آپ اس گفتگو اور اس کے مقامی مسودوں کو حذف کرنا چاہتے ہیں؟ اسے واپس نہیں کیا جا سکتا۔ محفوظ کام کے ریکارڈ اور بیک اپ رکھے جاتے ہیں۔"
+      "": "”{name}“ کو حذف کرنے سے یہ چیٹ اور اس کے مسودے مستقل طور پر مٹ جائیں گے۔ محفوظ کام اور بیک اپ برقرار رہیں گے۔"
     },
     "i18n/interaction:inline1": {
       "adminOnly": "منتظم کے رسائی کی ضرورت ہے",
@@ -29087,7 +29744,7 @@
       "2": "صرف منتخب شدہ ونڈو",
       "3": "ڈیسک ٹاپ رسائی کی اجازت دیں",
       "4": "ڈیسک ٹاپ ڈائیلاگ میں ایک بار منظور کریں۔ OffGrid خود کھولے گا اور معاون ایپلی کیشنز پر سوئچ کرے گا۔",
-      "5": "ڈیسک ٹاپ رسائی کا جائزہ لیا جا رہا ہے…"
+      "5": "ڈیسک ٹاپ رسائی کا جائزہ لیا جا رہا ہے"
     },
     "i18n/task-evidence:labels": {
       "0": "نتیجہ جانچیں",
@@ -29779,7 +30436,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "چیٹ کے لیے اپنی ہدایات",
-      "hint": "یہ اگلے پیغام سے لاگو ہوں گی، ایجنٹ کے ساتھ چیٹ میں بھی۔ طے شدہ ہدایات کے لیے یہ خانہ خالی کریں۔",
+      "hint": "جب کوئی ایجنٹ منتخب نہ ہو تو تحریری اور صوتی گفتگو میں یہ ہدایات استعمال ہوتی ہیں۔ ہر ایجنٹ اپنی ہدایات استعمال کرتا ہے۔",
       "sampling": "سیمپلنگ",
       "temperature": "درجۂ حرارت",
       "defaults": "طے شدہ",
@@ -29831,9 +30488,55 @@
       "recent": "ہوم پر حالیہ چیٹس دکھائیں",
       "expanded": "فوری ونڈو ہمیشہ پھیلی ہوئی کھولیں",
       "modifier": "بھیجنے کے لیے Ctrl+Enter یا ⌘+Enter دبائیں"
+    },
+    "i18n/spoken-device:labels": {
+      "0": "ڈسک پر محفوظ ہو گیا",
+      "1": "ایڈیٹر میں دوبارہ کھول کر جانچ لیا گیا",
+      "2": "ایڈیٹر میں دوبارہ کھلنے کی تصدیق نہیں ہوئی",
+      "3": "دستیاب نہیں",
+      "4": "آپ کی مراد کون سا ہے؟",
+      "5": "کسی ایک گھنٹے میں بارش کا سب سے زیادہ امکان",
+      "6": "جزوی پیش گوئی",
+      "7": "بازار بند ہونے پر",
+      "8": "پچھلا اختتامی بھاؤ",
+      "9": "جانچ کا وقت",
+      "10": "کھول دیا گیا",
+      "11": "ایڈیٹر میں دوبارہ کھولنے کی سہولت دستیاب نہیں",
+      "12": "ایڈیٹر میں کھولنے کی درخواست بھیج دی گئی"
+    },
+    "i18n/chat-conflict:chatConflict": {
+      "": "آپ کا مسودہ موجود ہے۔ تازہ ترین گفتگو دیکھیں اور اسے دوبارہ بھیجیں۔"
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "ایک کام کے نتیجے کی تصدیق نہیں ہوئی۔ اس کا ریکارڈ سرگرمی میں رہے گا۔",
+      "stopping": "ایک کام ابھی روکا جا رہا ہے۔ آپ اسے سرگرمی میں رکھ سکتے ہیں۔",
+      "deleteRetain": "چیٹ حذف کریں اور کام رکھیں",
+      "pendingTurn": "زیر التوا درخواست مکمل کرنے یا روکنے کے لیے یہ چیٹ کھولیں۔",
+      "openChat": "چیٹ کھولیں",
+      "active": "انتخاب کریں کہ جاری کام کا کیا کرنا ہے۔",
+      "retain": "کام سرگرمی میں رکھیں",
+      "failed": "یہ گفتگو حذف نہیں ہو سکی۔ دوبارہ کوشش کریں۔",
+      "deleted": "گفتگو حذف ہو گئی۔"
     }
   },
   "fa": {
+    "i18n/composer-access:copy": {
+      "busy": "یک کار در حال استفاده از رایانه است.",
+      "granted": "مجاز",
+      "nextTasks": "برای کارهای جدید",
+      "reviewing": "در حال بررسی",
+      "taskGranted": "دسترسی برای این کار داده شده است",
+      "fullHelp": "اقدام‌های پشتیبانی‌شده را در محدودهٔ تأییدشده بدون پرسیدن در هر بار اجرا کن.",
+      "question": "OffGrid چگونه اقدام‌ها را تأیید کند؟",
+      "scope": "برای دسترسی به فایل‌ها پوشه‌ای انتخاب کنید. مرورگر مدیریت‌شده از سایت‌های تأییدشده استفاده می‌کند. دستگاه شما نیز ممکن است اجازه بخواهد.",
+      "sites": "سایت‌های تأییدشدهٔ مرورگر"
+    },
+    "i18n/computer-experience:browserSourceText": {
+      "source": "صفحه‌ای که OffGrid خواند",
+      "blocked": "سایت‌های مسدودشده در این نشست",
+      "hint": "اگر اطلاعاتی در صفحه نیست، نشست تازه‌ای در مرورگر آغاز کنید و سایت‌های مورد نیاز را در بخش سایت‌های اضافی وارد کنید.",
+      "forecast": "افزودن داده‌های پیش‌بینی از"
+    },
     "i18n/document-evidence:limited": {
       "": "بخشی از محتوای سند تفسیر نشده است. پیش از کامل دانستن پاسخ، منبع را بررسی کنید."
     },
@@ -29877,7 +30580,7 @@
       "introduction": "عامل‌های قابل استفاده مجدد را در اینجا پیکربندی کنید. با آن‌ها در گفتگو صحبت و کار کنید.",
       "edit": "ویرایش عامل",
       "empty": "برای کارهایی که اغلب انجام می‌دهید، یک عامل ایجاد کنید.",
-      "instructionHint": "نقش و نحوه عملکرد آن را توصیف کنید. دستورالعمل‌ها نمی‌توانند محدودیت‌های دسترسی را لغو کنند. رمز عبور یا توکن را در اینجا قرار ندهید.",
+      "instructionHint": "عامل از نام نمایه‌اش استفاده می‌کند، مگر اینکه اینجا نام دیگری به آن بدهید. محدودیت‌های دسترسی همچنان برقرارند. گذرواژه‌ها و توکن‌ها را محرمانه نگه دارید.",
       "saved": "عامل ذخیره شد. تغییرات در دورهای بعدی اعمال می‌شود.",
       "duplicate": "تکراری",
       "archive": "بایگانی",
@@ -30132,7 +30835,7 @@
       "nav.activity": "فعالیت",
       "nav.settings": "تنظیمات",
       "chat.title": "گفتگو",
-      "chat.placeholder": "بپرسید، بنویسید، تحلیل کنید یا برنامه‌ریزی کنید…",
+      "chat.placeholder": "بپرسید، بنویسید، تحلیل کنید یا برنامه‌ریزی کنید",
       "chat.send": "ارسال",
       "chat.stop": "توقف",
       "chat.selectModel": "انتخاب مدل",
@@ -30446,6 +31149,7 @@
       "additionalSites": "سایت‌های اضافی",
       "additionalSitesHint": "اختیاری: در هر خط یک سایت HTTPS، شامل سایت‌های منابع. حداکثر 15 سایت اضافی، بدون مسیر، پرس‌وجو یا اطلاعات ورود.",
       "invalidScope": "حداکثر 15 سایت عمومی HTTPS متفاوت، بدون مسیر، پرس‌وجو یا اطلاعات ورود وارد کنید.",
+      "rememberSites": "این سایت‌ها و این سیاست برای حساب و فضای کاری من حداکثر یک ساعت به خاطر سپرده شوند. توقف، قفل کردن دستگاه یا خروج، این مجوز را لغو می‌کند.",
       "workspaceConsent": "این کار می‌تواند حداکثر 8 زبانهٔ جداگانه در سایت‌های فهرست‌شده استفاده کند. خط‌مشی تأیید انتخاب‌شده اعمال می‌شود. نمایه‌های شخصی و ورودهای ذخیره‌شده استفاده نمی‌شوند. دسترسی ده دقیقه برقرار است. هر زمان می‌توانید متوقف کنید.",
       "scopeChanged": "هنگام تأیید، سرویس، حساب یا محدودهٔ مرورگر تغییر کرد. محدوده را بررسی و دوباره تلاش کنید.",
       "scopeUnsupported": "برای اجازهٔ سایت‌های اضافی، سرویس OffGrid را به‌روزرسانی کنید. مرورگری شروع نشده است.",
@@ -30553,7 +31257,7 @@
       "Local folder": "پوشهٔ محلی",
       "Command running (shell reported)": "فرمان در حال اجراست (طبق گزارش پوسته)",
       "Session open": "نشست باز است",
-      "Choose a local folder…": "پوشهٔ محلی را انتخاب کنید…",
+      "Starting terminal…": "در حال راه‌اندازی پایانه…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "محیط اجرای بومی پایانه در این نسخه در دسترس نیست. گفتگو و پایگاه دانش همچنان قابل استفاده‌اند.",
       "Inspect shell-reported commands or selected output": "بررسی فرمان‌های گزارش‌شده توسط پوسته یا خروجی انتخاب‌شده",
       "Commands": "فرمان‌ها",
@@ -30784,7 +31488,9 @@
       "activity": "فعالیت عامل",
       "inspect": "بررسی کار",
       "details": "جزئیات فعالیت",
-      "uncertain": "عملیات ارسال شد، اما نتیجه آن تأیید نشده است. به طور خودکار تکرار نخواهد شد.",
+      "uncertain": "نتوانستم نتیجه را تأیید کنم. این کار را خودکار تکرار نمی‌کنم.",
+      "openUnconfirmed": "نتوانستم تأیید کنم که {app} باز شده است.",
+      "focusUnconfirmed": "هنگام بررسی، {app} باز بود. نتوانستم تأیید کنم که پنجره‌اش به جلو آمده است.",
       "manualReport": "آنچه مشاهده کردید را گزارش دهید",
       "reportHint": "ابتدا برنامه تحت تأثیر را بررسی کنید. گزارش شما به عنوان مشاهده انسانی ثبت می‌شود، نه تأیید مستقل. این عملیات را تکرار نمی‌کند.",
       "recordReport": "مشاهده را ثبت کنید",
@@ -30925,7 +31631,7 @@
       "2": "ابتدا پایگاه دانش را تنظیم کنید، سپس به این فایل ذخیره شده بازگردید. گفتگو و پیش‌نویس شما در اینجا باقی خواهد ماند."
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "این گفتگو و پیش‌نویس‌های محلی آن را حذف کنید؟ این قابل بازگشت نیست. سوابق کار ذخیره شده و پشتیبان‌ها حفظ می‌شوند."
+      "": "با حذف «{name}»، گفتگو و پیش‌نویس‌های آن برای همیشه پاک می‌شوند. کارهای ذخیره‌شده و نسخه‌های پشتیبان باقی می‌مانند."
     },
     "i18n/interaction:inline1": {
       "adminOnly": "دسترسی مدیر مورد نیاز است",
@@ -31237,7 +31943,7 @@
       "2": "فقط پنجره انتخاب شده",
       "3": "اجازه دسترسی به دسکتاپ را بدهید",
       "4": "یک بار در دیالوگ دسکتاپ تأیید کنید. OffGrid به طور خودکار باز شده و برنامه‌های پشتیبانی شده را تغییر می‌دهد.",
-      "5": "در حال بررسی دسترسی دسکتاپ..."
+      "5": "در حال بررسی دسترسی دسکتاپ"
     },
     "i18n/task-evidence:labels": {
       "0": "بررسی‌های نتیجه",
@@ -31910,7 +32616,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "دستورهای سفارشی چت",
-      "hint": "از پیام بعدی، حتی در گفت‌وگو با عامل، اعمال می‌شود. برای استفاده از پیش‌فرض این کادر را خالی کنید.",
+      "hint": "وقتی هیچ عاملی انتخاب نشده، این دستورها در گفت‌وگوی متنی و صوتی استفاده می‌شوند. هر عامل از دستورهای خودش استفاده می‌کند.",
       "sampling": "نمونه‌گیری",
       "temperature": "دما",
       "defaults": "پیش‌فرض",
@@ -31962,9 +32668,55 @@
       "recent": "نمایش گفت‌وگوهای اخیر در صفحهٔ اصلی",
       "expanded": "پنجرهٔ سریع همیشه به‌شکل گسترده باز شود",
       "modifier": "برای ارسال، Ctrl+Enter یا ⌘+Enter را بزنید"
+    },
+    "i18n/spoken-device:labels": {
+      "0": "روی دیسک ذخیره شد",
+      "1": "در ویرایشگر دوباره باز و بررسی شد",
+      "2": "باز شدن دوباره در ویرایشگر تأیید نشد",
+      "3": "در دسترس نیست",
+      "4": "منظورتان کدام است؟",
+      "5": "بیشترین احتمال ساعتی بارش",
+      "6": "پیش‌بینی ناقص",
+      "7": "پایان معاملات",
+      "8": "قیمت پایانی پیشین",
+      "9": "زمان بررسی",
+      "10": "باز شد",
+      "11": "باز کردن دوباره در ویرایشگر ممکن نیست",
+      "12": "درخواست باز کردن به ویرایشگر فرستاده شد"
+    },
+    "i18n/chat-conflict:chatConflict": {
+      "": "پیش‌نویس شما هنوز اینجاست. آخرین پیام‌ها را بررسی کنید و دوباره بفرستید."
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "نتیجهٔ یک کار تأیید نشده است. سابقهٔ آن در فعالیت‌ها می‌ماند.",
+      "stopping": "توقف یک کار هنوز تمام نشده است. می‌توانید آن را در فعالیت‌ها نگه دارید.",
+      "deleteRetain": "حذف گفتگو و نگه‌داشتن کار",
+      "pendingTurn": "این گفتگو را باز کنید تا درخواست در انتظار را تکمیل یا متوقف کنید.",
+      "openChat": "باز کردن گفتگو",
+      "active": "انتخاب کنید با کار در حال اجرا چه شود.",
+      "retain": "نگه‌داشتن کار در فعالیت‌ها",
+      "failed": "این گفتگو حذف نشد. دوباره تلاش کنید.",
+      "deleted": "گفتگو حذف شد."
     }
   },
   "he": {
+    "i18n/composer-access:copy": {
+      "busy": "משימה משתמשת במחשב.",
+      "granted": "הותר",
+      "nextTasks": "למשימות חדשות",
+      "reviewing": "בבדיקה",
+      "taskGranted": "ניתנה גישה למשימה זו",
+      "fullHelp": "לבצע פעולות נתמכות בתחום שאושר בלי לבקש אישור בכל פעם.",
+      "question": "כיצד OffGrid יאשר פעולות?",
+      "scope": "יש לבחור תיקייה לגישה לקבצים. הדפדפן המנוהל משתמש באתרים שאושרו. גם המכשיר עשוי לבקש הרשאה.",
+      "sites": "אתרים שאושרו בדפדפן"
+    },
+    "i18n/computer-experience:browserSourceText": {
+      "source": "הדף שנקרא על ידי OffGrid",
+      "blocked": "אתרים שנחסמו בהפעלת הדפדפן הזו",
+      "hint": "אם חסר מידע בדף, אפשר להתחיל הפעלה חדשה של הדפדפן ולהזין את האתרים הדרושים בשדה האתרים הנוספים.",
+      "forecast": "כלילת נתוני תחזית מהאתר"
+    },
     "i18n/document-evidence:limited": {
       "": "חלק מתוכן המסמך לא פורש. יש לבדוק את המקור לפני שמסתמכים על התשובה כתשובה מלאה."
     },
@@ -32008,7 +32760,7 @@
       "introduction": "הגדר סוכנים שניתנים לשימוש חוזר כאן. דבר ועבוד איתם בצ׳אט.",
       "edit": "ערוך סוכן",
       "empty": "צור סוכן לעבודה שאתה מבצע לעתים קרובות.",
-      "instructionHint": "תאר את התפקיד וכיצד הוא אמור לפעול. הנחיות אינן יכולות לבטל מגבלות גישה. אין להכניס סיסמאות או אסימונים כאן.",
+      "instructionHint": "הסוכן משתמש בשם הפרופיל שלו, אלא אם נותנים לו כאן שם אחר. מגבלות הגישה נשארות בתוקף. יש לשמור על סודיות הסיסמאות והאסימונים.",
       "saved": "הסוכן נשמר. שינויים יחולו על תורות עתידיות.",
       "duplicate": "העתק",
       "archive": "ארכיון",
@@ -32263,7 +33015,7 @@
       "nav.activity": "פעילות",
       "nav.settings": "הגדרות",
       "chat.title": "צ׳אט",
-      "chat.placeholder": "שאלו, כתבו, נתחו או תכננו…",
+      "chat.placeholder": "שאלו, כתבו, נתחו או תכננו",
       "chat.send": "שליחה",
       "chat.stop": "עצירה",
       "chat.selectModel": "בחירת מודל",
@@ -32577,6 +33329,7 @@
       "additionalSites": "אתרים נוספים",
       "additionalSitesHint": "רשות: אתר HTTPS אחד בכל שורה, כולל אתרי משאבים. עד 15 אתרים נוספים, ללא נתיבים, שאילתות או פרטי התחברות.",
       "invalidScope": "יש להזין עד 15 אתרי HTTPS ציבוריים שונים ללא נתיבים, שאילתות או פרטי התחברות.",
+      "rememberSites": "לזכור את האתרים והמדיניות האלה לחשבון ולמרחב העבודה שלי למשך שעה לכל היותר. עצירה, נעילת המכשיר או יציאה מבטלות את ההרשאה.",
       "workspaceConsent": "המשימה יכולה להשתמש בעד 8 לשוניות נפרדות באתרים הרשומים. מדיניות האישור שנבחרה חלה. אין שימוש בפרופילים אישיים או בהתחברויות שמורות. הגישה נמשכת עשר דקות. אפשר לעצור בכל עת.",
       "scopeChanged": "השירות, החשבון או היקף הדפדפן השתנו בזמן האישור. יש לבדוק את ההיקף ולנסות שוב.",
       "scopeUnsupported": "יש לעדכן את שירות OffGrid כדי לאפשר אתרים נוספים. לא הופעל דפדפן.",
@@ -32684,7 +33437,7 @@
       "Local folder": "תיקייה מקומית",
       "Command running (shell reported)": "הפקודה פועלת (לפי דיווח המעטפת)",
       "Session open": "ההפעלה פתוחה",
-      "Choose a local folder…": "בחרו תיקייה מקומית…",
+      "Starting terminal…": "המסוף מופעל…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "סביבת הריצה המקומית של המסוף אינה זמינה בגרסה זו. הצ׳אט ומאגר הידע עדיין זמינים.",
       "Inspect shell-reported commands or selected output": "בדיקת פקודות שדווחו על ידי המעטפת או פלט שנבחר",
       "Commands": "פקודות",
@@ -32856,7 +33609,9 @@
       "activity": "פעילות סוכן",
       "inspect": "בדוק עבודה",
       "details": "פרטי פעילות",
-      "uncertain": "נשלחה פעולה, אך תוצאתה אינה מאושרת. היא לא תחזור על עצמה אוטומטית.",
+      "uncertain": "לא הצלחתי לאמת את התוצאה. הפעולה לא תחזור על עצמה אוטומטית.",
+      "openUnconfirmed": "לא הצלחתי לאמת אם היישום {app} נפתח.",
+      "focusUnconfirmed": "כשבדקתי, היישום {app} היה פתוח. לא הצלחתי לאמת אם החלון שלו עבר לחזית.",
       "manualReport": "דווח על מה שצפית",
       "reportHint": "בדוק תחילה את היישום המושפע. הדיווח שלך מתועד כהתבוננות אנושית, ולא כאימות עצמאי. פעולה זו אינה חוזרת על עצמה.",
       "recordReport": "תעד תצפית",
@@ -33044,7 +33799,7 @@
       "2": "הגדר מאגר ידע תחילה, ולאחר מכן חזור לקובץ שמור זה. השיחה והטיוטה שלך יישארו כאן."
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "מחק שיחה זו וטיוטות מקומיות שלה? פעולה זו אינה ניתנת להשבה. רשומות עבודה שמורות וגיבויים נשמרים."
+      "": "מחיקת ״{name}״ תסיר לצמיתות את השיחה ואת הטיוטות שלה. עבודות שמורות וגיבויים יישמרו."
     },
     "i18n/draft-recovery:missingConversationText": {
       "": "שיחה זו אינה זמינה עוד. הטיוטה שלה נשמרת. רענן היסטוריה או בחר צ׳אט חדש; שום דבר לא יישלח מחדש."
@@ -33361,7 +34116,7 @@
       "2": "חלון נבחר בלבד",
       "3": "אפשר גישה למחשב שולחני",
       "4": "אשר פעם אחת בדו-שיח שולחן העבודה. OffGrid ייפתח ויעביר אוטומטית ליישומים נתמכים.",
-      "5": "בדיקת גישה לשולחן העבודה..."
+      "5": "בדיקת גישה לשולחן העבודה"
     },
     "i18n/task-evidence:labels": {
       "0": "בדיקות תוצאה",
@@ -34041,7 +34796,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "הנחיות מותאמות אישית לצ׳אט",
-      "hint": "ההנחיות יחולו מההודעה הבאה, גם בשיחות עם סוכן. כדי להשתמש בברירת המחדל יש להשאיר את השדה ריק.",
+      "hint": "ההנחיות האלה חלות בצ׳אט כתוב וקולי כשלא נבחר סוכן. לכל סוכן יש הנחיות משלו.",
       "sampling": "דגימה",
       "temperature": "טמפרטורה",
       "defaults": "ברירת מחדל",
@@ -34093,9 +34848,55 @@
       "recent": "הצגת שיחות אחרונות בדף הבית",
       "expanded": "פתיחת החלון המהיר תמיד במצב מורחב",
       "modifier": "לשליחה יש ללחוץ על Ctrl+Enter או ⌘+Enter"
+    },
+    "i18n/spoken-device:labels": {
+      "0": "נשמר בדיסק",
+      "1": "הקובץ נפתח מחדש ונבדק בעורך",
+      "2": "פתיחה מחדש בעורך לא אומתה",
+      "3": "לא זמין",
+      "4": "לאיזו אפשרות התכוונת?",
+      "5": "ההסתברות השעתית הגבוהה ביותר לגשם",
+      "6": "תחזית חלקית",
+      "7": "סגירת המסחר",
+      "8": "שער הסגירה הקודם",
+      "9": "זמן הבדיקה",
+      "10": "נפתח",
+      "11": "פתיחה מחדש בעורך אינה זמינה",
+      "12": "נשלחה בקשת פתיחה לעורך"
+    },
+    "i18n/chat-conflict:chatConflict": {
+      "": "הטיוטה עדיין כאן. כדאי לבדוק את ההודעות האחרונות ולשלוח אותה שוב."
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "התוצאה של משימה לא אושרה. הרשומה שלה תישאר בפעילות.",
+      "stopping": "עצירת המשימה עדיין מתבצעת. אפשר לשמור אותה בפעילות.",
+      "deleteRetain": "מחיקת הצ׳אט ושמירת העבודה",
+      "pendingTurn": "יש לפתוח את הצ׳אט כדי להשלים או לעצור את הבקשה הממתינה.",
+      "openChat": "פתיחת הצ׳אט",
+      "active": "יש לבחור מה לעשות עם העבודה הפעילה.",
+      "retain": "שמירת העבודה בפעילות",
+      "failed": "לא ניתן היה למחוק את השיחה. אפשר לנסות שוב.",
+      "deleted": "השיחה נמחקה."
     }
   },
   "id": {
+    "i18n/composer-access:copy": {
+      "busy": "Sebuah tugas sedang menggunakan komputer.",
+      "granted": "Diizinkan",
+      "nextTasks": "Untuk tugas baru",
+      "reviewing": "Meninjau",
+      "taskGranted": "Akses diberikan untuk tugas ini",
+      "fullHelp": "Jalankan tindakan yang didukung dalam lingkup yang disetujui tanpa bertanya setiap kali.",
+      "question": "Bagaimana OffGrid menyetujui tindakan?",
+      "scope": "Pilih folder untuk mengakses file. Browser terkelola menggunakan situs yang disetujui. Perangkat Anda juga dapat meminta izin.",
+      "sites": "Situs browser yang disetujui"
+    },
+    "i18n/computer-experience:browserSourceText": {
+      "source": "Halaman yang dibaca OffGrid",
+      "blocked": "Situs yang diblokir dalam sesi ini",
+      "hint": "Jika ada informasi yang tidak muncul, mulai sesi peramban baru dan masukkan situs yang Anda perlukan di bagian Situs tambahan.",
+      "forecast": "Sertakan data prakiraan dari"
+    },
     "i18n/document-evidence:limited": {
       "": "Sebagian isi dokumen belum ditafsirkan. Periksa sumber sebelum menganggap jawaban sudah lengkap."
     },
@@ -34139,7 +34940,7 @@
       "introduction": "Konfigurasikan agen yang dapat digunakan kembali di sini. Berbicaralah dan bekerja dengan mereka di Percakapan.",
       "edit": "Edit agen",
       "empty": "Buat agen untuk pekerjaan yang sering Anda lakukan.",
-      "instructionHint": "Jelaskan peran dan cara kerjanya. Instruksi tidak dapat menimpa batasan akses. Jangan masukkan kata sandi atau token di sini.",
+      "instructionHint": "Agen menggunakan nama profilnya kecuali Anda memberinya nama lain di sini. Batas akses tetap berlaku. Jaga kerahasiaan kata sandi dan token.",
       "saved": "Agen tersimpan. Perubahan berlaku untuk giliran mendatang.",
       "duplicate": "Duplikat",
       "archive": "Arsipkan",
@@ -34394,7 +35195,7 @@
       "nav.activity": "Aktivitas",
       "nav.settings": "Pengaturan",
       "chat.title": "Percakapan",
-      "chat.placeholder": "Tanyakan, tulis, analisis, atau rencanakan…",
+      "chat.placeholder": "Tanyakan, tulis, analisis, atau rencanakan",
       "chat.send": "Kirim",
       "chat.stop": "Hentikan",
       "chat.selectModel": "Pilih model",
@@ -34708,6 +35509,7 @@
       "additionalSites": "Situs tambahan",
       "additionalSitesHint": "Opsional: satu situs HTTPS per baris, termasuk situs sumber daya. Hingga 15 situs tambahan, tanpa jalur, kueri, atau kredensial masuk.",
       "invalidScope": "Masukkan hingga 15 situs HTTPS publik yang berbeda tanpa jalur, kueri, atau kredensial masuk.",
+      "rememberSites": "Ingat situs dan kebijakan ini untuk akun serta ruang kerja saya hingga satu jam. Berhenti, mengunci perangkat, atau keluar akan menghapus izin.",
       "workspaceConsent": "Tugas ini dapat memakai hingga 8 tab terpisah di situs yang tercantum. Kebijakan persetujuan yang dipilih berlaku. Profil pribadi dan login tersimpan tidak digunakan. Akses berlangsung sepuluh menit. Hentikan kapan saja.",
       "scopeChanged": "Layanan, akun, atau cakupan browser berubah selama persetujuan. Periksa cakupan dan coba lagi.",
       "scopeUnsupported": "Perbarui layanan OffGrid untuk mengizinkan situs tambahan. Tidak ada browser yang dimulai.",
@@ -34815,7 +35617,7 @@
       "Local folder": "Folder lokal",
       "Command running (shell reported)": "Perintah berjalan (dilaporkan shell)",
       "Session open": "Sesi terbuka",
-      "Choose a local folder…": "Pilih folder lokal…",
+      "Starting terminal…": "Memulai terminal…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "Runtime terminal native tidak tersedia dalam versi ini. Percakapan dan Pengetahuan tetap tersedia.",
       "Inspect shell-reported commands or selected output": "Periksa perintah yang dilaporkan shell atau keluaran yang dipilih",
       "Commands": "Perintah",
@@ -35046,7 +35848,9 @@
       "activity": "Aktivitas Agen",
       "inspect": "Periksa pekerjaan",
       "details": "Detail aktivitas",
-      "uncertain": "Sebuah tindakan telah dikirim, tetapi hasilnya belum dikonfirmasi. Tindakan ini tidak akan diulang secara otomatis.",
+      "uncertain": "Saya tidak dapat memastikan hasilnya. Tindakan ini tidak akan diulangi secara otomatis.",
+      "openUnconfirmed": "Saya tidak dapat memastikan apakah {app} terbuka.",
+      "focusUnconfirmed": "Saat saya periksa, {app} sudah terbuka. Saya tidak dapat memastikan apakah jendelanya tampil di depan.",
       "manualReport": "Laporkan apa yang Anda amati",
       "reportHint": "Periksa aplikasi yang terpengaruh terlebih dahulu. Laporan Anda dicatat sebagai pengamatan manusia, bukan verifikasi independen. Ini tidak mengulangi tindakan.",
       "recordReport": "Catat pengamatan",
@@ -35187,7 +35991,7 @@
       "2": "Atur Pengetahuan terlebih dahulu, lalu kembali ke berkas tersimpan ini. Percakapan dan draf Anda akan tetap di sini."
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "Hapus percakapan ini dan draf lokalnya? Ini tidak dapat dibatalkan. Catatan pekerjaan tersimpan dan cadangan akan disimpan."
+      "": "Menghapus “{name}” akan menghapus obrolan ini dan drafnya secara permanen. Pekerjaan yang tersimpan dan cadangan tetap disimpan."
     },
     "i18n/interaction:inline1": {
       "adminOnly": "Akses administrator diperlukan",
@@ -35499,7 +36303,7 @@
       "2": "Hanya jendela yang dipilih",
       "3": "Izinkan akses desktop",
       "4": "Setujui sekali di dialog desktop. OffGrid akan terbuka dan beralih aplikasi yang didukung sendiri.",
-      "5": "Meninjau akses desktop…"
+      "5": "Meninjau akses desktop"
     },
     "i18n/task-evidence:labels": {
       "0": "Pemeriksaan hasil",
@@ -36172,7 +36976,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "Petunjuk khusus obrolan",
-      "hint": "Berlaku mulai pesan berikutnya, termasuk dalam obrolan dengan agen. Kosongkan kolom ini untuk memakai pengaturan bawaan.",
+      "hint": "Petunjuk ini berlaku untuk percakapan teks dan suara saat tidak ada agen yang dipilih. Setiap agen menggunakan petunjuknya sendiri.",
       "sampling": "Pengambilan sampel",
       "temperature": "Suhu",
       "defaults": "Bawaan",
@@ -36224,9 +37028,55 @@
       "recent": "Tampilkan obrolan terbaru di Beranda",
       "expanded": "Selalu buka Jendela Cepat dalam tampilan luas",
       "modifier": "Ctrl+Enter atau ⌘+Enter untuk mengirim"
+    },
+    "i18n/spoken-device:labels": {
+      "0": "Disimpan ke disk",
+      "1": "Dibuka kembali dan diperiksa di editor",
+      "2": "Pembukaan kembali di editor belum terkonfirmasi",
+      "3": "Tidak tersedia",
+      "4": "Yang mana?",
+      "5": "Peluang hujan tertinggi per jam",
+      "6": "Prakiraan sebagian",
+      "7": "Penutupan pasar",
+      "8": "Harga penutupan sebelumnya",
+      "9": "Waktu pemeriksaan",
+      "10": "Dibuka",
+      "11": "Pembukaan kembali di editor tidak tersedia",
+      "12": "Permintaan untuk membuka file telah dikirim ke editor"
+    },
+    "i18n/chat-conflict:chatConflict": {
+      "": "Draf Anda masih ada. Tinjau percakapan terbaru dan kirim kembali."
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "Hasil tugas belum terkonfirmasi. Catatannya akan tetap ada di Aktivitas.",
+      "stopping": "Tugas masih dalam proses berhenti. Anda dapat menyimpannya di Aktivitas.",
+      "deleteRetain": "Hapus obrolan dan simpan pekerjaan",
+      "pendingTurn": "Buka obrolan ini untuk menyelesaikan atau menghentikan permintaan yang tertunda.",
+      "openChat": "Buka obrolan",
+      "active": "Pilih tindakan untuk pekerjaan yang sedang berjalan.",
+      "retain": "Simpan pekerjaan di Aktivitas",
+      "failed": "Percakapan ini tidak dapat dihapus. Coba lagi.",
+      "deleted": "Percakapan dihapus."
     }
   },
   "vi": {
+    "i18n/composer-access:copy": {
+      "busy": "Một tác vụ đang sử dụng máy tính.",
+      "granted": "Đã cấp quyền",
+      "nextTasks": "Cho tác vụ mới",
+      "reviewing": "Đang xét duyệt",
+      "taskGranted": "Đã cấp quyền truy cập cho tác vụ này",
+      "fullHelp": "Thực hiện các thao tác được hỗ trợ trong phạm vi đã duyệt mà không hỏi lại mỗi lần.",
+      "question": "OffGrid nên phê duyệt thao tác như thế nào?",
+      "scope": "Chọn thư mục để truy cập tệp. Trình duyệt được quản lý dùng các trang web đã phê duyệt. Thiết bị cũng có thể yêu cầu quyền.",
+      "sites": "Trang web đã phê duyệt cho trình duyệt"
+    },
+    "i18n/computer-experience:browserSourceText": {
+      "source": "Trang OffGrid đã đọc",
+      "blocked": "Các trang web bị chặn trong phiên này",
+      "hint": "Nếu trang thiếu thông tin, hãy bắt đầu phiên trình duyệt mới và nhập các trang web cần thiết vào mục Trang web bổ sung.",
+      "forecast": "Bao gồm dữ liệu dự báo từ"
+    },
     "i18n/document-evidence:limited": {
       "": "Một phần nội dung tài liệu chưa được diễn giải. Hãy kiểm tra nguồn trước khi coi câu trả lời là đầy đủ."
     },
@@ -36270,7 +37120,7 @@
       "introduction": "Cấu hình các tác nhân có thể tái sử dụng tại đây. Trò chuyện và làm việc với chúng trong Trò chuyện.",
       "edit": "Chỉnh sửa tác nhân",
       "empty": "Tạo một tác nhân cho công việc bạn thường làm.",
-      "instructionHint": "Mô tả vai trò và cách nó nên hoạt động. Hướng dẫn không thể ghi đè giới hạn truy cập. Không đặt mật khẩu hoặc token ở đây.",
+      "instructionHint": "Tác nhân dùng tên trong hồ sơ trừ khi bạn đặt tên khác tại đây. Các giới hạn truy cập vẫn có hiệu lực. Hãy giữ bí mật mật khẩu và mã truy cập.",
       "saved": "Tác nhân đã được lưu. Các thay đổi áp dụng cho các lượt tiếp theo.",
       "duplicate": "Nhân bản",
       "archive": "Lưu trữ",
@@ -36525,7 +37375,7 @@
       "nav.activity": "Hoạt động",
       "nav.settings": "Cài đặt",
       "chat.title": "Trò chuyện",
-      "chat.placeholder": "Đặt câu hỏi, viết, phân tích hoặc lập kế hoạch…",
+      "chat.placeholder": "Đặt câu hỏi, viết, phân tích hoặc lập kế hoạch",
       "chat.send": "Gửi",
       "chat.stop": "Dừng",
       "chat.selectModel": "Chọn mô hình",
@@ -36839,6 +37689,7 @@
       "additionalSites": "Trang web bổ sung",
       "additionalSitesHint": "Không bắt buộc: mỗi dòng một trang HTTPS, gồm cả trang tài nguyên. Tối đa 15 trang bổ sung, không có đường dẫn, truy vấn hay thông tin đăng nhập.",
       "invalidScope": "Nhập tối đa 15 trang HTTPS công khai khác nhau, không có đường dẫn, truy vấn hay thông tin đăng nhập.",
+      "rememberSites": "Ghi nhớ các trang web và chính sách này cho tài khoản và không gian làm việc của tôi trong tối đa một giờ. Dừng, khóa thiết bị hoặc thoát sẽ xóa quyền này.",
       "workspaceConsent": "Tác vụ này có thể dùng tối đa 8 thẻ riêng trên các trang đã liệt kê. Chính sách phê duyệt đã chọn được áp dụng. Không sử dụng hồ sơ cá nhân hoặc thông tin đăng nhập đã lưu. Quyền truy cập kéo dài mười phút. Có thể dừng bất cứ lúc nào.",
       "scopeChanged": "Dịch vụ, tài khoản hoặc phạm vi trình duyệt đã thay đổi trong khi xác nhận. Kiểm tra phạm vi rồi thử lại.",
       "scopeUnsupported": "Cập nhật dịch vụ OffGrid để cho phép thêm trang web. Chưa khởi động trình duyệt nào.",
@@ -36946,7 +37797,7 @@
       "Local folder": "Thư mục cục bộ",
       "Command running (shell reported)": "Lệnh đang chạy (theo báo cáo của shell)",
       "Session open": "Phiên đang mở",
-      "Choose a local folder…": "Chọn thư mục cục bộ…",
+      "Starting terminal…": "Đang khởi động terminal…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "Môi trường chạy terminal gốc không có trong bản dựng này. Bạn vẫn có thể dùng Trò chuyện và Kho kiến thức.",
       "Inspect shell-reported commands or selected output": "Kiểm tra lệnh do shell báo cáo hoặc đầu ra đã chọn",
       "Commands": "Lệnh",
@@ -37177,7 +38028,9 @@
       "activity": "Hoạt động của Tác nhân",
       "inspect": "Kiểm tra công việc",
       "details": "Chi tiết hoạt động",
-      "uncertain": "Một hành động đã được gửi, nhưng kết quả của nó chưa được xác nhận. Nó sẽ không được lặp lại tự động.",
+      "uncertain": "Tôi chưa xác nhận được kết quả. Tôi sẽ không tự động lặp lại thao tác.",
+      "openUnconfirmed": "Tôi chưa xác nhận được {app} đã mở hay chưa.",
+      "focusUnconfirmed": "Khi tôi kiểm tra, {app} đang mở. Tôi chưa xác nhận được cửa sổ của ứng dụng đã chuyển lên phía trước hay chưa.",
       "manualReport": "Báo cáo những gì bạn quan sát được",
       "reportHint": "Hãy kiểm tra ứng dụng bị ảnh hưởng trước. Báo cáo của bạn được ghi lại là quan sát của con người, không phải xác minh độc lập. Điều này không lặp lại hành động.",
       "recordReport": "Ghi lại quan sát",
@@ -37318,7 +38171,7 @@
       "2": "Thiết lập Kho kiến thức trước, sau đó quay lại tệp đã lưu này. Cuộc trò chuyện và bản nháp của bạn sẽ ở đây."
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "Xóa cuộc trò chuyện này và các bản nháp cục bộ của nó? Thao tác này không thể hoàn tác. Các bản ghi công việc đã lưu và bản sao lưu sẽ được giữ lại."
+      "": "Xóa “{name}” sẽ xóa vĩnh viễn cuộc trò chuyện và các bản nháp. Công việc đã lưu và bản sao lưu vẫn được giữ lại."
     },
     "i18n/interaction:inline1": {
       "adminOnly": "Cần quyền quản trị viên",
@@ -37630,7 +38483,7 @@
       "2": "Chỉ cửa sổ đã chọn",
       "3": "Cho phép truy cập màn hình",
       "4": "Xác nhận một lần trong hộp thoại màn hình. OffGrid sẽ tự mở và chuyển đổi các ứng dụng được hỗ trợ.",
-      "5": "Đang xem xét quyền truy cập màn hình…"
+      "5": "Đang xem xét quyền truy cập màn hình"
     },
     "i18n/task-evidence:labels": {
       "0": "Kiểm tra kết quả",
@@ -38303,7 +39156,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "Chỉ dẫn trò chuyện tùy chỉnh",
-      "hint": "Áp dụng từ tin nhắn tiếp theo, kể cả khi trò chuyện với tác nhân. Để trống để dùng mặc định.",
+      "hint": "Các hướng dẫn này áp dụng cho cuộc trò chuyện bằng văn bản và giọng nói khi chưa chọn tác nhân. Mỗi tác nhân dùng hướng dẫn riêng.",
       "sampling": "Lấy mẫu",
       "temperature": "Nhiệt độ",
       "defaults": "Mặc định",
@@ -38355,9 +39208,55 @@
       "recent": "Hiện các cuộc trò chuyện gần đây trên Trang chủ",
       "expanded": "Luôn mở Cửa sổ nhanh ở dạng mở rộng",
       "modifier": "Nhấn Ctrl+Enter hoặc ⌘+Enter để gửi"
+    },
+    "i18n/spoken-device:labels": {
+      "0": "Đã lưu vào ổ đĩa",
+      "1": "Đã mở lại và kiểm tra trong trình soạn thảo",
+      "2": "Chưa xác nhận được việc mở lại trong trình soạn thảo",
+      "3": "Không có dữ liệu",
+      "4": "Bạn muốn chọn mục nào?",
+      "5": "Xác suất mưa theo giờ cao nhất",
+      "6": "Dự báo chưa đầy đủ",
+      "7": "Đóng cửa thị trường",
+      "8": "Giá đóng cửa trước đó",
+      "9": "Thời điểm kiểm tra",
+      "10": "Đã mở",
+      "11": "Không thể mở lại trong trình soạn thảo",
+      "12": "Đã yêu cầu trình soạn thảo mở tệp"
+    },
+    "i18n/chat-conflict:chatConflict": {
+      "": "Bản nháp của bạn vẫn còn. Hãy xem các tin nhắn mới nhất rồi gửi lại."
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "Kết quả của một tác vụ chưa được xác nhận. Bản ghi sẽ được giữ trong Hoạt động.",
+      "stopping": "Một tác vụ đang dừng. Bạn có thể giữ tác vụ trong Hoạt động.",
+      "deleteRetain": "Xóa cuộc trò chuyện và giữ công việc",
+      "pendingTurn": "Mở cuộc trò chuyện này để hoàn tất hoặc dừng yêu cầu đang chờ.",
+      "openChat": "Mở cuộc trò chuyện",
+      "active": "Chọn cách xử lý công việc đang chạy.",
+      "retain": "Giữ công việc trong Hoạt động",
+      "failed": "Không thể xóa cuộc trò chuyện này. Hãy thử lại.",
+      "deleted": "Đã xóa cuộc trò chuyện."
     }
   },
   "th": {
+    "i18n/composer-access:copy": {
+      "busy": "งานกำลังใช้คอมพิวเตอร์อยู่",
+      "granted": "อนุญาตแล้ว",
+      "nextTasks": "สำหรับงานใหม่",
+      "reviewing": "กำลังตรวจสอบ",
+      "taskGranted": "อนุญาตให้เข้าถึงสำหรับงานนี้แล้ว",
+      "fullHelp": "ทำงานที่รองรับภายในขอบเขตที่อนุมัติโดยไม่ต้องถามทุกครั้ง",
+      "question": "ต้องการให้ OffGrid อนุมัติการทำงานอย่างไร",
+      "scope": "เลือกโฟลเดอร์เพื่อเข้าถึงไฟล์ เบราว์เซอร์ที่มีการจัดการใช้เว็บไซต์ที่ได้รับอนุมัติ อุปกรณ์ของคุณอาจขอสิทธิ์เพิ่มเติม",
+      "sites": "เว็บไซต์ที่อนุมัติสำหรับเบราว์เซอร์"
+    },
+    "i18n/computer-experience:browserSourceText": {
+      "source": "หน้าที่ OffGrid อ่าน",
+      "blocked": "เว็บไซต์ที่ถูกบล็อกในเซสชันนี้",
+      "hint": "หากหน้าเว็บแสดงข้อมูลไม่ครบ ให้เริ่มเซสชันเบราว์เซอร์ใหม่ แล้วป้อนเว็บไซต์ที่จำเป็นในช่องเว็บไซต์เพิ่มเติม",
+      "forecast": "รวมข้อมูลพยากรณ์จาก"
+    },
     "i18n/document-evidence:limited": {
       "": "เนื้อหาบางส่วนของเอกสารยังไม่ได้รับการตีความ โปรดตรวจสอบต้นฉบับก่อนถือว่าคำตอบครบถ้วน"
     },
@@ -38401,7 +39300,7 @@
       "introduction": "กำหนดค่าเอเจนต์ที่นำกลับมาใช้ใหม่ได้ที่นี่ พูดคุยและทำงานกับพวกมันในแชต",
       "edit": "แก้ไขเอเจนต์",
       "empty": "สร้างเอเจนต์สำหรับงานที่คุณทำบ่อย",
-      "instructionHint": "อธิบายบทบาทและวิธีการทำงาน คำสั่งไม่สามารถแทนที่ขีดจำกัดการเข้าถึงได้ ห้ามใส่รหัสผ่านหรือโทเค็นที่นี่",
+      "instructionHint": "เอเจนต์จะใช้ชื่อโปรไฟล์เว้นแต่คุณจะตั้งชื่ออื่นไว้ที่นี่ ข้อจำกัดการเข้าถึงยังคงมีผล โปรดเก็บรหัสผ่านและโทเค็นเป็นความลับ",
       "saved": "บันทึกเอเจนต์แล้ว การเปลี่ยนแปลงมีผลกับรอบถัดไป",
       "duplicate": "สำเนา",
       "archive": "เก็บถาวร",
@@ -38656,7 +39555,7 @@
       "nav.activity": "กิจกรรม",
       "nav.settings": "การตั้งค่า",
       "chat.title": "แชต",
-      "chat.placeholder": "ถาม เขียน วิเคราะห์ หรือวางแผน…",
+      "chat.placeholder": "ถาม เขียน วิเคราะห์ หรือวางแผน",
       "chat.send": "ส่ง",
       "chat.stop": "หยุด",
       "chat.selectModel": "เลือกโมเดล",
@@ -38970,6 +39869,7 @@
       "additionalSites": "เว็บไซต์เพิ่มเติม",
       "additionalSitesHint": "ไม่บังคับ: เว็บไซต์ HTTPS หนึ่งแห่งต่อบรรทัด รวมเว็บไซต์ทรัพยากร เพิ่มได้สูงสุด 15 แห่ง โดยไม่มีเส้นทาง คำค้น หรือข้อมูลเข้าสู่ระบบ",
       "invalidScope": "ป้อนเว็บไซต์ HTTPS สาธารณะที่แตกต่างกันสูงสุด 15 แห่ง โดยไม่มีเส้นทาง คำค้น หรือข้อมูลเข้าสู่ระบบ",
+      "rememberSites": "จดจำเว็บไซต์และนโยบายนี้สำหรับบัญชีและพื้นที่ทำงานของฉันนานสูงสุดหนึ่งชั่วโมง การหยุด ล็อกอุปกรณ์ หรือออกจากแอปจะยกเลิกสิทธิ์นี้",
       "workspaceConsent": "งานนี้ใช้แท็บแยกได้สูงสุด 8 แท็บบนเว็บไซต์ที่ระบุ โดยใช้นโยบายอนุมัติที่เลือก ไม่ใช้โปรไฟล์ส่วนตัวหรือการเข้าสู่ระบบที่บันทึกไว้ สิทธิ์เข้าถึงมีอายุสิบนาที หยุดได้ทุกเมื่อ",
       "scopeChanged": "บริการ บัญชี หรือขอบเขตเบราว์เซอร์เปลี่ยนระหว่างการยินยอม ตรวจสอบขอบเขตแล้วลองอีกครั้ง",
       "scopeUnsupported": "อัปเดตบริการ OffGrid เพื่ออนุญาตเว็บไซต์เพิ่มเติม ยังไม่ได้เปิดเบราว์เซอร์",
@@ -39077,7 +39977,7 @@
       "Local folder": "โฟลเดอร์ภายในเครื่อง",
       "Command running (shell reported)": "คำสั่งกำลังทำงาน (ตามรายงานของเชลล์)",
       "Session open": "เปิดเซสชันอยู่",
-      "Choose a local folder…": "เลือกโฟลเดอร์ภายในเครื่อง…",
+      "Starting terminal…": "กำลังเริ่มเทอร์มินัล…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "บิลด์นี้ไม่มีรันไทม์เทอร์มินัลแบบเนทีฟ แต่ยังใช้แชตและคลังความรู้ได้",
       "Inspect shell-reported commands or selected output": "ตรวจสอบคำสั่งที่เชลล์รายงานหรือเอาต์พุตที่เลือก",
       "Commands": "คำสั่ง",
@@ -39308,7 +40208,9 @@
       "activity": "กิจกรรมของเอเจนต์",
       "inspect": "ตรวจสอบงาน",
       "details": "รายละเอียดกิจกรรม",
-      "uncertain": "มีการส่งการดำเนินการแล้ว แต่ผลลัพธ์ยังไม่ได้รับการยืนยัน จะไม่ทำซ้ำโดยอัตโนมัติ",
+      "uncertain": "ฉันยืนยันผลไม่ได้ และจะไม่ทำรายการนี้ซ้ำโดยอัตโนมัติ",
+      "openUnconfirmed": "ฉันยืนยันไม่ได้ว่า {app} เปิดขึ้นมาหรือไม่",
+      "focusUnconfirmed": "ตอนที่ฉันตรวจสอบ {app} เปิดอยู่ แต่ฉันยืนยันไม่ได้ว่าหน้าต่างของแอปขึ้นมาอยู่ด้านหน้าหรือไม่",
       "manualReport": "รายงานสิ่งที่สังเกตเห็น",
       "reportHint": "ตรวจสอบแอปพลิเคชันที่ได้รับผลกระทบก่อน รายงานของคุณถูกบันทึกเป็นการสังเกตของมนุษย์ ไม่ใช่การตรวจสอบที่เป็นอิสระ สิ่งนี้จะไม่ทำซ้ำการดำเนินการ",
       "recordReport": "บันทึกการสังเกต",
@@ -39449,7 +40351,7 @@
       "2": "ตั้งค่าคลังความรู้ก่อน แล้วกลับมาที่ไฟล์ที่บันทึกนี้ บทสนทนาและฉบับร่างของคุณจะยังคงอยู่ที่นี่"
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "ลบบทสนทนานี้และฉบับร่างในเครื่องหรือไม่? การดำเนินการนี้ไม่สามารถย้อนกลับได้ บันทึกงานที่บันทึกไว้และการสำรองข้อมูลจะถูกเก็บไว้"
+      "": "การลบ “{name}” จะลบแชตและฉบับร่างของแชตนี้อย่างถาวร งานที่บันทึกไว้และข้อมูลสำรองจะยังคงอยู่"
     },
     "i18n/interaction:inline1": {
       "adminOnly": "ต้องมีสิทธิ์ผู้ดูแลระบบ",
@@ -39761,7 +40663,7 @@
       "2": "เฉพาะหน้าต่างที่เลือกเท่านั้น",
       "3": "อนุญาตการเข้าถึงเดสก์ท็อป",
       "4": "อนุมัติครั้งเดียวในกล่องโต้ตอบเดสก์ท็อป OffGrid จะเปิดและสลับแอปพลิเคชันที่รองรับด้วยตนเอง",
-      "5": "กำลังตรวจสอบการเข้าถึงเดสก์ท็อป..."
+      "5": "กำลังตรวจสอบการเข้าถึงเดสก์ท็อป"
     },
     "i18n/task-evidence:labels": {
       "0": "การตรวจสอบผลลัพธ์",
@@ -40434,7 +41336,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "คำสั่งแชตที่กำหนดเอง",
-      "hint": "ใช้ตั้งแต่ข้อความถัดไป รวมถึงเมื่อแชตกับเอเจนต์ เว้นช่องนี้ว่างเพื่อใช้ค่าเริ่มต้น",
+      "hint": "ใช้คำสั่งเหล่านี้ในการสนทนาด้วยข้อความและเสียงเมื่อไม่ได้เลือกเอเจนต์ เอเจนต์แต่ละตัวใช้คำสั่งของตัวเอง",
       "sampling": "การสุ่มตัวอย่าง",
       "temperature": "อุณหภูมิ",
       "defaults": "ค่าเริ่มต้น",
@@ -40486,9 +41388,55 @@
       "recent": "แสดงแชตล่าสุดในหน้าแรก",
       "expanded": "เปิดหน้าต่างด่วนแบบขยายเสมอ",
       "modifier": "กด Ctrl+Enter หรือ ⌘+Enter เพื่อส่ง"
+    },
+    "i18n/spoken-device:labels": {
+      "0": "บันทึกลงดิสก์แล้ว",
+      "1": "เปิดอีกครั้งและตรวจสอบในโปรแกรมแก้ไขแล้ว",
+      "2": "ยังไม่ได้ยืนยันว่าเปิดอีกครั้งในโปรแกรมแก้ไข",
+      "3": "ไม่พร้อมใช้งาน",
+      "4": "หมายถึงรายการใด",
+      "5": "โอกาสฝนตกรายชั่วโมงสูงสุด",
+      "6": "พยากรณ์อากาศบางช่วง",
+      "7": "ตลาดปิด",
+      "8": "ราคาปิดครั้งก่อน",
+      "9": "เวลาที่ตรวจสอบ",
+      "10": "เปิดแล้ว",
+      "11": "ไม่สามารถเปิดอีกครั้งในโปรแกรมแก้ไข",
+      "12": "ส่งคำขอให้โปรแกรมแก้ไขเปิดไฟล์แล้ว"
+    },
+    "i18n/chat-conflict:chatConflict": {
+      "": "ฉบับร่างของคุณยังอยู่ที่นี่ ตรวจสอบข้อความล่าสุดแล้วส่งอีกครั้ง"
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "ยังไม่ได้ยืนยันผลของงาน บันทึกจะยังอยู่ในกิจกรรม",
+      "stopping": "งานกำลังหยุด คุณสามารถเก็บงานไว้ในกิจกรรมได้",
+      "deleteRetain": "ลบแชตและเก็บงานไว้",
+      "pendingTurn": "เปิดแชตนี้เพื่อทำคำขอที่รอดำเนินการให้เสร็จหรือหยุดคำขอ",
+      "openChat": "เปิดแชต",
+      "active": "เลือกว่าจะทำอย่างไรกับงานที่กำลังดำเนินอยู่",
+      "retain": "เก็บงานไว้ในกิจกรรม",
+      "failed": "ลบการสนทนานี้ไม่ได้ โปรดลองอีกครั้ง",
+      "deleted": "ลบการสนทนาแล้ว"
     }
   },
   "fil": {
+    "i18n/composer-access:copy": {
+      "busy": "May gawaing gumagamit ng computer.",
+      "granted": "Pinayagan",
+      "nextTasks": "Para sa mga bagong gawain",
+      "reviewing": "Sinusuri",
+      "taskGranted": "Pinayagan ang pag-access para sa gawaing ito",
+      "fullHelp": "Gawin ang mga suportadong aksyon sa aprubadong saklaw nang hindi nagtatanong sa bawat pagkakataon.",
+      "question": "Paano dapat aprubahan ng OffGrid ang mga aksyon?",
+      "scope": "Pumili ng folder para ma-access ang mga file. Gumagamit ang pinamamahalaang browser ng mga aprubadong site. Maaari ring humingi ng pahintulot ang iyong device.",
+      "sites": "Mga aprubadong site ng browser"
+    },
+    "i18n/computer-experience:browserSourceText": {
+      "source": "Pahinang binasa ng OffGrid",
+      "blocked": "Mga site na hinarang sa session na ito",
+      "hint": "Kung may kulang na impormasyon sa pahina, magsimula ng bagong session ng browser at ilagay ang mga site na kailangan mo sa Mga karagdagang site.",
+      "forecast": "Isama ang datos ng pagtataya mula sa"
+    },
     "i18n/document-evidence:limited": {
       "": "May ilang nilalaman ng dokumento na hindi pa nabibigyang-kahulugan. Suriin ang pinagmulan bago ituring na kumpleto ang sagot."
     },
@@ -40532,7 +41480,7 @@
       "introduction": "I-configure ang mga muling magagamit na ahente dito. Makipag-usap at makipagtulungan sa kanila sa Chat.",
       "edit": "I-edit ang ahente",
       "empty": "Gumawa ng isang ahente para sa madalas mong ginagawa.",
-      "instructionHint": "Ilarawan ang papel at kung paano ito dapat gumana. Hindi maaaring balewalain ng mga tagubilin ang mga limitasyon sa pag-access. Huwag maglagay ng mga password o token dito.",
+      "instructionHint": "Ginagamit ng ahente ang pangalan sa profile nito maliban kung bibigyan mo ito ng ibang pangalan dito. Umiiral pa rin ang mga limitasyon sa pag-access. Panatilihing pribado ang mga password at token.",
       "saved": "Nailigtas ang agent. Ang mga pagbabago ay magagamit sa mga susunod na pag-uusap.",
       "duplicate": "Kopya",
       "archive": "I-archive",
@@ -40787,7 +41735,7 @@
       "nav.activity": "Aktibidad",
       "nav.settings": "Mga setting",
       "chat.title": "Chat",
-      "chat.placeholder": "Magtanong, sumulat, magsuri, o magplano…",
+      "chat.placeholder": "Magtanong, sumulat, magsuri, o magplano",
       "chat.send": "Ipadala",
       "chat.stop": "Ihinto",
       "chat.selectModel": "Pumili ng modelo",
@@ -41101,6 +42049,7 @@
       "additionalSites": "Mga karagdagang site",
       "additionalSitesHint": "Opsyonal: isang HTTPS site bawat linya, kasama ang mga site ng resource. Hanggang 15 karagdagang site, walang path, query o impormasyon sa pag-login.",
       "invalidScope": "Maglagay ng hanggang 15 magkakaibang pampublikong HTTPS site na walang path, query o impormasyon sa pag-login.",
+      "rememberSites": "Tandaan ang mga site at patakarang ito para sa aking account at workspace nang hanggang isang oras. Mawawala ang pahintulot kapag itinigil, ni-lock ang device, o isinara ang app.",
       "workspaceConsent": "Maaaring gumamit ang gawaing ito ng hanggang 8 hiwalay na tab sa mga nakalistang site. Susundin ang napiling patakaran sa pag-apruba. Hindi gagamit ng personal na profile o naka-save na login. Tatagal ng sampung minuto ang access. Maaaring huminto anumang oras.",
       "scopeChanged": "Nagbago ang serbisyo, account o saklaw ng browser habang nagbibigay ng pahintulot. Suriin ang saklaw at subukang muli.",
       "scopeUnsupported": "I-update ang serbisyo ng OffGrid para payagan ang karagdagang site. Walang browser na sinimulan.",
@@ -41208,7 +42157,7 @@
       "Local folder": "Lokal na folder",
       "Command running (shell reported)": "Tumatakbo ang utos (ayon sa shell)",
       "Session open": "Bukas ang session",
-      "Choose a local folder…": "Pumili ng lokal na folder…",
+      "Starting terminal…": "Sinisimulan ang terminal…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "Hindi available ang native terminal runtime sa bersyong ito. Maaari pa ring gamitin ang Chat at Kaalaman.",
       "Inspect shell-reported commands or selected output": "Suriin ang mga utos na iniulat ng shell o ang napiling output",
       "Commands": "Mga utos",
@@ -41439,7 +42388,9 @@
       "activity": "Aktibidad ng agent",
       "inspect": "Suriin ang gawain",
       "details": "Mga detalye ng aktibidad",
-      "uncertain": "Isang aksyon ang ipinadala, ngunit hindi nakumpirma ang kinalabasan nito. Hindi ito awtomatikong uulitin.",
+      "uncertain": "Hindi ko makumpirma ang resulta. Hindi ko awtomatikong uulitin ang aksyon.",
+      "openUnconfirmed": "Hindi ko makumpirma kung bumukas ang {app}.",
+      "focusUnconfirmed": "Bukas ang {app} nang tingnan ko. Hindi ko makumpirma kung lumitaw sa harapan ang window nito.",
       "manualReport": "I-ulat ang iyong napansin",
       "reportHint": "Suriin muna ang apektadong aplikasyon. Ang iyong ulat ay itinatala bilang obserbasyon ng tao, hindi independiyenteng beripikasyon. Hindi nito uulitin ang aksyon.",
       "recordReport": "Itala ang obserbasyon",
@@ -41568,7 +42519,7 @@
       "2": "I-set up muna ang Kaalaman, pagkatapos ay bumalik sa na-save na file na ito. Mananatili rito ang iyong pag-uusap at draft."
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "Burahin ba ang pag-uusap na ito at ang mga lokal na draft nito? Hindi ito mababawi. Ang mga talaan ng na-save na gawain at mga backup ay pinapanatili."
+      "": "Kapag binura ang “{name}”, permanenteng mawawala ang chat at mga draft nito. Mananatili ang mga naka-save na gawain at backup."
     },
     "i18n/interaction:inline1": {
       "adminOnly": "Kailangan ng pag-access ng administrador",
@@ -41869,7 +42820,7 @@
       "2": "Tanging napiling bintana lamang",
       "3": "Payagan ang pag-access sa desktop",
       "4": "Aprubahan minsan sa dialog ng desktop. Awtomatikong magbubukas at magpapalit ang OffGrid sa mga sinusuportahang aplikasyon.",
-      "5": "Sinusuri ang pag-access sa desktop…"
+      "5": "Sinusuri ang pag-access sa desktop"
     },
     "i18n/task-evidence:labels": {
       "0": "Mga pagsusuri ng resulta",
@@ -42565,7 +43516,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "Sariling tagubilin sa chat",
-      "hint": "Magkakabisa sa susunod na mensahe, pati sa mga chat na may agent. Iwang blangko para gamitin ang default.",
+      "hint": "Ginagamit ang mga tagubiling ito sa text at voice chat kapag walang napiling ahente. Bawat ahente ay gumagamit ng sarili nitong mga tagubilin.",
       "sampling": "Sampling",
       "temperature": "Temperatura",
       "defaults": "Default",
@@ -42617,6 +43568,35 @@
       "recent": "Ipakita sa Home ang mga kamakailang chat",
       "expanded": "Palaging buksan ang Quick Window nang pinalawak",
       "modifier": "Ctrl+Enter o ⌘+Enter para ipadala"
+    },
+    "i18n/spoken-device:labels": {
+      "0": "Nai-save sa disk",
+      "1": "Muling binuksan at sinuri sa editor",
+      "2": "Hindi nakumpirma ang muling pagbukas sa editor",
+      "3": "Hindi makuha",
+      "4": "Alin dito?",
+      "5": "Pinakamataas na tsansa ng ulan sa isang oras",
+      "6": "Bahagyang pagtataya",
+      "7": "Pagsasara ng merkado",
+      "8": "Presyo sa nakaraang pagsasara",
+      "9": "Oras ng pagsusuri",
+      "10": "Nabuksan",
+      "11": "Hindi magagamit ang muling pagbukas sa editor",
+      "12": "Hiniling sa editor na buksan ang file"
+    },
+    "i18n/chat-conflict:chatConflict": {
+      "": "Nandito pa ang draft mo. Tingnan ang pinakabagong usapan at ipadala itong muli."
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "Hindi pa kumpirmado ang resulta ng isang gawain. Mananatili ang tala nito sa Aktibidad.",
+      "stopping": "Kasulukuyang inihihinto ang isang gawain. Maaari mo itong itago sa Aktibidad.",
+      "deleteRetain": "Burahin ang chat at panatilihin ang gawain",
+      "pendingTurn": "Buksan ang chat na ito para tapusin o ihinto ang nakabinbing kahilingan.",
+      "openChat": "Buksan ang chat",
+      "active": "Piliin ang gagawin sa kasalukuyang gawain.",
+      "retain": "Panatilihin ang gawain sa Aktibidad",
+      "failed": "Hindi mabura ang pag-uusap na ito. Subukan muli.",
+      "deleted": "Nabura ang pag-uusap."
     }
   },
   "fr": {
@@ -44069,6 +45049,23 @@
     }
   },
   "pl": {
+    "i18n/composer-access:copy": {
+      "busy": "Zadanie korzysta z komputera.",
+      "granted": "Przyznano",
+      "nextTasks": "Dla nowych zadań",
+      "reviewing": "Sprawdzanie",
+      "taskGranted": "Przyznano dostęp dla tego zadania",
+      "fullHelp": "Wykonuj obsługiwane działania w zatwierdzonym zakresie bez pytania za każdym razem.",
+      "question": "Jak OffGrid ma zatwierdzać działania?",
+      "scope": "Wybierz folder, aby uzyskać dostęp do plików. Zarządzana przeglądarka korzysta z zatwierdzonych witryn. Urządzenie również może poprosić o pozwolenie.",
+      "sites": "Zatwierdzone witryny przeglądarki"
+    },
+    "i18n/computer-experience:browserSourceText": {
+      "source": "Strona odczytana przez OffGrid",
+      "blocked": "Witryny zablokowane w tej sesji",
+      "hint": "Jeśli na stronie brakuje informacji, rozpocznij nową sesję przeglądarki i wpisz potrzebne witryny w polu dodatkowych witryn.",
+      "forecast": "Dołącz dane prognozy z serwisu"
+    },
     "i18n/word-revisions:labels": {
       "0": "Śledzone zmiany",
       "1": "Zmiany formatowania"

@@ -6,6 +6,23 @@ Make managed browser work recoverable and inspectable while preserving explicit 
 
 ## ADDED Requirements
 
+### Requirement: Grounded browser research on modern pages
+The managed browser SHALL expose a bounded passage from visible primary content and search for literal text throughout its authorized document. The user SHALL be able to see which source was read and when a required origin was blocked. A browser interruption SHALL accept a separately approved managed-browser connection when a native desktop scope was selected for application work.
+
+#### Scenario: Long navigation menu and dynamic forecast
+- **WHEN** the selected page has a long navigation menu above a forecast and the user asks about a term in the forecast
+- **THEN** a single scoped search can return the matching passage with document identity, excluding protected content
+
+#### Scenario: Tab reload or denied chart origin
+- **WHEN** the document is replaced or a separate chart origin is blocked
+- **THEN** the interface distinguishes observed source text from missing evidence and requires the user's local approval for additional site access
+
+#### Scenario: Switch from a native editor to a forecast and back
+- **WHEN** the service releases the editor task and the user approves the saved browser request
+- **THEN** the host waits for the native worker to relinquish task authority before pairing the separately scoped browser
+- **AND** after the browser releases its task, a fresh editor grant may reuse the same locally approved native worker
+- **AND** local Stop or loss of that permission revokes all owned workers, including during the transition
+
 ### Requirement: Page content cannot grant authority
 The companion SHALL NOT classify a click as reversible merely because website-authored text suggests a safe action. Existing task grants and prohibited-action restrictions SHALL continue to apply.
 

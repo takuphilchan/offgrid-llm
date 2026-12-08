@@ -39,6 +39,57 @@ async function files(root, relative = '') {
   return result.sort((a, b) => a.path.localeCompare(b.path));
 }
 
+async function whisperSourceInventories(source) {
+  const inventory = await files(source);
+  const accepted = new Set([JSON.stringify(inventory)]);
+  // Upstream configure_file rewrites this source manifest with Windows line
+  // endings. Accept that exact rendering of the pinned bytes on a warm build.
+  const manifest = inventory.find(entry => entry.path === 'bindings/javascript/package.json');
+  if (manifest) {
+    const bytes = await fs.readFile(path.join(source, manifest.path));
+    const windowsText = bytes.toString('latin1').replace(/\r?\n/g, '\r\n');
+    manifest.sha256 = hash(Buffer.from(windowsText, 'latin1'));
+    accepted.add(JSON.stringify(inventory));
+  }
+  return accepted;
+}
+
+// A Windows storage cleanup can leave an existing cache directory with only
+// part of the pinned source. Keep any current build's paths intact and select
+// a fresh source/build pair when its source differs from the new extraction.
+async function whisperCache(cache, source, sourceKey, buildKey) {
+  let expected;
+  for (let generation = 0; ; generation++) {
+    const suffix = generation ? '-' + generation : '';
+    const stable = path.join(cache, 's-' + sourceKey + suffix);
+    const build = path.join(cache, 'b-' + buildKey + suffix);
+    let entry = await cachedEntry(stable);
+    if (!entry) {
+      try {
+        await fs.rename(source, stable);
+        return {stable, build};
+      } catch (error) {
+        // Another extractor can populate the same slot between the two calls.
+        entry = await cachedEntry(stable);
+        if (!entry) throw error;
+      }
+    }
+    if (!entry.isDirectory() || entry.isSymbolicLink()) continue;
+    expected ??= await whisperSourceInventories(source);
+    // The extractor supplies the complete expected inventory. A missing
+    // subdirectory, changed input or extra CMake file requires another slot.
+    let contents;
+    try { contents = await files(stable); }
+    catch { continue; } // Unreadable entries and links cannot be used as build inputs.
+    if (expected.has(JSON.stringify(contents))) return {stable, build};
+  }
+}
+
+async function cachedEntry(file) {
+  try { return await fs.lstat(file); }
+  catch (error) { if (error.code !== 'ENOENT') throw error; }
+}
+
 async function verify(root, platform, arch) {
   const expected = target(platform, arch);
   const pack = JSON.parse(await fs.readFile(path.join(root, 'speech-pack.json'), 'utf8'));
@@ -120,16 +171,16 @@ async function prepare(context) {
   const workerHash = hash(workerSource);
   await fs.writeFile(path.join(source,'examples/cli/offgrid-whisper-worker.cpp'),workerSource);
   await fs.appendFile(path.join(source,'examples/cli/CMakeLists.txt'), '\nadd_executable(offgrid-whisper-worker offgrid-whisper-worker.cpp)\nset_property(TARGET offgrid-whisper-worker PROPERTY CXX_STANDARD 17)\ntarget_link_libraries(offgrid-whisper-worker PRIVATE whisper ${CMAKE_THREAD_LIBS_INIT})\n');
-  const build = path.join(cache, `whisper-${platform}-${arch}-${languageCache.revision}-${cpuVariant}-pipe-${workerHash.slice(0,12)}${useBlas ? '-openblas'+lock.openblas.revision : ''}`);
+  // MSBuild creates another project and tracking logs below the CMake build
+  // directory. Keep cache paths short enough for that compiler probe on Windows.
+  const sourceKey = hash(Buffer.from(JSON.stringify([lock.whisper_revision, patchedSHA256, workerHash]))).slice(0, 20);
+  const buildKey = hash(Buffer.from(JSON.stringify([sourceKey, platform, arch, cpuVariant, useBlas && lock.openblas.sha256]))).slice(0, 20);
   const cmake = await cmakePath();
   const flags = ['-DCMAKE_BUILD_TYPE=Release', '-DBUILD_SHARED_LIBS=OFF', '-DGGML_NATIVE=OFF', '-DGGML_OPENMP=OFF', ...cpu, '-DGGML_METAL=OFF', '-DWHISPER_BUILD_TESTS=OFF'];
   if (useBlas) flags.push('-DGGML_BLAS=ON', '-DGGML_BLAS_VENDOR=OpenBLAS', `-DBLAS_openblas_LIBRARY=${path.join(work,'openblas/lib/libopenblas.lib')}`, `-DBLAS_INCLUDE_DIRS=${path.join(work,'openblas/include')}`);
   if (platform === 'win32') flags.push('-A', 'x64', '-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded');
   if (platform === 'darwin') flags.push(`-DCMAKE_OSX_ARCHITECTURES=${arch === 'x64' ? 'x86_64' : 'arm64'}`);
-  // Stable source path allows CMake cache reuse; preserve earlier build inputs.
-  const stable = path.join(cache, `source-${lock.whisper_revision}-${languageCache.revision}-pipe-${workerHash.slice(0,12)}`);
-  try { await fs.rename(source, stable); } catch (err) { if (!['EEXIST', 'ENOTEMPTY', 'EPERM'].includes(err.code)) throw err; await fs.access(path.join(stable, 'CMakeLists.txt')); }
-  if(hash(await fs.readFile(path.join(stable,'src/whisper.cpp')))!==patchedSHA256)throw Error('Cached Whisper patch source changed');
+  const { stable, build } = await whisperCache(cache, source, sourceKey, buildKey);
   await run(cmake, ['-S', stable, '-B', build, ...flags]);
   await run(cmake, ['--build', build, '--config', 'Release', '--parallel', '2', '--target', 'whisper-cli', 'offgrid-whisper-worker']);
   const staged = path.join(work, 'payload');
@@ -165,4 +216,4 @@ async function prepare(context) {
   return out;
 }
 
-module.exports = { prepare, verify, target, files, archiveExtractor, cpuFlags };
+module.exports = { prepare, verify, target, files, archiveExtractor, cpuFlags, whisperCache };

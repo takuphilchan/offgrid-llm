@@ -108,7 +108,7 @@ export function TaskWorkspace({ scope, workspace, active = true }: { scope: stri
   return <div className="task-workspace">
     {id ? <section className="task-surface" aria-labelledby="task-title">
       <div className="task-inspector-toolbar">
-        <a className="utility-button" href={`#/activity/${filter}`}>{text.nav.activity}</a>
+        <a className="utility-button task-inspector-back" href={`#/activity/${filter}`}><Icon name="chevron-left" size={15}/>{text.nav.activity}</a>
         <div className="action-group">
           {run?.output && <button className="utility-button" onClick={() => void copyText(run.output!).then(() => setCopied(true)).catch(reason => setError(reason.message))}><Icon name="copy" size={16} />{copied ? text.chat.copied : text.history.copyResult}</button>}
           {admin && <HistoryItemActions title={title} label={text.history.deleteTask} disabled={!tasks.find(task => task.id === id)?.deletable} protection={text.history.protectedTasks} onDelete={() => setDeleting([{id,label:title}])} />}

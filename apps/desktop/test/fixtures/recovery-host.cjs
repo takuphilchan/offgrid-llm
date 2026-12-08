@@ -10,7 +10,9 @@ const {createWorkspaceRecovery}=require('../../workspace-maintenance-host');
 const {showAppDialog}=require('../../app-dialog');
 const root=process.env.OFFGRID_RECOVERY_FIXTURE_ROOT,binary=process.env.OFFGRID_RECOVERY_TEST_BINARY;
 if(!root||!path.isAbsolute(root)||!binary||process.env.OFFGRID_RECOVERY_ELECTRON_TEST!=='1')throw Error('Explicit isolated fixture required');
-app.setPath('userData',path.join(root,'electron'));
+const profile=path.join(root,'electron');
+app.setPath('userData',profile);
+app.setPath('sessionData',profile);
 let runtime,recovery,win,cleaned=false,closing=false;
 app.whenReady().then(async()=>{
  const data=path.join(root,'data'),models=path.join(root,'models'),ui=path.resolve(__dirname,'../../../web/dist'),config=path.join(root,'config.json'),port=await availablePort();

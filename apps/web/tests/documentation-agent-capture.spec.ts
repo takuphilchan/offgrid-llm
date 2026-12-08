@@ -54,4 +54,11 @@ test('capture documentation light agent workspace', async ({ page }) => {
   const output = resolve('../../build/documentation-captures');
   mkdirSync(output, { recursive: true });
   await page.screenshot({ path: resolve(output, 'agent-workspace-light.png'), animations: 'disabled' });
+
+  await page.goto('/ui/#/activity/task/' + id);
+  const activity = page.locator('.work-inspector');
+  await expect(activity.locator('.work-status')).toHaveText('Completed');
+  await expect(activity.locator('.conversation-work-details > summary')).toContainText('3');
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: resolve(output, 'activity.png'), animations: 'disabled' });
 });

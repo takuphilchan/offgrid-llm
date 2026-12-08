@@ -73,6 +73,12 @@ func validateExpectationVersion(e OutcomeExpectation, version int) error {
 		if e.Document != "" || e.Snapshot != "" || e.Command != "" || e.EditMode != "" {
 			return fmt.Errorf("document fields require a document predicate")
 		}
+		if (e.Kind == "document_window_returned" || e.Kind == "window_selected") && (version != DocumentWorkflowEvidenceVersion || !documentReference(e.TargetID) || e.ApplicationID != "" || e.Element != "" || e.Text != nil || e.Checked != nil) {
+			return fmt.Errorf("%s requires a current window target in workflow version 2", e.Kind)
+		}
+		if e.Kind == "submitted_view_read" && (version != DocumentWorkflowEvidenceVersion || !documentReference(e.TargetID) || !documentReference(e.Element) || e.ApplicationID != "" || e.Text != nil || e.Checked != nil) {
+			return fmt.Errorf("submitted_view_read requires a current target and its submitted field")
+		}
 		return validateExpectation(e)
 	}
 	if version != DocumentWorkflowEvidenceVersion {

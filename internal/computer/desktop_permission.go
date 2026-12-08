@@ -19,5 +19,7 @@ func (p DesktopPermission) Validate() error {
 }
 
 func (p DesktopPermission) Permits(service string, authority DesktopAuthority, mode ApprovalMode) bool {
-	return p.Validate() == nil && authority.Validate() == nil && p.Service == service && p.Workspace == authority.Workspace && p.Actor == authority.Binding.Actor && mode == ApprovalFullTask
+	// The session grants access to the desktop. Each task keeps its own
+	// approval policy, including stricter action-by-action review.
+	return p.Validate() == nil && authority.Validate() == nil && p.Service == service && p.Workspace == authority.Workspace && p.Actor == authority.Binding.Actor && mode.Valid()
 }

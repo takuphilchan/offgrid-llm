@@ -87,3 +87,65 @@ CLI and Python clients SHALL manage profiles and submit or inspect the same conv
 #### Scenario: Cross-client inspection
 - **WHEN** a CLI user inspects a job initiated in Chat
 - **THEN** its identity, status, results and available recovery actions match Chat and inspection executes no work
+
+### Requirement: One access control for Chat and Talk
+The active input surface SHALL provide one entry point for the current approval policy and applicable desktop, folder and managed-browser access. A user SHALL be able to inspect access before speaking, and address pending access from Talk. Changing the input modality SHALL preserve the current selections. Choices and current authorization SHALL be distinguishable.
+
+#### Scenario: A covered follow-up
+- **WHEN** a subsequent request uses the same valid local authorization within its device, actor, workspace, policy and resource scope
+- **THEN** OffGrid reuses the authorization for the requested work without prompting again and preserves task binding, verification and local Stop
+
+#### Scenario: First use or a wider request
+- **WHEN** an operation needs a new site, folder, permission level or host authorization
+- **THEN** the input area identifies the missing access and lets the user review it locally or decline while remaining in the conversation
+- **AND** merely opening the menu, loading a preference or supplying a model response cannot grant access
+
+#### Scenario: The owner changes their mind
+- **WHEN** the user explicitly changes the approval policy in an existing conversation
+- **THEN** the system saves the choice for subsequent work using the reviewed conversation revision and preserves all unrelated settings
+- **AND** an ordinary send, delayed admission or a stale client cannot silently broaden a prior choice
+
+#### Scenario: Prepare the research sites before Talk
+- **WHEN** the local owner reviews specific HTTPS sites and a network route in the input area before starting a task
+- **THEN** the approved sites are visible and setup opens no browser or task
+- **AND** the first valid matching task may open the requested page without a second confirmation, using its own task binding and verified policy
+
+#### Scenario: A reply and a work handoff
+- **WHEN** a conversation turn is admitted as ongoing work
+- **THEN** Chat shows one compact work status until the worker has a real result
+- **AND** transport receipts do not appear as assistant answers or spoken results, including on reload
+- **AND** the operator can inspect the work, stop it, or review a genuine request directly from the input area
+
+#### Scenario: An explicit choice on the Windows desktop
+- **WHEN** the owner opens the access control on a matching Windows host and chooses Full access
+- **THEN** one device-owned policy chooser records the user's decision and the native worker binds it to the current owner and workspace without a second confirmation window
+- **AND** dismissing it grants nothing, an occupied desktop keeps its current task and a pending request cannot open a dialog by itself
+
+#### Scenario: The installed desktop opens the composer menu
+- **WHEN** a Windows user opens Computer access before a task or after granting session access
+- **THEN** the input shows the compact policy choices with their explanations, a visible selection and one Settings entry for scope, folders and sites
+- **AND** the device-owned choice uses the current application appearance, preserves keyboard operation and keeps its consent on the device
+- **AND** browsing policy options does not announce an active permission review
+- **AND** the installed desktop uses the same policy card before a grant, after granting Full and after narrowing access
+- **AND** the closed control names the current policy or the pending access state, including when a saved Full preference has no live grant
+
+#### Scenario: Return to Full after narrowing access
+- **WHEN** an idle owner switches from a valid Full desktop session to scoped changes and then selects Full again
+- **THEN** the scoped selection revokes the old grant, the next policy menu offers Full, and one explicit device-owned selection can grant a new session
+- **AND** cancelling that selection preserves scoped changes with no Full grant
+
+#### Scenario: The first desktop task offers a session choice
+- **WHEN** the owner reviews a pending desktop request in Chat or Talk on a matching Windows host
+- **THEN** one local review offers this task or this desktop session and dismissal grants neither
+- **AND** a concurrent click and a matching existing grant result in one attachment, with the task's admitted action policy
+- **AND** the composer distinguishes an owner decision from model preparation and an idle permission keeps ordinary chat available
+
+#### Scenario: Conversation advances during a follow-up
+- **WHEN** another result advances a conversation while a person submits new input
+- **THEN** the client reconciles the original request and current conversation before retrying a still-equivalent submission
+- **AND** committed replies appear when delivered, their task activity stays associated with the requesting input, and retries never repeat an accepted command
+
+#### Scenario: A multi-step request needs a window choice
+- **WHEN** a request to open an application and continue working encounters multiple equally matching windows
+- **THEN** OffGrid asks which window the person means and retains the remaining goal
+- **AND** a valid choice resumes the same work without repeating an observed launch, and a search result requires fresh evidence

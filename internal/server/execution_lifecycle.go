@@ -130,7 +130,7 @@ func verifiedWorkspaceWrite(task *agents.Task, after int) bool {
 		if step.Type == "action" && step.ToolName == execution.IntegrateTool && verifiedWorkspaceIntegration(task, step) {
 			return true
 		}
-		if step.Type != "action" || (step.ToolName != "workspace_write" && step.ToolName != execution.InputWriteTool) {
+		if step.Type != "action" || (step.ToolName != "workspace_write" && step.ToolName != execution.InputWriteTool && step.ToolName != execution.SaveDocumentTool) {
 			continue
 		}
 		var result struct {

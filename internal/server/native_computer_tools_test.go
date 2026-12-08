@@ -64,12 +64,16 @@ func TestNativePairingHTTPDoesNotUpgradeBrowserGrantOrAcceptRenderer(t *testing.
 
 type nativeProbeEngine struct {
 	inference.Engine
-	forged bool
-	calls  int
+	forged      bool
+	calls       int
+	expectShort bool
 }
 
 func (e *nativeProbeEngine) ChatCompletion(_ context.Context, request *api.ChatCompletionRequest) (*api.ChatCompletionResponse, error) {
 	e.calls++
+	if request.DisableThinking != e.expectShort {
+		return nil, errors.New("incorrect reasoning setting for the synthetic probe")
+	}
 	if len(request.Tools) != e.calls || request.Tools[0].Function.Name != "computer_observe" {
 		return nil, errors.New("browser tools leaked into native check")
 	}
@@ -98,6 +102,13 @@ func (e *nativeProbeEngine) ChatCompletion(_ context.Context, request *api.ChatC
 		name = "computer_replace_text"
 	}
 	return &api.ChatCompletionResponse{Choices: []api.ChatCompletionChoice{{FinishReason: "tool_calls", Message: api.ChatMessage{Role: "assistant", ToolCalls: []api.ToolCall{{ID: "probe", Type: "function", Function: api.FunctionCall{Name: name, Arguments: args}}}}}}}, nil
+}
+
+func TestQwenNativeProbeReservesOutputForTheCheckedCall(t *testing.T) {
+	engine := &nativeProbeEngine{expectShort: true}
+	if err := probeComputerToolsDriver(context.Background(), engine, "Qwen3.5-4B-Q4_K_M", "windows-uia"); err != nil || engine.calls != 2 {
+		t.Fatalf("native probe calls=%d err=%v", engine.calls, err)
+	}
 }
 func TestNativeModelProbeUsesNativeObservedIDs(t *testing.T) {
 	for _, forged := range []bool{false, true} {

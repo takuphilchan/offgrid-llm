@@ -3,12 +3,13 @@ import { api, type AgentRun, type ExecutionWorkspace as Workspace } from '../../
 import { useI18n } from '../../i18n';
 import { executionWorkspaceText, executionNativeText, attachWorkspaceText } from '../../i18n/execution-workspace';
 import { ExecutionWorkspace } from '../chat/ExecutionWorkspace';
+import {folderFitsInput} from './reuseTaskAccess';
 
 // A deliberate attachment to the waiting canonical job. Rendering, refreshing
 // and discovering hosts never grant access or resume execution.
-export function TaskWorkspaceAccess({run,onResolved,cancelSignal}: {run:AgentRun;onResolved:()=>void;cancelSignal?:AbortSignal}) {
+export function TaskWorkspaceAccess({run,onResolved,cancelSignal,selectedFolder,initialConsentPending}: {run:AgentRun;onResolved:()=>void;cancelSignal?:AbortSignal;selectedFolder?:Workspace|null;initialConsentPending?:boolean}) {
   const {locale,messages}=useI18n(), copy=executionWorkspaceText[locale];
-  const [selected,setSelected]=useState<Workspace|null>(null),[ready,setReady]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
+  const [selected,setSelected]=useState<Workspace|null>(()=>selectedFolder&&folderFitsInput(selectedFolder,run.pending_input!.mode)?selectedFolder:null),[ready,setReady]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState('');
   const active=useRef(true),locked=useRef(false);
   useEffect(()=>{active.current=true;return()=>{active.current=false;};},[]);
   const input=run.pending_input!;
@@ -29,7 +30,7 @@ export function TaskWorkspaceAccess({run,onResolved,cancelSignal}: {run:AgentRun
     <h3>{executionNativeText[locale].access}</h3>
     <p>{[copy.read,requested.write&&copy.edit,requested.processes&&copy.commands].filter(Boolean).join(' · ')}</p>
     <ExecutionWorkspace value={selected} onChange={setSelected} onReady={setReady} disabled={busy||!valid} initialAccess={valid?input.mode as 'read'|'edit'|'trusted':'read'}/>
-    <button type="button" className="primary-button" disabled={busy||!valid||!ready||!sufficient||cancelSignal?.aborted} onClick={()=>void attach()}>{attachWorkspaceText[locale]}</button>
+    <button type="button" className="primary-button" disabled={busy||initialConsentPending||!valid||!ready||!sufficient||cancelSignal?.aborted} onClick={()=>void attach()}>{attachWorkspaceText[locale]}</button>
     {busy&&<p role="status">{messages.common.loading}</p>}
     {error&&<p role="alert">{error}</p>}
   </section>;

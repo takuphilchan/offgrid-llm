@@ -64,7 +64,7 @@ func runtimeTools(task *Task) []api.Tool {
 		tools = append(tools, workerQuestionTool())
 	}
 	if task.ConversationTurn != nil {
-		tools = append(tools, conversationDecisionTool())
+		tools = append(tools, conversationDecisionTool(task))
 	}
 	if planJustRecorded(task) {
 		filtered := tools[:0]

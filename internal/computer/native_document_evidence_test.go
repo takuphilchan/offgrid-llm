@@ -104,6 +104,8 @@ func TestDocumentEditEvidencePinsPreparedPreimageAndActualPostimage(t *testing.T
 func TestDocumentCreationEvidenceRequiresObservedCommandAndNewTab(t *testing.T) {
 	before, _ := documentFixture()
 	after, snapshot := documentFixture()
+	before.Observation.CapturedAt = after.Observation.CapturedAt.Add(-time.Millisecond)
+	after.Observation.Sequence = before.Observation.Sequence + 1
 	after.Observation.ID = "created"
 	after.Active.Observation = "created"
 	after.Active.Document = "new"

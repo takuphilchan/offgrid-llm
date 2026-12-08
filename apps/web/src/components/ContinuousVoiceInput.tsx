@@ -37,7 +37,8 @@ export function ContinuousVoiceInput(props: VoiceInputProps & {continuous: Conti
     document.addEventListener('visibilitychange', visibility);
     void (async () => {
       try {
-        const status = props.speechStatus ?? await api.audioStatus(pending.signal);
+        // A cached status must still yield to cleanup before asking for a mic.
+        const status = await (props.speechStatus ?? api.audioStatus(pending.signal));
         if (pending.signal.aborted || !mounted) return;
         const selection = selectSpeech(status, preferences, 'asr', locale);
         const capture = new VoiceCapture(props.continuous.sessionID, () => ({...latest.current.continuous, onCapability: value => {

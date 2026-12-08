@@ -81,6 +81,7 @@ func (f nativeChatSelectorFixture) Select(context.Context, string, string) (infe
 
 type nativeChatRuntimeFixture struct {
 	descriptor   inference.ProviderDescriptor
+	lastRequest  inference.ProviderRequest
 	called       int
 	incomplete   bool
 	finishReason string
@@ -97,6 +98,7 @@ func (f *nativeChatRuntimeFixture) Close() error                         { retur
 func (f *nativeChatRuntimeFixture) Cancel(context.Context, string) error { return nil }
 func (f *nativeChatRuntimeFixture) Generate(_ context.Context, req inference.ProviderRequest, emit func(inference.ProviderEvent) error) error {
 	f.called++
+	f.lastRequest = req
 	if err := emit(inference.ProviderEvent{ProtocolRevision: inference.ProviderProtocolRevision, Type: inference.ProviderEventDelta, RequestID: req.RequestID, Sequence: 1, Text: "fixture answer"}); err != nil {
 		return err
 	}

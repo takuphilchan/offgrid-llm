@@ -101,7 +101,12 @@ func TestConversationQuestionHTTPAnswerWithoutModelAdmission(t *testing.T) {
 	if err = s.projectConversationInput(request, *receipt.Input, &projection); err != nil {
 		t.Fatal(err)
 	}
-	if len(projection.Messages) != 3 || projection.Messages[0].Content != "Should the comparison include offline runtimes?" || projection.Messages[1].Content != command.Payload.Content {
+	if len(projection.Messages) != 2 {
+		t.Fatal("expected the question and its answer once each", projection.Messages)
+	}
+	question, answer := projection.Messages[0], projection.Messages[1]
+	if question.Role != "assistant" || question.Content != "Should the comparison include offline runtimes?" || question.TurnID != receipt.Input.ID ||
+		answer.Role != "user" || answer.Content != command.Payload.Content || answer.TurnID != receipt.Input.ID {
 		t.Fatal("lost question/answer context", projection.Messages)
 	}
 	var assembled agents.AgentConfig

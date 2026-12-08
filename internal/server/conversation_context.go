@@ -78,8 +78,14 @@ func (s *Server) collectConversationHistory(conversation *sessions.Session, acto
 			continue
 		}
 		if task.Result != "" {
-			h.add(at, api.ChatMessage{Role: "assistant", Content: task.Result})
+			if fromInput {
+				h.add(at, api.ChatMessage{Role: "assistant", Content: task.Result, Name: api.HistoricalWorkState})
+			} else {
+				h.addReply(at, task.Result, &task.Config)
+			}
 		}
+		h.rememberForecast(task)
+		h.rememberVerifiedDocument(task)
 		if task.Status != agents.TaskCompleted {
 			h.add(at, api.ChatMessage{Role: "assistant", Content: fmt.Sprintf("Recorded prior attempt state: %s. Limitation: %s. Its effects and results must not be represented as successful completion.", task.Status, task.Error)})
 		}
@@ -113,7 +119,11 @@ func (s *Server) collectConversationHistory(conversation *sessions.Session, acto
 		if len(message.Images) > 0 {
 			content += unavailableHistoricalImages
 		}
-		h.add(message.Timestamp, api.ChatMessage{Role: message.Role, Content: content})
+		if message.Role == "assistant" {
+			h.addReply(message.Timestamp, content, nil)
+		} else {
+			h.add(message.Timestamp, api.ChatMessage{Role: message.Role, Content: content})
+		}
 	}
 	return nil
 }

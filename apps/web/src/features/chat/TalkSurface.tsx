@@ -11,7 +11,7 @@ import type {SpeechState} from '../../lib/response-speech';
 import './talk-surface.css';
 
 type CapturePhase = 'idle'|'checking'|'permission'|'recording'|'transcribing'|'monitoring';
-export function TalkSurface({state,speechState,error,end,openChat,retry,canRetry,interrupt,canInterrupt=false,renderCapture}:{state:TalkState;speechState:SpeechState;error:string;end:()=>void;openChat:()=>void;retry:()=>void;canRetry:boolean;interrupt:()=>void;canInterrupt?:boolean;renderCapture:(onLevel:(level:number)=>void,onPhase:(phase:CapturePhase)=>void,onCapability:(capability:VoiceCaptureCapability)=>void)=>ReactNode}) {
+export function TalkSurface({state,speechState,attention,needsPermission,error,end,openChat,retry,canRetry,interrupt,canInterrupt=false,renderCapture,accessMenu}:{state:TalkState;speechState:SpeechState;attention?:string;needsPermission?:boolean;error:string;end:()=>void;openChat:()=>void;retry:()=>void;canRetry:boolean;interrupt:()=>void;canInterrupt?:boolean;accessMenu?:ReactNode;renderCapture:(onLevel:(level:number)=>void,onPhase:(phase:CapturePhase)=>void,onCapability:(capability:VoiceCaptureCapability)=>void)=>ReactNode}) {
  const {locale,messages}=useI18n(), copy=talkText(locale), feedback=operationFeedback(locale);
  const [capturePhase,setCapturePhase]=useState<CapturePhase>('checking');
  const [capability,setCapability]=useState<VoiceCaptureCapability>();
@@ -60,7 +60,11 @@ export function TalkSurface({state,speechState,error,end,openChat,retry,canRetry
   return () => window.clearTimeout(timer);
  }, [status, transient]);
  const visibleStatus = transient ? settledStatus : status;
- return createPortal(<section ref={surface} className="talk-surface" tabIndex={-1} aria-label={copy.start} onKeyDown={event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();end();}}}>
+ const desktopPhase = playback ? 'speaking' : state === 'needs_attention' ? 'off' : state === 'transcribing' ? 'transcribing'
+  : capturePhase === 'permission' || needsPermission ? 'permission' : visualState === 'listening' ? 'listening' : visualState === 'checking' ? 'checking' : 'working';
+ useEffect(()=>{void window.electron?.setTalkIndicator?.(desktopPhase).catch(()=>{});},[desktopPhase]);
+ useEffect(()=>()=>{void window.electron?.setTalkIndicator?.('off').catch(()=>{});},[]);
+ return createPortal(<section ref={surface} className="talk-surface" tabIndex={-1} aria-label={copy.start} onKeyDown={event=>{if(event.key==='Escape'&&!event.currentTarget.querySelector(':popover-open,dialog:modal')){event.preventDefault();event.stopPropagation();end();}}}>
   <div className="talk-surface-content">
   <div className="talk-visual" ref={meter} data-state={visualState} aria-hidden="true"><div className="voice-core" /></div>
   <div className="talk-surface-copy"><p role="status" aria-atomic="true"><span key={visibleStatus}>{visibleStatus}</span></p></div>
@@ -70,12 +74,13 @@ export function TalkSurface({state,speechState,error,end,openChat,retry,canRetry
    </button>
    {renderCapture(level,setCapturePhase,setCapability)}
    <div className="talk-options">
-    {capturePhase!=='recording'&&(state==='thinking'||state==='speaking')&&<button type="button" className="talk-chat" aria-label={messages.nav.chat} title={messages.nav.chat} onClick={openChat}><Icon name="chat" size={18}/></button>}
+    {(attention || capturePhase!=='recording'&&(state==='thinking'||state==='speaking'))&&<button type="button" className="talk-chat" aria-label={messages.nav.chat} title={messages.nav.chat} onClick={openChat}><Icon name="chat" size={18}/></button>}
     {capturePhase!=='recording'&&(state==='speaking'||state==='thinking'&&canInterrupt)&&<button type="button" className="talk-microphone" aria-label={copy.talkNow} title={copy.talkNow} onClick={interrupt}><Icon name="mic" size={18}/></button>}
     {state==='needs_attention'&&canRetry&&<button type="button" className="talk-retry" aria-label={messages.common.retry} title={messages.common.retry} onClick={retry}><Icon name="refresh" size={18}/></button>}
    </div>
   </div>
-   <div className="talk-feedback">{playback&&capability?.automatic===false&&<p className="voice-interruption-hint">{talkInterruptionText(locale)}</p>}{error&&<p className="talk-surface-error" role="alert">{error}</p>}{state==='needs_attention'&&<a href="#/settings/voice" onClick={end}>{voiceSettingsText(locale).title}</a>}</div>
+  {accessMenu&&<div className="talk-access">{accessMenu}</div>}
+   <div className="talk-feedback">{attention && <p role="status">{attention}</p>}{playback&&capability?.automatic===false&&<p className="voice-interruption-hint">{talkInterruptionText(locale)}</p>}{error&&<p className="talk-surface-error" role="alert">{error}</p>}{state==='needs_attention'&&<a href="#/settings/voice" onClick={end}>{voiceSettingsText(locale).title}</a>}</div>
   </div>
  </section>,document.body);
 }

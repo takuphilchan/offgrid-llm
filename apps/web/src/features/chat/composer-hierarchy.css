@@ -42,6 +42,11 @@
   .composer.composer-compact .voice-input-compact > button,
   .composer.composer-compact .composer-voice-recovery > button { width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 50%; flex: none; }
   .composer.composer-compact .composer-utilities > .utility-popover > button { border-color: transparent; background: transparent; color: var(--muted); }
+  .composer.composer-compact .composer-utilities > .task-access-policy > .access-mode-trigger {
+    width:auto; max-width:100%; padding-inline:8px; border-radius:var(--radius-md,8px);
+  }
+  .access-mode-trigger > svg { flex:none; }
+  .access-mode-trigger .access-mode-label { white-space:normal; overflow-wrap:anywhere; }
   .composer.composer-compact .composer-utilities > .utility-popover > button:hover { background: var(--surface-2); color: var(--text); }
   .composer.composer-compact .composer-attachments-menu .utility-popover-content { display: grid; gap: 2px; }
   .composer.composer-compact .composer-attachments-menu .utility-popover-content > button,

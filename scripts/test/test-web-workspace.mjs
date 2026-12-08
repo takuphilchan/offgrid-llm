@@ -3,7 +3,7 @@
 import { mkdtemp, mkdir, writeFile, readFile, unlink } from 'node:fs/promises';
 import { createWriteStream } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createRequire } from 'node:module';
@@ -11,8 +11,13 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { privateFixtureDirectory } from './private-fixture-directory.mjs';
 const root = resolve(import.meta.dirname, '../..');
 const require = createRequire(join(root, 'apps/web/package.json'));
-const { availablePort } = createRequire(join(root, 'apps/desktop/package.json'))('./runtime.js');
+const desktopRequire = createRequire(join(root, 'apps/desktop/package.json'));
+const { availablePort } = desktopRequire('./runtime.js');
 if (!process.argv[2]) throw new Error('Pass the native OffGrid executable');
+const binary = resolve(process.argv[2]);
+const packaged = process.argv.includes('--packaged-ui');
+const uiDirectory = packaged ? resolve(dirname(binary), '../ui') : join(root, 'apps/web/dist');
+const packagedUI = packaged ? desktopRequire('./compatibility.cjs').verifyUI(uiDirectory) : undefined;
 const modelFixtures = process.argv.includes('--model-fixtures');
 const endpointFixtures = process.argv.includes('--endpoint-fixtures');
 const endpointOwnerFixtures = process.argv.includes('--endpoint-owner-fixtures');
@@ -24,7 +29,7 @@ await writeFile(join(evidence, 'config.yaml'), '{}');
 const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('OFFGRID_')));
 Object.assign(env, { OFFGRID_HOST: '127.0.0.1', OFFGRID_PORT: String(port), OFFGRID_MODELS_DIR: join(evidence, 'models'),
   OFFGRID_DATA_DIR: join(evidence, 'data'), OFFGRID_BIN_DIR: join(evidence, 'bin'), OFFGRID_CONFIG: join(evidence, 'config.yaml'),
-  OFFGRID_UI_DIR: join(root, 'apps/web/dist'), OFFGRID_REQUIRE_AUTH: 'false', OFFGRID_ENABLE_P2P: 'false' });
+  OFFGRID_UI_DIR: uiDirectory, OFFGRID_REQUIRE_AUTH: 'false', OFFGRID_ENABLE_P2P: 'false' });
 if (endpointFixtures) {
   const entry = { id: 'isolated-endpoint', revision: 'r1', provider: 'ollama', url: 'https://fixture.example.test', allowed_ips: ['192.0.2.9'],
     actors: ['local-admin'], credential_env: 'OFFGRID_ISOLATED_UNAVAILABLE_CREDENTIAL', model: 'fixture-model', model_digest: `sha256:${'a'.repeat(64)}`,
@@ -40,7 +45,7 @@ const log = createWriteStream(join(evidence, 'service.log'));
 let service, stopped, spawnError, closing = false, restarting = false;
 function start() {
   spawnError = undefined;
-  service = spawn(resolve(process.argv[2]), ['serve'], { cwd: evidence, env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+  service = spawn(binary, ['serve'], { cwd: evidence, env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
   service.stdout.pipe(log, { end: false }); service.stderr.pipe(log, { end: false });
   service.once('error', error => { spawnError = error; });
   stopped = new Promise(resolve => service.once('exit', resolve));
@@ -79,7 +84,12 @@ try {
     await delay(100);
   }
   if (!ready) throw new Error('Fixture service did not become ready');
-  const tests = spawn(process.execPath, [require.resolve('@playwright/test/cli'), 'test', ...process.argv.slice(3).filter(arg => !['--model-fixtures', '--endpoint-fixtures', '--endpoint-owner-fixtures'].includes(arg))], {
+  if (packagedUI) {
+    const system = await (await fetch(url+'/api/v2/system', {signal: AbortSignal.timeout(5000)})).json();
+    if (system.ui_build_id !== packagedUI.ui_build_id) throw Error('Service did not select the packaged renderer');
+    console.log('Packaged renderer '+system.ui_build_id);
+  }
+  const tests = spawn(process.execPath, [require.resolve('@playwright/test/cli'), 'test', ...process.argv.slice(3).filter(arg => !['--model-fixtures', '--endpoint-fixtures', '--endpoint-owner-fixtures', '--packaged-ui'].includes(arg))], {
     cwd: join(root, 'apps/web'), env: { ...process.env, OFFGRID_E2E_DISPOSABLE: '1', OFFGRID_E2E_URL: url, ...(modelFixtures ? { OFFGRID_E2E_MODEL_FIXTURES: '1', OFFGRID_E2E_RESTART_DIR: evidence } : {}), ...(endpointFixtures ? { OFFGRID_E2E_ENDPOINT_FIXTURES: evidence, OFFGRID_E2E_RESTART_DIR: evidence } : {}), ...(endpointOwnerFixtures ? { OFFGRID_E2E_ENDPOINT_OWNER_FIXTURES: evidence, OFFGRID_E2E_RESTART_DIR: evidence } : {}) }, windowsHide: true, stdio: 'inherit'
   });
   const [code] = await once(tests, 'exit');

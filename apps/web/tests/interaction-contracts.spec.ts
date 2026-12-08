@@ -93,6 +93,53 @@ test('computer task history distinguishes automatic authorization from verificat
  await expect(timeline).not.toContainText('Verified · scoped changes');
 });
 
+test('browser source shows a pinned passage and blocked sites before technical details',async({page})=>{
+ await fixture(page);
+ const runID='run-'+'c'.repeat(32);
+ const url='https://weather.example.org/forecast?place=Harare&day=Saturday';
+ const observation={observation_id:'obs-1',frame_id:'frame-1',frame_document_id:'doc-1',url,title:'Harare workshop forecast',text:'Menu and navigation',reading_excerpt:{landmark:'main',text:'Afternoon rain chance is 40%. <button>Reload</button>',limited:false},blocked_origins:['https://forecast-data.example.org']};
+ const step={id:1,call_id:'read-1',type:'action',tool_name:'browser_observe',tool_result:JSON.stringify(observation)};
+ let steps=[step];
+ await page.route(`**/api/v2/jobs/${runID}`,r=>r.fulfill({json:{run_id:runID,task_id:runID,status:'completed',output:'Forecast checked.',computer_session:'paired',steps}}));
+ await page.goto(`/ui/#/agents/task/${runID}`);
+ const source=page.getByRole('figure',{name:'Page read by OffGrid'});
+ await expect(source).toBeVisible();
+ await expect(source).toContainText('Harare workshop forecast');
+ await expect(source).toContainText('https://weather.example.org');
+ await expect(source.locator('blockquote')).toHaveText('Afternoon rain chance is 40%. <button>Reload</button>');
+ await expect(source.locator('blockquote')).toHaveAttribute('cite',url);
+ await expect(source.getByRole('button',{name:'Reload'})).toHaveCount(0);
+ await expect(source).not.toContainText('Menu and navigation');
+ await source.getByText('Sites blocked in this session').click();
+ await expect(source.getByText('https://forecast-data.example.org',{exact:true})).toBeVisible();
+ await expect(source.getByText(/start a new browser session/)).toBeVisible();
+ const searchResult={...observation,reading_excerpt:undefined,search:{role:'',name:'',text:'wind'},text_match:true,text:'Wind from the east.'};
+ steps=[step,{...step,id:2,call_id:'search-1',tool_name:'browser_search',tool_result:JSON.stringify(searchResult)}];
+ await page.reload();
+ await expect(source.locator('blockquote')).toHaveText('Wind from the east.');
+ steps=[step,{...step,id:2,call_id:'search-2',tool_name:'browser_search',tool_result:JSON.stringify({...searchResult,text_match:false})}];
+ await page.reload();
+ await expect(source).toBeVisible();
+ await expect(source.locator('blockquote')).toHaveCount(0);
+ const proof={verified:true,check:'page_contains_text',text:'Saturday',verified_passage:{text:'Saturday at noon: 15% chance.',limited:false},frame_id:'frame-1',frame_document_id:'doc-2',url};
+ steps=[step,{...step,id:2,call_id:'verify',tool_name:'browser_verify',tool_result:JSON.stringify(proof)}];
+ await page.reload();
+ await expect(source.locator('blockquote')).toHaveText('Saturday at noon: 15% chance.');
+ // A proposed navigation, a saved human report, and an unpinned result must
+ // never be presented as a new source, or leave the old page looking current.
+ for(const next of [
+  {...step,id:2,call_id:'nav',tool_name:'browser_navigate',type:'rejected'},
+  {...step,id:2,call_id:'verify',tool_name:'browser_verify',tool_result:JSON.stringify({verified:true,frame_id:'frame-1',frame_document_id:'doc-2',url,text:'Saturday'})},
+  {...step,id:2,call_id:'verify',tool_name:'browser_verify',tool_result:JSON.stringify({...proof,verified:false})},
+  {...step,id:2,call_id:'read-2',type:'reconciled',provenance:'human_reported'},
+  {...step,id:2,call_id:'read-3',tool_result:JSON.stringify({...observation,frame_document_id:''})},
+ ]){
+  steps=[step,next];await page.reload();
+  await expect(page.locator('.conversation-work')).toBeVisible();
+  await expect(source).toHaveCount(0);
+ }
+});
+
 test('current task history keeps search and rows separated on desktop and mobile', async ({page}, info) => {
   await fixture(page);await page.goto('/ui/#/activity');
   await expect(page.locator('.task-list li')).toHaveCount(3);

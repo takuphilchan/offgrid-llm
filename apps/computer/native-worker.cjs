@@ -1,5 +1,5 @@
 // Private host integration, not a renderer API or network listener. A worker
-// grants authority only through its own local OS consent and journal.
+// accepts consent from the local device owner. Its journal binds each action.
 const {spawn} = require('node:child_process');
 const path = require('node:path');
 const {randomUUID} = require('node:crypto');
@@ -20,7 +20,7 @@ class NativeWorker extends EventEmitter {
     super(); Object.assign(this, {root, directory, protocol, platform, arch, verify, spawnWorker, timeoutMs, approvalMs, stopMs});
     this.generation = 0; this.buffer = Buffer.alloc(0); this.revoked = true;
   }
-  async start() {
+  async start(panelReceipt) {
     if (this.child || this.starting || this.stopping) throw Error('computer_input_in_use');
     this.starting = true; const generation = ++this.generation;
     try {
@@ -32,6 +32,14 @@ class NativeWorker extends EventEmitter {
       if (generation !== this.generation) throw Error('computer_stopped');
       const env = {...process.env};
       delete env.NODE_OPTIONS; delete env.NODE_PATH; delete env.ELECTRON_RUN_AS_NODE;
+      delete env.OFFGRID_DESKTOP_POLICY_RECEIPT;
+      delete env.OFFGRID_DESKTOP_POLICY_BINDING;
+      if(panelReceipt){
+        if(this.platform!=='win32'||this.arch!=='x64'||this.protocol!==3)throw Error('computer_protocol_invalid');
+        env.OFFGRID_DESKTOP_POLICY_RECEIPT=panelReceipt.token;
+        env.OFFGRID_DESKTOP_POLICY_BINDING=panelReceipt.binding;
+      }
+      this.desktopPanelReceipt=undefined;
       const executable = this.platform === 'win32' ? 'offgrid-computer.exe' : 'offgrid-computer';
       const child = this.spawnWorker(path.join(this.root, 'native', executable), ['--state', path.resolve(this.directory), ...(this.protocol===3?['--protocol','3']:[]), ...(this.platform==='win32'?['--stop-control','app']:[])], {windowsHide:true, shell:false, stdio:['pipe','pipe','pipe'], env});
       this.child = child;
@@ -65,12 +73,17 @@ class NativeWorker extends EventEmitter {
     const documentOperation = args.operation?.kind === 'document' || Array.isArray(args.step?.actions) && args.step.actions.some(action => action?.operation?.kind === 'document');
     if (documentOperation && this.features.native_documents !== 1) return Promise.reject(Error('computer_document_unavailable'));
     const fields = {targets:[],select:['target','binding','approval_mode'],observe:[],prepare:['operation','observation'],verify:['operation','observation'],approve:['step','automatic'],execute:['step','grant'],...(this.features.native_documents===1?{documents:[],read_document:['observation',...(Object.hasOwn(args,'page')?['page']:[])]} : {}),...(this.protocol===3?{enable_desktop:['permission'],release_desktop:[],desktop_identity:[],grant_desktop:['desktop','approval_mode','prompt',...(Object.hasOwn(args,'service')?['service']:[])],applications:[],surfaces:[],prepare_lifecycle:['operation'],verify_application:['application']}:{})}[kind];
-    if (!fields || !args || Object.keys(args).length !== fields.length || fields.some(field => !Object.hasOwn(args,field))) return Promise.reject(Error('computer_invalid_action'));
+    if(kind==='grant_desktop'&&args.permission&&this.desktopTaskReview===1&&!Object.hasOwn(args,'service'))fields.push('permission');
+    if(kind==='grant_desktop'&&args.session_bound===true&&this.protocol===3&&(Object.hasOwn(args,'service')||fields.includes('permission')))fields.push('session_bound');
+    const allowed=kind==='accept_desktop_policy'&&this.desktopPanelReceipt===1?['permission','receipt']:
+      kind==='choose_desktop_policy'&&this.protocol===3?['permission','menu']:
+      kind==='reopen_saved_document'&&this.protocol===3&&this.features.saved_document_reopen===1?['saved']:fields;
+    if (!allowed || !args || Object.keys(args).length !== allowed.length || allowed.some(field => !Object.hasOwn(args,field))) return Promise.reject(Error('computer_invalid_action'));
     const id = randomUUID();
     let encoded;
     try { encoded = frame({protocol:this.protocol,id,kind,...args}); } catch { return Promise.reject(Error('computer_invalid_action')); }
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => { this.fail(kind === 'execute' ? 'computer_uncertain_outcome' : 'computer_worker_timeout'); }, ['select','approve','grant_desktop','enable_desktop'].includes(kind) ? this.approvalMs : this.timeoutMs);
+      const timer = setTimeout(() => { this.fail(kind === 'execute' ? 'computer_uncertain_outcome' : 'computer_worker_timeout'); }, ['select','approve','grant_desktop','enable_desktop','choose_desktop_policy'].includes(kind) ? this.approvalMs : this.timeoutMs);
       this.pending = {id,kind,resolve,reject,timer};
       try { this.child.stdin.write(encoded); } catch { this.fail('computer_worker_unavailable'); }
     });
@@ -94,9 +107,18 @@ class NativeWorker extends EventEmitter {
       if(value.error){this.fail(/^computer_[a-z_]+$/.test(value.error)?value.error:'computer_provider_unavailable');return;}
       if(value.result?.ready!==true){this.fail('computer_protocol_invalid');return;}
       try {
-        if(Object.keys(value.result).some(key=>!['ready','native_features'].includes(key)))throw Error('computer_protocol_invalid');
+        if(Object.keys(value.result).some(key=>!['ready','native_features','desktop_task_review','desktop_panel_receipt'].includes(key)))throw Error('computer_protocol_invalid');
+        if(value.result.desktop_panel_receipt!==undefined){
+          if(this.protocol!==3||this.platform!=='win32'||this.arch!=='x64'||value.result.desktop_panel_receipt!==1)throw Error('computer_protocol_invalid');
+          this.desktopPanelReceipt=1;
+        }
+        if(value.result.desktop_task_review!==undefined){
+          if(this.protocol!==3||value.result.desktop_task_review!==1)throw Error('computer_protocol_invalid');
+          this.desktopTaskReview=1;
+        }
         const advertised=nativeFeatures(value.result.native_features);
         if(advertised.native_documents && this.contracts.native_documents!==advertised.native_documents)throw Error('computer_protocol_invalid');
+        if(advertised.saved_document_reopen && this.contracts.saved_document_reopen!==1)throw Error('computer_protocol_invalid');
         this.features=advertised;
       }catch {this.fail('computer_protocol_invalid');return;}
       const startup=this.startup;this.startup=null;clearTimeout(startup.timer);this.booted=true;startup.resolve();return;

@@ -5,8 +5,62 @@ const path = require('node:path');
 const os = require('node:os');
 const {createHash}=require('node:crypto');
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
-const { target, verify, files, archiveExtractor, cpuFlags } = require('../speech-pack.cjs');
+const { target, verify, files, archiveExtractor, cpuFlags, whisperCache } = require('../speech-pack.cjs');
 const lock = require('../../../runtimes/speech/engine.lock.json');
+
+test('Whisper reuses complete pinned sources and isolates partial or changed caches', async t => {
+  const cache = await fs.mkdtemp(path.join(os.tmpdir(), 'offgrid-whisper-cache-'));
+  t.after(() => fs.rm(cache, { recursive: true, force: true }));
+  async function select() {
+    const source = await fs.mkdtemp(path.join(cache, 'upstream-'));
+    await fs.mkdir(path.join(source, 'src'));
+    await fs.writeFile(path.join(source, 'CMakeLists.txt'), 'verified configuration');
+    await fs.writeFile(path.join(source, 'src', 'worker.cpp'), 'verified worker');
+    return whisperCache(cache, source, 'source', 'target');
+  }
+  const empty = path.join(cache, 's-source');
+  await fs.mkdir(empty);
+  const original = await select();
+  assert.notEqual(original.stable, empty);
+  assert.deepEqual(await select(), original);
+  await fs.unlink(path.join(original.stable, 'CMakeLists.txt'));
+  const repaired = await select();
+  assert.notEqual(repaired.stable, original.stable);
+  assert.notEqual(repaired.build, original.build);
+  assert.equal(await fs.readFile(path.join(repaired.stable, 'CMakeLists.txt'), 'utf8'), 'verified configuration');
+  assert.deepEqual(await select(), repaired);
+  await fs.writeFile(path.join(repaired.stable, 'src', 'worker.cpp'), 'changed worker');
+  const replaced = await select();
+  assert.notEqual(replaced.build, repaired.build);
+  assert.equal(await fs.readFile(path.join(replaced.stable, 'src', 'worker.cpp'), 'utf8'), 'verified worker');
+});
+
+test('Whisper reuses the configured Windows manifest while rejecting changes to its contents', async t => {
+  const cache = await fs.mkdtemp(path.join(os.tmpdir(), 'offgrid-whisper-manifest-'));
+  t.after(() => fs.rm(cache, { recursive: true, force: true }));
+  const manifest = 'bindings/javascript/package.json';
+  const upstream = '{\n  "version": "1.0"\n}\n';
+  async function select() {
+    const source = await fs.mkdtemp(path.join(cache, 'upstream-'));
+    await fs.mkdir(path.join(source, path.dirname(manifest)), { recursive: true });
+    await fs.writeFile(path.join(source, manifest), upstream);
+    await fs.writeFile(path.join(source, 'other.json'), upstream);
+    return whisperCache(cache, source, 'source', 'target');
+  }
+  const original = await select();
+  assert.deepEqual(await select(), original);
+  const configured = upstream.replace(/\n/g, '\r\n');
+  const cached = path.join(original.stable, manifest);
+  await fs.writeFile(cached, configured);
+  assert.deepEqual(await select(), original);
+  assert.equal(await fs.readFile(cached, 'utf8'), configured);
+  await fs.writeFile(cached, configured.replace('1.0', '2.0'));
+  const repaired = await select();
+  assert.notEqual(repaired.build, original.build);
+  assert.equal(await fs.readFile(path.join(repaired.stable, manifest), 'utf8'), upstream);
+  await fs.writeFile(path.join(repaired.stable, 'other.json'), configured);
+  assert.notEqual((await select()).build, repaired.build);
+});
 
 test('optimized speech builds require an explicit compatible CPU floor', () => {
   assert.ok(cpuFlags('x64').every(flag => flag.endsWith('=OFF')));

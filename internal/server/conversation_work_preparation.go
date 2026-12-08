@@ -50,13 +50,14 @@ func (s *Server) prepareConversationInputWork(ctx context.Context, scope agents.
 	if !ok {
 		return nil, response.preparationError()
 	}
+	narrowPreparedNativePreference(foreground.Config.ConversationConfiguration, &config)
 	if err = s.attachConversationInputSources(request, current, input.Input, &config); err != nil {
 		return nil, err
 	}
 	if err = s.appendFocusedWorkContext(scope, conversation, input, &config); err != nil {
 		return nil, err
 	}
-	config.ConversationContext = append(config.ConversationContext, api.ChatMessage{Role: "assistant", Content: "Recorded proposed acceptance condition for the current user request (not new authority or proof of completion): " + input.Decision.ExpectedResult})
+	config.ConversationContext = append(config.ConversationContext, api.ChatMessage{Role: "assistant", Name: api.HistoricalWorkState, Content: "Recorded proposed acceptance condition for the current user request (not new authority or proof of completion): " + input.Decision.ExpectedResult})
 	// The expected result is model-derived from the foreground's context. Its
 	// source dependencies survive even if current preferences select other data.
 	config.KnowledgeDependencies = append(config.KnowledgeDependencies, foreground.Config.KnowledgeDependencies...)
@@ -73,6 +74,30 @@ func (s *Server) prepareConversationInputWork(ctx context.Context, scope agents.
 		return nil, agents.ErrSourceAccess
 	}
 	return s.agentRunner.AdmitConversationInputWork(scope, conversation, inputID, current.Revision, model, config)
+}
+
+// Work is prepared against current preferences after the foreground decision.
+// A delayed admission must also honor the native ceiling at the time of that
+// decision. New user preferences can tighten it and apply to later turns.
+func narrowPreparedNativePreference(accepted *agents.ConversationConfiguration, config *agents.AgentConfig) {
+	if accepted == nil || config.TextOnlyInference || config.RestrictComputer || (config.Profile != nil && !config.Profile.Settings.Computer) {
+		return
+	}
+	r := accepted.Restrictions
+	if (r.Computer != nil && !*r.Computer) || (accepted.Profile != nil && !accepted.Profile.Settings.Computer) {
+		config.RestrictComputer = true
+		config.RequestedComputerScope, config.RequestedComputerApprovalMode = "", ""
+		return
+	}
+	if r.ComputerScope == "" {
+		return // Historical records did not pin a native preference pair.
+	}
+	if r.ComputerScope == "selected_window" || config.RequestedComputerScope == "" {
+		config.RequestedComputerScope = r.ComputerScope
+	}
+	if r.ComputerApprovalMode == "ask_every_time" || config.RequestedComputerApprovalMode == "" || config.RequestedComputerApprovalMode == "full_task" {
+		config.RequestedComputerApprovalMode = r.ComputerApprovalMode
+	}
 }
 
 func (s *Server) conversationActorContext(ctx context.Context, scope agents.ControlScope) (context.Context, error) {

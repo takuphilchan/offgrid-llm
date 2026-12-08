@@ -25,6 +25,25 @@ type InputRequired struct{ Request InputRequest }
 
 func (e *InputRequired) Error() string { return "Task needs local computer access" }
 
+// A scoped browser grant can only satisfy a browser interruption. Desktop
+// preferences govern native sessions and never confer browser authority.
+func ComputerGrantMatches(requested, mode, driver string, desktop bool) bool {
+	if mode == "browser" || driver == "browser" {
+		return mode == "browser" && driver == "browser" && !desktop
+	}
+	if mode != "app" && mode != "desktop" {
+		return false
+	}
+	switch requested {
+	case "desktop":
+		return desktop
+	case "selected_window":
+		return !desktop && mode == "app"
+	default:
+		return requested == "" && (mode == "app" || desktop)
+	}
+}
+
 // ResolveComputerInput attaches a host-consented session to the existing task.
 // The caller must validate ownership, driver, policy and reserve that session.
 // A repeated resolution returns the saved snapshot without appending messages.
@@ -56,7 +75,7 @@ func (r *Runner) ResolveComputerInput(id, actor, inputID string, config AgentCon
 		if !initial && (len(cp.Calls) != 1 || cp.Calls[0].ID != input.CallID) {
 			return ErrRunConflict
 		}
-		if task.Config.RequestedComputerScope != config.RequestedComputerScope || (task.Config.RequestedComputerScope == "desktop" && config.ComputerScope != "desktop") {
+		if task.Config.RequestedComputerScope != config.RequestedComputerScope || !ComputerGrantMatches(task.Config.RequestedComputerScope, input.Mode, config.ComputerDriver, config.ComputerScope == "desktop") {
 			return ErrRunConflict
 		}
 		if len(cp.Messages) == 0 || cp.Messages[0].Role != "system" {
@@ -67,6 +86,7 @@ func (r *Runner) ResolveComputerInput(id, actor, inputID string, config AgentCon
 		}
 		toolName := ""
 		result, _ := json.Marshal(map[string]string{"status": "access_granted", "driver": config.ComputerDriver, "next": "This confirms access only: the original operation has NOT executed and no file contents or directory listing were returned. Inspect the selected target using the observation tool before any action. Use only the tools now provided."})
+		config.SystemPrompt = config.WithProfileIdentity(config.SystemPrompt)
 		cp.Messages[0].Content = config.SystemPrompt
 		if !initial {
 			call := cp.Calls[0]

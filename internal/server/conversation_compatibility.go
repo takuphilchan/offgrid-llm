@@ -60,6 +60,7 @@ func (s *Server) canonicalSessionProjectionOnce(r *http.Request, name string) (*
 	if err = s.sessionHandlers.scoped(r).CheckHistory(&session); err != nil {
 		return nil, true, err
 	}
+	s.attributeLegacyReplies(r, name, &session)
 	session.CanonicalID, session.ControlRevision = current.ID, current.Revision
 	inputs, err := s.projectConversationInputs(r, current.ID, &session)
 	if err != nil {
@@ -96,7 +97,7 @@ func (s *Server) canonicalSessionProjectionOnce(r *http.Request, name string) (*
 			session.Messages = append(session.Messages, sessions.Message{Role: "user", Content: instruction.Text, Timestamp: instruction.At, JobID: task.ID, TurnID: turn})
 		}
 		if task.Result != "" {
-			message := sessions.Message{Role: "assistant", Content: task.Result, JobID: task.ID, TurnID: turn, Timestamp: task.CreatedAt, KnowledgeSources: task.Config.KnowledgeSources, KnowledgeDocuments: append([]string{}, task.Config.KnowledgeDependencies...)}
+			message := sessions.Message{Role: "assistant", Content: task.Result, JobID: task.ID, TurnID: turn, AgentName: producingAgentName(task), Timestamp: task.CreatedAt, KnowledgeSources: task.Config.KnowledgeSources, KnowledgeDocuments: append([]string{}, task.Config.KnowledgeDependencies...)}
 			for _, doc := range task.Config.KnowledgeDocuments {
 				message.KnowledgeDocuments = append(message.KnowledgeDocuments, doc.ID)
 			}
@@ -138,7 +139,34 @@ func (h *SessionHandlers) projectedSession(r *http.Request, name string) (*sessi
 			return projected, nil
 		}
 	}
-	return h.scoped(r).Load(name)
+	session, err := h.scoped(r).Load(name)
+	if err == nil && h.agentServer != nil && h.agentServer.agentManager != nil {
+		h.agentServer.attributeLegacyReplies(r, name, session)
+	}
+	return session, err
+}
+
+func producingAgentName(task *agents.Task) string {
+	if task.Config.Profile != nil {
+		return task.Config.Profile.Settings.Name
+	}
+	return ""
+}
+
+// Attribute earlier session JSON on read from the original job and turn.
+// Changing or deleting the current agent selection cannot relabel old replies.
+func (s *Server) attributeLegacyReplies(r *http.Request, name string, session *sessions.Session) {
+	for index := range session.Messages {
+		message := &session.Messages[index]
+		message.AgentName = ""
+		if message.Role != "assistant" || message.JobID == "" || message.TurnID == "" {
+			continue
+		}
+		task, ok := s.agentManager.GetTask(message.JobID)
+		if ok && task.Actor == s.agentActor(r) && task.DeletedAt == nil && task.Origin != nil && task.Origin.Workspace == s.workspaceID && task.Origin.Conversation == name && task.Origin.TurnID == message.TurnID && task.Result == message.Content && s.taskSourceAllowed(task) {
+			message.AgentName = producingAgentName(task)
+		}
+	}
 }
 
 func (h *SessionHandlers) projectedControlState(r *http.Request, name string) (*sessions.Session, error) {

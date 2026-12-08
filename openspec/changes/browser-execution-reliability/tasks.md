@@ -1,5 +1,13 @@
 # Tasks
 
+## Hands-free browser research
+
+- [x] Read matched passages past navigation boilerplate, preserve current document identity and prove stale/hidden content handling with isolated Chromium.
+- [x] Present observed source evidence in the task, expose blocked resources and request chart-data access explicitly. Verify desktop-versus-browser grant matching.
+- [x] Resolve anchored chart documents without broadening frame or origin matching. Verify the dated public chart, its observed hourly data link and a fresh passage using an isolated headless managed browser on the approved two-origin route.
+- [x] Exercise editor-to-source and source-to-editor transitions through the Electron runtime, managed browser controller and service pairing fixtures. Cover a terminal task still draining, active unrelated tasks, a changed principal, emergency Stop, late messages and failed cleanup.
+- [ ] Qualify the spoken forecast/source/read/return round trip on a disposable Windows, macOS, Linux X11 and Linux Wayland desktop with a live reachable forecast site.
+
 ## 1. Baseline and ownership
 
 - [x] 1.1 Reconcile the complete approved program into docs/ROADMAP.md and record an evidence/ownership map in docs/quality/ENGINEERING_AUDIT.md; verify links and preserve qualification gaps.

@@ -52,11 +52,15 @@ func TestSpeechProfilesRouteByArchitectureNotFileSuffix(t *testing.T) {
 	router := NewPackageRuntime(store, root, t.TempDir(), legacy)
 	defer router.Close()
 	profiles, err := router.Profiles(context.Background())
-	if err != nil || len(profiles) != 4 {
+	expected := 4
+	if systemVoiceAvailable() {
+		expected++
+	}
+	if err != nil || len(profiles) != expected {
 		t.Fatalf("%+v %v", profiles, err)
 	}
 	for _, profile := range profiles {
-		want := profile.Architecture == "whisper" || profile.Architecture == "piper"
+		want := profile.Architecture == "whisper" || profile.Architecture == "piper" || profile.ID == systemVoiceID
 		if profile.Available != want || profile.SmokeTested {
 			t.Fatalf("false readiness: %+v", profile)
 		}

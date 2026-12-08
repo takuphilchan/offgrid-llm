@@ -2,6 +2,7 @@ package computer
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -9,6 +10,12 @@ import (
 	"strings"
 	"time"
 )
+
+// A Windows foreground refusal is an ordinary scope failure when focus was
+// only a prerequisite for another operation. Expose the more specific outcome
+// only for a request whose entire purpose was to focus that window.
+var errForegroundRefused = fmt.Errorf("Windows declined the foreground request: %w", ErrControlScope)
+var ErrFocusDenied = errors.New("computer_focus_denied")
 
 // DesktopProvider supplies OS-verified identities. A model never chooses a
 // process by title/PID alone. Drivers without this interface remain v2-only.
@@ -73,6 +80,10 @@ type DesktopController struct {
 func (c *DesktopController) SetMeasurements(m *NativeMeasurements) { c.measurements = m }
 
 func NewDesktopController(driver NativeAdapter) (*DesktopController, error) {
+	return newDesktopController(driver, installedNativeApplications)
+}
+
+func newDesktopController(driver NativeAdapter, discover func() ([]installedApplication, error)) (*DesktopController, error) {
 	provider, ok := driver.(DesktopProvider)
 	if !ok {
 		return nil, fmt.Errorf("computer_driver_unavailable")
@@ -84,15 +95,7 @@ func NewDesktopController(driver NativeAdapter) (*DesktopController, error) {
 	if identity.Validate() != nil || identity.Surface != "desktop" || identity.ProcessGeneration != identity.ID {
 		return nil, ErrControlScope
 	}
-	apps, err := installedNativeApplications()
-	if err != nil {
-		return nil, err
-	}
-	c := &DesktopController{driver: driver, provider: provider, identity: identity, apps: map[string]installedApplication{}, targets: map[string]NativeTarget{}, prepared: map[string]PreparedControlAction{}, launch: launchNativeApplication, discover: installedNativeApplications}
-	for _, app := range apps {
-		c.apps[app.ID] = app
-	}
-	return c, nil
+	return &DesktopController{driver: driver, provider: provider, identity: identity, targets: map[string]NativeTarget{}, prepared: map[string]PreparedControlAction{}, launch: launchNativeApplication, discover: discover}, nil
 }
 
 func (c *DesktopController) Identity() TargetIdentity { return c.identity }
@@ -150,6 +153,17 @@ func (c *DesktopController) Applications() ([]NativeApplication, error) {
 		return apps[i].Name < apps[j].Name
 	})
 	return apps, nil
+}
+
+// Opening the policy picker, checking permission and releasing a finished task
+// only need the identity of the desktop. Defer the OS catalog until a caller
+// actually asks about applications or surfaces. A failed read can be retried.
+func (c *DesktopController) ensureApplications() error {
+	if c.apps != nil {
+		return nil
+	}
+	_, err := c.Applications()
+	return err
 }
 
 func cleanApplicationEnvironment(env []string) []string {
@@ -224,8 +238,35 @@ type DesktopSurface struct {
 	Application string `json:"application_id"`
 }
 
+// The companion exposes "surfaces". Older saved planning results can use
+// "windows". The same identities drive model staging and progress accounting.
+func ReadDesktopSurfaces(result string) ([]DesktopSurface, bool) {
+	var inventory struct {
+		Surfaces []DesktopSurface `json:"surfaces"`
+		Windows  []DesktopSurface `json:"windows"`
+	}
+	if json.Unmarshal([]byte(result), &inventory) != nil || (inventory.Surfaces == nil) == (inventory.Windows == nil) {
+		return nil, false
+	}
+	surfaces := inventory.Surfaces
+	if surfaces == nil {
+		surfaces = inventory.Windows
+	}
+	seen := make(map[string]bool, len(surfaces))
+	for _, surface := range surfaces {
+		if surface.Identity.Validate() != nil || surface.Identity.Driver == "browser" || surface.Application == "" || seen[surface.Identity.ID] {
+			return nil, false
+		}
+		seen[surface.Identity.ID] = true
+	}
+	return surfaces, true
+}
+
 func (c *DesktopController) Surfaces() ([]DesktopSurface, error) {
 	if err := c.Check(); err != nil {
+		return nil, err
+	}
+	if err := c.ensureApplications(); err != nil {
 		return nil, err
 	}
 	c.prepared = map[string]PreparedControlAction{}
@@ -268,6 +309,9 @@ func (c *DesktopController) Prepare(op Operation) (PreparedControlAction, error)
 	var identity, precondition string
 	switch op.Kind {
 	case "open_application":
+		if err := c.ensureApplications(); err != nil {
+			return PreparedControlAction{}, err
+		}
 		app, ok := c.apps[op.Application]
 		if !ok {
 			return PreparedControlAction{}, ErrInvalidControl
@@ -371,6 +415,12 @@ func (c *DesktopController) Dispatch(ctx context.Context, a PreparedControlActio
 			return fail(ErrControlScope)
 		}
 		if err := c.driver.FocusSelected(); err != nil {
+			if errors.Is(err, errForegroundRefused) {
+				return fail(ErrFocusDenied)
+			}
+			if errors.Is(err, ErrControlScope) {
+				return fail(err)
+			}
 			return ControlResult{ActionID: a.ID, Outcome: "uncertain", Uncertain: true}, ErrUncertain
 		}
 		c.selected = selected
@@ -381,12 +431,13 @@ func (c *DesktopController) Dispatch(ctx context.Context, a PreparedControlActio
 }
 
 type ApplicationEvidence struct {
-	Verified    bool            `json:"verified"`
-	Check       string          `json:"check"`
-	Application string          `json:"application_id"`
-	Readiness   string          `json:"readiness,omitempty"`
-	Target      *TargetIdentity `json:"target,omitempty"`
-	View        *NativeView     `json:"view,omitempty"`
+	Verified     bool            `json:"verified"`
+	Check        string          `json:"check"`
+	Application  string          `json:"application_id"`
+	Readiness    string          `json:"readiness,omitempty"`
+	WindowTitles []string        `json:"window_titles,omitempty"`
+	Target       *TargetIdentity `json:"target,omitempty"`
+	View         *NativeView     `json:"view,omitempty"`
 }
 
 // VerifyApplication is bounded read-only readiness/read-back. It never launches
@@ -394,6 +445,9 @@ type ApplicationEvidence struct {
 func (c *DesktopController) VerifyApplication(ctx context.Context, id string) (ApplicationEvidence, error) {
 	started := time.Now()
 	defer func() { c.measurements.Add("readiness", time.Since(started)) }()
+	if err := c.ensureApplications(); err != nil {
+		return ApplicationEvidence{}, err
+	}
 	app, ok := c.apps[id]
 	if !ok {
 		return ApplicationEvidence{}, ErrInvalidControl
@@ -424,9 +478,36 @@ func (c *DesktopController) VerifyApplication(ctx context.Context, id string) (A
 			result.Readiness = "unsupported_identity"
 			return result, nil
 		}
+		if c.selectedApp == id && c.applicationFor(c.selected) == id {
+			// The user may already have selected a specific window. Recheck
+			// that selection without discarding it or consulting window order.
+			view, err := c.driver.Observe(ctx)
+			if err == nil && view.Observation.Validate(c.selected.Identity, time.Now()) == nil && c.applicationFor(c.selected) == id {
+				target := c.selected.Identity
+				return ApplicationEvidence{Verified: true, Check: "application_open", Application: id, Readiness: "ready", Target: &target, View: &view}, nil
+			}
+		}
 		surfaces, err := c.Surfaces()
 		if err != nil {
 			return ApplicationEvidence{}, err
+		}
+		matching := 0
+		for _, surface := range surfaces {
+			if surface.Application == id {
+				matching++
+			}
+		}
+		if matching > 1 {
+			// Window order can change whenever the user switches apps. A
+			// successful launch does not identify which document is intended.
+			result.Readiness = "surface_ambiguous"
+			for _, surface := range surfaces {
+				if surface.Application == id && surface.Title != "" && len(result.WindowTitles) < 4 {
+					title := []rune(surface.Title)
+					result.WindowTitles = append(result.WindowTitles, string(title[:min(len(title), 96)]))
+				}
+			}
+			return result, nil
 		}
 		for _, surface := range surfaces {
 			if surface.Application != id {

@@ -64,6 +64,9 @@ func TestDocumentInventoryRejectsUnknownVersionAndIncompleteBinding(t *testing.T
 func TestCreatedDocumentMustBeDistinctBlankAndPreserveEarlierTabs(t *testing.T) {
 	before, _ := documentFixture()
 	after, text := documentFixture()
+	before.Observation.CapturedAt = time.Now().Add(-time.Second)
+	before.Observation.Sequence = 2
+	after.Observation.Sequence = 3
 	after.Observation.ID = "after"
 	after.Active.Observation = "after"
 	after.Active.Document = "new-document"
@@ -76,6 +79,21 @@ func TestCreatedDocumentMustBeDistinctBlankAndPreserveEarlierTabs(t *testing.T) 
 	text.Binding = *after.Active
 	if err := ValidateCreatedDocument(before, after, text, time.Now()); err != nil {
 		t.Fatal(err)
+	}
+	for _, stale := range []struct {
+		sequence uint64
+		captured time.Time
+	}{
+		{1, after.Observation.CapturedAt},
+		{2, after.Observation.CapturedAt},
+		{3, before.Observation.CapturedAt},
+		{3, before.Observation.CapturedAt.Add(-time.Millisecond)},
+	} {
+		copyAfter := after
+		copyAfter.Observation.Sequence, copyAfter.Observation.CapturedAt = stale.sequence, stale.captured
+		if _, err := NewDocumentCreationEvidence("create-once", before.Commands[0].ID, before, copyAfter, text, time.Now()); err != ErrStaleObservation {
+			t.Fatal("creation receipt for an out-of-order read", stale, err)
+		}
 	}
 	for _, change := range []func(*DocumentInventory, *DocumentSnapshot){
 		func(_ *DocumentInventory, s *DocumentSnapshot) { s.Text = "existing content" },

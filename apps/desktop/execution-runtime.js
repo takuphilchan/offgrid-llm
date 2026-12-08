@@ -32,6 +32,10 @@ class ExecutionRuntime extends EventEmitter{
         if(decision==='remember'){if(!pin)throw Error('execution_scope_changed');await this.trust.remember(pin);current();}
       }
       if(pin&&(await this.trust.pin(approval)).id!==pin.id)throw Error('execution_scope_changed');current();
+      // This opt-in lasts only for the live folder grant, including when the
+      // usual read/write grant was remembered on a previous visit.
+      const reopen=permissions.write && this.approveEditorReopen ? await this.approveEditorReopen(folder) : false;
+      current();
       const fresh=await this.identity(service);current();
       if(this.service()!==service||fresh.workspace_id!==identity.workspace_id||await this.principal(service)!==principal)throw Error('execution_scope_changed');current();
       const pair=await this.pairing(service);current();
@@ -55,7 +59,7 @@ class ExecutionRuntime extends EventEmitter{
             const resource=message.resource,ref=resource?.reference;
             if(message.state!=='ready'||ready||!ref||!['host','session','grant'].every(key=>safeID(ref[key]))||ref.revision!==1||resource.backend!=='local'||!path.isAbsolute(resource.root)||path.resolve(resource.root)!==path.resolve(folder)||JSON.stringify(resource.permissions)!==JSON.stringify(permissions)){child.stdin.end();finish(Error('execution_scope_changed'));return;}
             if(generation!==this.generation){child.stdin.end();finish(Error('execution_cancelled'));return;}
-            ready=true;this.owner={service,workspace:identity.workspace_id,principal};this.resource=resource;this.publish('ready');finish(null,this.snapshot());
+            ready=true;this.allowEditorReopen=reopen===true;this.owner={service,workspace:identity.workspace_id,principal};this.resource=resource;this.publish('ready');finish(null,this.snapshot());
           }
         });
         // Diagnostics can contain private paths. Drain without forwarding or
@@ -75,7 +79,7 @@ class ExecutionRuntime extends EventEmitter{
     return this.snapshot();
   }
   async stop(){
-    ++this.generation;this.pending=false;this.resource=null;this.owner=null;
+    ++this.generation;this.pending=false;this.resource=null;this.owner=null;this.allowEditorReopen=false;
     const child=this.child;if(!child){if(this.state!=='uncertain')this.publish('stopped');return this.snapshot();}
     this.publish('stopping');
     await new Promise((resolve,reject)=>{

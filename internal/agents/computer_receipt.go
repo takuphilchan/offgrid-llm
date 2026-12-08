@@ -42,7 +42,19 @@ func (m *Manager) RecordComputerReceipt(id, actor, session, callID, tool string,
 	}
 	_, err = m.updateTask(id, func(t *Task) error {
 		cp := t.Checkpoint
-		if (t.Status != TaskRunning && t.Status != TaskUncertain) || t.Actor != actor || t.Config.ComputerSession != session || session == "" || cp == nil || cp.ExecutingCall != callID || len(cp.Calls) == 0 || cp.Calls[0].ID != callID || cp.Calls[0].Function.Name != tool || !receiptableComputerMutation(cp.ExecutingCapability, tool) {
+		if t.Actor != actor || t.Config.ComputerSession != session || session == "" || cp == nil {
+			return ErrRunConflict
+		}
+		if t.Status == TaskInterrupted && t.ErrorCode == "computer_result_recovered" && len(t.Steps) > 0 {
+			// A retry of an acknowledgement can arrive after its result was
+			// applied. Match the exact applied evidence without appending it again.
+			last := t.Steps[len(t.Steps)-1]
+			if last.Type == "action" && last.Provenance == "companion_receipt" && last.CallID == callID && last.ToolName == tool && last.ToolArgs == string(canonical) && last.ToolResult == result {
+				return nil
+			}
+			return ErrRunConflict
+		}
+		if (t.Status != TaskRunning && t.Status != TaskUncertain) || cp.ExecutingCall != callID || len(cp.Calls) == 0 || cp.Calls[0].ID != callID || cp.Calls[0].Function.Name != tool || !receiptableComputerMutation(cp.ExecutingCapability, tool) {
 			return ErrRunConflict
 		}
 		expected, e := CanonicalArguments(json.RawMessage(cp.Calls[0].Function.Arguments))
@@ -54,9 +66,12 @@ func (m *Manager) RecordComputerReceipt(id, actor, session, callID, tool string,
 			if r.Actor != actor || r.Session != session || r.CallID != callID || r.Tool != tool || r.Arguments != string(canonical) || r.Result != result {
 				return ErrRunConflict
 			}
-			return nil
+		} else {
+			cp.ComputerReceipt = &ComputerReceipt{actor, session, callID, tool, string(canonical), result, time.Now().UTC()}
 		}
-		cp.ComputerReceipt = &ComputerReceipt{actor, session, callID, tool, string(canonical), result, time.Now().UTC()}
+		// A pause can win the race with the authenticated reply. Resolve that
+		// call now, leaving the run interrupted and its access state unchanged.
+		recoverComputerReceipt(t)
 		return nil
 	})
 	return err

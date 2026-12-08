@@ -89,3 +89,26 @@ test('malformed page Unicode cannot create a non-advancing continuation',async()
   const view=await driver.observe();assert.equal(view.text.length,1);assert.equal(view.text_limited,false);assert.equal(view.next_cursor,undefined);
  });
 });
+
+test('page verification cannot attribute prior text to a replacement document',async()=>{
+ await fixture('<main>Rain at noon</main>',async driver=>{
+  const original=driver.frames.assertScope.bind(driver.frames);
+  driver.frames.assertScope=async frame=>{
+   if(frame){
+    await driver.page.reload({waitUntil:'domcontentloaded'});
+    await driver.page.locator('main').evaluate(el=>{el.textContent='Afternoon update';});
+   }
+   return original(frame);
+  };
+  await assert.rejects(driver.execute('browser_verify',{text:'Rain at noon'}),/Document changed/);
+  driver.frames.assertScope=original;
+  const result=await driver.execute('browser_verify',{text:'Rain at noon'});
+  assert.equal(result.verified,false);
+  assert.equal(result.verified_passage,undefined);
+  await driver.page.locator('main').evaluate(el=>{el.innerHTML='<input value="private-key">Saturday: Rain at 15:00, chance 40%.';});
+  const fresh=await driver.execute('browser_verify',{text:'15:00'});
+  assert.equal(fresh.verified,true);
+  assert.equal(fresh.verified_passage.text,'Saturday: Rain at 15:00, chance 40%.');
+  assert.ok(fresh.frame_document_id);
+ });
+});

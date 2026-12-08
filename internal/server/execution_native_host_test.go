@@ -22,9 +22,9 @@ import (
 
 func TestNativeApplicationPrivateHostIPCUsesCanonicalExecution(t *testing.T) {
 	s, server, _, leaked := executionHTTPFixture(t)
+	pack := buildExecutionPackFixture(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
-	pack := buildExecutionPackFixture(t, ctx)
 	client, err := serviceclient.New(server.URL, "user-secret", server.Client())
 	if err != nil {
 		t.Fatal(err)
@@ -113,8 +113,11 @@ func TestNativeApplicationPrivateHostIPCUsesCanonicalExecution(t *testing.T) {
 	}
 }
 
-func buildExecutionPackFixture(t *testing.T, ctx context.Context) string {
+func buildExecutionPackFixture(t *testing.T) string {
 	t.Helper()
+	// A cold compiler cache is fixture setup, outside the host's runtime budget.
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Minute)
+	defer cancel()
 	testhost.Account(t)
 	directory := testhost.PrivateDirectory(t)
 	file, gofile := "offgrid-executor", "go"
@@ -166,10 +169,14 @@ func (s *executionSpyTransport) RoundTrip(r *http.Request) (*http.Response, erro
 }
 
 func TestNativeApprovalStartsPinnedWorkerOverAuthenticatedBridge(t *testing.T) {
+	// The worker resolves programs from the approved PATH. Use the same local
+	// Go toolchain that built this test so the stdlib-only fixture runs offline
+	// even when the system launcher selects an older default outside this repo.
+	t.Setenv("PATH", filepath.Join(runtime.GOROOT(), "bin")+string(os.PathListSeparator)+os.Getenv("PATH"))
 	s, server, _, leaked := executionHTTPFixture(t)
+	pack := buildExecutionPackFixture(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
-	pack := buildExecutionPackFixture(t, ctx)
 	spy := &executionSpyTransport{next: server.Client().Transport}
 	client, err := serviceclient.New(server.URL, "user-secret", &http.Client{Transport: spy})
 	if err != nil {
@@ -224,7 +231,7 @@ func TestNativeApprovalStartsPinnedWorkerOverAuthenticatedBridge(t *testing.T) {
 	// The routine test uses the same owned worker and approved folder, not a
 	// container directory or an independent CLI executor. It imports only stdlib.
 	for name, content := range map[string]string{
-		"go.mod":          "module execution-fixture\n\ngo 1.26\n",
+		"go.mod":          "module execution-fixture\n\ngo 1.25\n",
 		"fixture_test.go": "package fixture\nimport \"testing\"\nfunc TestExact(t *testing.T) { if \"café 日本語\" == \"\" { t.Fatal(\"bad\") } }\n",
 	} {
 		if err = os.WriteFile(filepath.Join(root, name), []byte(content), 0600); err != nil {

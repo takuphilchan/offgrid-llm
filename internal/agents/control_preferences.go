@@ -1,5 +1,16 @@
 package agents
 
+import "github.com/takuphilchan/offgrid-llm/internal/computer"
+
+// A preference describes a future local grant. Existing conversations omit
+// both fields and retain their previous selection/default behavior.
+func ValidConversationComputerPreference(r ResourceRestrictions) bool {
+	if r.ComputerScope == "" {
+		return r.ComputerApprovalMode == ""
+	}
+	return (r.ComputerScope == "selected_window" || r.ComputerScope == "desktop") && computer.ApprovalMode(r.ComputerApprovalMode).Valid()
+}
+
 func ResolveConversationPreferences(requestModel string, conversation ConversationPreferences, profile *AgentProfile, project, user, service ConversationPreferences) EffectiveConversationPreferences {
 	e := EffectiveConversationPreferences{Delegation: true, ProfileID: conversation.ProfileID, ProfileRevision: conversation.ProfileRevision, Restrictions: conversation.Restrictions, Provenance: map[string]string{"delegation": "service_default", "restrictions": "conversation"}}
 	profilePreferences := ConversationPreferences{}
@@ -38,6 +49,9 @@ func preserveConversationRestrictions(old, next ResourceRestrictions) ResourceRe
 	}
 	if next.Computer == nil {
 		next.Computer = old.Computer
+	}
+	if next.ComputerScope == "" && next.ComputerApprovalMode == "" {
+		next.ComputerScope, next.ComputerApprovalMode = old.ComputerScope, old.ComputerApprovalMode
 	}
 	if next.Execution == nil {
 		next.Execution = old.Execution

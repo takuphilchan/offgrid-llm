@@ -52,31 +52,28 @@ func TestConversationDecisionCorrectionUsesNormalTurnAndSettledCheckpoint(t *tes
 		t.Fatal(err)
 	}
 	calls := 0
-	r = NewRunner(m, NewToolRegistry(), func(_ context.Context, task *Task, messages []api.ChatMessage, tools []api.Tool) (*api.ChatCompletionResponse, error) {
+	r = NewRunner(m, NewToolRegistry(), func(_ context.Context, _ *Task, _ []api.ChatMessage, tools []api.Tool) (*api.ChatCompletionResponse, error) {
 		calls++
-		if calls == 1 {
-			found := false
-			for _, tool := range tools {
-				found = found || tool.Function.Name == "conversation_decide"
-			}
-			if !found {
-				t.Error("foreground coordination tool missing")
-			}
-			return taskCall("conversation_decide", `{"kind":"correction","instruction_version":1}`), nil
+		if calls > 1 {
+			return nil, errors.New("extra generation after recording a correction")
 		}
-		entry, _ := m.ConversationInput(scope, c.ID, receipt.Input.ID)
-		root, _ := m.GetTask(work.RunID)
-		if entry.Decision == nil || entry.AppliedAt != nil || !hasConversationHold(root) || len(root.Instructions) != 0 {
-			t.Error("decision was not durably pending", entry)
+		found := false
+		for _, tool := range tools {
+			found = found || tool.Function.Name == "conversation_decide"
 		}
-		if !strings.Contains(messages[len(messages)-1].StringContent(), `"applied":false`) {
-			t.Error("tool overstated application")
+		if !found {
+			t.Error("foreground coordination tool missing")
 		}
-		return runAnswer(api.ChatMessage{Role: "assistant", Content: "Your correction is recorded and waiting for the current operation to settle."}), nil
+		return taskCall("conversation_decide", `{"kind":"correction","instruction_version":1}`), nil
 	})
 	foreground := finishTestConversationTurn(t, r, scope, receipt.Conversation, receipt.Input)
-	if calls != 2 {
-		t.Fatal("extra classification or retry inference", calls)
+	entry, _ := m.ConversationInput(scope, c.ID, receipt.Input.ID)
+	root, _ := m.GetTask(work.RunID)
+	if calls != 1 || foreground.Result != "Your update is recorded." || len(foreground.Steps) != 1 || !strings.Contains(foreground.Steps[0].ToolResult, `"applied":false`) {
+		t.Fatal("foreground correction acknowledgement", calls, foreground.Result, foreground.Steps)
+	}
+	if entry.Decision == nil || entry.AppliedAt != nil || !hasConversationHold(root) || len(root.Instructions) != 0 {
+		t.Fatal("decision was not durably pending", entry)
 	}
 	r.active[work.RunID] = func() {}
 	if _, err = r.ApplyConversationDecision(scope, c.ID, receipt.Input.ID); !errors.Is(err, ErrRunConflict) {
@@ -89,8 +86,8 @@ func TestConversationDecisionCorrectionUsesNormalTurnAndSettledCheckpoint(t *tes
 			t.Fatal(entry, err)
 		}
 	}
-	root, _ := m.GetTask(work.RunID)
-	if root.InstructionVersion != 2 || len(root.Instructions) != 1 || root.Instructions[0].Text != command.Payload.Content || root.Checkpoint.BudgetedModelCalls != 0 || calls != 2 || foreground.Checkpoint.BudgetedModelCalls != 2 {
+	root, _ = m.GetTask(work.RunID)
+	if root.InstructionVersion != 2 || len(root.Instructions) != 1 || root.Instructions[0].Text != command.Payload.Content || root.Checkpoint.BudgetedModelCalls != 0 || calls != 1 || foreground.Checkpoint.BudgetedModelCalls != 1 {
 		t.Fatal("correction rewrote input, repeated, or spent the work allowance", root)
 	}
 }

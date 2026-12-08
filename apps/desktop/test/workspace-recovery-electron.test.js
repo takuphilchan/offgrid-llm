@@ -5,6 +5,7 @@ test('hidden real Electron recovery renderer, host secret dialog and production 
  const {_electron}=require(require.resolve('playwright-core',{paths:[path.resolve(__dirname,'../../web')]}));
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'offgrid-recovery-electron-'));
  assert.equal(path.dirname(root),os.tmpdir());assert.ok(path.basename(root).startsWith('offgrid-recovery-electron-'));
+ await fs.mkdir(path.join(root,'electron'));
  const env={...process.env,OFFGRID_RECOVERY_FIXTURE_ROOT:root,HOME:root,USERPROFILE:root,APPDATA:root,LOCALAPPDATA:root};delete env.ELECTRON_RUN_AS_NODE;
  const electron=await _electron.launch({executablePath:require('electron'),args:[path.join(__dirname,'fixtures/recovery-host.cjs')],env,timeout:30000});
  const secret='isolated-electron-secret-never-persisted';

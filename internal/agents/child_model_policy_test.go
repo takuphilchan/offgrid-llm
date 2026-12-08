@@ -25,7 +25,7 @@ func TestDelegateInferencePinsSurviveRestart(t *testing.T) {
 			config.DisableDelegation, config.MaxIterations = false, 16
 			config.Profile = &AgentProfile{ID: "parent", Revision: 1, Settings: ProfileSettings{Name: "Parent", Model: "primary", MaxIterations: 16}}
 			child := DefaultAgentConfig()
-			child.Profile = &AgentProfile{ID: "child", Revision: 1, Settings: ProfileSettings{Name: "Child", Model: "fallback-one", MaxIterations: 8}}
+			child.Profile = &AgentProfile{ID: "child", Revision: 1, Settings: ProfileSettings{Name: "Child", Instructions: "Write as the evidence editor.", Model: "fallback-one", MaxIterations: 8}}
 			child.ContextWindow, child.ToolAdapter = 16384, config.ModelSelection.Candidates[1].ToolAdapter
 			if tc.pool {
 				child.Profile.Settings.ModelPolicy = &ProfileModelPolicy{Version: 1, Mode: "adaptive", FallbackModels: []string{"primary"}}
@@ -63,9 +63,13 @@ func TestDelegateInferencePinsSurviveRestart(t *testing.T) {
 			if tc.conversation && !tc.pool && (worker.Config.ModelSelection == nil || worker.Config.ModelSelection.Reason != "inherited_qualified_model") {
 				t.Fatal("inherited model provenance missing")
 			}
-			r.caller = func(_ context.Context, task *Task, _ []api.ChatMessage, _ []api.Tool) (*api.ChatCompletionResponse, error) {
+			r.caller = func(_ context.Context, task *Task, messages []api.ChatMessage, _ []api.Tool) (*api.ChatCompletionResponse, error) {
 				if task.Model != tc.model || task.Config.ContextWindow != tc.window {
 					t.Fatal("inference differs from admitted worker")
+				}
+				prompt := messages[0].StringContent()
+				if !strings.HasPrefix(prompt, `Your default name is "Child".`) || strings.Count(prompt, child.Profile.Settings.Instructions) != 1 || strings.Contains(prompt, `Your default name is "Parent".`) {
+					t.Fatal("selected child identity changed across inference or followup", prompt)
 				}
 				return runAnswer(api.ChatMessage{Role: "assistant", Content: "Compared the supplied facts."}), nil
 			}

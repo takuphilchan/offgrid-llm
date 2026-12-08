@@ -8,6 +8,7 @@ const path = (id: string) => `/api/v2/conversations/${encodeURIComponent(id)}`;
 // failed commands retain the caller's request identity for an explicit retry.
 export function conversationAPI(request: Request) {
   return {
+    workItem: (id: string, signal?: AbortSignal) => request<{work: Schema['ConversationWorkItem']; run: Schema['AgentRunResponse']}>(`/api/v2/work-items/${encodeURIComponent(id)}`, {signal}),
     result: (id: string, offset = 0, limit = 4096, signal?: AbortSignal) => request<Schema['ConversationResultPage']>(`/api/v2/results/${encodeURIComponent(id)}?${new URLSearchParams({offset: String(offset), limit: String(limit)})}`, {signal}),
     workChanges: (id: string, after = '', signal?: AbortSignal) => request<Schema['WorkChangeList']>(`/api/v2/work-items/${encodeURIComponent(id)}/changes?${new URLSearchParams({after, limit: '32'})}`, {signal}),
     workChange: (id: string, change: string, view: Schema['WorkChangeDetail']['view'] = 'files', offset = 0, hash = '', signal?: AbortSignal, artifact = '') => request<Schema['WorkChangeDetail']>(`/api/v2/work-items/${encodeURIComponent(id)}/changes/${encodeURIComponent(change)}?${new URLSearchParams({view, offset: String(offset), hash, artifact, limit: view === 'content' || view === 'preserved' ? '65536' : '32'})}`, {signal}),

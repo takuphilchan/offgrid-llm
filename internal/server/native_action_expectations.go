@@ -22,7 +22,28 @@ func (b *browserRunTools) DeriveNativeActionExpectation(task *agents.Task, call 
 	if err := b.validateNativeActionReadback(task, name); err != nil {
 		return nil, err
 	}
-	covered := name == "computer_open_application" || name == "computer_create_document" || name == "computer_insert_text" || name == "computer_replace_selection" || name == "computer_replace_text" || name == "computer_set_checked"
+	if name == "computer_shortcut" {
+		var args struct {
+			Observation string `json:"observation_id"`
+			Element     string `json:"element"`
+			Shortcut    string `json:"shortcut"`
+		}
+		if !closedActionArguments(raw, &args, "observation_id", "element", "shortcut") || args.Shortcut != "enter" {
+			return nil, nil
+		}
+		view, err := savedDiscoveryView(task, args.Observation)
+		if err != nil {
+			return nil, err
+		}
+		for _, element := range view.Elements {
+			if element.ID == args.Element && element.Writable {
+				return &agents.OutcomeExpectation{Kind: "submitted_view_read", TargetID: view.Observation.Target.ID, Element: element.ID, Title: "Read the window after submitting"}, nil
+			}
+		}
+		return nil, nil
+	}
+	focusing := name == "computer_focus_window" && task.Config.ComputerScope == "desktop"
+	covered := focusing || name == "computer_open_application" || name == "computer_create_document" || name == "computer_insert_text" || name == "computer_replace_selection" || name == "computer_replace_text" || name == "computer_set_checked"
 	if !covered {
 		return nil, nil
 	}
@@ -32,6 +53,23 @@ func (b *browserRunTools) DeriveNativeActionExpectation(task *agents.Task, call 
 	current, _ := documentState(task)
 	if pendingDocumentReadback(task, current) {
 		return nil, computer.ErrDocumentChanged
+	}
+	if focusing {
+		if task.Config.PreviousDocument != nil {
+			if check, err := deriveDocumentReturn(task, raw); check != nil || err != nil {
+				return check, err
+			}
+		}
+		var args struct {
+			Target string `json:"target_id"`
+		}
+		if !closedActionArguments(raw, &args, "target_id") {
+			return nil, computer.ErrInvalidControl
+		}
+		if _, ok := listedWindow(task, len(task.Steps), args.Target); !ok {
+			return nil, computer.ErrStaleObservation
+		}
+		return &agents.OutcomeExpectation{Kind: "window_selected", TargetID: args.Target, Title: "Verify selected window"}, nil
 	}
 	e := agents.OutcomeExpectation{ID: "action-pending", Title: "Verify requested action"}
 	if name == "computer_open_application" {
@@ -262,6 +300,9 @@ func nativeCreationCanAdvance(task *agents.Task, state savedDocumentState) bool 
 
 func nativeEditCanAdvance(task *agents.Task, state savedDocumentState) bool {
 	if state.readStep == 0 || task.Workflow == nil {
+		return false
+	}
+	if ref := continuedDocument(task); ref != nil && !ref.MatchesRead(state.read) {
 		return false
 	}
 	for _, check := range task.Workflow.Checks {

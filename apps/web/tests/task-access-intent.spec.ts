@@ -25,7 +25,7 @@ async function setup(page: Page, { lost = false, answer = false, desktop = false
     }});
   });
   if(desktop)await page.addInitScript(()=>{
-    Object.assign(window.electron!,{desktopComputerProtocol:3,startComputerDesktop:async(request:unknown)=>{(window as any).desktopRequests=[...((window as any).desktopRequests??[]),request];return {state:'ready',target:{id:'desktop-host',scope:'desktop'}};}});
+    Object.assign(window.electron!,{desktopComputerProtocol:3,desktopSessionReuseProtocol:1,startComputerDesktop:async(request:unknown)=>{(window as any).desktopRequests=[...((window as any).desktopRequests??[]),request];return {state:'ready',target:{id:'desktop-host',scope:'desktop'}};}});
   });
   const snapshot = () => ({ run_id: id, task_id: id, prompt: 'Open Chrome', model: 'test-model', status: answer ? 'completed' : 'waiting_for_input', steps: [], output: answer ? 'Please open Chrome yourself.' : '', pending_approval: null, resumable: false, requested_computer_approval_mode: policy,
     outcome: answer ? 'answer_only' : undefined, requested_computer_scope:computerScope,
@@ -72,23 +72,32 @@ test('conversation with desktop available does not enable access or start a host
   expect(await page.evaluate(()=>({consent:(window as any).unexpectedConsent??false,requests:(window as any).desktopRequests??[]}))).toEqual({consent:false,requests:[]});
 });
 
-test('a live Start continues on-demand desktop access once; reopening does not',async({page})=>{
+test('a deferred first-time desktop request waits for Allow; reopening does not start it',async({page})=>{
   await setup(page,{desktop:true,deferredAccess:true});
   await openAgentChat(page);
   await sendAgentMessage(page,'Open Chrome');
+  const allow=page.getByRole('button',{name:'Allow desktop access',exact:true});
+  await expect(allow).toBeVisible();
+  expect(await page.evaluate(()=>(window as any).desktopRequests??[])).toEqual([]);
+  await allow.click();
   await expect.poll(()=>page.evaluate(()=>(window as any).desktopRequests?.length??0)).toBe(1);
   await page.reload();
   await expect(page.locator('.conversation')).toContainText('Open Chrome');
   expect(await page.evaluate(()=>(window as any).desktopRequests??[])).toEqual([]);
 });
 
-test('desktop Start saves once then requests task consent without application selection',async({page})=>{
+test('desktop Start saves once and leaves first-use consent for explicit review',async({page})=>{
  const submissions=await setup(page,{desktop:true});await openAgentChat(page);
  await page.getByRole('button',{name:'Computer access',exact:true}).click();
+ await page.getByRole('region',{name:'Computer access'}).getByRole('button',{name:'Settings',exact:true}).click();
  await expect(page.getByRole('combobox',{name:'Access scope',exact:true})).toHaveCount(0);
  await expect(page.getByRole('region',{name:'Computer access',exact:true})).toContainText('open and switch supported applications');
  await page.keyboard.press('Escape');
  await sendAgentMessage(page,'Open Chrome');
+ const allow=page.getByRole('button',{name:'Allow desktop access',exact:true});
+ await expect(allow).toBeVisible();
+ expect(await page.evaluate(()=>(window as any).desktopRequests??[])).toEqual([]);
+ await allow.click();
  await expect.poll(()=>page.evaluate(()=>(window as any).desktopRequests?.length??0)).toBe(1);
  expect(submissions).toHaveLength(1);expect(submissions[0].computer_scope).toBe('desktop');expect(submissions[0].computer_approval_mode).toBe('full_task');
  await expect(page.getByRole('button',{name:'Choose an application',exact:true})).toHaveCount(0);
@@ -105,15 +114,17 @@ test('Full access is an explicit host grant, reused by Start and revocable befor
  await page.addInitScript(()=>Object.assign(window.electron!,{getDesktopAccess:()=> (window as any).accessStatus(),enableDesktopAccess:()=> (window as any).accessEnable(),stopComputerBrowser:()=> (window as any).accessStop()}));
  await openAgentChat(page);
  await page.getByRole('button',{name:'Computer access',exact:true}).click();
+ const panel=page.getByRole('region',{name:'Computer access'});
+ await panel.getByRole('button',{name:'Settings',exact:true}).click();
  await expect(page.getByRole('status').filter({hasText:'Full access is not enabled'})).toBeVisible();
+ await panel.getByRole('button',{name:'Action approvals',exact:true}).click();
  expect(enableCalls).toBe(0);
  const full=page.getByRole('radio',{name:/Full task access/});
  await expect(full).not.toBeChecked();
  await expect(page.getByRole('button',{name:'Enable Full access',exact:true})).toHaveCount(0);
  await full.click();
- await expect(full).toBeChecked();
+ await expect(panel).toBeHidden();
  expect(enableCalls).toBe(1);
- await page.keyboard.press('Escape');
  await sendAgentMessage(page,'Open Chrome');
  await expect.poll(()=>submissions.length).toBe(1);
  await expect.poll(()=>page.evaluate(()=>(window as any).desktopRequests?.length??0)).toBe(1);
@@ -123,6 +134,8 @@ test('Full access is an explicit host grant, reused by Start and revocable befor
  await expect(page.getByRole('radio',{name:/Full task access/})).toBeChecked();
  expect(enableCalls).toBe(1);
  await page.getByRole('radio',{name:/Ask every time/}).click();
+ await expect(panel).toBeHidden();
+ await page.getByRole('button',{name:'Computer access',exact:true}).click();
  await expect(page.getByRole('radio',{name:/Ask every time/})).toBeChecked();
  await expect.poll(()=>stops).toBe(1);expect(enabled).toBe(false);
 });
@@ -135,6 +148,8 @@ test('access options scroll with wheel and keyboard without moving the page or r
   await page.evaluate(locale=>localStorage.setItem('offgrid.locale',locale),locale);await page.reload();await selectTaskAgent(page);
   await page.getByRole('button',{name:taskAccessText(locale).title,exact:true}).click();
   const panel=page.getByRole('region',{name:taskAccessText(locale).title,exact:true});
+  await panel.locator('.access-menu-footer button').click();
+  await panel.evaluate(el=>el.style.setProperty('--utility-panel-max-height','90px'));
   await expect.poll(()=>panel.evaluate(el=>el.scrollHeight>el.clientHeight)).toBe(true);
   const before=await page.evaluate(()=>window.scrollY);const bounds=await panel.boundingBox();
   await page.mouse.move(bounds!.x+30,bounds!.y+30);await page.mouse.wheel(0,400);
@@ -156,24 +171,33 @@ test('denied Full access remains unchecked and host revocation clears the select
  await openAgentChat(page);
  const trigger=page.getByRole('button',{name:'Computer access',exact:true});await trigger.click();
  const full=page.getByRole('radio',{name:/Full task access/});await expect(full).not.toBeChecked();
- await full.click();await expect(page.getByRole('alert')).toContainText('computer_scope_violation');
+ await full.click();await expect(page.getByRole('alert')).toBeVisible();
+ await expect(page.getByRole('alert')).not.toContainText(/computer_scope_violation|Error invoking remote method/);
  await expect(full).not.toBeChecked();expect(calls).toBe(1);expect(submissions).toEqual([]);
- allow=true;await full.click();await expect(full).toBeChecked();expect(calls).toBe(2);
- enabled=false;await expect(full).not.toBeChecked({timeout:5000});await expect(trigger).toHaveText('Computer access');
+ allow=true;await full.click();await expect(full).toBeHidden();await trigger.click();await expect(full).toBeChecked();expect(calls).toBe(2);
+ enabled=false;await expect(full).not.toBeChecked({timeout:5000});await expect(trigger).toHaveText('Access needed');
  expect(submissions).toEqual([]);
 });
 
 test('in-app Stop remains available between tasks, across navigation and offline',async({page})=>{
- await setup(page,{desktop:true});let active=true,stops=0;
- await page.exposeFunction('hostState',()=>({state:active?'access_ready':'stopped',active,installed:true}));
+ await setup(page,{desktop:true});let active=true,stops=0,reads=0;
+ await page.exposeFunction('hostState',()=>{reads++;return {state:active?'access_ready':'stopped',active,installed:true};});
  await page.exposeFunction('localStop',()=>{active=false;stops++;return {state:'stopped'};});
- await page.addInitScript(()=>Object.assign(window.electron!,{getComputerStatus:()=> (window as any).hostState(),stopComputerBrowser:()=> (window as any).localStop()}));
+ await page.addInitScript(()=>Object.assign(window.electron!,{
+   onComputerStatusChanged:()=>()=>{},
+   getComputerStatus:()=> (window as any).hostState(),stopComputerBrowser:()=> (window as any).localStop()}));
  await openAgentChat(page);
- const banner=page.getByRole('complementary',{name:'Full access enabled for this desktop session',exact:true});
- await expect(banner).toBeVisible();
- await page.goto('/ui/#/chat');await expect(banner).toBeVisible();
+ const stop=page.locator('.composer .device-access-actions').getByRole('button',{name:'Stop control',exact:true});
+ await expect(stop).toBeVisible();
+ await expect(page.locator('aside.computer-activity')).toHaveCount(0);
+ const observed=reads;
+ await page.waitForTimeout(1100);
+ expect(reads).toEqual(observed);
+ await page.evaluate(()=>{location.hash='#/models';});
+ await expect(page.locator('.topbar .device-access-actions').getByRole('button',{name:'Stop control',exact:true})).toBeVisible();
+ await page.evaluate(()=>{location.hash='#/chat';});await expect(stop).toBeVisible();
  await page.route('**/api/v2/computer/**',route=>route.abort('failed'));
- await banner.getByRole('button',{name:'Stop control',exact:true}).click();
+ await stop.click();
  await expect.poll(()=>stops).toBe(1);expect(active).toBe(false);
 });
 
@@ -182,7 +206,7 @@ test('retry with the same preselected policy keeps request identity and does not
   await openAgentChat(page);
   await expect(page.locator('#workspace-startup')).toHaveCount(0);
   const trigger = page.getByRole('button', { name: 'Computer access', exact: true });
-  await expect(trigger).toHaveText('Full task access');
+  await expect(trigger).toHaveAccessibleDescription('Full task access');
   await trigger.click();
   const panel = page.getByRole('region', { name: 'Computer access', exact: true });
   await expect(panel).toContainText('Approve once in the desktop dialog');
@@ -205,7 +229,7 @@ test('retry with the same preselected policy keeps request identity and does not
   await trigger.click();
   await page.getByRole('radio', {name:/Ask every time/}).check();
   await page.keyboard.press('Escape');
-  await expect(trigger).toHaveText('Ask every time');
+  await expect(trigger).toHaveAccessibleDescription('Ask every time');
   await page.locator('.composer-actions').getByRole('button', { name: 'Send', exact: true }).click();
   await expect(page.locator('.conversation-work')).toContainText('Access needed');
   expect(submissions).toHaveLength(2);
@@ -268,7 +292,9 @@ test('policy control preserves all locales, RTL, and narrow-screen layout', asyn
     await page.getByRole('button', { name: copy.title, exact: true }).click();
     const panel = page.getByRole('region', { name: copy.title, exact: true });
     await expect(panel.getByRole('combobox', { name: taskDesktopText(locale).scope, exact: true })).toHaveCount(0);
-    await expect(panel.getByRole('radio', { name: approval.full + ' ' + approval.fullHelp, exact: true })).toBeChecked();
+    const full=panel.getByRole('radio', { name: approval.full, exact: true });
+    await expect(full).toBeChecked();
+    await expect(full).toHaveAccessibleDescription(approval.fullHelp);
     await expect(panel).not.toContainText(/Ã|Ù|Ø/);
     const box = await panel.boundingBox();
     expect(box!.x).toBeGreaterThanOrEqual(0); expect(box!.x + box!.width).toBeLessThanOrEqual(391);

@@ -36,6 +36,15 @@ func TestOccurrenceClaimLinkNoDuplicateOrOverlap(t *testing.T) {
 	if err = m.ScheduleAllowsTask(job); err != nil {
 		t.Fatal(err)
 	}
+	legacy := *job
+	legacy.Config.SystemPrompt, err = schedule.Config.initialRunProtocol(false)
+	if err != nil || m.ScheduleAllowsTask(&legacy) != nil {
+		t.Fatal("original prompt of a running occurrence no longer matched its pinned schedule")
+	}
+	legacy.Config.SystemPrompt += " Extra instructions."
+	if m.ScheduleAllowsTask(&legacy) == nil {
+		t.Fatal("an altered legacy prompt matched the scheduled policy")
+	}
 	again, created, err := runner.CreateRequest(settings.Prompt, config.Profile.Settings.Model, "alice", rootConfig, occurrence.RequestID, digest)
 	if err != nil || created || again.ID != job.ID {
 		t.Fatal(again, created, err)

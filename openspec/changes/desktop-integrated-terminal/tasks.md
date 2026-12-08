@@ -22,6 +22,10 @@
 - [ ] 3.2 Document local shell authority, keyboard actions, folder selection and recovery; run API/renderer/desktop shutdown checks and real packaged native PTY tests on each advertised platform.
 
 Windows x64 evidence: `docs/quality/evidence/desktop-terminal-2026-11-02.md`.
+The 0.5.1 candidate also exercised a first click during startup, Back during
+connection, real shell output and owned-process shutdown in the packaged
+desktop. Timings and the remaining interactive checks are in the
+[Windows Terminal verification](../../../docs/quality/evidence/release-0.5.1-local.md#windows-terminal).
 The unchecked packaging/platform tasks retain macOS/Linux/ARM64 qualification;
 those terminal platforms remain unavailable. Human accessibility/localization
 review and full release CI are not claimed by the Windows checks.

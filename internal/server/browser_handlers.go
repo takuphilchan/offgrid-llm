@@ -25,11 +25,12 @@ func (s *Server) handleBrowserPairing(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var request struct {
-		Run      string                `json:"run_id"`
-		Input    string                `json:"input_id"`
-		Protocol int                   `json:"protocol_version"`
-		Previous string                `json:"previous_session"`
-		Mode     computer.ApprovalMode `json:"approval_mode"`
+		Run          string                `json:"run_id"`
+		Input        string                `json:"input_id"`
+		Protocol     int                   `json:"protocol_version"`
+		Previous     string                `json:"previous_session"`
+		Mode         computer.ApprovalMode `json:"approval_mode"`
+		SessionBound bool                  `json:"session_bound"`
 	}
 	if r.Body != nil && r.ContentLength != 0 {
 		decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
@@ -45,6 +46,10 @@ func (s *Server) handleBrowserPairing(w http.ResponseWriter, r *http.Request) {
 	}
 	var code string
 	var err error
+	if request.SessionBound && request.Protocol != computer.DesktopProtocolVersion {
+		writeError(w, "A session lifetime requires task desktop enrollment", 400)
+		return
+	}
 	if request.Protocol == computer.DesktopProtocolVersion {
 		if request.Previous != "" || request.Mode != "" {
 			writeError(w, "Invalid desktop pairing request", 400)
@@ -67,7 +72,12 @@ func (s *Server) handleBrowserPairing(w http.ResponseWriter, r *http.Request) {
 			writeError(w, "Choose a policy in a new task before requesting desktop access", 409)
 			return
 		}
-		code, err = s.browserHub.PairTaskCode(s.agentActor(r), request.Run, request.Input, s.workspaceID, mode)
+		if request.SessionBound && (task.Config.RequestedComputerScope != "desktop" || mode != computer.ApprovalFullTask ||
+			task.AdmissionHeld || task.Config.Automation != nil || task.ParentID != "" || task.Config.RestrictComputer) {
+			writeError(w, "Session access requires this task's full desktop policy", 409)
+			return
+		}
+		code, err = s.browserHub.PairTaskCodeWithLifetime(s.agentActor(r), request.Run, request.Input, s.workspaceID, mode, request.SessionBound)
 	} else if request.Protocol == computer.ProtocolVersion {
 		if s.agentManager == nil {
 			writeError(w, "Task unavailable", 409)
@@ -85,11 +95,7 @@ func (s *Server) handleBrowserPairing(w http.ResponseWriter, r *http.Request) {
 		if s.rejectUnavailableTask(w, r, task) {
 			return
 		}
-		var requested []string
-		if request.Previous == "" {
-			requested = []string{task.PendingInput.URL}
-		}
-		code, err = s.browserHub.PairBrowserTaskCode(task.Actor, task.ID, request.Input, s.workspaceID, request.Previous, request.Mode, requested...)
+		code, err = s.browserHub.PairBrowserTaskCode(task.Actor, task.ID, request.Input, s.workspaceID, request.Previous, request.Mode, task.PendingInput.URL)
 	} else if request.Run != "" || request.Input != "" || request.Protocol != 0 || request.Previous != "" || request.Mode != "" {
 		writeError(w, "Invalid pairing protocol", 400)
 		return
@@ -104,7 +110,11 @@ func (s *Server) handleBrowserPairing(w http.ResponseWriter, r *http.Request) {
 	if request.Protocol == computer.DesktopProtocolVersion {
 		protocol = computer.DesktopProtocolVersion
 	}
-	writeJSON(w, 200, map[string]any{"code": code, "expires_seconds": 120, "protocol_version": protocol})
+	response := map[string]any{"code": code, "expires_seconds": 120, "protocol_version": protocol}
+	if request.SessionBound {
+		response["session_bound_eligible"] = true
+	}
+	writeJSON(w, 200, response)
 }
 func (s *Server) handleBrowserSessions(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
@@ -199,6 +209,9 @@ func (s *Server) browserTransport(next http.Handler) http.Handler {
 				return
 			}
 			response := map[string]any{"session": session, "token": token}
+			if session.SessionBoundEligible {
+				response["session_bound_eligible"] = true
+			}
 			binding, bindingErr := session.FileBinding()
 			if bindingErr != nil {
 				s.browserHub.StopSession(session.Actor, session.ID)
@@ -221,11 +234,25 @@ func (s *Server) browserTransport(next http.Handler) http.Handler {
 			return
 		}
 		if path == "/api/v2/computer/companion/activate" {
-			if s.browserHub.ActivateDesktop(token) != nil {
+			var activation struct {
+				SessionBound bool `json:"session_bound"`
+			}
+			if r.Body != nil && r.ContentLength != 0 {
+				body, err := io.ReadAll(r.Body)
+				if err != nil || (len(body) != 0 && computer.DecodeControlMessage(body, &activation) != nil) {
+					writeError(w, "Invalid desktop activation", 400)
+					return
+				}
+			}
+			if s.browserHub.ActivateDesktopWithLifetime(token, activation.SessionBound) != nil {
 				writeError(w, "Desktop consent unavailable", 403)
 				return
 			}
-			writeJSON(w, 200, map[string]bool{"active": true})
+			response := map[string]bool{"active": true}
+			if activation.SessionBound {
+				response["session_bound"] = true
+			}
+			writeJSON(w, 200, response)
 			return
 		}
 		if path == "/api/v2/computer/companion/heartbeat" {

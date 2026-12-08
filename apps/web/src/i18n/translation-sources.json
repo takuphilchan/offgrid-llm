@@ -417,7 +417,7 @@
       "Local folder": "Local folder",
       "Command running (shell reported)": "Command running (shell reported)",
       "Session open": "Session open",
-      "Choose a local folder…": "Choose a local folder…",
+      "Starting terminal…": "Starting terminal…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.",
       "Inspect shell-reported commands or selected output": "Inspect shell-reported commands or selected output",
       "Commands": "Commands",
@@ -564,7 +564,7 @@
       "introduction": "Configure reusable agents here. Talk and work with them in Chat.",
       "edit": "Edit agent",
       "empty": "Create an agent for the work you do often.",
-      "instructionHint": "Describe the role and how it should work. Instructions cannot override access limits. Do not put passwords or tokens here.",
+      "instructionHint": "The agent uses its profile name unless you give it another name here. Access limits still apply. Keep passwords and tokens private.",
       "saved": "Agent saved. Changes apply to future turns.",
       "duplicate": "Duplicate",
       "archive": "Archive",
@@ -728,7 +728,9 @@
       "activity": "Agent activity",
       "inspect": "Inspect work",
       "details": "Activity details",
-      "uncertain": "An action was sent, but its outcome is not confirmed. It will not be repeated automatically.",
+      "uncertain": "I couldn’t confirm the result. I won’t repeat the action automatically.",
+      "openUnconfirmed": "I couldn’t confirm whether {app} opened.",
+      "focusUnconfirmed": "{app} was open when I checked. I couldn’t confirm whether its window came to the front.",
       "manualReport": "Report what you observed",
       "reportHint": "Inspect the affected application first. Your report is recorded as a human observation, not independent verification. This does not repeat the action.",
       "recordReport": "Record observation",
@@ -869,7 +871,7 @@
       "2": "Set up Knowledge first, then return to this saved file. Your conversation and draft will stay here."
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "Delete this conversation and its local drafts? This cannot be undone. Saved work records and backups are kept."
+      "": "Deleting “{name}” permanently removes this chat and its drafts. Saved work and backups are kept."
     },
     "i18n/interaction:inline1": {
       "adminOnly": "Administrator access required",
@@ -1202,7 +1204,7 @@
       "2": "Selected window only",
       "3": "Allow desktop access",
       "4": "Approve once in the desktop dialog. OffGrid will open and switch supported applications itself.",
-      "5": "Reviewing desktop access…"
+      "5": "Reviewing desktop access"
     },
     "i18n/task-evidence:labels": {
       "0": "Outcome checks",
@@ -1828,7 +1830,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "Custom chat instructions",
-      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "hint": "Used in Chat and Talk when no agent is selected. Each agent uses its own instructions.",
       "sampling": "Sampling",
       "temperature": "Temperature",
       "defaults": "Default",
@@ -1880,6 +1882,17 @@
       "recent": "Show recent chats on Home",
       "expanded": "Always open the Quick Window expanded",
       "modifier": "Ctrl+Enter or ⌘+Enter to send"
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "A task’s result is unconfirmed. Its record will stay in Activity.",
+      "stopping": "A task is still stopping. You can keep it in Activity.",
+      "deleteRetain": "Delete chat and keep work",
+      "pendingTurn": "Open this chat to finish or stop its pending turn.",
+      "openChat": "Open chat",
+      "active": "Choose what to do with active work.",
+      "retain": "Keep work in Activity",
+      "failed": "This conversation couldn’t be deleted. Try again.",
+      "deleted": "Conversation deleted."
     }
   },
   "pt-PT": {
@@ -2300,7 +2313,7 @@
       "Local folder": "Local folder",
       "Command running (shell reported)": "Command running (shell reported)",
       "Session open": "Session open",
-      "Choose a local folder…": "Choose a local folder…",
+      "Starting terminal…": "Starting terminal…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.",
       "Inspect shell-reported commands or selected output": "Inspect shell-reported commands or selected output",
       "Commands": "Commands",
@@ -2447,7 +2460,7 @@
       "introduction": "Configure reusable agents here. Talk and work with them in Chat.",
       "edit": "Edit agent",
       "empty": "Create an agent for the work you do often.",
-      "instructionHint": "Describe the role and how it should work. Instructions cannot override access limits. Do not put passwords or tokens here.",
+      "instructionHint": "The agent uses its profile name unless you give it another name here. Access limits still apply. Keep passwords and tokens private.",
       "saved": "Agent saved. Changes apply to future turns.",
       "duplicate": "Duplicate",
       "archive": "Archive",
@@ -2611,7 +2624,9 @@
       "activity": "Agent activity",
       "inspect": "Inspect work",
       "details": "Activity details",
-      "uncertain": "An action was sent, but its outcome is not confirmed. It will not be repeated automatically.",
+      "uncertain": "I couldn’t confirm the result. I won’t repeat the action automatically.",
+      "openUnconfirmed": "I couldn’t confirm whether {app} opened.",
+      "focusUnconfirmed": "{app} was open when I checked. I couldn’t confirm whether its window came to the front.",
       "manualReport": "Report what you observed",
       "reportHint": "Inspect the affected application first. Your report is recorded as a human observation, not independent verification. This does not repeat the action.",
       "recordReport": "Record observation",
@@ -2752,7 +2767,7 @@
       "2": "Set up Knowledge first, then return to this saved file. Your conversation and draft will stay here."
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "Delete this conversation and its local drafts? This cannot be undone. Saved work records and backups are kept."
+      "": "Deleting “{name}” permanently removes this chat and its drafts. Saved work and backups are kept."
     },
     "i18n/interaction:inline1": {
       "adminOnly": "Administrator access required",
@@ -3116,7 +3131,7 @@
       "2": "Selected window only",
       "3": "Allow desktop access",
       "4": "Approve once in the desktop dialog. OffGrid will open and switch supported applications itself.",
-      "5": "Reviewing desktop access…"
+      "5": "Reviewing desktop access"
     },
     "i18n/task-evidence:labels": {
       "0": "Outcome checks",
@@ -3711,7 +3726,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "Custom chat instructions",
-      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "hint": "Used in Chat and Talk when no agent is selected. Each agent uses its own instructions.",
       "sampling": "Sampling",
       "temperature": "Temperature",
       "defaults": "Default",
@@ -3763,6 +3778,17 @@
       "recent": "Show recent chats on Home",
       "expanded": "Always open the Quick Window expanded",
       "modifier": "Ctrl+Enter or ⌘+Enter to send"
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "A task’s result is unconfirmed. Its record will stay in Activity.",
+      "stopping": "A task is still stopping. You can keep it in Activity.",
+      "deleteRetain": "Delete chat and keep work",
+      "pendingTurn": "Open this chat to finish or stop its pending turn.",
+      "openChat": "Open chat",
+      "active": "Choose what to do with active work.",
+      "retain": "Keep work in Activity",
+      "failed": "This conversation couldn’t be deleted. Try again.",
+      "deleted": "Conversation deleted."
     }
   },
   "it": {
@@ -4183,7 +4209,7 @@
       "Local folder": "Local folder",
       "Command running (shell reported)": "Command running (shell reported)",
       "Session open": "Session open",
-      "Choose a local folder…": "Choose a local folder…",
+      "Starting terminal…": "Starting terminal…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.",
       "Inspect shell-reported commands or selected output": "Inspect shell-reported commands or selected output",
       "Commands": "Commands",
@@ -4330,7 +4356,7 @@
       "introduction": "Configure reusable agents here. Talk and work with them in Chat.",
       "edit": "Edit agent",
       "empty": "Create an agent for the work you do often.",
-      "instructionHint": "Describe the role and how it should work. Instructions cannot override access limits. Do not put passwords or tokens here.",
+      "instructionHint": "The agent uses its profile name unless you give it another name here. Access limits still apply. Keep passwords and tokens private.",
       "saved": "Agent saved. Changes apply to future turns.",
       "duplicate": "Duplicate",
       "archive": "Archive",
@@ -4494,7 +4520,9 @@
       "activity": "Agent activity",
       "inspect": "Inspect work",
       "details": "Activity details",
-      "uncertain": "An action was sent, but its outcome is not confirmed. It will not be repeated automatically.",
+      "uncertain": "I couldn’t confirm the result. I won’t repeat the action automatically.",
+      "openUnconfirmed": "I couldn’t confirm whether {app} opened.",
+      "focusUnconfirmed": "{app} was open when I checked. I couldn’t confirm whether its window came to the front.",
       "manualReport": "Report what you observed",
       "reportHint": "Inspect the affected application first. Your report is recorded as a human observation, not independent verification. This does not repeat the action.",
       "recordReport": "Record observation",
@@ -4635,7 +4663,7 @@
       "2": "Set up Knowledge first, then return to this saved file. Your conversation and draft will stay here."
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "Delete this conversation and its local drafts? This cannot be undone. Saved work records and backups are kept."
+      "": "Deleting “{name}” permanently removes this chat and its drafts. Saved work and backups are kept."
     },
     "i18n/interaction:inline1": {
       "adminOnly": "Administrator access required",
@@ -4968,7 +4996,7 @@
       "2": "Selected window only",
       "3": "Allow desktop access",
       "4": "Approve once in the desktop dialog. OffGrid will open and switch supported applications itself.",
-      "5": "Reviewing desktop access…"
+      "5": "Reviewing desktop access"
     },
     "i18n/task-evidence:labels": {
       "0": "Outcome checks",
@@ -5594,7 +5622,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "Custom chat instructions",
-      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "hint": "Used in Chat and Talk when no agent is selected. Each agent uses its own instructions.",
       "sampling": "Sampling",
       "temperature": "Temperature",
       "defaults": "Default",
@@ -5646,6 +5674,17 @@
       "recent": "Show recent chats on Home",
       "expanded": "Always open the Quick Window expanded",
       "modifier": "Ctrl+Enter or ⌘+Enter to send"
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "A task’s result is unconfirmed. Its record will stay in Activity.",
+      "stopping": "A task is still stopping. You can keep it in Activity.",
+      "deleteRetain": "Delete chat and keep work",
+      "pendingTurn": "Open this chat to finish or stop its pending turn.",
+      "openChat": "Open chat",
+      "active": "Choose what to do with active work.",
+      "retain": "Keep work in Activity",
+      "failed": "This conversation couldn’t be deleted. Try again.",
+      "deleted": "Conversation deleted."
     }
   },
   "ru": {
@@ -6066,7 +6105,7 @@
       "Local folder": "Local folder",
       "Command running (shell reported)": "Command running (shell reported)",
       "Session open": "Session open",
-      "Choose a local folder…": "Choose a local folder…",
+      "Starting terminal…": "Starting terminal…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.",
       "Inspect shell-reported commands or selected output": "Inspect shell-reported commands or selected output",
       "Commands": "Commands",
@@ -6213,7 +6252,7 @@
       "introduction": "Configure reusable agents here. Talk and work with them in Chat.",
       "edit": "Edit agent",
       "empty": "Create an agent for the work you do often.",
-      "instructionHint": "Describe the role and how it should work. Instructions cannot override access limits. Do not put passwords or tokens here.",
+      "instructionHint": "The agent uses its profile name unless you give it another name here. Access limits still apply. Keep passwords and tokens private.",
       "saved": "Agent saved. Changes apply to future turns.",
       "duplicate": "Duplicate",
       "archive": "Archive",
@@ -6373,7 +6412,9 @@
       "activity": "Agent activity",
       "inspect": "Inspect work",
       "details": "Activity details",
-      "uncertain": "An action was sent, but its outcome is not confirmed. It will not be repeated automatically.",
+      "uncertain": "I couldn’t confirm the result. I won’t repeat the action automatically.",
+      "openUnconfirmed": "I couldn’t confirm whether {app} opened.",
+      "focusUnconfirmed": "{app} was open when I checked. I couldn’t confirm whether its window came to the front.",
       "manualReport": "Report what you observed",
       "reportHint": "Inspect the affected application first. Your report is recorded as a human observation, not independent verification. This does not repeat the action.",
       "recordReport": "Record observation",
@@ -6514,7 +6555,7 @@
       "2": "Set up Knowledge first, then return to this saved file. Your conversation and draft will stay here."
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "Delete this conversation and its local drafts? This cannot be undone. Saved work records and backups are kept."
+      "": "Deleting “{name}” permanently removes this chat and its drafts. Saved work and backups are kept."
     },
     "i18n/interaction:inline1": {
       "adminOnly": "Administrator access required",
@@ -6843,7 +6884,7 @@
       "2": "Selected window only",
       "3": "Allow desktop access",
       "4": "Approve once in the desktop dialog. OffGrid will open and switch supported applications itself.",
-      "5": "Reviewing desktop access…"
+      "5": "Reviewing desktop access"
     },
     "i18n/task-evidence:labels": {
       "0": "Outcome checks",
@@ -7477,7 +7518,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "Custom chat instructions",
-      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "hint": "Used in Chat and Talk when no agent is selected. Each agent uses its own instructions.",
       "sampling": "Sampling",
       "temperature": "Temperature",
       "defaults": "Default",
@@ -7529,6 +7570,17 @@
       "recent": "Show recent chats on Home",
       "expanded": "Always open the Quick Window expanded",
       "modifier": "Ctrl+Enter or ⌘+Enter to send"
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "A task’s result is unconfirmed. Its record will stay in Activity.",
+      "stopping": "A task is still stopping. You can keep it in Activity.",
+      "deleteRetain": "Delete chat and keep work",
+      "pendingTurn": "Open this chat to finish or stop its pending turn.",
+      "openChat": "Open chat",
+      "active": "Choose what to do with active work.",
+      "retain": "Keep work in Activity",
+      "failed": "This conversation couldn’t be deleted. Try again.",
+      "deleted": "Conversation deleted."
     }
   },
   "uk": {
@@ -7949,7 +8001,7 @@
       "Local folder": "Local folder",
       "Command running (shell reported)": "Command running (shell reported)",
       "Session open": "Session open",
-      "Choose a local folder…": "Choose a local folder…",
+      "Starting terminal…": "Starting terminal…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.",
       "Inspect shell-reported commands or selected output": "Inspect shell-reported commands or selected output",
       "Commands": "Commands",
@@ -8096,7 +8148,7 @@
       "introduction": "Configure reusable agents here. Talk and work with them in Chat.",
       "edit": "Edit agent",
       "empty": "Create an agent for the work you do often.",
-      "instructionHint": "Describe the role and how it should work. Instructions cannot override access limits. Do not put passwords or tokens here.",
+      "instructionHint": "The agent uses its profile name unless you give it another name here. Access limits still apply. Keep passwords and tokens private.",
       "saved": "Agent saved. Changes apply to future turns.",
       "duplicate": "Duplicate",
       "archive": "Archive",
@@ -8260,7 +8312,9 @@
       "activity": "Agent activity",
       "inspect": "Inspect work",
       "details": "Activity details",
-      "uncertain": "An action was sent, but its outcome is not confirmed. It will not be repeated automatically.",
+      "uncertain": "I couldn’t confirm the result. I won’t repeat the action automatically.",
+      "openUnconfirmed": "I couldn’t confirm whether {app} opened.",
+      "focusUnconfirmed": "{app} was open when I checked. I couldn’t confirm whether its window came to the front.",
       "manualReport": "Report what you observed",
       "reportHint": "Inspect the affected application first. Your report is recorded as a human observation, not independent verification. This does not repeat the action.",
       "recordReport": "Record observation",
@@ -8401,7 +8455,7 @@
       "2": "Set up Knowledge first, then return to this saved file. Your conversation and draft will stay here."
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "Delete this conversation and its local drafts? This cannot be undone. Saved work records and backups are kept."
+      "": "Deleting “{name}” permanently removes this chat and its drafts. Saved work and backups are kept."
     },
     "i18n/interaction:inline1": {
       "adminOnly": "Administrator access required",
@@ -8734,7 +8788,7 @@
       "2": "Selected window only",
       "3": "Allow desktop access",
       "4": "Approve once in the desktop dialog. OffGrid will open and switch supported applications itself.",
-      "5": "Reviewing desktop access…"
+      "5": "Reviewing desktop access"
     },
     "i18n/task-evidence:labels": {
       "0": "Outcome checks",
@@ -9360,7 +9414,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "Custom chat instructions",
-      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "hint": "Used in Chat and Talk when no agent is selected. Each agent uses its own instructions.",
       "sampling": "Sampling",
       "temperature": "Temperature",
       "defaults": "Default",
@@ -9412,6 +9466,17 @@
       "recent": "Show recent chats on Home",
       "expanded": "Always open the Quick Window expanded",
       "modifier": "Ctrl+Enter or ⌘+Enter to send"
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "A task’s result is unconfirmed. Its record will stay in Activity.",
+      "stopping": "A task is still stopping. You can keep it in Activity.",
+      "deleteRetain": "Delete chat and keep work",
+      "pendingTurn": "Open this chat to finish or stop its pending turn.",
+      "openChat": "Open chat",
+      "active": "Choose what to do with active work.",
+      "retain": "Keep work in Activity",
+      "failed": "This conversation couldn’t be deleted. Try again.",
+      "deleted": "Conversation deleted."
     }
   },
   "tr": {
@@ -9832,7 +9897,7 @@
       "Local folder": "Local folder",
       "Command running (shell reported)": "Command running (shell reported)",
       "Session open": "Session open",
-      "Choose a local folder…": "Choose a local folder…",
+      "Starting terminal…": "Starting terminal…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.",
       "Inspect shell-reported commands or selected output": "Inspect shell-reported commands or selected output",
       "Commands": "Commands",
@@ -9979,7 +10044,7 @@
       "introduction": "Configure reusable agents here. Talk and work with them in Chat.",
       "edit": "Edit agent",
       "empty": "Create an agent for the work you do often.",
-      "instructionHint": "Describe the role and how it should work. Instructions cannot override access limits. Do not put passwords or tokens here.",
+      "instructionHint": "The agent uses its profile name unless you give it another name here. Access limits still apply. Keep passwords and tokens private.",
       "saved": "Agent saved. Changes apply to future turns.",
       "duplicate": "Duplicate",
       "archive": "Archive",
@@ -10143,7 +10208,9 @@
       "activity": "Agent activity",
       "inspect": "Inspect work",
       "details": "Activity details",
-      "uncertain": "An action was sent, but its outcome is not confirmed. It will not be repeated automatically.",
+      "uncertain": "I couldn’t confirm the result. I won’t repeat the action automatically.",
+      "openUnconfirmed": "I couldn’t confirm whether {app} opened.",
+      "focusUnconfirmed": "{app} was open when I checked. I couldn’t confirm whether its window came to the front.",
       "manualReport": "Report what you observed",
       "reportHint": "Inspect the affected application first. Your report is recorded as a human observation, not independent verification. This does not repeat the action.",
       "recordReport": "Record observation",
@@ -10284,7 +10351,7 @@
       "2": "Set up Knowledge first, then return to this saved file. Your conversation and draft will stay here."
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "Delete this conversation and its local drafts? This cannot be undone. Saved work records and backups are kept."
+      "": "Deleting “{name}” permanently removes this chat and its drafts. Saved work and backups are kept."
     },
     "i18n/interaction:inline1": {
       "adminOnly": "Administrator access required",
@@ -10617,7 +10684,7 @@
       "2": "Selected window only",
       "3": "Allow desktop access",
       "4": "Approve once in the desktop dialog. OffGrid will open and switch supported applications itself.",
-      "5": "Reviewing desktop access…"
+      "5": "Reviewing desktop access"
     },
     "i18n/task-evidence:labels": {
       "0": "Outcome checks",
@@ -11243,7 +11310,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "Custom chat instructions",
-      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "hint": "Used in Chat and Talk when no agent is selected. Each agent uses its own instructions.",
       "sampling": "Sampling",
       "temperature": "Temperature",
       "defaults": "Default",
@@ -11295,6 +11362,17 @@
       "recent": "Show recent chats on Home",
       "expanded": "Always open the Quick Window expanded",
       "modifier": "Ctrl+Enter or ⌘+Enter to send"
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "A task’s result is unconfirmed. Its record will stay in Activity.",
+      "stopping": "A task is still stopping. You can keep it in Activity.",
+      "deleteRetain": "Delete chat and keep work",
+      "pendingTurn": "Open this chat to finish or stop its pending turn.",
+      "openChat": "Open chat",
+      "active": "Choose what to do with active work.",
+      "retain": "Keep work in Activity",
+      "failed": "This conversation couldn’t be deleted. Try again.",
+      "deleted": "Conversation deleted."
     }
   },
   "zh-Hans": {
@@ -11715,7 +11793,7 @@
       "Local folder": "Local folder",
       "Command running (shell reported)": "Command running (shell reported)",
       "Session open": "Session open",
-      "Choose a local folder…": "Choose a local folder…",
+      "Starting terminal…": "Starting terminal…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.",
       "Inspect shell-reported commands or selected output": "Inspect shell-reported commands or selected output",
       "Commands": "Commands",
@@ -11862,7 +11940,7 @@
       "introduction": "Configure reusable agents here. Talk and work with them in Chat.",
       "edit": "Edit agent",
       "empty": "Create an agent for the work you do often.",
-      "instructionHint": "Describe the role and how it should work. Instructions cannot override access limits. Do not put passwords or tokens here.",
+      "instructionHint": "The agent uses its profile name unless you give it another name here. Access limits still apply. Keep passwords and tokens private.",
       "saved": "Agent saved. Changes apply to future turns.",
       "duplicate": "Duplicate",
       "archive": "Archive",
@@ -12026,7 +12104,9 @@
       "activity": "Agent activity",
       "inspect": "Inspect work",
       "details": "Activity details",
-      "uncertain": "An action was sent, but its outcome is not confirmed. It will not be repeated automatically.",
+      "uncertain": "I couldn’t confirm the result. I won’t repeat the action automatically.",
+      "openUnconfirmed": "I couldn’t confirm whether {app} opened.",
+      "focusUnconfirmed": "{app} was open when I checked. I couldn’t confirm whether its window came to the front.",
       "manualReport": "Report what you observed",
       "reportHint": "Inspect the affected application first. Your report is recorded as a human observation, not independent verification. This does not repeat the action.",
       "recordReport": "Record observation",
@@ -12167,7 +12247,7 @@
       "2": "Set up Knowledge first, then return to this saved file. Your conversation and draft will stay here."
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "Delete this conversation and its local drafts? This cannot be undone. Saved work records and backups are kept."
+      "": "Deleting “{name}” permanently removes this chat and its drafts. Saved work and backups are kept."
     },
     "i18n/interaction:inline1": {
       "adminOnly": "Administrator access required",
@@ -12500,7 +12580,7 @@
       "2": "Selected window only",
       "3": "Allow desktop access",
       "4": "Approve once in the desktop dialog. OffGrid will open and switch supported applications itself.",
-      "5": "Reviewing desktop access…"
+      "5": "Reviewing desktop access"
     },
     "i18n/task-evidence:labels": {
       "0": "Outcome checks",
@@ -13126,7 +13206,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "Custom chat instructions",
-      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "hint": "Used in Chat and Talk when no agent is selected. Each agent uses its own instructions.",
       "sampling": "Sampling",
       "temperature": "Temperature",
       "defaults": "Default",
@@ -13178,6 +13258,17 @@
       "recent": "Show recent chats on Home",
       "expanded": "Always open the Quick Window expanded",
       "modifier": "Ctrl+Enter or ⌘+Enter to send"
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "A task’s result is unconfirmed. Its record will stay in Activity.",
+      "stopping": "A task is still stopping. You can keep it in Activity.",
+      "deleteRetain": "Delete chat and keep work",
+      "pendingTurn": "Open this chat to finish or stop its pending turn.",
+      "openChat": "Open chat",
+      "active": "Choose what to do with active work.",
+      "retain": "Keep work in Activity",
+      "failed": "This conversation couldn’t be deleted. Try again.",
+      "deleted": "Conversation deleted."
     }
   },
   "zh-Hant": {
@@ -13598,7 +13689,7 @@
       "Local folder": "Local folder",
       "Command running (shell reported)": "Command running (shell reported)",
       "Session open": "Session open",
-      "Choose a local folder…": "Choose a local folder…",
+      "Starting terminal…": "Starting terminal…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.",
       "Inspect shell-reported commands or selected output": "Inspect shell-reported commands or selected output",
       "Commands": "Commands",
@@ -13745,7 +13836,7 @@
       "introduction": "Configure reusable agents here. Talk and work with them in Chat.",
       "edit": "Edit agent",
       "empty": "Create an agent for the work you do often.",
-      "instructionHint": "Describe the role and how it should work. Instructions cannot override access limits. Do not put passwords or tokens here.",
+      "instructionHint": "The agent uses its profile name unless you give it another name here. Access limits still apply. Keep passwords and tokens private.",
       "saved": "Agent saved. Changes apply to future turns.",
       "duplicate": "Duplicate",
       "archive": "Archive",
@@ -13909,7 +14000,9 @@
       "activity": "Agent activity",
       "inspect": "Inspect work",
       "details": "Activity details",
-      "uncertain": "An action was sent, but its outcome is not confirmed. It will not be repeated automatically.",
+      "uncertain": "I couldn’t confirm the result. I won’t repeat the action automatically.",
+      "openUnconfirmed": "I couldn’t confirm whether {app} opened.",
+      "focusUnconfirmed": "{app} was open when I checked. I couldn’t confirm whether its window came to the front.",
       "manualReport": "Report what you observed",
       "reportHint": "Inspect the affected application first. Your report is recorded as a human observation, not independent verification. This does not repeat the action.",
       "recordReport": "Record observation",
@@ -14050,7 +14143,7 @@
       "2": "Set up Knowledge first, then return to this saved file. Your conversation and draft will stay here."
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "Delete this conversation and its local drafts? This cannot be undone. Saved work records and backups are kept."
+      "": "Deleting “{name}” permanently removes this chat and its drafts. Saved work and backups are kept."
     },
     "i18n/interaction:inline1": {
       "adminOnly": "Administrator access required",
@@ -14383,7 +14476,7 @@
       "2": "Selected window only",
       "3": "Allow desktop access",
       "4": "Approve once in the desktop dialog. OffGrid will open and switch supported applications itself.",
-      "5": "Reviewing desktop access…"
+      "5": "Reviewing desktop access"
     },
     "i18n/task-evidence:labels": {
       "0": "Outcome checks",
@@ -15009,7 +15102,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "Custom chat instructions",
-      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "hint": "Used in Chat and Talk when no agent is selected. Each agent uses its own instructions.",
       "sampling": "Sampling",
       "temperature": "Temperature",
       "defaults": "Default",
@@ -15061,6 +15154,17 @@
       "recent": "Show recent chats on Home",
       "expanded": "Always open the Quick Window expanded",
       "modifier": "Ctrl+Enter or ⌘+Enter to send"
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "A task’s result is unconfirmed. Its record will stay in Activity.",
+      "stopping": "A task is still stopping. You can keep it in Activity.",
+      "deleteRetain": "Delete chat and keep work",
+      "pendingTurn": "Open this chat to finish or stop its pending turn.",
+      "openChat": "Open chat",
+      "active": "Choose what to do with active work.",
+      "retain": "Keep work in Activity",
+      "failed": "This conversation couldn’t be deleted. Try again.",
+      "deleted": "Conversation deleted."
     }
   },
   "ja": {
@@ -15481,7 +15585,7 @@
       "Local folder": "Local folder",
       "Command running (shell reported)": "Command running (shell reported)",
       "Session open": "Session open",
-      "Choose a local folder…": "Choose a local folder…",
+      "Starting terminal…": "Starting terminal…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.",
       "Inspect shell-reported commands or selected output": "Inspect shell-reported commands or selected output",
       "Commands": "Commands",
@@ -15628,7 +15732,7 @@
       "introduction": "Configure reusable agents here. Talk and work with them in Chat.",
       "edit": "Edit agent",
       "empty": "Create an agent for the work you do often.",
-      "instructionHint": "Describe the role and how it should work. Instructions cannot override access limits. Do not put passwords or tokens here.",
+      "instructionHint": "The agent uses its profile name unless you give it another name here. Access limits still apply. Keep passwords and tokens private.",
       "saved": "Agent saved. Changes apply to future turns.",
       "duplicate": "Duplicate",
       "archive": "Archive",
@@ -15792,7 +15896,9 @@
       "activity": "Agent activity",
       "inspect": "Inspect work",
       "details": "Activity details",
-      "uncertain": "An action was sent, but its outcome is not confirmed. It will not be repeated automatically.",
+      "uncertain": "I couldn’t confirm the result. I won’t repeat the action automatically.",
+      "openUnconfirmed": "I couldn’t confirm whether {app} opened.",
+      "focusUnconfirmed": "{app} was open when I checked. I couldn’t confirm whether its window came to the front.",
       "manualReport": "Report what you observed",
       "reportHint": "Inspect the affected application first. Your report is recorded as a human observation, not independent verification. This does not repeat the action.",
       "recordReport": "Record observation",
@@ -15933,7 +16039,7 @@
       "2": "Set up Knowledge first, then return to this saved file. Your conversation and draft will stay here."
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "Delete this conversation and its local drafts? This cannot be undone. Saved work records and backups are kept."
+      "": "Deleting “{name}” permanently removes this chat and its drafts. Saved work and backups are kept."
     },
     "i18n/interaction:inline1": {
       "adminOnly": "Administrator access required",
@@ -16266,7 +16372,7 @@
       "2": "Selected window only",
       "3": "Allow desktop access",
       "4": "Approve once in the desktop dialog. OffGrid will open and switch supported applications itself.",
-      "5": "Reviewing desktop access…"
+      "5": "Reviewing desktop access"
     },
     "i18n/task-evidence:labels": {
       "0": "Outcome checks",
@@ -16892,7 +16998,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "Custom chat instructions",
-      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "hint": "Used in Chat and Talk when no agent is selected. Each agent uses its own instructions.",
       "sampling": "Sampling",
       "temperature": "Temperature",
       "defaults": "Default",
@@ -16944,6 +17050,17 @@
       "recent": "Show recent chats on Home",
       "expanded": "Always open the Quick Window expanded",
       "modifier": "Ctrl+Enter or ⌘+Enter to send"
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "A task’s result is unconfirmed. Its record will stay in Activity.",
+      "stopping": "A task is still stopping. You can keep it in Activity.",
+      "deleteRetain": "Delete chat and keep work",
+      "pendingTurn": "Open this chat to finish or stop its pending turn.",
+      "openChat": "Open chat",
+      "active": "Choose what to do with active work.",
+      "retain": "Keep work in Activity",
+      "failed": "This conversation couldn’t be deleted. Try again.",
+      "deleted": "Conversation deleted."
     }
   },
   "ko": {
@@ -17364,7 +17481,7 @@
       "Local folder": "Local folder",
       "Command running (shell reported)": "Command running (shell reported)",
       "Session open": "Session open",
-      "Choose a local folder…": "Choose a local folder…",
+      "Starting terminal…": "Starting terminal…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.",
       "Inspect shell-reported commands or selected output": "Inspect shell-reported commands or selected output",
       "Commands": "Commands",
@@ -17511,7 +17628,7 @@
       "introduction": "Configure reusable agents here. Talk and work with them in Chat.",
       "edit": "Edit agent",
       "empty": "Create an agent for the work you do often.",
-      "instructionHint": "Describe the role and how it should work. Instructions cannot override access limits. Do not put passwords or tokens here.",
+      "instructionHint": "The agent uses its profile name unless you give it another name here. Access limits still apply. Keep passwords and tokens private.",
       "saved": "Agent saved. Changes apply to future turns.",
       "duplicate": "Duplicate",
       "archive": "Archive",
@@ -17675,7 +17792,9 @@
       "activity": "Agent activity",
       "inspect": "Inspect work",
       "details": "Activity details",
-      "uncertain": "An action was sent, but its outcome is not confirmed. It will not be repeated automatically.",
+      "uncertain": "I couldn’t confirm the result. I won’t repeat the action automatically.",
+      "openUnconfirmed": "I couldn’t confirm whether {app} opened.",
+      "focusUnconfirmed": "{app} was open when I checked. I couldn’t confirm whether its window came to the front.",
       "manualReport": "Report what you observed",
       "reportHint": "Inspect the affected application first. Your report is recorded as a human observation, not independent verification. This does not repeat the action.",
       "recordReport": "Record observation",
@@ -17816,7 +17935,7 @@
       "2": "Set up Knowledge first, then return to this saved file. Your conversation and draft will stay here."
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "Delete this conversation and its local drafts? This cannot be undone. Saved work records and backups are kept."
+      "": "Deleting “{name}” permanently removes this chat and its drafts. Saved work and backups are kept."
     },
     "i18n/interaction:inline1": {
       "adminOnly": "Administrator access required",
@@ -18149,7 +18268,7 @@
       "2": "Selected window only",
       "3": "Allow desktop access",
       "4": "Approve once in the desktop dialog. OffGrid will open and switch supported applications itself.",
-      "5": "Reviewing desktop access…"
+      "5": "Reviewing desktop access"
     },
     "i18n/task-evidence:labels": {
       "0": "Outcome checks",
@@ -18775,7 +18894,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "Custom chat instructions",
-      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "hint": "Used in Chat and Talk when no agent is selected. Each agent uses its own instructions.",
       "sampling": "Sampling",
       "temperature": "Temperature",
       "defaults": "Default",
@@ -18827,6 +18946,17 @@
       "recent": "Show recent chats on Home",
       "expanded": "Always open the Quick Window expanded",
       "modifier": "Ctrl+Enter or ⌘+Enter to send"
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "A task’s result is unconfirmed. Its record will stay in Activity.",
+      "stopping": "A task is still stopping. You can keep it in Activity.",
+      "deleteRetain": "Delete chat and keep work",
+      "pendingTurn": "Open this chat to finish or stop its pending turn.",
+      "openChat": "Open chat",
+      "active": "Choose what to do with active work.",
+      "retain": "Keep work in Activity",
+      "failed": "This conversation couldn’t be deleted. Try again.",
+      "deleted": "Conversation deleted."
     }
   },
   "id": {
@@ -19247,7 +19377,7 @@
       "Local folder": "Local folder",
       "Command running (shell reported)": "Command running (shell reported)",
       "Session open": "Session open",
-      "Choose a local folder…": "Choose a local folder…",
+      "Starting terminal…": "Starting terminal…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.",
       "Inspect shell-reported commands or selected output": "Inspect shell-reported commands or selected output",
       "Commands": "Commands",
@@ -19394,7 +19524,7 @@
       "introduction": "Configure reusable agents here. Talk and work with them in Chat.",
       "edit": "Edit agent",
       "empty": "Create an agent for the work you do often.",
-      "instructionHint": "Describe the role and how it should work. Instructions cannot override access limits. Do not put passwords or tokens here.",
+      "instructionHint": "The agent uses its profile name unless you give it another name here. Access limits still apply. Keep passwords and tokens private.",
       "saved": "Agent saved. Changes apply to future turns.",
       "duplicate": "Duplicate",
       "archive": "Archive",
@@ -19558,7 +19688,9 @@
       "activity": "Agent activity",
       "inspect": "Inspect work",
       "details": "Activity details",
-      "uncertain": "An action was sent, but its outcome is not confirmed. It will not be repeated automatically.",
+      "uncertain": "I couldn’t confirm the result. I won’t repeat the action automatically.",
+      "openUnconfirmed": "I couldn’t confirm whether {app} opened.",
+      "focusUnconfirmed": "{app} was open when I checked. I couldn’t confirm whether its window came to the front.",
       "manualReport": "Report what you observed",
       "reportHint": "Inspect the affected application first. Your report is recorded as a human observation, not independent verification. This does not repeat the action.",
       "recordReport": "Record observation",
@@ -19699,7 +19831,7 @@
       "2": "Set up Knowledge first, then return to this saved file. Your conversation and draft will stay here."
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "Delete this conversation and its local drafts? This cannot be undone. Saved work records and backups are kept."
+      "": "Deleting “{name}” permanently removes this chat and its drafts. Saved work and backups are kept."
     },
     "i18n/interaction:inline1": {
       "adminOnly": "Administrator access required",
@@ -20032,7 +20164,7 @@
       "2": "Selected window only",
       "3": "Allow desktop access",
       "4": "Approve once in the desktop dialog. OffGrid will open and switch supported applications itself.",
-      "5": "Reviewing desktop access…"
+      "5": "Reviewing desktop access"
     },
     "i18n/task-evidence:labels": {
       "0": "Outcome checks",
@@ -20658,7 +20790,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "Custom chat instructions",
-      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "hint": "Used in Chat and Talk when no agent is selected. Each agent uses its own instructions.",
       "sampling": "Sampling",
       "temperature": "Temperature",
       "defaults": "Default",
@@ -20710,6 +20842,17 @@
       "recent": "Show recent chats on Home",
       "expanded": "Always open the Quick Window expanded",
       "modifier": "Ctrl+Enter or ⌘+Enter to send"
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "A task’s result is unconfirmed. Its record will stay in Activity.",
+      "stopping": "A task is still stopping. You can keep it in Activity.",
+      "deleteRetain": "Delete chat and keep work",
+      "pendingTurn": "Open this chat to finish or stop its pending turn.",
+      "openChat": "Open chat",
+      "active": "Choose what to do with active work.",
+      "retain": "Keep work in Activity",
+      "failed": "This conversation couldn’t be deleted. Try again.",
+      "deleted": "Conversation deleted."
     }
   },
   "vi": {
@@ -21130,7 +21273,7 @@
       "Local folder": "Local folder",
       "Command running (shell reported)": "Command running (shell reported)",
       "Session open": "Session open",
-      "Choose a local folder…": "Choose a local folder…",
+      "Starting terminal…": "Starting terminal…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.",
       "Inspect shell-reported commands or selected output": "Inspect shell-reported commands or selected output",
       "Commands": "Commands",
@@ -21277,7 +21420,7 @@
       "introduction": "Configure reusable agents here. Talk and work with them in Chat.",
       "edit": "Edit agent",
       "empty": "Create an agent for the work you do often.",
-      "instructionHint": "Describe the role and how it should work. Instructions cannot override access limits. Do not put passwords or tokens here.",
+      "instructionHint": "The agent uses its profile name unless you give it another name here. Access limits still apply. Keep passwords and tokens private.",
       "saved": "Agent saved. Changes apply to future turns.",
       "duplicate": "Duplicate",
       "archive": "Archive",
@@ -21441,7 +21584,9 @@
       "activity": "Agent activity",
       "inspect": "Inspect work",
       "details": "Activity details",
-      "uncertain": "An action was sent, but its outcome is not confirmed. It will not be repeated automatically.",
+      "uncertain": "I couldn’t confirm the result. I won’t repeat the action automatically.",
+      "openUnconfirmed": "I couldn’t confirm whether {app} opened.",
+      "focusUnconfirmed": "{app} was open when I checked. I couldn’t confirm whether its window came to the front.",
       "manualReport": "Report what you observed",
       "reportHint": "Inspect the affected application first. Your report is recorded as a human observation, not independent verification. This does not repeat the action.",
       "recordReport": "Record observation",
@@ -21582,7 +21727,7 @@
       "2": "Set up Knowledge first, then return to this saved file. Your conversation and draft will stay here."
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "Delete this conversation and its local drafts? This cannot be undone. Saved work records and backups are kept."
+      "": "Deleting “{name}” permanently removes this chat and its drafts. Saved work and backups are kept."
     },
     "i18n/interaction:inline1": {
       "adminOnly": "Administrator access required",
@@ -21915,7 +22060,7 @@
       "2": "Selected window only",
       "3": "Allow desktop access",
       "4": "Approve once in the desktop dialog. OffGrid will open and switch supported applications itself.",
-      "5": "Reviewing desktop access…"
+      "5": "Reviewing desktop access"
     },
     "i18n/task-evidence:labels": {
       "0": "Outcome checks",
@@ -22541,7 +22686,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "Custom chat instructions",
-      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "hint": "Used in Chat and Talk when no agent is selected. Each agent uses its own instructions.",
       "sampling": "Sampling",
       "temperature": "Temperature",
       "defaults": "Default",
@@ -22593,6 +22738,17 @@
       "recent": "Show recent chats on Home",
       "expanded": "Always open the Quick Window expanded",
       "modifier": "Ctrl+Enter or ⌘+Enter to send"
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "A task’s result is unconfirmed. Its record will stay in Activity.",
+      "stopping": "A task is still stopping. You can keep it in Activity.",
+      "deleteRetain": "Delete chat and keep work",
+      "pendingTurn": "Open this chat to finish or stop its pending turn.",
+      "openChat": "Open chat",
+      "active": "Choose what to do with active work.",
+      "retain": "Keep work in Activity",
+      "failed": "This conversation couldn’t be deleted. Try again.",
+      "deleted": "Conversation deleted."
     }
   },
   "hi": {
@@ -23013,7 +23169,7 @@
       "Local folder": "Local folder",
       "Command running (shell reported)": "Command running (shell reported)",
       "Session open": "Session open",
-      "Choose a local folder…": "Choose a local folder…",
+      "Starting terminal…": "Starting terminal…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.",
       "Inspect shell-reported commands or selected output": "Inspect shell-reported commands or selected output",
       "Commands": "Commands",
@@ -23160,7 +23316,7 @@
       "introduction": "Configure reusable agents here. Talk and work with them in Chat.",
       "edit": "Edit agent",
       "empty": "Create an agent for the work you do often.",
-      "instructionHint": "Describe the role and how it should work. Instructions cannot override access limits. Do not put passwords or tokens here.",
+      "instructionHint": "The agent uses its profile name unless you give it another name here. Access limits still apply. Keep passwords and tokens private.",
       "saved": "Agent saved. Changes apply to future turns.",
       "duplicate": "Duplicate",
       "archive": "Archive",
@@ -23324,7 +23480,9 @@
       "activity": "Agent activity",
       "inspect": "Inspect work",
       "details": "Activity details",
-      "uncertain": "An action was sent, but its outcome is not confirmed. It will not be repeated automatically.",
+      "uncertain": "I couldn’t confirm the result. I won’t repeat the action automatically.",
+      "openUnconfirmed": "I couldn’t confirm whether {app} opened.",
+      "focusUnconfirmed": "{app} was open when I checked. I couldn’t confirm whether its window came to the front.",
       "manualReport": "Report what you observed",
       "reportHint": "Inspect the affected application first. Your report is recorded as a human observation, not independent verification. This does not repeat the action.",
       "recordReport": "Record observation",
@@ -23465,7 +23623,7 @@
       "2": "Set up Knowledge first, then return to this saved file. Your conversation and draft will stay here."
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "Delete this conversation and its local drafts? This cannot be undone. Saved work records and backups are kept."
+      "": "Deleting “{name}” permanently removes this chat and its drafts. Saved work and backups are kept."
     },
     "i18n/interaction:inline1": {
       "adminOnly": "Administrator access required",
@@ -23798,7 +23956,7 @@
       "2": "Selected window only",
       "3": "Allow desktop access",
       "4": "Approve once in the desktop dialog. OffGrid will open and switch supported applications itself.",
-      "5": "Reviewing desktop access…"
+      "5": "Reviewing desktop access"
     },
     "i18n/task-evidence:labels": {
       "0": "Outcome checks",
@@ -24424,7 +24582,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "Custom chat instructions",
-      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "hint": "Used in Chat and Talk when no agent is selected. Each agent uses its own instructions.",
       "sampling": "Sampling",
       "temperature": "Temperature",
       "defaults": "Default",
@@ -24476,6 +24634,17 @@
       "recent": "Show recent chats on Home",
       "expanded": "Always open the Quick Window expanded",
       "modifier": "Ctrl+Enter or ⌘+Enter to send"
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "A task’s result is unconfirmed. Its record will stay in Activity.",
+      "stopping": "A task is still stopping. You can keep it in Activity.",
+      "deleteRetain": "Delete chat and keep work",
+      "pendingTurn": "Open this chat to finish or stop its pending turn.",
+      "openChat": "Open chat",
+      "active": "Choose what to do with active work.",
+      "retain": "Keep work in Activity",
+      "failed": "This conversation couldn’t be deleted. Try again.",
+      "deleted": "Conversation deleted."
     }
   },
   "bn": {
@@ -24896,7 +25065,7 @@
       "Local folder": "Local folder",
       "Command running (shell reported)": "Command running (shell reported)",
       "Session open": "Session open",
-      "Choose a local folder…": "Choose a local folder…",
+      "Starting terminal…": "Starting terminal…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.",
       "Inspect shell-reported commands or selected output": "Inspect shell-reported commands or selected output",
       "Commands": "Commands",
@@ -25043,7 +25212,7 @@
       "introduction": "Configure reusable agents here. Talk and work with them in Chat.",
       "edit": "Edit agent",
       "empty": "Create an agent for the work you do often.",
-      "instructionHint": "Describe the role and how it should work. Instructions cannot override access limits. Do not put passwords or tokens here.",
+      "instructionHint": "The agent uses its profile name unless you give it another name here. Access limits still apply. Keep passwords and tokens private.",
       "saved": "Agent saved. Changes apply to future turns.",
       "duplicate": "Duplicate",
       "archive": "Archive",
@@ -25207,7 +25376,9 @@
       "activity": "Agent activity",
       "inspect": "Inspect work",
       "details": "Activity details",
-      "uncertain": "An action was sent, but its outcome is not confirmed. It will not be repeated automatically.",
+      "uncertain": "I couldn’t confirm the result. I won’t repeat the action automatically.",
+      "openUnconfirmed": "I couldn’t confirm whether {app} opened.",
+      "focusUnconfirmed": "{app} was open when I checked. I couldn’t confirm whether its window came to the front.",
       "manualReport": "Report what you observed",
       "reportHint": "Inspect the affected application first. Your report is recorded as a human observation, not independent verification. This does not repeat the action.",
       "recordReport": "Record observation",
@@ -25648,7 +25819,7 @@
       "2": "Selected window only",
       "3": "Allow desktop access",
       "4": "Approve once in the desktop dialog. OffGrid will open and switch supported applications itself.",
-      "5": "Reviewing desktop access…"
+      "5": "Reviewing desktop access"
     },
     "i18n/task-evidence:labels": {
       "0": "Outcome checks",
@@ -26008,7 +26179,7 @@
       "2": "Set up Knowledge first, then return to this saved file. Your conversation and draft will stay here."
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "Delete this conversation and its local drafts? This cannot be undone. Saved work records and backups are kept."
+      "": "Deleting “{name}” permanently removes this chat and its drafts. Saved work and backups are kept."
     },
     "i18n/external-integrations:externalSetupLabel": {
       "": "Setup instructions"
@@ -26307,7 +26478,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "Custom chat instructions",
-      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "hint": "Used in Chat and Talk when no agent is selected. Each agent uses its own instructions.",
       "sampling": "Sampling",
       "temperature": "Temperature",
       "defaults": "Default",
@@ -26359,6 +26530,17 @@
       "recent": "Show recent chats on Home",
       "expanded": "Always open the Quick Window expanded",
       "modifier": "Ctrl+Enter or ⌘+Enter to send"
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "A task’s result is unconfirmed. Its record will stay in Activity.",
+      "stopping": "A task is still stopping. You can keep it in Activity.",
+      "deleteRetain": "Delete chat and keep work",
+      "pendingTurn": "Open this chat to finish or stop its pending turn.",
+      "openChat": "Open chat",
+      "active": "Choose what to do with active work.",
+      "retain": "Keep work in Activity",
+      "failed": "This conversation couldn’t be deleted. Try again.",
+      "deleted": "Conversation deleted."
     }
   },
   "ta": {
@@ -26779,7 +26961,7 @@
       "Local folder": "Local folder",
       "Command running (shell reported)": "Command running (shell reported)",
       "Session open": "Session open",
-      "Choose a local folder…": "Choose a local folder…",
+      "Starting terminal…": "Starting terminal…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.",
       "Inspect shell-reported commands or selected output": "Inspect shell-reported commands or selected output",
       "Commands": "Commands",
@@ -26926,7 +27108,7 @@
       "introduction": "Configure reusable agents here. Talk and work with them in Chat.",
       "edit": "Edit agent",
       "empty": "Create an agent for the work you do often.",
-      "instructionHint": "Describe the role and how it should work. Instructions cannot override access limits. Do not put passwords or tokens here.",
+      "instructionHint": "The agent uses its profile name unless you give it another name here. Access limits still apply. Keep passwords and tokens private.",
       "saved": "Agent saved. Changes apply to future turns.",
       "duplicate": "Duplicate",
       "archive": "Archive",
@@ -27090,7 +27272,9 @@
       "activity": "Agent activity",
       "inspect": "Inspect work",
       "details": "Activity details",
-      "uncertain": "An action was sent, but its outcome is not confirmed. It will not be repeated automatically.",
+      "uncertain": "I couldn’t confirm the result. I won’t repeat the action automatically.",
+      "openUnconfirmed": "I couldn’t confirm whether {app} opened.",
+      "focusUnconfirmed": "{app} was open when I checked. I couldn’t confirm whether its window came to the front.",
       "manualReport": "Report what you observed",
       "reportHint": "Inspect the affected application first. Your report is recorded as a human observation, not independent verification. This does not repeat the action.",
       "recordReport": "Record observation",
@@ -27231,7 +27415,7 @@
       "2": "Set up Knowledge first, then return to this saved file. Your conversation and draft will stay here."
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "Delete this conversation and its local drafts? This cannot be undone. Saved work records and backups are kept."
+      "": "Deleting “{name}” permanently removes this chat and its drafts. Saved work and backups are kept."
     },
     "i18n/interaction:inline1": {
       "adminOnly": "Administrator access required",
@@ -27564,7 +27748,7 @@
       "2": "Selected window only",
       "3": "Allow desktop access",
       "4": "Approve once in the desktop dialog. OffGrid will open and switch supported applications itself.",
-      "5": "Reviewing desktop access…"
+      "5": "Reviewing desktop access"
     },
     "i18n/task-evidence:labels": {
       "0": "Outcome checks",
@@ -28190,7 +28374,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "Custom chat instructions",
-      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "hint": "Used in Chat and Talk when no agent is selected. Each agent uses its own instructions.",
       "sampling": "Sampling",
       "temperature": "Temperature",
       "defaults": "Default",
@@ -28242,6 +28426,17 @@
       "recent": "Show recent chats on Home",
       "expanded": "Always open the Quick Window expanded",
       "modifier": "Ctrl+Enter or ⌘+Enter to send"
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "A task’s result is unconfirmed. Its record will stay in Activity.",
+      "stopping": "A task is still stopping. You can keep it in Activity.",
+      "deleteRetain": "Delete chat and keep work",
+      "pendingTurn": "Open this chat to finish or stop its pending turn.",
+      "openChat": "Open chat",
+      "active": "Choose what to do with active work.",
+      "retain": "Keep work in Activity",
+      "failed": "This conversation couldn’t be deleted. Try again.",
+      "deleted": "Conversation deleted."
     }
   },
   "th": {
@@ -28662,7 +28857,7 @@
       "Local folder": "Local folder",
       "Command running (shell reported)": "Command running (shell reported)",
       "Session open": "Session open",
-      "Choose a local folder…": "Choose a local folder…",
+      "Starting terminal…": "Starting terminal…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.",
       "Inspect shell-reported commands or selected output": "Inspect shell-reported commands or selected output",
       "Commands": "Commands",
@@ -28809,7 +29004,7 @@
       "introduction": "Configure reusable agents here. Talk and work with them in Chat.",
       "edit": "Edit agent",
       "empty": "Create an agent for the work you do often.",
-      "instructionHint": "Describe the role and how it should work. Instructions cannot override access limits. Do not put passwords or tokens here.",
+      "instructionHint": "The agent uses its profile name unless you give it another name here. Access limits still apply. Keep passwords and tokens private.",
       "saved": "Agent saved. Changes apply to future turns.",
       "duplicate": "Duplicate",
       "archive": "Archive",
@@ -28973,7 +29168,9 @@
       "activity": "Agent activity",
       "inspect": "Inspect work",
       "details": "Activity details",
-      "uncertain": "An action was sent, but its outcome is not confirmed. It will not be repeated automatically.",
+      "uncertain": "I couldn’t confirm the result. I won’t repeat the action automatically.",
+      "openUnconfirmed": "I couldn’t confirm whether {app} opened.",
+      "focusUnconfirmed": "{app} was open when I checked. I couldn’t confirm whether its window came to the front.",
       "manualReport": "Report what you observed",
       "reportHint": "Inspect the affected application first. Your report is recorded as a human observation, not independent verification. This does not repeat the action.",
       "recordReport": "Record observation",
@@ -29114,7 +29311,7 @@
       "2": "Set up Knowledge first, then return to this saved file. Your conversation and draft will stay here."
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "Delete this conversation and its local drafts? This cannot be undone. Saved work records and backups are kept."
+      "": "Deleting “{name}” permanently removes this chat and its drafts. Saved work and backups are kept."
     },
     "i18n/interaction:inline1": {
       "adminOnly": "Administrator access required",
@@ -29447,7 +29644,7 @@
       "2": "Selected window only",
       "3": "Allow desktop access",
       "4": "Approve once in the desktop dialog. OffGrid will open and switch supported applications itself.",
-      "5": "Reviewing desktop access…"
+      "5": "Reviewing desktop access"
     },
     "i18n/task-evidence:labels": {
       "0": "Outcome checks",
@@ -30073,7 +30270,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "Custom chat instructions",
-      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "hint": "Used in Chat and Talk when no agent is selected. Each agent uses its own instructions.",
       "sampling": "Sampling",
       "temperature": "Temperature",
       "defaults": "Default",
@@ -30125,6 +30322,17 @@
       "recent": "Show recent chats on Home",
       "expanded": "Always open the Quick Window expanded",
       "modifier": "Ctrl+Enter or ⌘+Enter to send"
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "A task’s result is unconfirmed. Its record will stay in Activity.",
+      "stopping": "A task is still stopping. You can keep it in Activity.",
+      "deleteRetain": "Delete chat and keep work",
+      "pendingTurn": "Open this chat to finish or stop its pending turn.",
+      "openChat": "Open chat",
+      "active": "Choose what to do with active work.",
+      "retain": "Keep work in Activity",
+      "failed": "This conversation couldn’t be deleted. Try again.",
+      "deleted": "Conversation deleted."
     }
   },
   "fil": {
@@ -30545,7 +30753,7 @@
       "Local folder": "Local folder",
       "Command running (shell reported)": "Command running (shell reported)",
       "Session open": "Session open",
-      "Choose a local folder…": "Choose a local folder…",
+      "Starting terminal…": "Starting terminal…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.",
       "Inspect shell-reported commands or selected output": "Inspect shell-reported commands or selected output",
       "Commands": "Commands",
@@ -30692,7 +30900,7 @@
       "introduction": "Configure reusable agents here. Talk and work with them in Chat.",
       "edit": "Edit agent",
       "empty": "Create an agent for the work you do often.",
-      "instructionHint": "Describe the role and how it should work. Instructions cannot override access limits. Do not put passwords or tokens here.",
+      "instructionHint": "The agent uses its profile name unless you give it another name here. Access limits still apply. Keep passwords and tokens private.",
       "saved": "Agent saved. Changes apply to future turns.",
       "duplicate": "Duplicate",
       "archive": "Archive",
@@ -30856,7 +31064,9 @@
       "activity": "Agent activity",
       "inspect": "Inspect work",
       "details": "Activity details",
-      "uncertain": "An action was sent, but its outcome is not confirmed. It will not be repeated automatically.",
+      "uncertain": "I couldn’t confirm the result. I won’t repeat the action automatically.",
+      "openUnconfirmed": "I couldn’t confirm whether {app} opened.",
+      "focusUnconfirmed": "{app} was open when I checked. I couldn’t confirm whether its window came to the front.",
       "manualReport": "Report what you observed",
       "reportHint": "Inspect the affected application first. Your report is recorded as a human observation, not independent verification. This does not repeat the action.",
       "recordReport": "Record observation",
@@ -30985,7 +31195,7 @@
       "2": "Set up Knowledge first, then return to this saved file. Your conversation and draft will stay here."
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "Delete this conversation and its local drafts? This cannot be undone. Saved work records and backups are kept."
+      "": "Deleting “{name}” permanently removes this chat and its drafts. Saved work and backups are kept."
     },
     "i18n/interaction:inline1": {
       "adminOnly": "Administrator access required",
@@ -31307,7 +31517,7 @@
       "2": "Selected window only",
       "3": "Allow desktop access",
       "4": "Approve once in the desktop dialog. OffGrid will open and switch supported applications itself.",
-      "5": "Reviewing desktop access…"
+      "5": "Reviewing desktop access"
     },
     "i18n/task-evidence:labels": {
       "0": "Outcome checks",
@@ -31956,7 +32166,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "Custom chat instructions",
-      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "hint": "Used in Chat and Talk when no agent is selected. Each agent uses its own instructions.",
       "sampling": "Sampling",
       "temperature": "Temperature",
       "defaults": "Default",
@@ -32008,6 +32218,17 @@
       "recent": "Show recent chats on Home",
       "expanded": "Always open the Quick Window expanded",
       "modifier": "Ctrl+Enter or ⌘+Enter to send"
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "A task’s result is unconfirmed. Its record will stay in Activity.",
+      "stopping": "A task is still stopping. You can keep it in Activity.",
+      "deleteRetain": "Delete chat and keep work",
+      "pendingTurn": "Open this chat to finish or stop its pending turn.",
+      "openChat": "Open chat",
+      "active": "Choose what to do with active work.",
+      "retain": "Keep work in Activity",
+      "failed": "This conversation couldn’t be deleted. Try again.",
+      "deleted": "Conversation deleted."
     }
   },
   "ur": {
@@ -32428,7 +32649,7 @@
       "Local folder": "Local folder",
       "Command running (shell reported)": "Command running (shell reported)",
       "Session open": "Session open",
-      "Choose a local folder…": "Choose a local folder…",
+      "Starting terminal…": "Starting terminal…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.",
       "Inspect shell-reported commands or selected output": "Inspect shell-reported commands or selected output",
       "Commands": "Commands",
@@ -32575,7 +32796,7 @@
       "introduction": "Configure reusable agents here. Talk and work with them in Chat.",
       "edit": "Edit agent",
       "empty": "Create an agent for the work you do often.",
-      "instructionHint": "Describe the role and how it should work. Instructions cannot override access limits. Do not put passwords or tokens here.",
+      "instructionHint": "The agent uses its profile name unless you give it another name here. Access limits still apply. Keep passwords and tokens private.",
       "saved": "Agent saved. Changes apply to future turns.",
       "duplicate": "Duplicate",
       "archive": "Archive",
@@ -32739,7 +32960,9 @@
       "activity": "Agent activity",
       "inspect": "Inspect work",
       "details": "Activity details",
-      "uncertain": "An action was sent, but its outcome is not confirmed. It will not be repeated automatically.",
+      "uncertain": "I couldn’t confirm the result. I won’t repeat the action automatically.",
+      "openUnconfirmed": "I couldn’t confirm whether {app} opened.",
+      "focusUnconfirmed": "{app} was open when I checked. I couldn’t confirm whether its window came to the front.",
       "manualReport": "Report what you observed",
       "reportHint": "Inspect the affected application first. Your report is recorded as a human observation, not independent verification. This does not repeat the action.",
       "recordReport": "Record observation",
@@ -32868,7 +33091,7 @@
       "2": "Set up Knowledge first, then return to this saved file. Your conversation and draft will stay here."
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "Delete this conversation and its local drafts? This cannot be undone. Saved work records and backups are kept."
+      "": "Deleting “{name}” permanently removes this chat and its drafts. Saved work and backups are kept."
     },
     "i18n/interaction:inline1": {
       "adminOnly": "Administrator access required",
@@ -33194,7 +33417,7 @@
       "2": "Selected window only",
       "3": "Allow desktop access",
       "4": "Approve once in the desktop dialog. OffGrid will open and switch supported applications itself.",
-      "5": "Reviewing desktop access…"
+      "5": "Reviewing desktop access"
     },
     "i18n/task-evidence:labels": {
       "0": "Outcome checks",
@@ -33839,7 +34062,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "Custom chat instructions",
-      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "hint": "Used in Chat and Talk when no agent is selected. Each agent uses its own instructions.",
       "sampling": "Sampling",
       "temperature": "Temperature",
       "defaults": "Default",
@@ -33891,6 +34114,17 @@
       "recent": "Show recent chats on Home",
       "expanded": "Always open the Quick Window expanded",
       "modifier": "Ctrl+Enter or ⌘+Enter to send"
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "A task’s result is unconfirmed. Its record will stay in Activity.",
+      "stopping": "A task is still stopping. You can keep it in Activity.",
+      "deleteRetain": "Delete chat and keep work",
+      "pendingTurn": "Open this chat to finish or stop its pending turn.",
+      "openChat": "Open chat",
+      "active": "Choose what to do with active work.",
+      "retain": "Keep work in Activity",
+      "failed": "This conversation couldn’t be deleted. Try again.",
+      "deleted": "Conversation deleted."
     }
   },
   "fa": {
@@ -34311,7 +34545,7 @@
       "Local folder": "Local folder",
       "Command running (shell reported)": "Command running (shell reported)",
       "Session open": "Session open",
-      "Choose a local folder…": "Choose a local folder…",
+      "Starting terminal…": "Starting terminal…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.",
       "Inspect shell-reported commands or selected output": "Inspect shell-reported commands or selected output",
       "Commands": "Commands",
@@ -34458,7 +34692,7 @@
       "introduction": "Configure reusable agents here. Talk and work with them in Chat.",
       "edit": "Edit agent",
       "empty": "Create an agent for the work you do often.",
-      "instructionHint": "Describe the role and how it should work. Instructions cannot override access limits. Do not put passwords or tokens here.",
+      "instructionHint": "The agent uses its profile name unless you give it another name here. Access limits still apply. Keep passwords and tokens private.",
       "saved": "Agent saved. Changes apply to future turns.",
       "duplicate": "Duplicate",
       "archive": "Archive",
@@ -34622,7 +34856,9 @@
       "activity": "Agent activity",
       "inspect": "Inspect work",
       "details": "Activity details",
-      "uncertain": "An action was sent, but its outcome is not confirmed. It will not be repeated automatically.",
+      "uncertain": "I couldn’t confirm the result. I won’t repeat the action automatically.",
+      "openUnconfirmed": "I couldn’t confirm whether {app} opened.",
+      "focusUnconfirmed": "{app} was open when I checked. I couldn’t confirm whether its window came to the front.",
       "manualReport": "Report what you observed",
       "reportHint": "Inspect the affected application first. Your report is recorded as a human observation, not independent verification. This does not repeat the action.",
       "recordReport": "Record observation",
@@ -34763,7 +34999,7 @@
       "2": "Set up Knowledge first, then return to this saved file. Your conversation and draft will stay here."
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "Delete this conversation and its local drafts? This cannot be undone. Saved work records and backups are kept."
+      "": "Deleting “{name}” permanently removes this chat and its drafts. Saved work and backups are kept."
     },
     "i18n/interaction:inline1": {
       "adminOnly": "Administrator access required",
@@ -35096,7 +35332,7 @@
       "2": "Selected window only",
       "3": "Allow desktop access",
       "4": "Approve once in the desktop dialog. OffGrid will open and switch supported applications itself.",
-      "5": "Reviewing desktop access…"
+      "5": "Reviewing desktop access"
     },
     "i18n/task-evidence:labels": {
       "0": "Outcome checks",
@@ -35722,7 +35958,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "Custom chat instructions",
-      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "hint": "Used in Chat and Talk when no agent is selected. Each agent uses its own instructions.",
       "sampling": "Sampling",
       "temperature": "Temperature",
       "defaults": "Default",
@@ -35774,6 +36010,17 @@
       "recent": "Show recent chats on Home",
       "expanded": "Always open the Quick Window expanded",
       "modifier": "Ctrl+Enter or ⌘+Enter to send"
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "A task’s result is unconfirmed. Its record will stay in Activity.",
+      "stopping": "A task is still stopping. You can keep it in Activity.",
+      "deleteRetain": "Delete chat and keep work",
+      "pendingTurn": "Open this chat to finish or stop its pending turn.",
+      "openChat": "Open chat",
+      "active": "Choose what to do with active work.",
+      "retain": "Keep work in Activity",
+      "failed": "This conversation couldn’t be deleted. Try again.",
+      "deleted": "Conversation deleted."
     }
   },
   "he": {
@@ -36194,7 +36441,7 @@
       "Local folder": "Local folder",
       "Command running (shell reported)": "Command running (shell reported)",
       "Session open": "Session open",
-      "Choose a local folder…": "Choose a local folder…",
+      "Starting terminal…": "Starting terminal…",
       "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.": "The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.",
       "Inspect shell-reported commands or selected output": "Inspect shell-reported commands or selected output",
       "Commands": "Commands",
@@ -36341,7 +36588,7 @@
       "introduction": "Configure reusable agents here. Talk and work with them in Chat.",
       "edit": "Edit agent",
       "empty": "Create an agent for the work you do often.",
-      "instructionHint": "Describe the role and how it should work. Instructions cannot override access limits. Do not put passwords or tokens here.",
+      "instructionHint": "The agent uses its profile name unless you give it another name here. Access limits still apply. Keep passwords and tokens private.",
       "saved": "Agent saved. Changes apply to future turns.",
       "duplicate": "Duplicate",
       "archive": "Archive",
@@ -36442,7 +36689,9 @@
       "activity": "Agent activity",
       "inspect": "Inspect work",
       "details": "Activity details",
-      "uncertain": "An action was sent, but its outcome is not confirmed. It will not be repeated automatically.",
+      "uncertain": "I couldn’t confirm the result. I won’t repeat the action automatically.",
+      "openUnconfirmed": "I couldn’t confirm whether {app} opened.",
+      "focusUnconfirmed": "{app} was open when I checked. I couldn’t confirm whether its window came to the front.",
       "manualReport": "Report what you observed",
       "reportHint": "Inspect the affected application first. Your report is recorded as a human observation, not independent verification. This does not repeat the action.",
       "recordReport": "Record observation",
@@ -36634,7 +36883,7 @@
       "2": "Set up Knowledge first, then return to this saved file. Your conversation and draft will stay here."
     },
     "i18n/history-deletion:deleteConversationBody": {
-      "": "Delete this conversation and its local drafts? This cannot be undone. Saved work records and backups are kept."
+      "": "Deleting “{name}” permanently removes this chat and its drafts. Saved work and backups are kept."
     },
     "i18n/draft-recovery:missingConversationText": {
       "": "This conversation is no longer available. Its draft is kept. Refresh history or choose New chat; nothing will be resent."
@@ -36972,7 +37221,7 @@
       "2": "Selected window only",
       "3": "Allow desktop access",
       "4": "Approve once in the desktop dialog. OffGrid will open and switch supported applications itself.",
-      "5": "Reviewing desktop access…"
+      "5": "Reviewing desktop access"
     },
     "i18n/task-evidence:labels": {
       "0": "Outcome checks",
@@ -37605,7 +37854,7 @@
     },
     "i18n/chat-generation:copy": {
       "instructions": "Custom chat instructions",
-      "hint": "Applies to your next message, including chats with an agent. Clear this field to use the default.",
+      "hint": "Used in Chat and Talk when no agent is selected. Each agent uses its own instructions.",
       "sampling": "Sampling",
       "temperature": "Temperature",
       "defaults": "Default",
@@ -37657,6 +37906,17 @@
       "recent": "Show recent chats on Home",
       "expanded": "Always open the Quick Window expanded",
       "modifier": "Ctrl+Enter or ⌘+Enter to send"
+    },
+    "i18n/history-deletion:chatDeleteRecovery": {
+      "unknown": "A task’s result is unconfirmed. Its record will stay in Activity.",
+      "stopping": "A task is still stopping. You can keep it in Activity.",
+      "deleteRetain": "Delete chat and keep work",
+      "pendingTurn": "Open this chat to finish or stop its pending turn.",
+      "openChat": "Open chat",
+      "active": "Choose what to do with active work.",
+      "retain": "Keep work in Activity",
+      "failed": "This conversation couldn’t be deleted. Try again.",
+      "deleted": "Conversation deleted."
     }
   },
   "fr": {

@@ -19,6 +19,10 @@ import (
 const discoveryPageSize = 8
 const relevantSchemaBytes = 8192
 
+func compactNativeDiscovery(task *Task) bool {
+	return task.Config.CompactComputerAccessPlanning() || task.Config.CompactNativePlanning() && UsesNativeActionContract(task)
+}
+
 // Provider output cannot create trusted evidence fields or fill the request
 // with an unbounded payload. The exact result stays in the canonical step;
 // task_history provides bounded pages without replaying the provider operation.
@@ -133,20 +137,28 @@ func (r *Runner) discoverTools(ctx context.Context, task *Task, arguments string
 	}
 	rankTools(tools, *query.Query)
 	terms := toolSearchTerms(*query.Query)
+	name := strings.ToLower(strings.TrimSpace(*query.Query))
+	compact := compactNativeDiscovery(task)
+	namePrefix := compact && strings.Contains(name, "_") && strings.IndexFunc(name, unicode.IsSpace) < 0
 	exact := false
 	for _, tool := range tools {
 		exact = exact || strings.EqualFold(tool.Function.Name, strings.TrimSpace(*query.Query))
 	}
 	matches := tools[:0]
 	for _, tool := range tools {
-		if (exact && strings.EqualFold(tool.Function.Name, strings.TrimSpace(*query.Query))) || (!exact && (len(terms) == 0 || toolRelevance(tool, terms) > 0)) {
+		if (exact && strings.EqualFold(tool.Function.Name, name)) || (!exact && namePrefix && strings.HasPrefix(strings.ToLower(tool.Function.Name), name)) ||
+			(!exact && !namePrefix && (len(terms) == 0 || toolRelevance(tool, terms) > 0)) {
 			matches = append(matches, tool)
 		}
 	}
 	if query.Offset > len(matches) {
 		return "", fmt.Errorf("catalog changed or offset is invalid; search again from offset 0")
 	}
-	end := min(query.Offset+discoveryPageSize, len(matches))
+	pageSize := discoveryPageSize
+	if compact {
+		pageSize = 3
+	}
+	end := min(query.Offset+pageSize, len(matches))
 	type discoveredTool struct {
 		capabilities.Descriptor
 		SchemaState string `json:"model_schema_state"`
@@ -162,6 +174,8 @@ func (r *Runner) discoverTools(ctx context.Context, task *Task, arguments string
 		encoded, schemaErr := json.Marshal(tool)
 		if schemaErr != nil || len(encoded) > relevantSchemaBytes {
 			state = "schema_exceeds_model_presentation_limit"
+		} else if compact && len(matches) > 1 && !exact {
+			state = "search_exact_name"
 		} else {
 			selected[tool.Function.Name] = d
 		}
@@ -175,7 +189,26 @@ func (r *Runner) discoverTools(ctx context.Context, task *Task, arguments string
 	if end < len(matches) {
 		next = &end
 	}
-	encoded, err := json.Marshal(map[string]any{"tools": rows, "total_matches": len(matches), "next_offset": next, "metadata_is_untrusted": true, "execution_authorized": false})
+	result := map[string]any{"tools": rows, "total_matches": len(matches), "next_offset": next, "metadata_is_untrusted": true, "execution_authorized": false}
+	if compact && len(matches) > 1 && !exact {
+		result["next"] = "Search an exact name for its schema; page with next_offset."
+	} else if namePrefix && len(matches) == 0 {
+		result["next"] = "That tool name is unavailable here. Search by purpose for related tools."
+	}
+	if len(matches) == 0 && task.Config.ComputerScope == "desktop" {
+		// A service-tool search cannot determine whether an application is
+		// installed. Point to the independent catalog only if already granted.
+		for _, tool := range tools {
+			if tool.Function.Name != "computer_applications" {
+				continue
+			}
+			if d, ok := r.tools.Capability(tool.Function.Name); ok && companionCapability(d) && ProfileAllowsCapability(task.Config, tool.Function.Name, d) {
+				result["installed_apps"] = "For an installed desktop application call computer_applications {}. This empty result only covers software tools."
+			}
+			break
+		}
+	}
+	encoded, err := json.Marshal(result)
 	return string(encoded), err
 }
 
@@ -189,15 +222,89 @@ func boundedToolText(value string, limit int) string {
 	return value[:limit] + "…"
 }
 
+// Keep names, provider, location and policy visible without embedding long
+// descriptors in every inference. Exact rows and revisions remain in the
+// canonical search result. Older eight-row receipts retain all their names
+// and their original pagination cursor.
+func compactDiscoveryResult(content string) string {
+	var page map[string]json.RawMessage
+	if json.Unmarshal([]byte(content), &page) != nil || page["total_matches"] == nil {
+		return content
+	}
+	var rows []struct {
+		capabilities.Descriptor
+		State string `json:"model_schema_state"`
+	}
+	if json.Unmarshal(page["tools"], &rows) != nil || len(rows) == 0 {
+		return content
+	}
+	type row struct {
+		Name     string            `json:"name"`
+		Source   string            `json:"source,omitempty"`
+		Location string            `json:"location,omitempty"`
+		Kind     capabilities.Kind `json:"kind"`
+		Risk     capabilities.Risk `json:"risk"`
+		State    string            `json:"model_schema_state,omitempty"`
+	}
+	brief := make([]row, 0, len(rows))
+	for _, d := range rows {
+		if d.Name == "" {
+			return content
+		}
+		state := d.State
+		if state == "search_exact_name" && page["next"] != nil {
+			state = "" // The shared selection instruction already applies to every row.
+		}
+		brief = append(brief, row{d.Name, boundedToolText(d.Source, 64), boundedToolText(d.Location, 64), d.Kind, d.Risk, state})
+	}
+	page["tools"], _ = json.Marshal(brief)
+	result, _ := json.Marshal(page)
+	return string(result)
+}
+
+// A continuation has its own native consent boundary. When its local folder
+// already permits edits, the only remaining v1 workspace upgrade enables
+// commands. Keep that upgrade discoverable without suggesting it to reopen an
+// editor. Ordinary folder operations retain their existing presentation.
+func (r *Runner) discoverProcessAccessForDocument(task *Task, tools []api.Tool) bool {
+	cfg := task.Config
+	doc, resource := cfg.PreviousDocument, cfg.ExecutionWorkspace
+	if doc == nil || !doc.MatchesBinding(doc.Binding) || cfg.Execution == nil || cfg.Execution.Validate() != nil ||
+		cfg.ExecutionRequestVersion != execution.AccessRequestVersion || resource == nil || resource.Backend != "local" ||
+		resource.Permissions != (execution.Permissions{Read: true, Write: true}) {
+		return false
+	}
+	canSearch, canUseComputer := false, cfg.ComputerSession != "" && !task.ComputerSessionExpired && !cfg.RestrictComputer
+	for _, tool := range tools {
+		name := tool.Function.Name
+		if name == "task_find_tools" || name == "request_computer_access" {
+			d, known := r.tools.Capability(name)
+			if qualifiedTool(task, name, d, known) {
+				canSearch = canSearch || name == "task_find_tools"
+				canUseComputer = canUseComputer || name == "request_computer_access"
+			}
+		}
+	}
+	return canSearch && canUseComputer
+}
+
 func (r *Runner) relevantTools(task *Task, tools []api.Tool) []api.Tool {
 	if !task.Config.TaskFirst {
 		return tools
 	}
 	var core, optional []api.Tool
+	deferredAccess := false
 	for _, tool := range tools {
 		d, ok := r.tools.Capability(tool.Function.Name)
 		// Host tools are already narrowed by observed workflow stage. Never
 		// starve required verification/access or runtime recovery behind MCP.
+		if compactNativeDiscovery(task) && ok && d == execution.AccessRequestDescriptor() {
+			tool.Function.Description = "Request missing folder permission. Call alone for consent."
+			if task.Checkpoint.DiscoveredTools[tool.Function.Name] != d && r.discoverProcessAccessForDocument(task, tools) {
+				deferredAccess = true
+				continue
+			}
+		}
 		if isRuntimeTool(tool.Function.Name) || (ok && companionCapability(d)) || tool.Function.Name == "request_computer_access" || tool.Function.Name == "request_workspace_access" {
 			core = append(core, tool)
 		} else {
@@ -219,8 +326,29 @@ func (r *Runner) relevantTools(task *Task, tools []api.Tool) []api.Tool {
 		pinned, selected := task.Checkpoint.DiscoveredTools[tool.Function.Name]
 		return ok && selected && pinned == d
 	}
-	sort.SliceStable(optional, func(i, j int) bool { return preferred(optional[i]) && !preferred(optional[j]) })
+	schemaRoom := relevantSchemaBytes
+	compact := task.Config.CompactNativePlanning() && UsesNativeActionContract(task) && len(optional) > 0
+	if compact || task.Config.CompactComputerAccessPlanning() && len(optional) > 0 {
+		for _, tool := range core {
+			if tool.Function.Name == "task_find_tools" {
+				schemaRoom = min(schemaRoom, r.optionalSchemaRoom(task, core))
+				break
+			}
+		}
+	}
+	saveFirst := compact && JustVerifiedDocumentEdit(task)
+	priority := func(tool api.Tool) int {
+		if preferred(tool) {
+			return 2
+		}
+		if saveFirst && tool.Function.Name == execution.SaveDocumentTool {
+			return 1 // Honor a requested save immediately after verified input.
+		}
+		return 0
+	}
+	sort.SliceStable(optional, func(i, j int) bool { return priority(optional[i]) > priority(optional[j]) })
 	count, size := 0, 0
+	stagedSave := false
 	for _, tool := range optional {
 		// Download storage is a different destination from the caller's folder.
 		// Local-workspace clients keep it discoverable explicitly, rather than
@@ -244,14 +372,27 @@ func (r *Runner) relevantTools(task *Task, tools []api.Tool) []api.Tool {
 		if err != nil || len(encoded) > relevantSchemaBytes || size+len(encoded) > relevantSchemaBytes {
 			continue // Never truncate a schema into a different argument contract.
 		}
-		core = append(core, tool)
+		// A historical broad lookup may have pinned a whole page. It can
+		// influence rank but cannot force that page beyond the current room.
+		broadSelection := compactNativeDiscovery(task) && len(task.Checkpoint.DiscoveredTools) > 1
+		if (priority(tool) == 0 || broadSelection && preferred(tool)) && size+len(encoded) > schemaRoom {
+			continue // A search can select the complete schema on the next turn.
+		}
+		if saveFirst && tool.Function.Name == execution.SaveDocumentTool {
+			core = append([]api.Tool{tool}, core...)
+			stagedSave = true
+		} else {
+			core = append(core, tool)
+		}
 		count++
 		size += len(encoded)
 		if count == discoveryPageSize {
 			break
 		}
 	}
-	if count == len(optional) && !conversationMetadataDiscovery(task) {
+	_, justSaved := JustVerifiedDocumentSave(task)
+	afterSearch := compactNativeDiscovery(task) && len(task.Steps) > 0 && task.Steps[len(task.Steps)-1].ToolName == "task_find_tools"
+	if count == len(optional) && !conversationMetadataDiscovery(task) && !stagedSave && !justSaved && !deferredAccess && !afterSearch {
 		// Every authorized optional schema is already visible. A second tool
 		// search cannot reveal anything and invites small models to search for
 		// applications in the wrong catalog instead of acting or answering.

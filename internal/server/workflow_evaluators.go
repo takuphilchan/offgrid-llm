@@ -39,6 +39,9 @@ func (b *browserRunTools) ValidateWorkflowEdit(t *agents.Task, name string, args
 	if !t.Config.TaskFirst || t.Config.NativeWorkflowVersion == 0 || !nativeComputerDriver(t.Config.ComputerDriver) {
 		return nil
 	}
+	if err := guardDocumentContinuation(t, name, args); err != nil {
+		return err
+	}
 	if name == "computer_create_document" || name == "computer_insert_text" || name == "computer_replace_selection" || (name == "computer_replace_text" && computer.DocumentTool(name, args)) {
 		return validateDocumentWorkflowEdit(t, name, args)
 	}
@@ -224,6 +227,18 @@ func (b *browserRunTools) AssessWorkflow(task *agents.Task) []agents.OutcomeChec
 			if actionStep == 0 {
 				continue // No successful dispatch matching this service-authored check.
 			}
+		}
+		if c.Expectation.Kind == "document_window_returned" && actionStep > 0 {
+			assessReturnedDocument(task, c, actionStep)
+			continue
+		}
+		if c.Expectation.Kind == "window_selected" && actionStep > 0 {
+			assessSelectedWindow(task, c, actionStep)
+			continue
+		}
+		if c.Expectation.Kind == "submitted_view_read" && actionStep > 0 {
+			assessSubmittedView(task, c, actionStep)
+			continue
 		}
 		if documentOutcomeKind(c.Expectation.Kind) {
 			bindRecordedDocumentAction(task, c)

@@ -92,8 +92,8 @@ func (b *browserRunTools) ToolsForTaskContext(ctx context.Context, task *agents.
 		return nil
 	}
 	var tools []api.Tool
-	if requestableWorkspace(task) {
-		tools = append(tools, workspaceAccessTool())
+	if modes := requestableWorkspace(task); len(modes) > 0 {
+		tools = append(tools, workspaceAccessTool(modes))
 	}
 	tools = append(tools, b.workspaceTools(ctx, task)...)
 	tools = append(tools, b.contextTools(ctx, task)...)
@@ -206,7 +206,7 @@ func (b *browserRunTools) ToolsForTaskContext(ctx context.Context, task *agents.
 	}
 	if task.Config.TaskFirst && task.ParentID == "" {
 		if task.Config.ComputerScope != "desktop" && !initialNativeObservation {
-			tools = append(tools, computerAccessTool())
+			tools = append(tools, computerAccessSchema(task.Config.CompactComputerAccessPlanning()))
 		}
 		if b.server.artifactStore != nil && !agents.ComputerAccessNeedsObservation(task, b) {
 			tools = append(tools, taskArtifactTool())

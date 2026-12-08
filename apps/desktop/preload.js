@@ -1,4 +1,12 @@
+// Chromium gives an about:blank child its opener's preferences. It only hosts
+// the menu portal; auxiliary documents must never install this workspace bridge.
+if (globalThis.location?.protocol !== 'about:') installWorkspaceBridge();
+function installWorkspaceBridge() {
 const { contextBridge, ipcRenderer, webFrame } = require('electron');
+let presentation;
+try { const value = process.argv.find(item => item.startsWith('--offgrid-presentation=')); if (value) presentation = JSON.parse(Buffer.from(value.split('=')[1], 'base64').toString('utf8')); } catch { /* Main provides validated display preferences. */ }
+const nativeText = key => presentation?.nativeCopy?.[key] ?? '';
+let refreshPortableLabels = () => {};
 if (process.argv.includes('--offgrid-portable') && location.protocol==='http:' && location.hostname==='127.0.0.1' && location.pathname.startsWith('/ui/')) {
   const restored=ipcRenderer.sendSync('portable-preferences');
   if(restored?.ok) {
@@ -37,7 +45,7 @@ if (process.argv.includes('--offgrid-portable') && location.protocol==='http:' &
       if(pending||JSON.stringify(values)!==lastSaved)ipcRenderer.sendSync('portable-preferences',values);
     });
   } else window.addEventListener('DOMContentLoaded',()=>{
-    const notice=document.createElement('p');notice.setAttribute('role','alert');notice.textContent=restored?.error||'USB settings could not be restored. Close OffGrid and check the drive.';document.body.prepend(notice);
+    const notice=document.createElement('p');notice.setAttribute('role','alert');notice.textContent=nativeText('usbRestore') || restored?.error;document.body.prepend(notice);
   });
 }
 // Isolated caption controls permit a frameless Quick Access presentation without
@@ -46,6 +54,7 @@ let compactChrome = false, captionMaximized = false, captionButtons = [];
 const maximizeGlyph='M1.5 1.5h9v9h-9z';
 const restoreGlyph='M3.5 3.5v-2h7v7h-2 M1.5 3.5h7v7h-7z';
 function captionLabels(value) {
+  refreshPortableLabels();
   const labels = value?.windowControls;
   if (!Array.isArray(labels)) return;
   captionButtons.forEach((button,index) => {
@@ -58,17 +67,10 @@ let captionStateReceived = false;
 ipcRenderer.on('window-chrome-state',(_event,maximized)=>{
   captionStateReceived=true;captionMaximized=maximized===true;captionLabels(presentation);
 });
-function fitNativeChrome() {
-  if (process.platform !== 'win32') return;
-  document.documentElement.style.setProperty('--native-chrome-height', `${compactChrome ? 0 : 32 / webFrame.getZoomFactor()}px`);
-  document.documentElement.toggleAttribute('data-compact-chrome',compactChrome);
-}
-ipcRenderer.on('command-window-state',(_event,state)=>{compactChrome=state?.mode==='compact';fitNativeChrome();});
-window.addEventListener('DOMContentLoaded', () => {
-  if (process.platform !== 'win32') return;
-  // Trusted preload-owned sheets also work on the strict-CSP startup page.
-  // Inline <style> elements are blocked there, leaving bare caption buttons in
-  // the document flow. Keep the page CSP and the closed control boundary intact.
+let captionGeometry;
+if (process.platform === 'win32') {
+  // Install geometry before the first paint. Waiting for DOMContentLoaded lets a
+  // slow workspace module paint the entrance without its caption inset first.
   const style = new CSSStyleSheet();
   style.replaceSync(`:root { --workspace-viewport: calc(100dvh - var(--native-chrome-height, 0px)); }
     body { padding-top: var(--native-chrome-height) !important; box-sizing: border-box; }
@@ -79,6 +81,17 @@ window.addEventListener('DOMContentLoaded', () => {
     :root[data-compact-chrome] #offgrid-native-chrome { display:none; }
     @media (forced-colors: active) { #offgrid-native-chrome { background: Canvas; } }`);
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, style];
+  captionGeometry = style.cssRules[0].style;
+  fitNativeChrome();
+}
+function fitNativeChrome() {
+  if (!captionGeometry) return;
+  captionGeometry.setProperty('--native-chrome-height', `${compactChrome ? 0 : 32 / webFrame.getZoomFactor()}px`);
+  document.documentElement?.toggleAttribute('data-compact-chrome',compactChrome);
+}
+ipcRenderer.on('command-window-state',(_event,state)=>{compactChrome=state?.mode==='compact';fitNativeChrome();});
+window.addEventListener('DOMContentLoaded', () => {
+  if (process.platform !== 'win32') return;
   const strip = document.createElement('div');
   strip.id = 'offgrid-native-chrome';
   const shadow=strip.attachShadow({mode:'closed'}),captionStyle=new CSSStyleSheet();
@@ -88,18 +101,24 @@ window.addEventListener('DOMContentLoaded', () => {
     const installStyle=new CSSStyleSheet();
     installStyle.replaceSync('button.install-pc{width:auto;padding:0 14px;margin-inline-end:auto;font:11px system-ui,sans-serif;white-space:nowrap}');
     shadow.adoptedStyleSheets=[captionStyle,installStyle];
-    const install=document.createElement('button');install.type='button';install.className='install-pc';install.textContent='Install on this PC…';
+    const install=document.createElement('button');install.type='button';install.className='install-pc';
     install.addEventListener('click',event=>{if(event.isTrusted)void ipcRenderer.invoke('portable-install').catch(()=>{});});
     const surface=document.createElement('section'), title=document.createElement('strong'), status=document.createElement('span'), meter=document.createElement('progress');
     surface.setAttribute('role','status');surface.hidden=true;surface.className='pc-copy-status';
-    title.textContent='Installing OffGrid';meter.max=1;meter.setAttribute('aria-label','Installation progress');
+    meter.max=1;
+    let lastProgress;
+    refreshPortableLabels=()=>{
+      install.textContent=nativeText('installAction');title.textContent=nativeText('installing');meter.setAttribute('aria-label',nativeText('progress'));
+      if(lastProgress?.phase){const {phase,phaseKey,bytes,total}=lastProgress;const label=nativeText(phaseKey)||phase;status.textContent=total?`${label} · ${new Intl.NumberFormat(presentation?.locale,{style:'percent',maximumFractionDigits:0}).format(bytes/total)}`:label;}
+    };
+    refreshPortableLabels();
     surface.append(title,status,meter);shadow.append(surface);
     const progressStyle=new CSSStyleSheet();
     progressStyle.replaceSync('.pc-copy-status:not([hidden]){position:fixed;inset:32px 0 0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;background:Canvas;color:CanvasText;z-index:2147483646;font:15px system-ui;-webkit-app-region:no-drag}.pc-copy-status strong{font-size:24px;font-weight:600}.pc-copy-status progress{width:min(300px,75vw);height:8px}');
     shadow.adoptedStyleSheets=[...shadow.adoptedStyleSheets,progressStyle];
-    ipcRenderer.on('portable-install-progress',(_event,{phase,bytes,total})=>{
+    ipcRenderer.on('portable-install-progress',(_event,{phase,phaseKey,bytes,total})=>{
       surface.hidden=!phase;install.disabled=!!phase;
-      if(phase)status.textContent=total ? phase+' ? '+Math.floor(100*bytes/total)+'%' : phase;
+      lastProgress={phase,phaseKey,bytes,total};refreshPortableLabels();
       if(total)meter.value=bytes/total;else meter.removeAttribute('value');
     });
     shadow.append(install);
@@ -179,8 +198,6 @@ document.addEventListener('click',event=>{
   const target=event.target instanceof Element?event.target.closest('#workspace-sidebar a[href^="#/"], #workspace-sidebar .new-chat-button, #workspace-sidebar .settings-navigation button'):null;
   if(target&&!target.matches(':disabled,[aria-disabled="true"]'))void ipcRenderer.invoke('terminal-hide').catch(()=>{});
 },true);
-let presentation;
-try { const value = process.argv.find(item => item.startsWith('--offgrid-presentation=')); if (value) presentation = JSON.parse(Buffer.from(value.split('=')[1], 'base64').toString('utf8')); } catch { /* Main provides validated display preferences. */ }
 
 // Expose safe APIs to renderer process
 contextBridge.exposeInMainWorld('electron', {
@@ -195,11 +212,24 @@ contextBridge.exposeInMainWorld('electron', {
     return ()=>ipcRenderer.removeListener('workspace-recovery-state',listener);
   },
   commandWindowProtocol: 1,
+  commandMenuLayoutProtocol: 1,
+  commandPopupProtocol: 1,
+  prepareCommandPopup: anchor => ipcRenderer.invoke('command-popup-prepare', anchor),
+  updateCommandPopup: (name,size) => ipcRenderer.invoke('command-popup-update', name,size),
+  dismissCommandPopup: name => ipcRenderer.invoke('command-popup-dismiss', name),
+  setCommandPopupFileDialog: (name,open) => ipcRenderer.sendSync('command-popup-file-dialog', name,open),
+  onCommandPopupClosed: callback => {
+    const listener = (_event,name) => callback(name);
+    ipcRenderer.on('command-popup-closed',listener);
+    return () => ipcRenderer.removeListener('command-popup-closed',listener);
+  },
+  getCommandZoomFactor: () => webFrame.getZoomFactor(),
+  setTalkIndicator: phase => ipcRenderer.invoke('talk-indicator', phase),
   getCommandWindow: () => ipcRenderer.invoke('command-window-status'),
   openCommandWindow: () => ipcRenderer.invoke('command-window-open'),
   expandCommandWindow: () => ipcRenderer.invoke('command-window-expand'),
   dismissCommandWindow: () => ipcRenderer.invoke('command-window-dismiss'),
-  setCommandLayout: (layout, motion) => ipcRenderer.invoke('command-window-layout', {layout, prepared:motion?.prepared === true, reduceMotion:motion?.reduceMotion === true}),
+  setCommandLayout: (layout, motion, menu) => ipcRenderer.invoke('command-window-layout', {layout, prepared:motion?.prepared === true, reduceMotion:motion?.reduceMotion === true, ...(menu === undefined ? {} : {menu:{height:menu?.height}})}),
   onCommandTransition: callback => {
     const listener = (_event, value) => callback(value);
     ipcRenderer.on('command-window-transition', listener);
@@ -244,17 +274,32 @@ contextBridge.exposeInMainWorld('electron', {
   getExecutionWorkspace: () => ipcRenderer.invoke('execution-status'),
   stopExecutionWorkspace: () => ipcRenderer.invoke('execution-stop'),
   getComputerStatus: () => ipcRenderer.invoke('computer-status'),
+  onComputerStatusChanged: callback => {
+    const changed=()=>callback();
+    ipcRenderer.on('computer-status-changed',changed);
+    return ()=>ipcRenderer.removeListener('computer-status-changed',changed);
+  },
   browserManualProtocol: 1,
   browserTaskBindingProtocol: 1,
+  browserTaskHandoffProtocol: 1,
   takeoverComputerAccess: request => ipcRenderer.invoke('computer-takeover-access', request),
   resumeComputerBrowser: request => ipcRenderer.invoke('computer-browser-resume', request),
   startComputerBrowser: request => ipcRenderer.invoke('computer-start', request),
+  browserSessionGrantProtocol: 1,
+  getBrowserSessionAccess: () => ipcRenderer.invoke('computer-browser-session-access'),
+  prepareBrowserSessionAccess: request => ipcRenderer.invoke('computer-browser-prepare-access', request),
   selectComputerUpload: () => ipcRenderer.invoke('computer-select-upload'),
   discoverComputerApps: request => ipcRenderer.invoke('computer-targets', request),
   startComputerApp: request => ipcRenderer.invoke('computer-native-start', request),
   desktopComputerProtocol: process.platform === 'win32' && process.arch === 'x64' ? 3 : 0,
+  desktopSessionReuseProtocol: 1,
+  desktopSessionPolicyReuseProtocol: 1,
   startComputerDesktop: request => ipcRenderer.invoke('computer-desktop-start', request),
   enableDesktopAccess: request => ipcRenderer.invoke('computer-desktop-enable', request),
+  ...(process.platform==='win32'&&process.arch==='x64'?{
+    desktopPolicyPlacementProtocol: 1,
+    chooseDesktopPolicy: request => ipcRenderer.invoke('computer-desktop-choose-policy', request),
+  }:{}),
   getDesktopAccess: () => ipcRenderer.invoke('computer-desktop-access'),
   listComputerApplications: () => ipcRenderer.invoke('computer-launchable-apps'),
   launchComputerApplication: request => ipcRenderer.invoke('computer-launch-app', request),
@@ -291,3 +336,4 @@ contextBridge.exposeInMainWorld('electron', {
   }
 });
 ipcRenderer.on('command-window-dismiss', () => window.dispatchEvent(new Event('offgrid-desktop-dismiss')));
+}

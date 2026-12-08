@@ -108,6 +108,11 @@ func (m *Manager) ScheduleAllowsTask(task *Task) error {
 		expected := policy.Config
 		expected.Automation = pin
 		expected.SystemPrompt, err = expected.initialSystemPrompt()
+		// A running occurrence can predate identity-aware prompt assembly. Its
+		// original admitted protocol must still match the saved revision exactly.
+		if err == nil && task.Config.SystemPrompt != expected.SystemPrompt {
+			expected.SystemPrompt, err = policy.Config.initialRunProtocol(false)
+		}
 		if err != nil || task.Model != policy.Config.Profile.Settings.Model || !sameScheduleAuthority(expected, task.Config) {
 			return ErrSchedule
 		}

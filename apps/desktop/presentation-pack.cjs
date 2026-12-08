@@ -5,7 +5,7 @@ const path=require('node:path');
 // consumes. A missing local require otherwise opens a native error dialog.
 const modules=require('./package.json').build.files.filter(file=>typeof file==='string' && /\.(?:c?js)$/.test(file) && !file.includes('*'));
 const required=[...new Set([...modules,'startup-surface.css','startup-game.js','startup-welcome.js','theme-palettes.json','language-registry.json','theme-NOTICE.txt','select-controls.css','overlay-surfaces.css','action-colors.css','scrollbars.css','terminal-translations.js','terminal-accessibility.js','locale-messages.js'])];
-const mapped={'locale-overrides/feature-packs.json':'../web/src/i18n/feature-packs.json','workspace-recovery.json':'../web/src/i18n/workspace-recovery.json'};
+const mapped={'locale-overrides/feature-packs.json':'../web/src/i18n/feature-packs.json','workspace-recovery.json':'../web/src/i18n/workspace-recovery.json','desktop-policy-panel.html':'../web/dist/desktop-policy-panel.html'};
 function verify(resources, archive=require('@electron/asar')) {
  const file=path.join(resources,'app.asar');
  for(const name of [...required,...Object.keys(mapped)]){

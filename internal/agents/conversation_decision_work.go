@@ -84,10 +84,20 @@ func (r *Runner) AdmitConversationInputWork(scope ControlScope, conversationID, 
 	if entry.Input.Model != "" && entry.Input.Model != model {
 		return nil, ErrRunConflict
 	}
-	// Only fresh service resolution may supply preferences; existing live host
-	// bindings and automation identities can never transfer from another run.
-	if config.Execution != nil || config.ComputerSession != "" || config.Automation != nil {
+	if config.ComputerSession != "" || config.Automation != nil {
 		return nil, ErrControlCommand
+	}
+	// The service resolves the selected project folder against its live host
+	// registry before admission. Check that selection again in the transaction
+	// so a previous run's host grant cannot be substituted or inherited.
+	if config.Execution != nil {
+		selected, err := readConversationFolder(tx, scope, &conversation)
+		if err != nil {
+			return nil, err
+		}
+		if selected == nil || *selected != *config.Execution {
+			return nil, ErrControlCommand
+		}
 	}
 	batch, err := r.conversationInputGraph(tx, scope, entry)
 	if err != nil {
@@ -99,6 +109,7 @@ func (r *Runner) AdmitConversationInputWork(scope ControlScope, conversationID, 
 		return nil, err
 	}
 	task.RequestID = "input-work-" + inputID
+	task.Checkpoint.ProposedApplication = entry.Decision.Application
 	task.RequestDigest = commandDigest(ConversationCommand{RequestID: inputID, TargetID: conversationID, Kind: "foreground_new_work", Payload: ConversationCommandPayload{Input: workInput}})
 	work, err := createConversationWork(tx, scope, &conversation, workInput, task)
 	if err != nil {

@@ -102,14 +102,14 @@ test('canonical conversation visual evidence', async ({page}) => {
   expect(f.commands).toHaveLength(0);
 });
 
-async function fixture(page: Page, loseAcknowledgment = false) {
+async function fixture(page: Page, loseAcknowledgment = false, modernAccess = false) {
   await craftFixture(page, 'en', 'dark');
   const model = 'Local-Research-7B-Instruct-Q4_K_M-long-model-name';
   const conversation: any = {id: 'conversation-fixture', revision: 1, project_id: 'default', title: 'Demo briefing', created_at: '2026-11-13T00:00:00Z', configuration_known: true, preferences: {model, restrictions: {computer: false, tools: []}}};
   const session: any = {name: 'Demo briefing', model_id: model, created_at: conversation.created_at, updated_at: conversation.created_at, messages: []};
   const inputs: any[] = [], commands: any[] = [], submissions: any[] = [];
   let lost = false;
-  await page.route('**/api/v2/system', route => route.fulfill({json: {product: 'offgrid', workspace_id: 'craft', api_version: 2, capabilities: ['conversation-inputs-v1', 'conversation-input-admission-v1', 'agent-profiles-v1', 'agent-conversations-v1', 'native-execution-preview-v1']}}));
+  await page.route('**/api/v2/system', route => route.fulfill({json: {product: 'offgrid', workspace_id: 'craft', api_version: 2, capabilities: ['conversation-inputs-v1', 'conversation-input-admission-v1', 'agent-profiles-v1', 'agent-conversations-v1', 'native-execution-preview-v1', ...(modernAccess ? ['conversation-computer-policy-v1'] : [])]}}));
   await page.route('**/v1/sessions', route => route.fulfill({json: {sessions: [session]}}));
   await page.route('**/v1/sessions/Demo%20briefing', route => route.fulfill({json: session}));
   await page.route('**/api/v2/conversations**', async route => {
@@ -162,31 +162,80 @@ async function fixture(page: Page, loseAcknowledgment = false) {
 
 const defaultInputCapabilities = ['conversation-inputs-v1', 'conversation-input-admission-v1', 'conversation-input-options-v1', 'conversation-source-inputs-v1', 'session-files-v1'];
 
-for (const withProfile of [false,true]) test(`settings instructions reach the next chat submission, with profile ${withProfile}`, async ({page}) => {
+test('saved general instructions apply only while no agent is selected', async ({page}) => {
   const f=await fixture(page);
   f.session.canonical_id=f.conversation.id;
-  const profile={id:'writer',revision:1,settings:{name:'Writer',model:f.conversation.preferences.model,description:'Edit drafts',tools:[],knowledge:[]}};
+  f.session.messages.push({role:'assistant',content:'Earlier reply',turn_id:'earlier',job_id:'earlier-run',agent_name:'Study partner'},
+    {role:'assistant',content:'Plain reply',turn_id:'plain'});
+  const profile={id:'writer',revision:3,settings:{name:'Writer',model:f.conversation.preferences.model,description:'Edit drafts',instructions:'Introduce yourself as Ada.',tools:[],knowledge:[]}};
   await page.route('**/api/v2/system',r=>r.fulfill({json:{product:'offgrid',workspace_id:'craft',capabilities:[...defaultInputCapabilities,'chat-generation-options-v1','agent-profiles-v1','agent-conversations-v1']}}));
   await page.route('**/api/v2/agent-profiles',r=>r.fulfill({json:{profiles:[profile]}}));
+  await page.route('**/api/v2/agent-profiles/writer?revision=3',r=>r.fulfill({json:profile}));
   await page.goto('/ui/#/settings/chat-instructions');
   const setting=page.locator('[data-setting=chat-instructions]');
+  await expect(setting).toHaveAccessibleDescription(/when no agent is selected/);
   await setting.fill('Your name is Optimus.');
   await page.locator('.chat-generation-settings summary').click();
   await page.getByLabel('Temperature',{exact:true}).selectOption('0');
   await page.reload();
   await expect(setting).toHaveValue('Your name is Optimus.');
   await page.goto('/ui/#/chat');
-  if(withProfile){
+  const historicalNames=page.locator('.message.assistant .message-label');
+  await expect(historicalNames).toHaveText(['Study partner','OffGrid']);
+  const chooseAgent=async(name:RegExp)=>{
     await page.locator('.composer-context-menu > button').click();
     await page.locator('.chat-agent-selector > button').click();
-    await page.getByRole('radio',{name:/Writer/}).check();
+    await page.getByRole('radio',{name}).check();
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
-  }
-  await page.locator('.composer textarea').fill('What is your name?');
+  };
+  const askName=async()=>{
+    const count=f.submissions.length;
+    await page.locator('.composer textarea').fill('What is your name?');
+    await page.getByRole('button',{name:'Send',exact:true}).click();
+    await expect.poll(()=>f.submissions.length).toBe(count+1);
+    f.inputs[count].state='responded';
+    f.inputs[count].applied_at=f.inputs[count].accepted_at;
+    return f.submissions[count].payload;
+  };
+  const general={instructions:'Your name is Optimus.',temperature:0};
+  expect((await askName()).generation).toEqual(general);
+  await chooseAgent(/Writer/);
+  await expect(historicalNames).toHaveText(['Study partner','OffGrid']);
+  expect(await askName()).not.toHaveProperty('generation');
+  expect(f.conversation.preferences).toMatchObject({profile_id:profile.id,profile_revision:profile.revision});
+  await page.reload();
+  await expect(historicalNames).toHaveText(['Study partner','OffGrid']);
+  expect(await askName()).not.toHaveProperty('generation');
+  expect(f.conversation.preferences).toMatchObject({profile_id:profile.id,profile_revision:profile.revision});
+  await chooseAgent(/No agent/);
+  expect((await askName()).generation).toEqual(general);
+  expect(f.conversation.preferences.profile_id || '').toBe('');
+});
+
+test('refresh restores an unavailable pinned agent without discarding the draft or changing the profile',async({page})=>{
+  const f=await fixture(page);
+  f.session.canonical_id=f.conversation.id;
+  const profile={id:'writer',revision:2,settings:{name:'Writer',model:f.conversation.preferences.model,tools:[],knowledge:[]}};
+  Object.assign(f.conversation.preferences,{profile_id:profile.id,profile_revision:profile.revision});
+  let available=false;
+  await page.route('**/api/v2/agent-profiles/writer?revision=2',route=>available
+    ? route.fulfill({json:profile})
+    : route.fulfill({status:503,json:{error:{message:'Saved agent temporarily unavailable'}}}));
+  await page.goto('/ui/#/chat');
+  const recovery=page.locator('.chat-recovery'), composer=page.locator('.composer textarea');
+  await expect(recovery).toContainText('Saved agent temporarily unavailable');
+  await composer.fill('Continue with my saved agent.');
+  await expect(page.getByRole('button',{name:'Send',exact:true})).toBeDisabled();
+  expect(f.commands).toHaveLength(0);
+  available=true;
+  await recovery.getByRole('button').click();
+  await expect(page.locator('.composer-active-agent')).toContainText('Writer');
+  await expect(composer).toHaveValue('Continue with my saved agent.');
   await page.getByRole('button',{name:'Send',exact:true}).click();
-  await expect.poll(()=>f.submissions[0]?.payload.generation).toEqual(withProfile ? {instructions:'Your name is Optimus.'} : {instructions:'Your name is Optimus.',temperature:0});
-  expect(f.conversation.preferences.profile_id || '').toBe(withProfile ? profile.id : '');
+  await expect.poll(()=>f.submissions.length).toBe(1);
+  expect(f.commands.map(x=>x.kind)).toEqual(['submit_input']);
+  expect(f.conversation.preferences).toMatchObject({profile_id:'writer',profile_revision:2});
 });
 
 test('ordinary follow-ups preserve omitted profile defaults without configuration writes',async({page})=>{
@@ -265,7 +314,7 @@ test('disabled default admission retains the draft without invoking legacy gener
 for(const mode of ['live','buffered','restricted','revoked','reconnected','denied'] as const) test(`canonical response display observes saved work: ${mode}`,async({page})=>{
  const f=await fixture(page);f.session.canonical_id=f.conversation.id;
  f.inputs.push({id:'live-input',sequence:1,conversation_id:f.conversation.id,conversation_revision:1,request_id:'live-request',input:{content:'Explain this idea'},state:'accepted',run_id:'live-run',run_status:'running',accepted_at:new Date().toISOString()});
- const snapshot={run_id:'live-run',status:'running',steps:[],output:'',event_cursor:'1',response_preview_allowed:mode!=='restricted',progress:{phase:'generating',preview:'A provisional explanation',iteration:1}};
+ const snapshot={run_id:'live-run',profile:{id:'tutor',revision:2,digest:'fixture',name:'Tutor'},status:'running',steps:[],output:'',event_cursor:'1',response_preview_allowed:mode!=='restricted',progress:{phase:'generating',preview:'A provisional explanation',iteration:1}};
  let denied=false;
  await page.route('**/api/v2/jobs/live-run',route=>denied?route.fulfill({status:403,json:{error:{message:'Access removed'}}}):route.fulfill({json:snapshot}));
  await page.addInitScript(({snapshot,mode})=>{
@@ -284,6 +333,7 @@ for(const mode of ['live','buffered','restricted','revoked','reconnected','denie
  await page.goto('/ui/#/chat');await expect(page.locator('.canonical-response-status')).toBeVisible();
  if(mode==='live'||mode==='revoked'||mode==='reconnected'||mode==='denied') {
   await expect(page.locator('.canonical-live-response')).toContainText('A provisional explanation');
+  await expect(page.locator('.canonical-live-response .message-label')).toHaveText('Tutor');
   await expect.poll(()=>page.evaluate(()=>(window as any).liveConnections)).toBe(1);
   if(mode==='reconnected'||mode==='denied') {
    snapshot.event_cursor='2';snapshot.progress.preview='Recovered provisional explanation';denied=mode==='denied';
@@ -297,10 +347,11 @@ for(const mode of ['live','buffered','restricted','revoked','reconnected','denie
    await page.evaluate(snapshot=>(window as any).emitLiveRun({...snapshot,event_cursor:'2',status:'completed',output:'Saved final answer'}),snapshot);
    await expect(page.locator('.canonical-live-response')).toContainText('Saved final answer');
    await expect(page.locator('.canonical-live-response')).not.toContainText('A provisional explanation');
-   f.session.messages.push({role:'assistant',content:'Saved final answer',turn_id:'live-input',job_id:'live-run'});
+   f.session.messages.push({role:'assistant',content:'Saved final answer',turn_id:'live-input',job_id:'live-run',agent_name:'Tutor'});
    Object.assign(f.inputs[0],{state:'responded',run_status:'completed'});
    await expect(page.locator('.canonical-live-response')).toHaveCount(0);
    await expect(page.locator('article.message.assistant')).toHaveCount(1);
+   await expect(page.locator('.message.assistant .message-label')).toHaveText('Tutor');
   }
  } else {
   if(mode==='restricted')await expect.poll(()=>page.evaluate(()=>(window as any).liveConnections)).toBe(1);
@@ -497,6 +548,38 @@ for (const loseAck of [false, true]) test(`composer answers a saved clarificatio
   expect(f.commands.every(command => command.kind === 'submit_input')).toBe(true);
 });
 
+for (const changeFocus of [false,true]) test(`a follow-up reconciles background progress and respects a changed focus (${changeFocus})`,async({page})=>{
+  const f=await fixture(page);
+  f.session.canonical_id=f.conversation.id;
+  f.session.messages.push({role:'user',content:'Open Chrome',turn_id:'prior-input'});
+  f.conversation.focused_work_id='browser-work';
+  const attempts:any[]=[];
+  await page.route('**/api/v2/conversations/*/inputs',async route=>{
+    if(route.request().method()!=='POST')return route.fallback();
+    const command=route.request().postDataJSON();attempts.push(command);
+    if(attempts.length>1)return route.fallback();
+    f.conversation.revision++;
+    if(changeFocus)f.conversation.focused_work_id='unrelated-work';
+    return route.fulfill({status:409,json:{error_code:'conversation_conflict',error:{message:'The revision changed.'}}});
+  });
+  await page.goto('/ui/#/chat');
+  const composer=page.getByRole('textbox',{name:/Ask, draft, analyze/});
+  await composer.fill('Actually, search for AI news in Edge.');
+  await page.locator('.composer-submit').click();
+  if(changeFocus){
+    await expect(page.getByRole('alert')).toContainText('Your draft is still here');
+    expect(attempts).toHaveLength(1);
+    expect(f.submissions).toHaveLength(0);
+    await expect(composer).toHaveValue('Actually, search for AI news in Edge.');
+  }else{
+    await expect.poll(()=>f.submissions.length).toBe(1);
+    expect(attempts).toHaveLength(2);
+    expect(attempts[1]).toEqual({...attempts[0],expected_revision:attempts[0].expected_revision+1});
+    await expect(composer).toHaveValue('');
+    await expect(page.getByText('The revision changed.')).toHaveCount(0);
+  }
+});
+
 test('lost acknowledgment retains the exact input envelope for an explicit retry', async ({page}) => {
   const f = await fixture(page, true);
   await page.goto('/ui/#/chat');
@@ -596,13 +679,15 @@ test('focused background work does not force every message into legacy steering'
 });
 
 test('approved folder persists without a profile and reload restores it without a command', async ({page}) => {
-  const f = await fixture(page);
+  const f = await fixture(page, false, true);
   f.conversation.preferences.restrictions = {computer: false};
   const resource = {project_context: true, reference: {host: 'project-host', session: 'folder-session', grant: 'local-grant', revision: 1}, backend: 'local', root: '/approved/project', directory: '.', permissions: {read: true, write: false, processes: false}};
   await page.route('**/api/v2/execution/workspaces', route => route.fulfill({json: {protocol: 1, workspaces: [resource]}}));
   await page.goto('/ui/#/chat');
-  const selector = page.locator('.chat-execution-workspace');
-  await openFolderChoices(page);
+  await page.getByRole('button', {name: 'Computer access'}).click();
+  await page.getByRole('region', {name: 'Computer access'}).getByRole('button', {name: 'Settings'}).click();
+  const selector = page.locator('.access-folder-details');
+  await selector.locator('summary').click();
   await page.getByRole('radio', {name: /project-host/}).check();
   await page.keyboard.press('Escape');
   await page.locator('.composer textarea').fill('Use this project');
@@ -647,6 +732,7 @@ test('folder context is not mutated again when retrying an accepted input', asyn
   await page.locator('.composer textarea').fill('Use the same accepted work');
   await page.locator('.composer-submit').click();
   await expect.poll(() => f.submissions.length).toBe(1);
+  expect(f.commands.filter(command => command.kind === 'use_project_folder')).toHaveLength(0);
   await expect(page.locator('.composer-submit')).toHaveAttribute('data-generating', 'false');
   // A choice made after the unknown outcome belongs to the next new input.
   // Observing the old receipt must neither apply nor discard that choice.

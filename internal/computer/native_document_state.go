@@ -9,7 +9,7 @@ type nativeDocumentState struct {
 	docs   map[string]nativeDocumentIdentity
 }
 
-type nativeDocumentIdentity struct{ id, generation, editor, revision, textHash string }
+type nativeDocumentIdentity struct{ id, generation, editor, revision, textHash, represented string }
 
 func (s *nativeDocumentState) inventory(target TargetIdentity, topology documentTopology, text string, selection *DocumentTextRange, composition string, caps DocumentCapabilities, commands []DocumentCreationCommand, sequence uint64) (DocumentInventory, DocumentSnapshot, *nativeDocumentState, error) {
 	if s == nil || s.target != target {
@@ -21,8 +21,8 @@ func (s *nativeDocumentState) inventory(target TargetIdentity, topology document
 	var snap DocumentSnapshot
 	for _, tab := range topology.tabs {
 		identity, exists := s.docs[tab.key]
-		if !exists {
-			identity = nativeDocumentIdentity{id: nativeID(), generation: nativeID()}
+		if !exists || identity.represented != tab.standalone {
+			identity = nativeDocumentIdentity{id: nativeID(), generation: nativeID(), represented: tab.standalone}
 		}
 		capabilities := DocumentCapabilities{Select: tab.selectable}
 		if tab.key == topology.active {
@@ -43,6 +43,7 @@ func (s *nativeDocumentState) inventory(target TargetIdentity, topology document
 		next.docs[tab.key] = identity
 		inv.Documents = append(inv.Documents, NativeDocument{ID: identity.id, Generation: identity.generation, Container: tab.key, Title: tab.title, Selected: tab.selected, Capabilities: capabilities})
 	}
+	inv.restrictUnstableComposition(composition)
 	inv.Observation.StateDigest = nativeHash([]any{inv.Documents, inv.Commands, inv.Active, DocumentTextDigest(text), selection, composition})
 	if inv.Validate(target, time.Now()) != nil || snap.Validate() != nil {
 		return DocumentInventory{}, DocumentSnapshot{}, nil, ErrDocumentIncomplete

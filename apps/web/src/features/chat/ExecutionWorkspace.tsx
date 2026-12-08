@@ -11,7 +11,7 @@ export function sameExecutionWorkspace(a: Workspace, b: Workspace) {
 }
 
 /** Discovery selects existing authority; never requests a grant or submits work. */
-export function ExecutionWorkspace({value, onChange, disabled, onReady,ceiling,initialAccess='edit',menu=false}: {value: Workspace | null; onChange: (value: Workspace | null) => void; disabled: boolean; onReady: (ready: boolean) => void;ceiling?:Workspace['permissions'];initialAccess?:'read'|'edit'|'trusted';menu?:boolean}) {
+export function ExecutionWorkspace({value, onChange, disabled, onReady,ceiling,initialAccess='edit',menu=false,inline=false}: {value: Workspace | null; onChange: (value: Workspace | null) => void; disabled: boolean; onReady: (ready: boolean) => void;ceiling?:Workspace['permissions'];initialAccess?:'read'|'edit'|'trusted';menu?:boolean;inline?:boolean}) {
   const {locale, messages} = useI18n(), copy = executionWorkspaceText[locale];
   const [hosts, setHosts] = useState<Workspace[]>([]), [loading, setLoading] = useState(true), [error, setError] = useState('');
   const [supported, setSupported] = useState(false);
@@ -52,7 +52,7 @@ export function ExecutionWorkspace({value, onChange, disabled, onReady,ceiling,i
     }catch{if(alive.current)setNativeError(copy.unavailable);}
     finally{if(alive.current)setNativeBusy(false);}
   };
-  return <UtilityPopover label={copy.label} trigger={<><Icon name="folder" size={18}/>{(value||menu) && <span className="composer-choice">{value?.reference.host??copy.label}</span>}</>} triggerClassName={value||menu ? "text-button" : "icon-button"} className="chat-execution-workspace" panelClassName="execution-workspace-panel" onOpenChange={open => {if (open) void refresh();}}>
+  const controls = <>
     <div className="execution-workspace-heading"><strong>{copy.label}</strong><button type="button" className="text-button" disabled={loading} onClick={() => void refresh()}>{copy.refresh}</button></div>
     <fieldset disabled={disabled}><legend className="sr-only">{copy.label}</legend>
       <label className="profile-option"><input type="radio" name="chat-execution" checked={!value} onChange={() => onChange(null)} /><span>{copy.none}</span></label>
@@ -71,5 +71,9 @@ export function ExecutionWorkspace({value, onChange, disabled, onReady,ceiling,i
     {!ready && value && <p role="alert">{copy.unavailable}</p>}
     {error && <p role="alert">{error}</p>}
     <p className="execution-workspace-hint">{copy.help}</p>
-  </UtilityPopover>;
+  </>;
+  if(inline)return <details className="access-folder-details" onToggle={event=>{if(event.currentTarget.open)void refresh();}}>
+    <summary><Icon name="folder" size={16}/>{copy.label}{value&&<bdi>{value.root}</bdi>}</summary>{controls}
+  </details>;
+  return <UtilityPopover label={copy.label} trigger={<><Icon name="folder" size={18}/>{(value||menu) && <span className="composer-choice">{value?.reference.host??copy.label}</span>}</>} triggerClassName={value||menu ? "text-button" : "icon-button"} className="chat-execution-workspace" panelClassName="execution-workspace-panel" onOpenChange={open => {if (open) void refresh();}}>{controls}</UtilityPopover>;
 }

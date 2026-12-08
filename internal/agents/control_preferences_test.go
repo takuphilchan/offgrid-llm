@@ -5,9 +5,24 @@ import (
 	"testing"
 )
 
+func TestConversationNativePreferenceRequiresExplicitValidPair(t *testing.T) {
+	for _, r := range []ResourceRestrictions{
+		{ComputerScope: "desktop"}, {ComputerApprovalMode: "full_task"},
+		{ComputerScope: "terminal", ComputerApprovalMode: "full_task"}, {ComputerScope: "selected_window", ComputerApprovalMode: "unknown"},
+	} {
+		if validateConversationPreferences(ConversationPreferences{Restrictions: r}) == nil {
+			t.Fatal("accepted invalid computer preference", r)
+		}
+	}
+	prefs := ConversationPreferences{Restrictions: ResourceRestrictions{ComputerScope: "selected_window", ComputerApprovalMode: "scoped_changes"}}
+	if validateConversationPreferences(prefs) != nil || validateProjectPreferences(prefs, nil) == nil {
+		t.Fatal("native restrictions accepted at wrong scope")
+	}
+}
+
 func TestConversationPreferencePrecedenceAndRestrictionPersistence(t *testing.T) {
 	no := false
-	conversation := ConversationPreferences{Model: "selected", Restrictions: ResourceRestrictions{Computer: &no}}
+	conversation := ConversationPreferences{Model: "selected", Restrictions: ResourceRestrictions{Computer: &no, ComputerScope: "selected_window", ComputerApprovalMode: "ask_every_time"}}
 	profile := &AgentProfile{Settings: ProfileSettings{Model: "profile"}}
 	project := ConversationPreferences{Model: "project"}
 	user := ConversationPreferences{Model: "user"}
@@ -32,8 +47,39 @@ func TestConversationPreferencePrecedenceAndRestrictionPersistence(t *testing.T)
 	}
 	reloaded := NewManagerWithPersistence(nil, nil, nil, m.dataDir)
 	saved, err := reloaded.Conversation(scope, c.ID)
-	if err != nil || saved.Preferences.Restrictions.Computer == nil || *saved.Preferences.Restrictions.Computer {
+	if err != nil || saved.Preferences.Restrictions.Computer == nil || *saved.Preferences.Restrictions.Computer || saved.Preferences.Restrictions.ComputerScope != "selected_window" || saved.Preferences.Restrictions.ComputerApprovalMode != "ask_every_time" {
 		t.Fatal("restriction lost on model edit/reload", saved, err)
+	}
+}
+
+func TestOwnerCanChangeComputerPreferenceWithoutSubmittingWork(t *testing.T) {
+	m, _, scope, c := controlFixture(t)
+	r := ResourceRestrictions{ComputerScope: "selected_window", ComputerApprovalMode: "ask_every_time", Knowledge: &[]string{}}
+	cmd := ConversationCommand{Kind: "configure_conversation", TargetID: c.ID, RequestID: "review-window",
+		ExpectedRevision: c.Revision, Payload: ConversationCommandPayload{Preferences: &ConversationPreferences{Model: "local", Restrictions: r}}}
+	first, err := m.ApplyConversationCommand(scope, cmd)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd.ExpectedRevision = first.Revision
+	cmd.RequestID = "review-desktop"
+	cmd.Payload.Preferences.Restrictions = ResourceRestrictions{ComputerScope: "desktop", ComputerApprovalMode: "full_task"}
+	receipt, err := m.ApplyConversationCommand(scope, cmd)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := receipt.Conversation.Preferences.Restrictions
+	if got.ComputerScope != "desktop" || got.ComputerApprovalMode != "full_task" || got.Knowledge == nil || len(*got.Knowledge) != 0 || receipt.Work != nil {
+		t.Fatalf("unexpected owner preference change: %+v", receipt)
+	}
+	retry, err := m.ApplyConversationCommand(scope, cmd)
+	if err != nil || retry.Revision != receipt.Revision {
+		t.Fatalf("retry changed revision: %+v, %v", retry, err)
+	}
+	cmd.RequestID = "stale-choice"
+	cmd.Payload.Preferences.Restrictions = r
+	if _, err = m.ApplyConversationCommand(scope, cmd); err != ErrRunConflict {
+		t.Fatalf("stale policy change returned %v", err)
 	}
 }
 

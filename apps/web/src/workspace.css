@@ -1,3 +1,4 @@
+@import './features/agents/approval-choices.css';
 /* Tokens and feature presentation. Shell geometry lives in components/shell;
    legacy feature layout remains in styles.css until migrated. */
 @layer workspace {
@@ -130,6 +131,17 @@
   .history-delete-dialog ul { max-height: 160px; overflow: auto; padding-inline-start: 22px; }
   .history-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; margin-block-start: 24px; }
   .history-dialog-actions button { min-height: 44px; }
+  .chat-delete-dialog { width: min(432px, calc(100vw - 32px)); }
+  .chat-delete-dialog > p { margin: 0; color: var(--muted); }
+  .chat-delete-dialog bdi { color: var(--text); font-weight: var(--weight-medium); }
+  .chat-delete-review { display: grid; gap: 12px; margin-block-start: 16px; }
+  .chat-delete-review .history-delete-recovery { min-width: 0; overflow-wrap: anywhere; }
+  .chat-delete-review .history-delete-recovery + section { border-block-start: 1px solid var(--line); padding-block-start: 12px; }
+  .chat-delete-review p, .chat-delete-review .history-work-choice { margin: 0; }
+  .chat-delete-review .history-work-choice { padding: 4px 0 0; }
+  .chat-delete-review .text-button { display: inline-flex; align-items: center; margin-block-start: 4px; padding: 4px 0; color: var(--muted); }
+  .chat-delete-review summary { margin-block-start: 4px; color: var(--muted); cursor: pointer; }
+  .chat-delete-review .text-button:hover, .chat-delete-review summary:hover { color: var(--text); }
   .history-delete:hover, .history-delete.armed { color: var(--text); background: var(--surface-2); }
   .history-empty, .model-select, .switch { color: var(--muted); font-size: 13px; }
   .switch > span { background: var(--surface-3); }
@@ -146,7 +158,7 @@
   .message { margin-block-end: 22px; }
   .message.user { display:flex; flex-direction:column; align-items:flex-end; margin-block-end:16px; }
   .message-heading { min-height: 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-block-end: 5px; }
-  .message-label { margin:0; color:var(--muted); font-size:12px; font-weight:600; letter-spacing:normal; text-transform:none; }
+  .message-label { margin:0; min-width:0; overflow-wrap:anywhere; color:var(--muted); font-size:12px; font-weight:600; letter-spacing:normal; text-transform:none; }
   .message-body { color: var(--text); font-size: var(--type-body); line-height: var(--leading-prose); }
   .message.user .message-body { min-width:0; border:0; background:var(--surface-2); border-radius:16px; border-end-end-radius:5px; }
   .message.assistant .message-body { white-space: normal; }
@@ -433,15 +445,55 @@
   }
 }
 .chat-speech-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; font-size: .875rem; color: var(--muted); }
-.task-access-policy fieldset { min-width: 0; border: 0; padding: 0; margin: 0; display: grid; gap: .35rem; }
-.task-access-policy legend { font-weight: 600; margin-bottom: .5rem; }
-.task-policy-choice { display: flex; align-items: flex-start; gap: .65rem; padding: .65rem; border-radius: .5rem; cursor: pointer; }
-.task-policy-choice:has(input:checked) { background: var(--surface-2); }
-.task-policy-choice input { flex: none; width: 1rem; height: 1rem; margin: .2rem 0 0; accent-color: var(--accent); }
-.task-policy-choice span { min-width: 0; }
-.task-policy-choice small { display: block; color: var(--muted); margin-top: .2rem; line-height: 1.5; }
+.access-mode-trigger { display:inline-flex; align-items:center; gap:.4rem; white-space:nowrap; }
+.access-status-name { position:absolute; inline-size:1px; block-size:1px; overflow:hidden; clip-path:inset(50%); }
+.access-review-indicator { flex:none; width:15px; height:15px; box-sizing:border-box; border:1.5px solid var(--line-strong); border-inline-start-color:currentColor; border-radius:50%; }
+@media (prefers-reduced-motion:no-preference) {
+  .access-review-indicator { animation:access-review-turn .9s linear infinite; }
+  @keyframes access-review-turn { to { transform:rotate(360deg); } }
+}
+.access-mode-panel .access-session-state { margin:0; padding:5px 10px; color:var(--muted); font-size:var(--type-meta); line-height:1.35; }
+.access-nav svg { flex:none; }
+.access-folder-details > summary { display:flex; align-items:center; gap:.45rem; cursor:pointer; font-weight:600; }
+.access-folder-details > summary > bdi, .access-sites bdi { overflow-wrap:anywhere; font-weight:normal; }
+.access-folder-details, .access-sites { padding-block:.55rem; border-block-start:1px solid var(--border); }
+.access-sites bdi { display:block; }
+.task-access-fieldset { min-width:0; border:0; margin:0; padding:0; }
+.access-pending-request:not(:empty) { padding-block-end:.5rem; }
+.access-pending-request:empty { display:none; }
+.access-mode-panel .utility-popover-content { display:grid; gap:0; }
+.access-mode-panel .access-resources { display:grid; gap:.15rem; }
+.access-mode-panel .access-resources[hidden] { display:none; }
+.access-mode-panel .access-scope-field { display:grid; gap:.3rem; margin:0; padding:6px 10px; color:var(--muted); font-size:var(--type-meta); }
+.access-mode-panel .access-scope-field select { width:100%; min-width:0; font:inherit; color:var(--text); height:auto; min-height:2rem; padding-block:.2rem; padding-inline-start:.4rem; }
+.access-mode-panel .access-folder-details { border:0; padding:.35rem .5rem; font-size:var(--type-ui); }
+.access-mode-panel .access-folder-details summary {font-weight:500;}
+.access-mode-panel .access-sites { border:0; }
+.access-mode-panel [role='alert'] { padding:.25rem .5rem; margin:0; font-size:var(--type-meta); color:var(--muted); }
+.access-mode-trigger.access-requested { color:var(--text); }
+.access-mode-panel .workspace-secondary { color:var(--muted); margin:0; font-size:var(--type-meta); }
+.access-mode-panel .access-folder-details { margin:0; }
+.composer.composer-compact .composer-utilities > .task-access-policy > .access-in-progress { max-width:none; }
+@media (min-width:480px) {
+  .composer :is(.access-requested,.access-in-progress) .access-mode-label { position:static; width:auto; height:auto; overflow:visible; clip-path:none; }
+}
 .chat-speech-controls small[role="alert"] { flex-basis: 100%; overflow-wrap: anywhere; }
-.computer-activity { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem 1rem; background: var(--surface-1); border: 1px solid var(--line); border-radius: .75rem; }
+.computer-activity { position: sticky; top: 0; z-index: 5; display:flex; align-items:center; justify-content:space-between; gap:.6rem; padding:.15rem .75rem; background:var(--surface-1); border-block-end:1px solid var(--line); color:var(--muted); font-size:var(--type-meta); }
+.computer-activity strong { font-weight:500; }
+.device-access-actions { display:contents; }
+.composer-device-control { display:inline-flex; flex:none; }
+.composer.composer-compact .composer-footer > .composer-utilities { max-inline-size:100%; }
+.composer.composer-compact .composer-utilities > .task-access-policy { flex:0 1 auto; min-inline-size:0; }
+.composer.composer-compact:has(.voice-input-compact:not([data-capture-phase='idle'])) .composer-utilities:has(.composer-device-control) { display:flex; }
+.composer.composer-compact:has(.voice-input-compact:not([data-capture-phase='idle'])) .composer-utilities > :not(.device-access-actions) { display:none; }
+.composer-device-control > .icon-button { width:32px; height:36px; min-height:36px; padding:0; border:0; background:transparent; color:var(--muted); }
+.composer-device-control > .icon-button:hover { background:var(--surface-2); color:var(--text); }
+.talk-access { display:flex; justify-content:center; align-items:center; gap:4px; }
+.talk-access:not(:has(button)) { display:none; }
+.composer-device-feedback { grid-column:1 / -1; min-width:0; padding:0 8px 4px; color:var(--muted); font-size:var(--type-meta); }
+.composer-device-feedback p { margin:0; overflow-wrap:anywhere; }
+@media (any-pointer:coarse) { .composer-device-control > .icon-button { min-width:44px; min-height:44px; } }
+.computer-activity .secondary-button { min-block-size:28px; padding:.15rem .5rem; border-color:transparent; background:transparent; font-size:inherit; }
 .computer-activity div { min-width: 0; overflow-wrap: anywhere; }
 .computer-activity p { margin: .25rem 0; font-size: .875rem; }
 .computer-activity button { flex-shrink: 0; }

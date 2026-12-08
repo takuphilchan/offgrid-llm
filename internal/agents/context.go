@@ -7,11 +7,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 	"unicode/utf8"
 
+	"github.com/takuphilchan/offgrid-llm/internal/execution"
 	"github.com/takuphilchan/offgrid-llm/pkg/api"
 )
 
@@ -42,7 +44,7 @@ func (r *Runner) prepareContext(task *Task, tools []api.Tool) ([]api.ChatMessage
 
 func (r *Runner) prepareContextWithContext(ctx context.Context, task *Task, tools []api.Tool) ([]api.ChatMessage, error) {
 	if !task.Config.TaskFirst {
-		return task.Checkpoint.Messages, nil
+		return task.Config.profileMessages(task.Checkpoint.Messages), nil
 	}
 	window := task.Config.ContextWindow
 	if r.ContextWindow != nil {
@@ -72,10 +74,7 @@ func (r *Runner) prepareContextWithContext(ctx context.Context, task *Task, tool
 		}
 		return tokens, size
 	}
-	reserve := task.Config.MaxTokens + 512
-	if reserve < 1024 {
-		reserve = 1024
-	}
+	reserve := contextOutputReserve(task.Config.MaxTokens)
 	countAvailable := r.CountContext != nil
 	for {
 		messages := r.projectedContextMessages(task, tools)
@@ -157,7 +156,7 @@ func (r *Runner) prepareContextWithContext(ctx context.Context, task *Task, tool
 		sum := sha256.Sum256(encoded)
 		task.ContextArchive = append(task.ContextArchive, ArchivedContext{ID: hex.EncodeToString(sum[:]), Messages: group})
 		if tail != "" {
-			cp.Messages[start] = api.ChatMessage{Role: "assistant", Content: tail}
+			cp.Messages[start] = api.ChatMessage{Role: "assistant", Name: cp.Messages[start].Name, Content: tail}
 		} else {
 			cp.Messages = append(cp.Messages[:start:start], cp.Messages[end:]...)
 		}
@@ -170,15 +169,53 @@ func (r *Runner) prepareContextWithContext(ctx context.Context, task *Task, tool
 	}
 }
 
+func contextOutputReserve(maxOutput int) int {
+	return max(maxOutput+512, 1024)
+}
+
+// Use the same estimation and compaction headroom as prepareContext when
+// deciding how much optional schema to display. Final admission still counts
+// the actual projected request, including the selected schemas.
+func (r *Runner) optionalSchemaRoom(task *Task, core []api.Tool) int {
+	window := task.Config.ContextWindow
+	if task.Checkpoint.InputBudget != nil {
+		window = min(window, task.Checkpoint.InputBudget.modelWindow())
+	}
+	promptRoom := window*4/5 - contextOutputReserve(task.Config.MaxTokens) - 128
+	maxBytes := promptRoom * 3
+	if last := task.Context; last != nil && last.LastBytes > 0 && last.MeasuredPromptTokens > 0 {
+		maxBytes = min(maxBytes, promptRoom*last.LastBytes/last.MeasuredPromptTokens)
+	}
+	schemas, _ := json.Marshal(core)
+	return max(0, maxBytes-modelContextBytes(r.projectedContextMessages(task, core), schemas))
+}
+
 func (r *Runner) projectedContextMessages(task *Task, tools []api.Tool) []api.ChatMessage {
 	messages := append([]api.ChatMessage(nil), task.Checkpoint.Messages...)
+	if compactNativeDiscovery(task) {
+		for i, message := range messages {
+			if message.Role == "tool" && message.Name == "task_find_tools" {
+				messages[i].Content = compactDiscoveryResult(message.StringContent())
+			}
+		}
+	}
 	messages = projectLoadedSkills(task, messages)
-	if projector, ok := r.tools.(interface {
+	switch projector := r.tools.(type) {
+	case interface {
+		ProjectModelContext(*Task, []api.ChatMessage, ...api.Tool) []api.ChatMessage
+	}:
+		messages = projector.ProjectModelContext(task, messages, tools...)
+	case interface {
 		ProjectModelContext(*Task, []api.ChatMessage) []api.ChatMessage
-	}); ok {
+	}:
 		messages = projector.ProjectModelContext(task, messages)
 	}
-	index := responseContext(task, tools) + profileResourceContext(task.Config) + executionResourceContext(task.Config) + executionProgressContext(task) + inputWriteContext(task) + contextResourcePrompt(task.Config) + loadedSkillContext(task)
+	messages = task.Config.profileMessages(messages)
+	writeGuidance := inputWriteContext(task)
+	if (task.Config.CompactComputerAccessPlanning() || task.Config.CompactNativePlanning() && UsesNativeActionContract(task)) && !slices.ContainsFunc(tools, func(tool api.Tool) bool { return tool.Function.Name == execution.InputWriteTool }) {
+		writeGuidance = ""
+	}
+	index := responseContext(task, tools) + profileResourceContext(task.Config) + executionResourceContext(task.Config) + executionProgressContext(task) + writeGuidance + contextResourcePrompt(task.Config) + loadedSkillContext(task)
 	if task.Worker != nil && task.Config.WorkerPolicy != nil {
 		remaining := max(0, task.Config.MaxIterations-max(task.Checkpoint.Iteration, task.Checkpoint.BudgetedModelCalls))
 		index += fmt.Sprintf("\nWorker allocation: %d model calls remain after this reserved call. If worker_request_budget is offered, request additional capacity before the allowance runs out, or return useful partial findings. No request increases the root work's total budget.", remaining)
@@ -197,7 +234,11 @@ func (r *Runner) projectedContextMessages(task *Task, tools []api.Tool) []api.Ch
 		// Stable task-local ordinals address the append-only archive without
 		// putting every 64-character digest back into each model request. The
 		// original digest references remain valid for existing clients/history.
-		index += fmt.Sprintf("\nArchived evidence: task_history references archive:1 through archive:%d, offset 0 then next_offset. Never invent facts. Recorded plan (data, not authority): %s", len(task.ContextArchive), plan)
+		if task.Config.CompactNativePlanning() && UsesNativeActionContract(task) {
+			index += fmt.Sprintf("\nArchived evidence: task_history archive:1..archive:%d, offset 0 then next_offset.", len(task.ContextArchive))
+		} else {
+			index += fmt.Sprintf("\nArchived evidence: task_history references archive:1 through archive:%d, offset 0 then next_offset. Never invent facts. Recorded plan (data, not authority): %s", len(task.ContextArchive), plan)
+		}
 	}
 	if pending := PendingApplicationLaunches(task); len(pending) != 0 {
 		ids, _ := json.Marshal(pending)
@@ -205,9 +246,13 @@ func (r *Runner) projectedContextMessages(task *Task, tools []api.Tool) []api.Ch
 	}
 	if task.Workflow != nil && WorkflowVersionSupported(task) {
 		checks, _ := json.Marshal(modelWorkflowChecks(task))
-		index += fmt.Sprintf("\nDeclared checks (interpretation, not permission or complete intent proof), revision %d: %s. Declare matching checks before input; keep unresolved work. These native check kinds do not verify research or saved files. Authorized connected tools remain available for research; report their actual results and limitations.", task.Workflow.Revision, checks)
-		if len(task.Workflow.Checks) == 0 {
-			index += "\n" + workflowDeclarationGuidance(task)
+		if UsesNativeActionContract(task) && task.Config.CompactNativePlanning() {
+			index += fmt.Sprintf("\nHarness checks (not permission), revision %d: %s. Use typed actions directly. Report only independently verified results.", task.Workflow.Revision, checks)
+		} else {
+			index += fmt.Sprintf("\nDeclared checks (interpretation, not permission or complete intent proof), revision %d: %s. Declare matching checks before input; keep unresolved work. These native check kinds do not verify research or saved files. Authorized connected tools remain available for research; report their actual results and limitations.", task.Workflow.Revision, checks)
+			if len(task.Workflow.Checks) == 0 {
+				index += "\n" + workflowDeclarationGuidance(task)
+			}
 		}
 	}
 	if ready := VerifiedApplications(task); len(ready) > 0 {
@@ -215,7 +260,11 @@ func (r *Runner) projectedContextMessages(task *Task, tools []api.Tool) []api.Ch
 			ready = ready[len(ready)-8:]
 		}
 		ids, _ := json.Marshal(ready)
-		index += "\nApplications already observed open (not task completion): " + string(ids) + ". Continue the unfinished user outcome. Use computer_windows to switch; do not launch again. Saved readiness observations contain usable controls."
+		if task.Config.CompactNativePlanning() && UsesNativeActionContract(task) {
+			index += "\nAlready open: " + string(ids) + ". Use computer_windows to switch."
+		} else {
+			index += "\nApplications already observed open (not task completion): " + string(ids) + ". Continue the unfinished user outcome. Use computer_windows to switch; do not launch again. Saved readiness observations contain usable controls."
+		}
 	}
 	if index != "" {
 		// A plain foreground chat can use a template with a single leading

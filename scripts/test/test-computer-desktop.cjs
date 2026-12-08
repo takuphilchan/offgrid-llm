@@ -4,7 +4,7 @@
 // routing. Neither mode qualifies model planning or general computer control.
 const {app,utilityProcess}=require('electron');
 const assert=require('node:assert/strict');
-const fs=require('node:fs/promises');
+const fs=require('node:fs');
 const path=require('node:path');
 const {tmpdir}=require('node:os');
 const {createServer}=require('node:http');
@@ -13,9 +13,12 @@ let runtime,server;
 const publicDocs=process.argv.includes('--public-docs-trusted-vpn');
 const target=publicDocs?'https://playwright.dev/docs/intro':'demo';
 const origin=publicDocs?'https://playwright.dev':'offgrid-demo://research';
+const directory=fs.mkdtempSync(path.join(tmpdir(),'offgrid-desktop-browser-'));
+const profile=path.join(directory,'electron');
+fs.mkdirSync(profile);
+app.setPath('userData',profile);
+app.setPath('sessionData',profile);
 app.whenReady().then(async()=>{
- const directory=await fs.mkdtemp(path.join(tmpdir(),'offgrid-desktop-browser-'));
- app.setPath('userData',path.join(directory,'electron'));
  const root=path.resolve(__dirname,'../../build/computer-runtime',`${{win32:'win',darwin:'mac',linux:'linux'}[process.platform]}-${process.arch}`);
  let next={id:'observe-1',kind:'browser_observe',arguments:{}};
  let complete,fail;const completed=new Promise((resolve,reject)=>{complete=resolve;fail=reject;});

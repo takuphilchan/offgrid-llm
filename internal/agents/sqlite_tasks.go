@@ -169,7 +169,7 @@ func validateStoredTask(task *Task) error {
 			return fmt.Errorf("invalid task input checkpoint for %s", task.ID)
 		}
 		if input.Kind == "worker_clarification" {
-			if !validWorkerClarificationInput(task) {
+			if !validWorkerClarificationInput(task) && !pendingWindowQuestion(task) {
 				return ErrRunStorage
 			}
 		} else if input.Kind == "worker_question" {

@@ -16,10 +16,13 @@ func TestDesktopPermissionDoesNotBroadenIdentityOrPolicy(t *testing.T) {
 			t.Fatal("permission broadened")
 		}
 	}
-	for _, mode := range []ApprovalMode{ApprovalScopedChanges, ApprovalAskEveryTime, ""} {
-		if p.Permits(p.Service, authority, mode) {
-			t.Fatal("different policy reused consent")
+	for _, mode := range []ApprovalMode{ApprovalScopedChanges, ApprovalAskEveryTime} {
+		if !p.Permits(p.Service, authority, mode) {
+			t.Fatal("matching desktop refused a stricter action policy")
 		}
+	}
+	if p.Permits(p.Service, authority, "") {
+		t.Fatal("missing action policy reused consent")
 	}
 	for _, service := range []string{"https://example.com", "http://127.0.0.1/path", "http://user@127.0.0.1", "http://127.0.0.1?q=1", "file:///tmp"} {
 		other := p

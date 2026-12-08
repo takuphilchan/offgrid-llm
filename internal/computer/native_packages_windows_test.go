@@ -41,6 +41,9 @@ func TestNativeWindowsRegisteredPackageActivation(t *testing.T) {
 		t.Fatal(err)
 	}
 	selected := ""
+	if _, err := c.Applications(); err != nil {
+		t.Fatal(err)
+	}
 	for id, app := range c.apps {
 		if app.packageIdentity != nil && app.packageIdentity.AUMID == os.Getenv("OFFGRID_TEST_NATIVE_PACKAGE_APPLICATION") {
 			selected = id

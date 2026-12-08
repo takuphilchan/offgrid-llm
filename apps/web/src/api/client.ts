@@ -395,8 +395,8 @@ export const api = {
     });
     return result.choices[0]?.message.content ?? '';
   },
-  computerSessions: async () => {
-    const data = await request<{ sessions: ComputerSession[] }>('/api/v2/computer/sessions');
+  computerSessions: async (signal?:AbortSignal) => {
+    const data = await request<{ sessions: ComputerSession[] }>('/api/v2/computer/sessions',{signal});
     if (!Array.isArray(data.sessions) || data.sessions.some(s => !s || typeof s.id !== 'string' || typeof s.origin !== 'string' || !Number.isFinite(s.remaining_actions))) throw new APIError(clientMessage('browser'), 502);
     return data;
   },

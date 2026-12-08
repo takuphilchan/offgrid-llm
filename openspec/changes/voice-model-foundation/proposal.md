@@ -137,3 +137,7 @@ regression tests, and maintained discovery/model/API/reliability documentation.
 Existing LLM and embedding files remain in place; download-state migration must
 preserve originals and compatible API projections. No parallel model catalog,
 conversation store, or voice-specific task history is introduced.
+
+### Hands-free desktop milestone
+
+The November 30 scope amendment requires Talk from the quick window with an explicitly selected agent profile, control of the local editor, live information through configured tools, and returning to the same document after research. Native identity and verified saves belong to `native-document-workflows`; online queries belong to `agent-conversation-workflows`. Qualify speech, focus and permissions separately on Windows, macOS, X11 and Wayland.

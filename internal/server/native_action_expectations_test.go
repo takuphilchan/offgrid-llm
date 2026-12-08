@@ -4,9 +4,12 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/takuphilchan/offgrid-llm/internal/agents"
+	"github.com/takuphilchan/offgrid-llm/internal/capabilities"
 	"github.com/takuphilchan/offgrid-llm/internal/computer"
+	"github.com/takuphilchan/offgrid-llm/internal/execution"
 	"github.com/takuphilchan/offgrid-llm/pkg/api"
 )
 
@@ -29,6 +32,130 @@ func actionProposal(name, args string) api.ToolCall {
 	var call api.ToolCall
 	call.ID, call.Type, call.Function.Name, call.Function.Arguments = "typed-action", "function", name, args
 	return call
+}
+
+func TestPostEditSaveMenuPreservesRequestedInspection(t *testing.T) {
+	projector := &browserRunTools{}
+	task, action, read := documentAssessmentFixture("document_edit_matches")
+	task.Config.ContextWindow, task.Config.TaskFirst, task.Config.ComputerScope = 4096, true, "desktop"
+	task.Config.NativeActionContractVersion = agents.NativeActionContractVersion
+	task.Checkpoint = &agents.Checkpoint{}
+	check := &task.Workflow.Checks[0]
+	check.ActionDerivedCallID = "edit-call"
+	task.Steps[1].CallID = check.ActionDerivedCallID
+	task.Steps[1].Timestamp = task.Steps[2].Timestamp.Add(-2 * time.Second)
+	task.Steps[1].ToolResult = documentJSON(action)
+	task.Steps[1].ToolArgs = documentJSON(documentEditArguments{Observation: action.Before.Observation, Document: action.Before.Document, Snapshot: action.BeforeSnapshot, Text: check.Expectation.Text})
+	last := task.Steps[2]
+	last.ID, last.ToolResult = 4, documentJSON(read)
+	_, _, inventory, _ := documentGuardFixture("insert_text")
+	inventory.Active = &read.Binding
+	inventory.Observation.ID, inventory.Observation.Target = read.Binding.Observation, read.Binding.Target
+	inventory.Documents[0].Container = read.Binding.Container
+	task.Steps[2] = agents.Step{ID: 3, Type: "action", ToolName: "computer_documents", ToolResult: documentJSON(inventory), Timestamp: last.Timestamp}
+	task.Steps = append(task.Steps, last)
+	assessDocumentOutcome(task, check)
+	if !agents.JustVerifiedDocumentEdit(task) {
+		t.Fatalf("fixture read did not independently verify the edit: %+v", check)
+	}
+	t.Run("fresh window list after edit", func(t *testing.T) {
+		for _, scenario := range []string{"same-editor", "ambiguous", "other-process", "wrong-grant", "focus-unavailable", "changed-request", "other-action"} {
+			t.Run(scenario, func(t *testing.T) {
+				current := *task
+				current.Steps = append([]agents.Step(nil), task.Steps...)
+				window := computer.DesktopSurface{NativeTarget: computer.NativeTarget{Identity: read.Binding.Target}, Application: "editor"}
+				window.Identity.ID = "fresh-window-address"
+				windows := []computer.DesktopSurface{window}
+				offered := []api.Tool{{Type: "function", Function: api.FunctionDef{Name: "computer_focus_window"}}}
+				switch scenario {
+				case "ambiguous":
+					other := window
+					other.Identity.ID = "second-address"
+					windows = append(windows, other)
+				case "other-process":
+					windows[0].Identity.ProcessGeneration = "different-process"
+				case "wrong-grant":
+					current.Config.ComputerSession = "other-session"
+				case "focus-unavailable":
+					offered[0].Function.Name = "task_find_tools"
+				case "changed-request":
+					current.Instructions = []agents.Instruction{{Text: "Show my other application.", At: last.Timestamp.Add(-time.Second)}}
+				case "other-action":
+					current.Steps = append(current.Steps, agents.Step{ID: len(current.Steps) + 1, Type: "action", ToolName: "computer_applications"})
+				}
+				current.Steps = append(current.Steps, agents.Step{ID: len(current.Steps) + 1, Type: "action", ToolName: "computer_windows", ToolResult: documentJSON(map[string]any{"surfaces": windows})})
+				messages := projector.ProjectModelContext(&current, nil, offered...)
+				hint := messages[len(messages)-1].StringContent()
+				if strings.Contains(hint, "fresh-window-address") != (scenario == "same-editor") || strings.Contains(hint, "computer_open_application") {
+					t.Fatal(hint)
+				}
+				if scenario == "same-editor" && (!strings.Contains(hint, "computer_focus_window") || !strings.Contains(hint, `read document "`+read.Binding.Document+`"`) || !strings.Contains(hint, "fresh read_step") || !strings.Contains(hint, "different requested window")) {
+					t.Fatal("missing choice or revalidation", hint)
+				}
+				if scenario == "focus-unavailable" && strings.Contains(hint, "computer_focus_window") {
+					t.Fatal("suggested unavailable focus", hint)
+				}
+			})
+		}
+	})
+	names := []string{execution.SaveDocumentTool, "computer_observe", "computer_documents", "computer_windows", "task_find_tools"}
+	var offered []api.Tool
+	for _, name := range names {
+		offered = append(offered, api.Tool{Type: "function", Function: api.FunctionDef{Name: name}})
+	}
+	menu := func(allowed []api.Tool) map[string]bool {
+		return availableNames(projector.ProjectModelTools(task, allowed))
+	}
+	current := menu(offered)
+	if !current[execution.SaveDocumentTool] || !current["task_find_tools"] || !current["computer_windows"] || current["computer_observe"] || current["computer_documents"] {
+		t.Fatal("verification did not advance the save decision", current)
+	}
+	if without := menu(offered[1:]); !without["computer_observe"] || !without["computer_documents"] || without[execution.SaveDocumentTool] {
+		t.Fatal("unavailable save narrowed the ordinary menu", without)
+	}
+	// Discovery inside the same compound request may intentionally ask for
+	// another look. An exact still-authorized descriptor restores that read.
+	task.Steps = append(task.Steps, agents.Step{ID: 5, Type: "task_metadata", ToolName: "task_find_tools", Timestamp: last.Timestamp.Add(time.Second)})
+	for _, name := range []string{"computer_observe", "computer_documents"} {
+		d, _ := browserDescriptor(name)
+		task.Checkpoint.DiscoveredTools = map[string]capabilities.Descriptor{name: d}
+		if !menu(offered)[name] || menu(offered[:1])[name] {
+			t.Fatal("discovered inspection missing or revoked access exposed", name)
+		}
+	}
+	task.Checkpoint.DiscoveredTools = nil
+	task.Steps = task.Steps[:4]
+	for _, text := range []string{"Actually, tell me what buttons are visible now.", "Show me which tabs are open before saving."} {
+		task.Instructions = []agents.Instruction{{Text: text, At: last.Timestamp.Add(time.Second)}}
+		if steered := menu(offered); !steered["computer_observe"] || !steered["computer_documents"] {
+			t.Fatal("updated user intent needs its ordinary inspection menu", steered)
+		}
+	}
+	task.Instructions = []agents.Instruction{{Text: "Wait, inspect the formatting before exporting.", At: last.Timestamp.Add(-time.Second)}}
+	if duringRead := menu(offered); !duringRead["computer_observe"] || !duringRead["computer_documents"] {
+		t.Fatal("correction during automatic read-back was lost", duringRead)
+	}
+	task.Instructions = nil
+	task.Config.ContextWindow = 16384
+	if large := menu(offered); !large["computer_observe"] || !large["computer_documents"] {
+		t.Fatal("compact staging leaked into a larger model", large)
+	}
+	task.Config.ContextWindow = 4096
+	task.Steps = append(task.Steps, agents.Step{ID: 5, Type: "action", ToolName: "computer_windows"})
+	if later := menu(offered); !later["computer_observe"] || !later["computer_documents"] {
+		t.Fatal("an older verified result hid a later inspection", later)
+	}
+	task.Steps[3].ToolResult = "{}"
+	if !pendingDocumentReadback(task, savedDocumentState{}) {
+		t.Fatal("a stored success label replaced missing independent read evidence")
+	}
+	task.Steps[3] = last
+	newEdit := task.Steps[1]
+	newEdit.ID, newEdit.CallID = 6, "second-edit"
+	task.Steps = append(task.Steps, newEdit)
+	if !pendingDocumentReadback(task, savedDocumentState{}) {
+		t.Fatal("an earlier verified action waived verification of a new edit")
+	}
 }
 
 func TestNativeActionDerivesDocumentCheckWithoutMutatingTask(t *testing.T) {

@@ -372,3 +372,7 @@ semantic speech recognition or acoustic echo qualification. Automatic Talk remov
 the recording timer, retains explicit completion/discard, and anchors its exit
 control across capture phases. Tests must include quiet/gapped input, short noise
 spikes, no-button interruption/endpointing, and reduced-gain recorded speech.
+
+### Hands-free desktop admission and playback
+
+Talk uses the same pinned profile and canonical input path as typed requests. Compact presentation remains visible while another application has focus. Dismissal, explicit Stop, identity changes and device loss retain their existing ownership fences. Recognized stand-alone playback, task stop and Talk-exit controls act only on the current session. A macOS service can render WAV chunks with its installed system voice through the normal speech endpoint; browser audio ownership, cancellation and delivery accounting remain shared. Installed package profiles retain precedence in automatic selection.

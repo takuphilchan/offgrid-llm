@@ -177,7 +177,7 @@ func (s *NativeSupervisor) Revoke() { s.cancel() }
 func (s *NativeSupervisor) Check() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.ctx.Err() != nil || !s.consent.Active || !time.Now().Before(s.consent.ExpiresAt) || s.remaining <= 0 {
+	if s.ctx.Err() != nil || !s.consent.activeAt(time.Now()) || !s.consent.SessionBound && s.remaining <= 0 {
 		return ErrControlScope
 	}
 	return nil
@@ -190,7 +190,7 @@ func (s *NativeSupervisor) Approve(step BoundedStep, confirm func(BoundedStep) b
 	if err != nil {
 		return StepGrant{}, err
 	}
-	if s.ctx.Err() != nil || !s.consent.Active || !s.consent.permits(step.Binding) || !now.Before(s.consent.ExpiresAt) {
+	if s.ctx.Err() != nil || !s.consent.activeAt(now) || !s.consent.permits(step.Binding) {
 		return StepGrant{}, ErrControlScope
 	}
 	for id, grant := range s.grants {
@@ -206,7 +206,7 @@ func (s *NativeSupervisor) Approve(step BoundedStep, confirm func(BoundedStep) b
 	}
 	now = time.Now()
 	expiry := now.Add(5 * time.Minute)
-	if s.consent.ExpiresAt.Before(expiry) {
+	if !s.consent.SessionBound && s.consent.ExpiresAt.Before(expiry) {
 		expiry = s.consent.ExpiresAt
 	}
 	grant := StepGrant{ID: randomID(), ConsentID: s.consent.ID, Binding: step.Binding, StepDigest: digest, IssuedAt: now, ExpiresAt: expiry}
@@ -232,7 +232,7 @@ func (s *NativeSupervisor) Execute(step BoundedStep, grantID string) ([]ControlR
 	}
 	results := []ControlResult{}
 	for _, action := range step.Actions {
-		if s.ctx.Err() != nil || s.remaining <= 0 {
+		if s.ctx.Err() != nil || !s.consent.SessionBound && s.remaining <= 0 {
 			return results, ErrControlScope
 		}
 		if err := grant.Validate(step, s.consent, time.Now()); err != nil {
@@ -252,7 +252,9 @@ func (s *NativeSupervisor) Execute(step BoundedStep, grantID string) ([]ControlR
 			}
 			continue
 		}
-		s.remaining--
+		if !s.consent.SessionBound {
+			s.remaining--
+		}
 		result, dispatchErr := s.dispatch(s.ctx, action)
 		if result.ActionID != action.ID || !validNativeOutcome(result.Outcome) || validateDocumentResult(step.Binding, action, result) != nil {
 			result = ControlResult{ActionID: action.ID, Outcome: "uncertain", Uncertain: true}

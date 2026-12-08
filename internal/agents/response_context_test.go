@@ -11,11 +11,26 @@ func TestWorkspaceUpgradeGuidanceRequiresOfferedAccessTool(t *testing.T) {
 	task := &Task{Checkpoint: &Checkpoint{}, Config: AgentConfig{ExecutionRequestVersion: 1, ExecutionWorkspace: &execution.Resource{Permissions: execution.Permissions{Read: true}}}}
 	tools := []api.Tool{{Function: api.FunctionDef{Name: execution.AccessRequestTool}}}
 	text := responseContext(task, tools)
-	if !strings.Contains(text, "CURRENT access") || !strings.Contains(text, "edit enables") || !strings.Contains(text, "trusted enables") {
+	if !strings.Contains(text, "CURRENT permissions") || !strings.Contains(text, "only a missing folder permission") || strings.Contains(text, "use request_computer_access") {
 		t.Fatal("missing upgrade explanation")
 	}
-	if strings.Contains(responseContext(task, nil), "edit enables") {
+	if strings.Contains(responseContext(task, nil), "only a missing folder permission") {
 		t.Fatal("suggested unavailable access request")
+	}
+	tools = append(tools, api.Tool{Function: api.FunctionDef{Name: "request_computer_access"}})
+	if !strings.Contains(responseContext(task, tools), "use request_computer_access") {
+		t.Fatal("app work was routed to the folder picker")
+	}
+	task.Config.TaskFirst, task.Config.ComputerAccessOnDemand = true, true
+	task.Config.ContextWindow, task.Config.RequestedComputerScope = 4096, "desktop"
+	task.Config.NativeWorkflowVersion, task.Config.NativeActionContractVersion = DocumentWorkflowEvidenceVersion, NativeActionContractVersion
+	compacted := responseContext(task, tools)
+	if !task.Config.CompactComputerAccessPlanning() || !strings.Contains(compacted, "use request_computer_access") || strings.Contains(compacted, "with edit or trusted") {
+		t.Fatal("compact app/folder guidance lost the available permission levels")
+	}
+	task.Config.ComputerSession, task.Config.ComputerDriver = "granted", "windows-uia"
+	if strings.Contains(responseContext(task, tools), "only a missing folder permission") {
+		t.Fatal("active native stage repeated folder-access guidance")
 	}
 	if task.Config.ExecutionWorkspace.Permissions.Write || task.Config.ExecutionWorkspace.Permissions.Processes {
 		t.Fatal("presentation changed authority")

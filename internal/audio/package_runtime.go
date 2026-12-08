@@ -130,7 +130,20 @@ func (p *PackageRuntime) Profiles(ctx context.Context) ([]SpeechProfile, error) 
 	if err != nil {
 		return nil, err
 	}
-	return p.profilesForStates(ctx, states), nil
+	profiles := p.profilesForStates(ctx, states)
+	if profile := p.systemVoiceProfile(); profile != nil {
+		profiles = append(profiles, *profile)
+	}
+	return profiles, nil
+}
+
+func (p *PackageRuntime) systemVoiceProfile() *SpeechProfile {
+	if !systemVoiceAvailable() {
+		return nil
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return &SpeechProfile{ID: systemVoiceID, Revision: "1", Name: "macOS system voice", Architecture: "macos-speech", Adapter: "macos-say", Capabilities: []models.ModelCapability{models.CapabilitySynthesis}, Available: true, SmokeTested: p.smoke[systemVoiceID]}
 }
 
 func (p *PackageRuntime) profilesForStates(ctx context.Context, states []models.PackageState) []SpeechProfile {
@@ -250,6 +263,9 @@ func matchesSpeechModel(profile SpeechProfile, requested string) bool {
 	if requested == profile.ID || requested == profile.ID+"@"+profile.Revision || requested == profile.Name {
 		return true
 	}
+	if profile.manifest == nil {
+		return false
+	}
 	for _, artifact := range profile.manifest.Artifacts {
 		if artifact.Source != nil && strings.TrimPrefix(artifact.Source.Repository, "https://huggingface.co/") == requested {
 			return true
@@ -259,6 +275,13 @@ func matchesSpeechModel(profile SpeechProfile, requested string) bool {
 }
 
 func (p *PackageRuntime) selectProfile(ctx context.Context, requested string, capability models.ModelCapability) (*SpeechProfile, error) {
+	if id, revision, pinned := strings.Cut(requested, "@"); id == systemVoiceID {
+		profile := p.systemVoiceProfile()
+		if profile == nil || capability != models.CapabilitySynthesis || pinned && revision != profile.Revision {
+			return nil, fmt.Errorf("selected macOS speech profile is unavailable")
+		}
+		return profile, nil
+	}
 	var profiles []SpeechProfile
 	// The UI has already selected an exact package revision. Opening every
 	// other voice on removable media puts inventory I/O in every speech turn.
@@ -359,6 +382,15 @@ func (p *PackageRuntime) withEngine(ctx context.Context, model string, capabilit
 	}
 	if prepareOnly && (profile == nil || profile.Architecture != "whisper" || nativeSpeechMemoryPressure()) {
 		return nil
+	}
+	if profile != nil && profile.manifest == nil && profile.ID == systemVoiceID {
+		err := run(ctx, &Engine{systemVoice: true}, true)
+		if err == nil {
+			p.mu.Lock()
+			p.smoke[systemVoiceID] = true
+			p.mu.Unlock()
+		}
+		return err
 	}
 	p.generation++
 	generation := p.generation

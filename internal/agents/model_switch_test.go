@@ -27,9 +27,14 @@ func switchFixtureConfig() AgentConfig {
 func TestModelSwitchPersistsBeforeInferenceAndKeepsRepairBudget(t *testing.T) {
 	manager := NewManagerWithPersistence(nil, nil, nil, t.TempDir())
 	tools := &runTestTools{}
+	config := switchFixtureConfig()
+	config.Profile = &AgentProfile{Settings: ProfileSettings{Name: "Interpreter", Instructions: "Answer in Shona."}}
 	var models []string
-	runner := NewRunner(manager, tools, func(_ context.Context, task *Task, _ []api.ChatMessage, _ []api.Tool) (*api.ChatCompletionResponse, error) {
+	runner := NewRunner(manager, tools, func(_ context.Context, task *Task, messages []api.ChatMessage, _ []api.Tool) (*api.ChatCompletionResponse, error) {
 		models = append(models, task.Model)
+		if !strings.HasPrefix(messages[0].StringContent(), config.identityPrompt()) {
+			t.Fatal("model switch lost the selected agent's instructions")
+		}
 		saved, ok := manager.GetTask(task.ID)
 		if !ok || saved.Model != task.Model || saved.Config.ContextWindow != 8192<<(len(models)-1) || len(saved.Checkpoint.ModelSwitches) != len(models)-1 || saved.Checkpoint.DecisionRepairs != len(models)-1 || saved.Checkpoint.BudgetedModelCalls != len(models) {
 			t.Fatalf("switch or cumulative budget not persisted before inference: call=%d model=%s window=%d switches=%d repairs=%d budget=%d", len(models), saved.Model, saved.Config.ContextWindow, len(saved.Checkpoint.ModelSwitches), saved.Checkpoint.DecisionRepairs, saved.Checkpoint.BudgetedModelCalls)
@@ -39,7 +44,7 @@ func TestModelSwitchPersistsBeforeInferenceAndKeepsRepairBudget(t *testing.T) {
 		}
 		return nil, rejectedDecision()
 	})
-	task, err := runner.Create("Keep all original constraints.", "primary", "alice", switchFixtureConfig())
+	task, err := runner.Create("Keep all original constraints.", "primary", "alice", config)
 	if err != nil {
 		t.Fatal(err)
 	}

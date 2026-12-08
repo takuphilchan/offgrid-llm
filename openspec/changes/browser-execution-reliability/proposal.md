@@ -6,6 +6,8 @@ Managed-browser tasks can terminate on harmless observation failures, lose the d
 
 ## What Changes
 
+- Support grounded voice research using bounded passages from modern pages and a separately authorized source browser during desktop work.
+
 - Record the complete approved transformation program, its requirement owners, baseline evidence and outstanding qualification without replacing the maintained roadmap.
 - Remove page-label-based reversible click classification; retain existing grants and non-bypassable restrictions.
 - Introduce trusted browser failure stages, persisted error receipts, bounded safe recovery and successful-action receipts independent of follow-up observation.

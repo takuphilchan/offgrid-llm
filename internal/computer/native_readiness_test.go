@@ -89,3 +89,35 @@ func TestApplicationReadinessDelayedSurfaceAndCancellation(t *testing.T) {
 		t.Fatal("revocation lost", err)
 	}
 }
+
+func TestApplicationReadinessDoesNotSelectOneOfTwoEditorWindows(t *testing.T) {
+	c, d := desktopControllerFixture(t)
+	d.targets[1].Title = "Workshop"
+	second := d.targets[1]
+	second.Title = "Home"
+	second.Identity.ID = "second-editor-window"
+	second.Identity.Surface = "second-editor-surface"
+	d.paths[second.Identity.ID] = d.paths[d.targets[1].Identity.ID]
+	d.targets = append(d.targets, second)
+	result, err := c.VerifyApplication(context.Background(), "editor")
+	if err != nil || result.Verified || result.Readiness != "surface_ambiguous" || result.Target != nil || result.View != nil {
+		t.Fatal(result, err)
+	}
+	if len(result.WindowTitles) != 2 || result.WindowTitles[0] != "Workshop" || result.WindowTitles[1] != "Home" {
+		t.Fatal("question does not describe the matching windows", result.WindowTitles)
+	}
+	if d.selected.Identity.ID != "" || d.focus != 0 || c.selected.Identity.ID != "" {
+		t.Fatal("ambiguous readiness selected or focused a window")
+	}
+	action, err := c.Prepare(Operation{Kind: "focus_surface", Target: second.Identity.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = c.Dispatch(context.Background(), action); err != nil {
+		t.Fatal(err)
+	}
+	result, err = c.VerifyApplication(context.Background(), "editor")
+	if err != nil || !result.Verified || result.Target == nil || *result.Target != second.Identity || d.focus != 1 {
+		t.Fatal("explicitly selected window lost during readiness", result, err)
+	}
+}

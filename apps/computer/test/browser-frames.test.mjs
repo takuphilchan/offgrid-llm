@@ -19,6 +19,20 @@ async function fixture(run){
  finally{await driver?.close();await new Promise(resolve=>server.close(resolve));}
 }
 
+test('anchored documents remain readable while opaque duplicates cannot gain scope with a fragment',async()=>{
+ await fixture(async(driver,origin)=>{
+  await driver.page.goto(origin+'/?forecast=saturday#api_response');
+  const inventory=await driver.execute('browser_frames',{});
+  assert.ok(inventory.frames.some(frame=>frame.selected&&frame.available));
+  const view=await driver.execute('browser_observe',{});
+  assert.ok(view.observation_id);
+  const main=driver.page.mainFrame();
+  const origins=await driver.frames.origins();
+  assert.equal(driver.frames.permitted(main,[...origins,{url:origin+'/?forecast=saturday#other',actualOrigin:'null'}]),false);
+  assert.equal(driver.frames.permitted(main,[...origins,{url:origin+'/?forecast=tomorrow',actualOrigin:'null'}]),true);
+ });
+});
+
 test('frames have separate issued identities, nested selection and exact observed input',async()=>{
  await fixture(async driver=>{
   const inventory=await driver.execute('browser_frames',{});assert.equal(inventory.frames.length,6);

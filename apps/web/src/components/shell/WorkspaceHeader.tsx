@@ -5,8 +5,9 @@ import { Icon } from '../Icon';
 import { KnownWork } from './KnownWork';
 import { settingsNavigation } from '../../i18n/settings-navigation';
 
-export function WorkspaceHeader({ title, shortcut, onCommands, narrow, navigationOpen, onNavigation }: {
+export function WorkspaceHeader({ title, shortcut, onCommands, narrow, navigationOpen, onNavigation, deviceActions }: {
   title: string; shortcut: string; onCommands: () => void; narrow: boolean; navigationOpen: boolean; onNavigation: () => void;
+  deviceActions?: (target:HTMLSpanElement|null)=>void;
 }) {
   const { messages: text, locale } = useI18n();
   const labels = workspaceShell[locale];
@@ -28,9 +29,13 @@ export function WorkspaceHeader({ title, shortcut, onCommands, narrow, navigatio
       <h1>{title}</h1>
     </div>
     <div className="topbar-actions">
+      <span className="device-access-actions" ref={deviceActions}/>
       <KnownWork />
       {terminalAvailable && <button className="utility-button icon-button" title={`${settingsNavigation[locale].terminal} (Ctrl+\u0060)`} aria-label={settingsNavigation[locale].terminal} onClick={() => void window.electron?.openTerminal?.()}><Icon name="terminal" size={18} /></button>}
-      <button className="command-trigger" onClick={onCommands} aria-label={`${text.shell.quickActions} (${shortcut})`} title={`${text.shell.quickActions} (${shortcut})`}><Icon name="search" size={16} /><span>{text.shell.quickActions}</span><kbd>{shortcut}</kbd></button>
+      <button type="button" className="command-trigger" onClick={onCommands} aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k"
+        aria-label={`${text.shell.quickActions} (${shortcut})`} title={`${text.shell.quickActions} (${shortcut})`}>
+        <Icon name="search" size={16} />
+      </button>
     </div>
   </header>;
 }

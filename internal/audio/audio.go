@@ -44,13 +44,14 @@ type Engine struct {
 	piperDir   string
 
 	// General settings
-	dataDir    string
-	tempDir    string
-	sampleRate int
-	runtime    RuntimeConfig
-	worker     *managedWorker
-	nativeASR  *nativeWhisper
-	nativeTTS  *nativePiper
+	dataDir     string
+	tempDir     string
+	sampleRate  int
+	runtime     RuntimeConfig
+	worker      *managedWorker
+	nativeASR   *nativeWhisper
+	nativeTTS   *nativePiper
+	systemVoice bool
 }
 
 // Config holds audio engine configuration
@@ -473,6 +474,9 @@ func (e *Engine) Close() {
 func (e *Engine) SpeakContext(ctx context.Context, req SpeechRequest) (io.Reader, error) {
 	e.mu.RLock()
 	defer e.mu.RUnlock()
+	if e.systemVoice {
+		return synthesizeSystemVoice(ctx, req)
+	}
 	if e.worker != nil && e.runtime.TTSModelDir != "" {
 		return e.worker.speak(ctx, req, e.runtime.TTSModelDir)
 	}

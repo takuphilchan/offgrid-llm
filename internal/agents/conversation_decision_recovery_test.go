@@ -70,7 +70,7 @@ func TestConversationDecisionQueueRecoveryAndReceiptFault(t *testing.T) {
 	}
 }
 
-func TestConversationDecisionRecordedBeforeFailureDoesNotApply(t *testing.T) {
+func TestConversationDecisionRecordedBeforeInterruptionResumesWithoutInference(t *testing.T) {
 	m, r, scope, c := controlFixture(t)
 	work := admitControlTestWork(t, r, scope, c)
 	c, _ = m.Conversation(scope, c.ID)
@@ -78,17 +78,21 @@ func TestConversationDecisionRecordedBeforeFailureDoesNotApply(t *testing.T) {
 	calls := 0
 	r = NewRunner(m, NewToolRegistry(), func(context.Context, *Task, []api.ChatMessage, []api.Tool) (*api.ChatCompletionResponse, error) {
 		calls++
-		if calls == 1 {
-			return taskCall("conversation_decide", `{"kind":"correction","instruction_version":1}`), nil
-		}
-		return nil, errors.New("fixture inference failed")
+		return taskCall("conversation_decide", `{"kind":"correction","instruction_version":1}`), nil
 	})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	r.Observer = func(saved *Task) {
+		if saved.Status == TaskRunning && saved.ConversationTurn != nil && saved.ConversationTurn.Decision != nil {
+			cancel() // stop immediately after the decision and inbox receipt committed
+		}
+	}
 	foreground, err := r.AdmitConversationTurn(scope, c.ID, input.ID, c.Revision, "model", taskConfig())
 	if err != nil {
 		t.Fatal(err)
 	}
-	foreground, err = r.Continue(context.Background(), foreground.ID, scope.Actor, "start", "", false)
-	if err == nil || foreground.Status != TaskInterrupted {
+	foreground, err = r.Continue(ctx, foreground.ID, scope.Actor, "start", "", false)
+	if !errors.Is(err, context.Canceled) || foreground.Status != TaskInterrupted || calls != 1 {
 		t.Fatal(foreground, err)
 	}
 	entry, _ := m.ConversationInput(scope, c.ID, input.ID)
@@ -101,5 +105,40 @@ func TestConversationDecisionRecordedBeforeFailureDoesNotApply(t *testing.T) {
 	root, _ := m.GetTask(work.RunID)
 	if !hasConversationHold(root) || root.InstructionVersion != 1 {
 		t.Fatal("failure changed work", root)
+	}
+	// Older versions could have persisted another proposal after the first
+	// decision, then crashed before dispatch. Preserve its transcript pairing.
+	repeat := taskCall("conversation_decide", `{"kind":"correction","instruction_version":1}`).Choices[0].Message.ToolCalls
+	repeat[0].ID = "legacy-undispatched"
+	if _, err = m.updateTask(foreground.ID, func(task *Task) error {
+		task.Checkpoint.Messages = append(task.Checkpoint.Messages, api.ChatMessage{Role: "assistant", ToolCalls: repeat})
+		task.Checkpoint.Calls = repeat
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	m = NewManagerWithPersistence(nil, nil, nil, m.dataDir)
+	if err = m.StorageError(); err != nil {
+		t.Fatal(err)
+	}
+	r = NewRunner(m, NewToolRegistry(), nil)
+	foreground, err = r.Continue(context.Background(), foreground.ID, scope.Actor, "resume", "", false)
+	if err != nil || foreground.Status != TaskCompleted || foreground.Result != "Your update is recorded." || foreground.Checkpoint.BudgetedModelCalls != 1 || len(foreground.Checkpoint.Calls) != 0 || len(foreground.Steps) != 1 {
+		t.Fatal("replay generated or dispatched an extra decision", foreground, err)
+	}
+	messages := foreground.Checkpoint.Messages
+	skipped := messages[len(messages)-2]
+	if skipped.Role != "tool" || skipped.ToolCallID != "legacy-undispatched" || messages[len(messages)-1].StringContent() != foreground.Result {
+		t.Fatal("recovered transcript lost pairing or truthful acknowledgement", messages)
+	}
+	for i := 0; i < 2; i++ {
+		entry, err = r.ApplyConversationDecision(scope, c.ID, input.ID)
+		if err != nil || entry.AppliedInstructionVersion != 2 {
+			t.Fatal(entry, err)
+		}
+	}
+	root, _ = m.GetTask(work.RunID)
+	if root.InstructionVersion != 2 || len(root.Instructions) != 1 {
+		t.Fatal("replayed correction duplicated work", root)
 	}
 }

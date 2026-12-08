@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/takuphilchan/offgrid-llm/internal/capabilities"
+	"github.com/takuphilchan/offgrid-llm/internal/computer"
+	"github.com/takuphilchan/offgrid-llm/internal/execution"
 	"github.com/takuphilchan/offgrid-llm/pkg/api"
 )
 
@@ -17,6 +19,17 @@ func (r *Runner) finishTaskAnswer(task *Task, answer string) (*Task, error) {
 	task.Result = answer
 	finishTask(task, TaskCompleted, "")
 	return task, nil
+}
+
+// Settle a service-authored reply at the same guarded persistence boundary as
+// an ordinary completion. No additional inference or external action is needed.
+func (r *Runner) finishRecordedAnswer(task *Task, answer string) (*Task, error) {
+	task.Checkpoint.Messages = append(task.Checkpoint.Messages, api.ChatMessage{Role: "assistant", Content: answer})
+	settled, err := r.finishTaskAnswer(task, answer)
+	if err != nil {
+		return settled, err
+	}
+	return settled, r.persistModelProgress(settled)
 }
 
 func (r *Runner) assessWorkflow(t *Task) {
@@ -78,14 +91,16 @@ func (r *Runner) repairWorkflowCompletion(t *Task) (bool, error) {
 	}
 	accessUnobserved := ComputerAccessNeedsObservation(t, r.tools)
 	// Authority alone is not an external outcome. A direct conversational
-	// answer needs no invented application/check. Verified service artifacts
-	// use service read-back evidence, not native-document expectations. Other
-	// actions, an explicit expectation or a saved plan retain the evidence gate.
+	// answer, verified service artifact or completed folder lookup needs no
+	// invented application/check. Existing computer work keeps its evidence gate.
 	if !accessUnobserved && len(t.Workflow.Checks) == 0 && len(t.Config.NativeExpectations) == 0 && len(t.Plan) == 0 {
 		hasAction := false
-		for _, step := range t.Steps {
+		for i, step := range t.Steps {
 			if step.Type == "action" {
 				descriptor, known := r.tools.Capability(step.ToolName)
+				if known && workspaceBrowseCapability(step.ToolName, descriptor) && completedWorkspaceBrowse(t, i) {
+					continue
+				}
 				if known && workspaceArtifactCapability(step.ToolName, descriptor) {
 					var receipt struct {
 						Verified bool   `json:"verified"`
@@ -158,6 +173,54 @@ func (r *Runner) repairWorkflowCompletion(t *Task) (bool, error) {
 	return true, r.persist(t)
 }
 
+// Folder receipts settle only their own lookup. The host produces the receipt
+// for the reference attached to this actor's task when the call was made.
+func completedWorkspaceBrowse(t *Task, index int) bool {
+	step := t.Steps[index]
+	op := execution.Operation(step.ToolName)
+	ref, ok := executionReferenceAtStep(t, index)
+	if op == "" || !ok || ref.Validate() != nil {
+		return false
+	}
+	var view struct {
+		Host, Session, Operation string
+		Receipt                  execution.Receipt
+	}
+	if json.Unmarshal([]byte(step.ToolResult), &view) != nil || view.Host != ref.Host || view.Session != ref.Session || view.Operation != op || view.Receipt.State != "complete" {
+		return false
+	}
+	if op == "workspace_info" || op == "directory_change" {
+		var observed execution.Context
+		if json.Unmarshal(view.Receipt.Result, &observed) != nil {
+			return false
+		}
+		b := observed.Binding
+		return b.Actor == t.Actor && b.Job == t.ID && b.Host == ref.Host && b.Session == ref.Session && b.Grant == ref.Grant && b.Revision == ref.Revision
+	}
+	var location execution.Location
+	return json.Unmarshal(view.Receipt.Result, &location) == nil && location.Host == ref.Host && location.Path != ""
+}
+
+func nativeDocumentObservation(t *Task, step Step, tools interface {
+	Capability(string) (capabilities.Descriptor, bool)
+}) bool {
+	if step.ToolName != "computer_documents" || step.Type != "action" || t.Config.ComputerDriver == "browser" || t.Config.NativeWorkflowVersion != DocumentWorkflowEvidenceVersion {
+		return false
+	}
+	d, ok := tools.Capability(step.ToolName)
+	if !ok || d.Name != step.ToolName || !capabilities.TrustedNativeRead(d) {
+		return false
+	}
+	var inventory computer.DocumentInventory
+	if computer.DecodeControlMessage([]byte(step.ToolResult), &inventory) != nil || !inventory.Complete {
+		return false
+	}
+	observation := inventory.Observation
+	// This identifies a past inspection within the current grant. Freshness
+	// for the next mutation is checked separately against the current target.
+	return observation.Target.Driver == t.Config.ComputerDriver && !observation.CapturedAt.IsZero() && inventory.Validate(observation.Target, observation.CapturedAt) == nil
+}
+
 // ComputerAccessNeedsObservation distinguishes a pending model-requested target
 // inspection from a preattached grant, which is only capability, not an obligation.
 // In contrast, a resolved model access request records an explicit outstanding
@@ -187,6 +250,9 @@ func ComputerAccessNeedsObservation(t *Task, tools interface {
 			continue
 		}
 		if (t.Config.ComputerDriver == "browser" || t.Config.ComputerDriver == "") && structuredBrowserObservation(step, tools) {
+			return false
+		}
+		if nativeDocumentObservation(t, step, tools) {
 			return false
 		}
 		switch step.ToolName {

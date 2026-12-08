@@ -225,7 +225,7 @@ func TestComputerModelCheckDeduplicatesServicePreflight(t *testing.T) {
 	s := &Server{config: &config.Config{MaxContextSize: 8192}, engine: engine, inferenceLifecycle: gate}
 	first, second := make(chan computerModelCheck, 1), make(chan computerModelCheck, 1)
 	go func() {
-		first <- s.checkComputerModelDriverWithBudget(context.Background(), "fixture", "", time.Second)
+		first <- s.checkComputerModelDriverWithBudget(context.Background(), "fixture", "", 8192, time.Second)
 	}()
 	select {
 	case <-engine.started:
@@ -233,7 +233,7 @@ func TestComputerModelCheckDeduplicatesServicePreflight(t *testing.T) {
 		t.Fatal("probe did not start")
 	}
 	go func() {
-		second <- s.checkComputerModelDriverWithBudget(context.Background(), "fixture", "browser", time.Second)
+		second <- s.checkComputerModelDriverWithBudget(context.Background(), "fixture", "browser", 8192, time.Second)
 	}()
 	key := computerCheckKey{model: "fixture", driver: "browser", contextWindow: 8192, budget: time.Second}
 	awaitComputerCheckWaiters(t, &s.computerModelChecks, key, 2)
@@ -244,7 +244,7 @@ func TestComputerModelCheckDeduplicatesServicePreflight(t *testing.T) {
 	if engine.calls.Load() != 2 || gate.Status().Active != 0 {
 		t.Fatal("duplicate probe or leaked inference lease")
 	}
-	if !s.checkComputerModelDriverWithBudget(context.Background(), "fixture", "browser", time.Second).Passed || engine.calls.Load() != 4 {
+	if !s.checkComputerModelDriverWithBudget(context.Background(), "fixture", "browser", 8192, time.Second).Passed || engine.calls.Load() != 4 {
 		t.Fatal("later task reused stale success")
 	}
 }

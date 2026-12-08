@@ -61,6 +61,54 @@ func TestDesktopReadFailureKeepsOnlyValidAuthority(t *testing.T) {
 	}
 }
 
+func TestFocusReplyCannotClassifyAnotherNativeAction(t *testing.T) {
+	for _, tool := range []string{"computer_focus_window", "computer_activate"} {
+		t.Run(tool, func(t *testing.T) {
+			h := NewBrowserHub()
+			consent, _ := desktopConsentFixture()
+			code, _ := h.PairTaskCode("alice", "run", "input", "workspace", ApprovalFullTask)
+			session, token, err := h.PairDesktop(code, consent.Binding.Target, ApprovalFullTask)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := h.ActivateDesktop(token); err != nil {
+				t.Fatal(err)
+			}
+			ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+			defer cancel()
+			done := make(chan error, 1)
+			go func() {
+				_, err := h.Execute(ctx, "alice", session.ID, "run", "call", tool, json.RawMessage(`{}`))
+				done <- err
+			}()
+			var action *BrowserAction
+			for action == nil && ctx.Err() == nil {
+				action, err = h.Poll(token)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if action == nil {
+					time.Sleep(time.Millisecond)
+				}
+			}
+			if action == nil {
+				t.Fatal("no queued fixture action")
+			}
+			if err := h.Reply(token, BrowserReply{ID: action.ID, Error: "computer_focus_denied"}); err != nil {
+				t.Fatal(err)
+			}
+			err = <-done
+			if tool == "computer_focus_window" {
+				if !errors.Is(err, ErrFocusDenied) || h.Check("alice", session.ID, "run") != nil {
+					t.Fatalf("lost a known focus refusal: %v", err)
+				}
+			} else if !errors.Is(err, ErrUncertain) || h.Check("alice", session.ID, "run") == nil {
+				t.Fatalf("focus refusal settled unrelated input: %v", err)
+			}
+		})
+	}
+}
+
 func TestDesktopEnrollmentCannotDowngradeOrRunBeforeConsent(t *testing.T) {
 	h := NewBrowserHub()
 	consent, _ := desktopConsentFixture()

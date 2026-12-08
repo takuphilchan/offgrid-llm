@@ -2,12 +2,82 @@ package execution
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/takuphilchan/offgrid-llm/internal/savedfile"
 )
+
+func TestVerifiedCreateRecordsOriginalLocalFileIdentity(t *testing.T) {
+	s, binding, root := fixture(t)
+	content := []byte("twenty notebooks")
+	write := func(name string) WriteResult {
+		t.Helper()
+		r, err := s.Write(context.Background(), binding, name, content, "")
+		if err != nil || !r.Created || !r.Verified || r.Revision != digest(content) {
+			t.Fatalf("create %q: %+v, %v", name, r, err)
+		}
+		return r
+	}
+	name := "Workshop.txt"
+	first := write(name)
+	folder, err := os.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer folder.Close()
+	rootID, identityErr := savedfile.Identity(folder, true)
+	if identityErr != nil {
+		if first.FileIdentity != "" || first.RootIdentity != "" {
+			t.Fatal("incomplete identity pair in receipt")
+		}
+		t.Log("filesystem supports verified bytes without a root identity")
+		return
+	}
+	if first.FileIdentity == "" || first.RootIdentity != rootID || first.FileIdentity == rootID {
+		t.Fatal("missing created-object or folder identity")
+	}
+	if err := os.Rename(filepath.Join(root, name), filepath.Join(root, "original.txt")); err != nil {
+		t.Fatal(err)
+	}
+	second := write(name)
+	if first.Revision != second.Revision || second.RootIdentity != rootID || second.FileIdentity == first.FileIdentity || second.FileIdentity == "" {
+		t.Fatal("same-byte replacement reused original identity")
+	}
+	for _, item := range []struct{ name, id string }{{"original.txt", first.FileIdentity}, {name, second.FileIdentity}} {
+		file, err := os.Open(filepath.Join(root, item.name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		id, err := savedfile.Identity(file, false)
+		_, wrongKind := savedfile.Identity(file, true)
+		file.Close()
+		if err != nil || id != item.id || wrongKind == nil {
+			t.Fatalf("receipt no longer identifies %q", item.name)
+		}
+	}
+	if err := os.Mkdir(filepath.Join(root, "nested"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"nested/note.txt", "notes.log"} {
+		r := write(name)
+		if r.FileIdentity != "" || r.RootIdentity != "" {
+			t.Fatal("ineligible editor handoff")
+		}
+	}
+	raw, err := json.Marshal(first)
+	if err != nil {
+		t.Fatal(err)
+	}
+	view, err := PresentReceipt(Reference{Host: binding.Host, Session: binding.Session}, "file_write", Receipt{State: "complete", Result: raw})
+	if err != nil || !strings.Contains(view, first.Revision) || !strings.Contains(view, first.FileIdentity) || !strings.Contains(view, rootID) {
+		t.Fatal("task receipt lost the disk identities needed to verify editor reopening")
+	}
+}
 
 func fixture(t *testing.T) (*Session, Binding, string) {
 	t.Helper()

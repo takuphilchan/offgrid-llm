@@ -1721,7 +1721,7 @@ paths:
                 execution: { $ref: '#/components/schemas/ExecutionReference' }
                 execution_request_version: { type: integer, enum: [1], description: Opt into requesting client-approved workspace access on the same job only when needed. This is not a grant. }
                 restrictions: { $ref: '#/components/schemas/AgentResourceRestrictions' }
-                computer_scope: { type: string, enum: [desktop], description: Optional on-demand desktop availability, not a grant. Requires an explicit approval policy. }
+                computer_scope: { type: string, enum: [desktop, selected_window], description: Optional on-demand native scope. Requires an explicit approval policy and host consent. }
                 computer_approval_mode: { type: string, enum: [ask_every_time, scoped_changes, full_task], description: Proposed action policy only; existing host consent remains required. }
                 profile: { type: string, enum: [interactive, extended], default: interactive, description: Streaming chat context profile. Interactive uses min(OFFGRID_CHAT_CONTEXT, effective service context); extended uses the service context. History is not truncated. }
                 max_tokens: { type: integer, minimum: 1, maximum: 4096, default: 1024, description: Streaming response token budget. }
@@ -3755,6 +3755,7 @@ paths:
               description: Empty for legacy enrollment. Protocol 3 requires both IDs from the actor-owned pending task. Protocol 1 additionally requires the exact previous stopped browser session and unchanged approval policy for that pending task; its origin set and features are pinned atomically by the service. Enrollment alone does not grant access.
               properties:
                 protocol_version: { type: integer, enum: [1, 3] }
+                session_bound: { type: boolean, description: Request session-lifetime eligibility for a pending Windows full-task desktop grant. Activation requires the companion's local confirmation. }
                 run_id: { type: string }
                 input_id: { type: string }
                 previous_session: { type: string }
@@ -3770,6 +3771,7 @@ paths:
                 properties:
                   code: { type: string }
                   expires_seconds: { type: integer }
+                  session_bound_eligible: { type: boolean, description: The requested Full desktop session lifetime may be activated by the locally consenting companion. }
                   protocol_version: { type: integer }
   /api/v2/computer/sessions:
     get:
@@ -3804,7 +3806,8 @@ paths:
                             surface: { type: string }
                             driver: { type: string, enum: [windows-uia, macos-accessibility, linux-atspi] }
                         expires_at: { type: string, format: date-time }
-                        remaining_actions: { type: integer }
+                        remaining_actions: { type: integer, description: Remaining action allowance; -1 for an active session-bound desktop. }
+                        session_bound: { type: boolean, description: Local Full desktop authorization follows the live session. expires_at is the zero timestamp for this mode. }
                         state: { type: string, enum: [ready, awaiting_consent, in_use, finished, exhausted] }
                         run_id: { type: string }
                         input_id: { type: string }
@@ -4988,6 +4991,7 @@ components:
             attachments: { type: array, maxItems: 8, items: { $ref: '#/components/schemas/SessionAttachmentReference' } }
             images: { type: array, maxItems: 4, items: { $ref: '#/components/schemas/SessionImage' } }
             job_id: { type: string }
+            agent_name: { type: string, readOnly: true, description: 'Name from the agent profile revision that produced this assistant reply.' }
             turn_id: { type: string }
             knowledge_sources: { type: array, items: { $ref: '#/components/schemas/KnowledgePassage' } }
             knowledge_documents: { type: array, items: { type: string }, description: 'Retained source dependencies checked against current access; not an access grant.' }
@@ -5397,6 +5401,7 @@ components:
         kind: { type: string, enum: [answered, correction, new_work] }
         instruction_version: { type: integer, minimum: 0, description: Current work instruction version for a correction; otherwise zero. }
         expected_result: { type: string, maxLength: 4096, description: Required only for new_work. A proposed acceptance condition; the objective remains the exact accepted user input. }
+        application: { type: string, minLength: 1, maxLength: 256, description: Optional application to request access to first for new_work. A routing hint grants no device access. }
     ConversationDecisionIssue:
       type: object
       required: [code, message, retry_at]
@@ -5692,6 +5697,8 @@ components:
         tools: { type: array, maxItems: 128, items: { $ref: '#/components/schemas/AgentToolReference' } }
         knowledge: { type: array, maxItems: 32, uniqueItems: true, items: { type: string } }
         computer: { type: boolean }
+        computer_scope: { type: string, enum: [desktop, selected_window], description: Proposed native scope paired with computer_approval_mode. Never grants host access. }
+        computer_approval_mode: { type: string, enum: [ask_every_time, scoped_changes, full_task], description: Approval ceiling paired with computer_scope. The local host must independently confirm the session. }
         execution: { $ref: '#/components/schemas/ExecutionPermissions', description: May only narrow profile and host ceilings. All false disables host tools; never creates access. }
     LinkedAgentTurn:
       type: object
@@ -6943,7 +6950,7 @@ components:
         readiness: { $ref: '#/components/schemas/NativeApplicationReadiness' }
     NativeApplicationReadiness:
       type: string
-      enum: [ready, starting, surface_unavailable, unsupported_identity, observation_unavailable]
+      enum: [ready, starting, surface_unavailable, surface_ambiguous, unsupported_identity, observation_unavailable]
     AgentProgress:
       type: object
       required: [phase, iteration, preview, truncated, started_at, updated_at]

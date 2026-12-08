@@ -2,6 +2,53 @@ package computer
 
 import "testing"
 
+func TestStandaloneDocumentRequiresExplicitIdentityAndUnambiguousEditor(t *testing.T) {
+	nodes := []documentNode{{key: "window", visible: true}, {key: "frame", parent: "window", standalone: "represented", visible: true}, {key: "body", parent: "frame", text: true, visible: true}}
+	top, err := resolveDocumentTopology(nodes, true)
+	if err != nil || top.active != "frame" || top.editor != "body" || len(top.tabs) != 1 || top.tabs[0].selectable {
+		t.Fatal(top, err)
+	}
+	for _, change := range []func([]documentNode) []documentNode{
+		func(n []documentNode) []documentNode { n[1].standalone = ""; return n },
+		func(n []documentNode) []documentNode { n[1].visible = false; return n },
+		func(n []documentNode) []documentNode { n[2].protected = true; return n },
+		func(n []documentNode) []documentNode { n[2].parent = "window"; return n },
+		func(n []documentNode) []documentNode {
+			return append(n, documentNode{key: "other", parent: "window", standalone: "second", visible: true})
+		},
+		func(n []documentNode) []documentNode {
+			return append(n, documentNode{key: "other", parent: "frame", text: true, visible: true})
+		},
+		func(n []documentNode) []documentNode {
+			return append(n, documentNode{key: "other", parent: "window", tab: true, group: "window"})
+		},
+	} {
+		if _, err := resolveDocumentTopology(change(append([]documentNode{}, nodes...)), true); err == nil {
+			t.Fatal("ambiguous single document accepted")
+		}
+	}
+	changed := append([]documentNode{}, nodes...)
+	changed[1].standalone = "different-file"
+	if sameDocumentNodes(nodes, changed) {
+		t.Fatal("changed represented file considered stable")
+	}
+}
+
+func TestRepresentedFileReplacementChangesDocumentIdentity(t *testing.T) {
+	target := TargetIdentity{ID: "window", OSSession: "session", ProcessGeneration: "instance", Surface: "surface", Driver: "macos-accessibility"}
+	top := documentTopology{tabs: []documentNode{{key: "window", standalone: "first", selected: true}}, active: "window", editor: "same-editor"}
+	var state *nativeDocumentState
+	first, _, state, err := state.inventory(target, top, "same", &DocumentTextRange{}, "unknown", DocumentCapabilities{Read: true}, nil, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	top.tabs[0].standalone = "second"
+	next, _, _, err := state.inventory(target, top, "same", &DocumentTextRange{}, "unknown", DocumentCapabilities{Read: true}, nil, 2)
+	if err != nil || first.Active.Document == next.Active.Document || first.Active.Generation == next.Active.Generation {
+		t.Fatal(first.Active, next.Active, err)
+	}
+}
+
 func documentTreeFixture() []documentNode {
 	return []documentNode{
 		{key: "window"}, {key: "tabs", parent: "window"},

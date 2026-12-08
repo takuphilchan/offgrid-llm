@@ -106,15 +106,10 @@ func NewToolRegistry() *ToolRegistry {
 func (r *ToolRegistry) registerBuiltInTools() {
 	builtIns := BuiltInTools()
 	for _, tool := range builtIns {
-		r.tools[tool.Function.Name] = tool
-		r.toolSources[tool.Function.Name] = "builtin"
-	}
-
-	// Register executors for built-in tools - they all use ExecuteTool
-	builtInNames := []string{"calculator", "read_file", "write_file", "list_files", "shell", "http_get", "current_time"}
-	for _, name := range builtInNames {
-		toolName := name // capture for closure
-		r.executors[name] = func(ctx context.Context, args json.RawMessage) (string, error) {
+		toolName := tool.Function.Name
+		r.tools[toolName] = tool
+		r.toolSources[toolName] = "builtin"
+		r.executors[toolName] = func(ctx context.Context, args json.RawMessage) (string, error) {
 			return ExecuteTool(ctx, toolName, args)
 		}
 	}
@@ -766,7 +761,7 @@ func (r *ToolRegistry) capabilityLocked(name string) capabilities.Descriptor {
 		case "read_file", "list_files":
 			descriptor.Kind = capabilities.Read
 			descriptor.Risk = capabilities.RiskMedium
-		case "http_get":
+		case "http_get", forecastTool, marketTool:
 			descriptor.Kind = capabilities.Network
 			descriptor.Risk = capabilities.RiskMedium
 		case "write_file":

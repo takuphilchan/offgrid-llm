@@ -125,7 +125,7 @@ func (s *Server) handleSystemIdentity(w http.ResponseWriter, r *http.Request) {
 	if s.agentManager != nil {
 		identity.Capabilities = append(identity.Capabilities, "work-summary-v1")
 		if s.agentRunner != nil && s.agentManager.ActivityReplaySupported() {
-			identity.Capabilities = append(identity.Capabilities, "conversation-inputs-v1", "conversation-input-options-v1", "chat-generation-options-v1")
+			identity.Capabilities = append(identity.Capabilities, "conversation-inputs-v1", "conversation-input-options-v1", "conversation-computer-policy-v1", "chat-generation-options-v1")
 			if s.sessionHandlers != nil && s.sessionHandlers.agentServer == s {
 				identity.Capabilities = append(identity.Capabilities, "conversation-source-inputs-v1", "conversation-source-scopes-v1")
 			}
@@ -138,9 +138,9 @@ func (s *Server) handleSystemIdentity(w http.ResponseWriter, r *http.Request) {
 		identity.Capabilities = append(identity.Capabilities, "native-execution-preview-v1", "execution-access-request-v1")
 	}
 	if s.browserHub != nil {
-		identity.Capabilities = append(identity.Capabilities, "native-computer-sessions-v2", "native-document-negotiation-v1", "browser-discovery-v1", "browser-workspace-v1", "browser-structured-v1", "browser-task-pairing-v1")
+		identity.Capabilities = append(identity.Capabilities, "native-computer-sessions-v2", "native-document-negotiation-v1", "native-saved-document-reopen-v1", "browser-discovery-v1", "browser-workspace-v1", "browser-structured-v1", "browser-task-pairing-v1")
 		if s.agentRunner != nil && s.agentManager != nil && s.agentManager.ActivityReplaySupported() {
-			identity.Capabilities = append(identity.Capabilities, "task-first-agents-v2", "task-desktop-sessions-v3")
+			identity.Capabilities = append(identity.Capabilities, "task-first-agents-v2", "task-desktop-sessions-v3", "desktop-session-lifetime-v1")
 		}
 	}
 	if s.agentManager != nil && s.agentManager.ActivityReplaySupported() {

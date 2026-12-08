@@ -128,6 +128,11 @@ type SurfacePoint struct {
 func (op Operation) Validate() error {
 	want := Operation{Kind: op.Kind}
 	switch op.Kind {
+	case "open_saved_document":
+		if !digestID(op.Element) {
+			return ErrInvalidControl
+		}
+		want.Element = op.Element
 	case "document":
 		if op.Document == nil || op.Document.Validate() != nil {
 			return ErrInvalidControl
@@ -240,7 +245,7 @@ func (op Operation) Validate() error {
 // by a model-provided "safe" flag. A driver may require stronger confirmation.
 func (op Operation) SeparateConfirmation() bool {
 	switch op.Kind {
-	case "activate", "coordinate_activate", "navigate", "upload", "download", "overwrite_file", "trash_file", "shortcut":
+	case "activate", "coordinate_activate", "navigate", "upload", "download", "overwrite_file", "trash_file", "shortcut", "open_saved_document":
 		return true
 	}
 	return false
@@ -305,6 +310,7 @@ type LocalConsent struct {
 	ExpiresAt    time.Time
 	Active       bool
 	Desktop      *DesktopAuthority // host-only; never decoded from model arguments
+	SessionBound bool              // issued only under the host's live Full desktop permission
 }
 
 func (grant StepGrant) Validate(step BoundedStep, consent LocalConsent, now time.Time) error {
@@ -312,11 +318,11 @@ func (grant StepGrant) Validate(step BoundedStep, consent LocalConsent, now time
 	if err != nil {
 		return err
 	}
-	if !consent.Active || !opaqueID(consent.ID) || grant.ConsentID != consent.ID || !consent.permits(step.Binding) || grant.Binding != step.Binding {
+	if !consent.activeAt(now) || !opaqueID(consent.ID) || grant.ConsentID != consent.ID || !consent.permits(step.Binding) || grant.Binding != step.Binding {
 		return ErrControlScope
 	}
 	if !opaqueID(grant.ID) || grant.StepDigest != digest || grant.IssuedAt.Before(consent.IssuedAt) || grant.IssuedAt.After(now) ||
-		!now.Before(grant.ExpiresAt) || !grant.IssuedAt.Before(grant.ExpiresAt) || grant.ExpiresAt.After(grant.IssuedAt.Add(5*time.Minute)) || grant.ExpiresAt.After(consent.ExpiresAt) || !now.Before(consent.ExpiresAt) {
+		!now.Before(grant.ExpiresAt) || !grant.IssuedAt.Before(grant.ExpiresAt) || grant.ExpiresAt.After(grant.IssuedAt.Add(5*time.Minute)) || (!consent.SessionBound && grant.ExpiresAt.After(consent.ExpiresAt)) {
 		return ErrControlApproval
 	}
 	return nil
@@ -401,11 +407,12 @@ type DriverAvailability struct {
 	ReasonCode                                 string
 }
 type ControlResult struct {
-	ActionID   string                  `json:"action_id"`
-	Outcome    string                  `json:"outcome"`
-	EvidenceID string                  `json:"evidence_id,omitempty"`
-	Uncertain  bool                    `json:"uncertain"`
-	Document   *DocumentActionEvidence `json:"document,omitempty"`
+	ActionID       string                  `json:"action_id"`
+	Outcome        string                  `json:"outcome"`
+	EvidenceID     string                  `json:"evidence_id,omitempty"`
+	Uncertain      bool                    `json:"uncertain"`
+	Document       *DocumentActionEvidence `json:"document,omitempty"`
+	OpenedDocument *DocumentReference      `json:"opened_document,omitempty"`
 }
 
 // Implementations may never obtain dispatch authority merely by implementing

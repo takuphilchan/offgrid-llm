@@ -17,7 +17,7 @@ const opaque=v=>typeof v==='string' && /^[a-zA-Z0-9:_-]{1,256}$/.test(v);
 const shortcuts=['copy','paste','undo','redo','select_all','save','enter','escape','tab','reverse_tab','left','right','up','down','page_up','page_down','home','end'];
 
 export class DesktopSession extends NativeSession {
-  async start({code,workspace,run,input,prompt,approvalMode}) {
+  async start({code,workspace,run,input,prompt,approvalMode,sessionLifetime=false,reviewOwner,onRemember}) {
     if(this.started||this.stopping)throw Error('computer_session_active');
     this.started=true;
     try {
@@ -30,6 +30,8 @@ export class DesktopSession extends NativeSession {
       await mkdir(this.directory,{recursive:true,mode:0o700});this.checkActive();
       const file=join(this.directory,'native-transport.sqlite');this.journal=new DispatchJournal(file);await chmod(file,0o600);this.checkActive();
       const features=requestedNativeFeatures(identity,this.worker);
+      if(!this.savedDocumentRoot)delete features.saved_document_reopen;
+      this.workspace=workspace;
       const paired=await this.companion('pair',{code,protocol_version:3,target,approval_mode:approvalMode,...(Object.keys(features).length?{native_features:features}:{})});this.checkActive();
       const session=paired.session,authority=session?.desktop,binding=authority?.binding;
       if(!opaque(session?.id)||session.run_id!==run||session.input_id!==input||session.approval_mode!==approvalMode||session.state!=='awaiting_consent'||authority?.workspace!==workspace||!exact(binding,['actor','task','companion','session','target'])||!opaque(binding.actor)||binding.task!==run||binding.session!==session.id||binding.companion!==session.id||!same(binding.target,target)||!same(session.target,target)||!/^[a-f0-9]{64}$/.test(paired.token))throw Error('computer_protocol_invalid');
@@ -38,12 +40,24 @@ export class DesktopSession extends NativeSession {
       this.scope=canonical([this.service.origin,workspace,run,input,authority]);this.journal.discardPreviousSessionResults(this.scope);
       this.workerStopped=()=>{void this.stop().catch(()=>{});};this.worker.once('stopped',this.workerStopped);
       this.heartbeat=setInterval(()=>{void this.companion('heartbeat').catch(()=>this.stop()).catch(()=>{});},5000);
+      if(reviewOwner&&(this.releaseWorker||this.worker.desktopTaskReview!==1||reviewOwner.service!==this.service.origin||reviewOwner.workspace!==workspace||reviewOwner.actor!==binding.actor||typeof onRemember!=='function'))throw Error('computer_scope_violation');
       if(!this.releaseWorker)this.emit({state:'consent',target:{id:this.session,origin:'Task desktop',scope:'desktop'}});
-      const granted=await this.worker.request('grant_desktop',{desktop:authority,approval_mode:approvalMode,prompt,...(this.releaseWorker?{service:this.service.origin}:{})});this.checkActive();
-      if(granted?.granted!==true||!same(granted.binding,binding))throw Error('computer_protocol_invalid');
-      await this.companion('activate');this.checkActive();
+      // The native authority, its authenticated task enrollment and the live
+      // service must all support this lifetime. Older peers use bounded tasks.
+      const eligible=(!!this.releaseWorker||!!reviewOwner)&&sessionLifetime===true&&approvalMode==='full_task'&&target.driver==='windows-uia'&&
+        paired.session_bound_eligible===true&&identity.capabilities.includes('desktop-session-lifetime-v1');
+      const owner=reviewOwner?{permission:reviewOwner}:this.releaseWorker?{service:this.service.origin}:{};
+      const granted=await this.worker.request('grant_desktop',{desktop:authority,approval_mode:approvalMode,prompt,...owner,...(eligible?{session_bound:true}:{})});this.checkActive();
+      const remembered=!!reviewOwner&&granted?.remembered===true;
+      const sessionBound=eligible&&(remembered||!!this.releaseWorker);
+      if(granted?.granted!==true||!same(granted.binding,binding)||sessionBound!==(granted.session_bound===true)||
+         (!reviewOwner&&granted.remembered!==undefined))throw Error('computer_protocol_invalid');
+      const lifetime=sessionBound?{session_bound:true}:{};
+      const active=await this.companion('activate',lifetime);this.checkActive();
+      if(sessionBound&&(active?.active!==true||active.session_bound!==true))throw Error('computer_protocol_invalid');
+      if(remembered)onRemember();
       const result={id:this.session,origin:'Task desktop',driver:target.driver,scope:'desktop'};
-      this.emit({state:'ready',target:result});this.running=this.loop();return result;
+      this.emit({state:'ready',target:result,...(remembered?{sessionRemembered:true}:{})});this.running=this.loop();return result;
     }catch(error){await this.stop();throw error;}
   }
   operation(tool,args) {
@@ -78,6 +92,20 @@ export class DesktopSession extends NativeSession {
   }
   async execute(action){
     this.checkActive();if(!same(action.binding,this.binding))throw Error('computer_scope_violation');
+    if(action.kind==='computer_reopen_saved_document'){
+      const args=action.arguments;
+      if(!exact(args,['reference','document'])||!exact(args.reference,['host','session','grant','revision'])||
+        !exact(args.document,['name','root_identity','file_identity','revision','bytes','operation_id','snapshot'])||!this.savedDocumentRoot) return {outcome:'unavailable'};
+      try {
+        let root;
+        try{root=await this.savedDocumentRoot({reference:args.reference,actor:this.binding.actor,workspace:this.workspace,session:this.session});}
+        catch{return {outcome:'unavailable'};}
+        this.checkActive();
+        const receipt=await this.worker.request('reopen_saved_document',{saved:{...args.document,root}});
+        if(!['verified','dispatched'].includes(receipt?.outcome))throw Error('computer_uncertain_outcome');
+        return {outcome:receipt.outcome,...(receipt.opened_document?{opened_document:receipt.opened_document}:{})};
+      }finally{this.savedDocumentFinished?.();}
+    }
     if(documentAction(action))return this.documents.execute(action);
     this.documents.clear();
     const args=action.arguments;
@@ -101,7 +129,7 @@ export class DesktopSession extends NativeSession {
       const result=await this.worker.request('verify_application',{application:args.application_id});this.checkActive();
       if(result.application_id!==args.application_id||result.check!=='application_open'||typeof result.verified!=='boolean')throw Error('computer_protocol_invalid');
       if(result.readiness!==undefined){
-        if(result.verified?result.readiness!=='ready':!['starting','surface_unavailable','unsupported_identity','observation_unavailable'].includes(result.readiness)||result.target!==undefined||result.view!==undefined)throw Error('computer_protocol_invalid');
+        if(result.verified?result.readiness!=='ready':!['starting','surface_unavailable','surface_ambiguous','unsupported_identity','observation_unavailable'].includes(result.readiness)||result.target!==undefined||result.view!==undefined)throw Error('computer_protocol_invalid');
       }
       if(result.verified){this.validateView(result.view);if(!same(result.target,result.view.observation.target))throw Error('computer_protocol_invalid');this.view=result.view;}
       return result;

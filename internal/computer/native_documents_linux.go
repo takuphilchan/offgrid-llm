@@ -86,6 +86,11 @@ func (d *NativeLinux) documentTree(ctx context.Context) ([]documentNode, map[str
 			return ErrDocumentUnavailable
 		}
 		n := documentNode{key: key, parent: parent, visible: C.doc_state(object, C.ATSPI_STATE_SHOWING) != 0, protected: role == C.ATSPI_ROLE_PASSWORD_TEXT}
+		if role == C.ATSPI_ROLE_DOCUMENT_TEXT {
+			// An AT-SPI document frame is distinct from an entry or text area.
+			// key is issued for the live reference retained across captures.
+			n.standalone = key
+		}
 		if C.doc_state(object, C.ATSPI_STATE_DEFUNCT) != 0 {
 			return ErrDocumentChanged
 		}

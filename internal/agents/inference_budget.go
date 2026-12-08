@@ -17,6 +17,16 @@ var ErrInferenceBudget = errors.New("task inference budget exhausted")
 // and Shutdown path as the root job. The caller must release the claim before
 // continuing the saved task. No computer input is dispatched by this scope.
 func (r *Runner) BeginSyntheticProbe(ctx context.Context, id, actor string, maxOutput int, maxTime time.Duration) (context.Context, func(), error) {
+	return r.beginComputerInputCheck(ctx, id, actor, maxOutput, maxTime, true)
+}
+
+// BeginComputerInputCheck retains the saved root's Stop claim while the service
+// checks for a matching live runtime. Only fresh synthetic inference is charged.
+func (r *Runner) BeginComputerInputCheck(ctx context.Context, id, actor string) (context.Context, func(), error) {
+	return r.beginComputerInputCheck(ctx, id, actor, 0, 0, false)
+}
+
+func (r *Runner) beginComputerInputCheck(ctx context.Context, id, actor string, maxOutput int, maxTime time.Duration, reserve bool) (context.Context, func(), error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.closing || ctx.Err() != nil {
@@ -33,8 +43,10 @@ func (r *Runner) BeginSyntheticProbe(ctx context.Context, id, actor string, maxO
 			return ErrRunConflict
 		}
 		r.pinInputContext(task)
-		if err := reserveSyntheticProbeBudget(task, maxOutput, maxTime); err != nil {
-			return fmt.Errorf("%w: %v", ErrInferenceBudget, err)
+		if reserve {
+			if err := reserveSyntheticProbeBudget(task, maxOutput, maxTime); err != nil {
+				return fmt.Errorf("%w: %v", ErrInferenceBudget, err)
+			}
 		}
 		return nil
 	})

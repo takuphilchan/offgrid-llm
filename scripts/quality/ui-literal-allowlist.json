@@ -1,5 +1,10 @@
 [
   {
+    "file": "features/chat/spoken-work-result.ts",
+    "text": "Alpha Vantage",
+    "reason": "Exact provider identifier checked against the structured market receipt before speaking a comparison."
+  },
+  {
     "file": "features/chat/FileDraftList.tsx",
     "text": "MiB",
     "reason": "IEC binary size unit, paired with localized numbers and attachment status; one MiB is exactly 1048576 bytes."

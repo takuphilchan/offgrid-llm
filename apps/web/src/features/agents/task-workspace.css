@@ -135,12 +135,16 @@
   }
   .task-surface {
     display: grid;
-    gap: 1.5rem;
+    gap: .75rem;
+    inline-size: min(100%, 46rem);
+    margin-inline: auto;
   }
-  .task-surface > h2 { font-size: 1.375rem; font-weight: 500; line-height: 1.4; margin: 0; overflow-wrap: anywhere; }
+  .task-surface > h2 { font-size: clamp(1.5rem, 2.25vw, 1.875rem); font-weight: var(--weight-medium); line-height: 1.25; margin: .6rem 0 0; overflow-wrap: anywhere; }
   .task-surface > h2:focus { outline: none; }
   .task-inspector-toolbar { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
   .task-inspector-toolbar a { text-decoration: none; }
+  .task-inspector-toolbar .task-inspector-back { display: inline-flex; align-items: center; gap: .35rem; color: var(--muted); padding-inline: .25rem .5rem; }
+  .task-inspector-back:dir(rtl) svg { transform: rotate(180deg); }
   .activity-diagnostics { max-width: 56rem; width: 100%; margin-inline: auto; padding-block-start: 1.5rem; border-block-start: 0; }
   .task-access p {
     margin: 0;
@@ -211,7 +215,6 @@
     .task-list-item { grid-template-columns: minmax(0,1fr) auto; gap: .25rem .75rem; }
     .task-list-item span { grid-column: 1 / -1; }
     .task-workspace > .task-management { grid-row: 1; }
-    .task-workspace > .task-surface { grid-row: 2; }
     .task-management a { padding: .6rem .75rem; }
     .agent-management-page .connector-panel { grid-template-columns: 1fr; }
     .agent-management-page .connector-panel form { padding: 1rem; }

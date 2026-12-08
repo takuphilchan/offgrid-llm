@@ -40,8 +40,14 @@ func (s *Server) submitConversationJob(w http.ResponseWriter, r *http.Request, n
 		writeJobError(w, 400, "invalid_computer_policy", "Choose a supported approval policy.", false)
 		return
 	}
-	if req.ComputerScope != "" && (req.ComputerScope != "desktop" || req.ComputerApprovalMode == "") {
-		writeJobError(w, 400, "invalid_computer_scope", "Desktop access requires an explicit policy and local consent.", false)
+	if req.ComputerScope != "" && ((req.ComputerScope != "desktop" && req.ComputerScope != "selected_window") || req.ComputerApprovalMode == "") {
+		writeJobError(w, 400, "invalid_computer_scope", "Choose a native scope and an explicit approval policy.", false)
+		return
+	}
+	if r := req.Restrictions; r != nil && (!agents.ValidConversationComputerPreference(*r) ||
+		(r.ComputerScope != "" && req.ComputerScope != "" && req.ComputerScope != r.ComputerScope) ||
+		(r.ComputerApprovalMode != "" && req.ComputerApprovalMode != "" && req.ComputerApprovalMode != r.ComputerApprovalMode)) {
+		writeJobError(w, 400, "invalid_computer_policy", "Provide one matching native scope and approval policy.", false)
 		return
 	}
 	if req.Profile != "" && req.Profile != "interactive" && req.Profile != "extended" || req.MaxTokens < 0 || req.MaxTokens > 4096 {
@@ -107,11 +113,23 @@ func (s *Server) submitConversationJob(w http.ResponseWriter, r *http.Request, n
 			break
 		}
 		responseProfile := req.Profile
+		// Older session clients put these selections at the top level. Pin
+		// the explicit request for future turns after merging prior omissions.
+		if req.ComputerScope != "" {
+			if req.Restrictions == nil {
+				req.Restrictions = &agentResourceRestrictions{}
+			}
+			req.Restrictions.ComputerScope = req.ComputerScope
+			req.Restrictions.ComputerApprovalMode = req.ComputerApprovalMode
+		} else if req.ComputerApprovalMode != "" && req.Restrictions != nil && req.Restrictions.ComputerScope != "" {
+			req.Restrictions.ComputerApprovalMode = req.ComputerApprovalMode
+		}
 		if responseProfile == "" {
 			responseProfile = "interactive"
 		}
 		job := jobSubmitRequest{ResponseProfile: responseProfile, ExecutionRequestVersion: req.ExecutionRequestVersion, Prompt: req.Content, Model: req.ModelID, RequestID: requestID, ProfileID: req.Agent.ID, ProfileRevision: req.Agent.Revision, Restrictions: req.Restrictions, ComputerScope: req.ComputerScope, ComputerApprovalMode: req.ComputerApprovalMode}
 		job.Execution = req.Execution
+		job.ResponseTokens = req.MaxTokens
 		config, valid := s.resolveJobConfig(w, r, &job)
 		if !valid {
 			return
@@ -121,11 +139,6 @@ func (s *Server) submitConversationJob(w http.ResponseWriter, r *http.Request, n
 			preferences = *req.Restrictions
 		}
 		config.ConversationConfiguration = &agents.ConversationConfiguration{Version: 1, Profile: config.Profile, Model: job.Model, Restrictions: preferences}
-		// resolveJobConfig has finalized response context and qualified/pinned
-		// the selected model at that exact window. Do not replace either here.
-		if req.MaxTokens > 0 && req.MaxTokens < config.MaxTokens {
-			config.MaxTokens = req.MaxTokens
-		}
 		if req.UseKnowledgeBase && len(selectedProfileKnowledge(config)) == 0 {
 			writeJobError(w, 422, "profile_knowledge_empty", "Select authorized Knowledge documents in this agent profile.", false)
 			return
@@ -442,34 +455,12 @@ func (s *Server) deleteAgentConversation(w http.ResponseWriter, r *http.Request,
 		writeJobError(w, 409, "conversation_link_pending", "Recover this accepted turn before deleting the conversation.", true)
 		return true
 	}
+	runs := make([]string, 0, len(conversation.Jobs))
 	for _, link := range conversation.Jobs {
-		task, exists := s.agentManager.GetTask(link.JobID)
-		if !exists {
-			continue
-		}
-		if task.Actor != actor {
-			writeJobReadError(w, agents.ErrTaskNotFound)
-			return true
-		}
-		active := task.Status != agents.TaskCompleted && task.Status != agents.TaskFailed && task.Status != agents.TaskCancelled
-		if active && choice == "" {
-			writeJobError(w, 409, "conversation_has_work", "Stop active work or explicitly retain it in the work inspector before deleting.", false)
-			return true
-		}
-		if choice == "stop" && active {
-			task, err = s.agentRunner.Stop(task.ID, actor, "cancel", "")
-			if err != nil {
-				writeJobCommandError(w, err)
-				return true
-			}
-			if s.browserHub != nil {
-				s.browserHub.StopTask(actor, task.ID)
-			}
-		}
-		if choice == "stop" && (s.agentRunner.WorkerActive(task.ID) || task.Status == agents.TaskUncertain) {
-			writeJobError(w, 409, "task_stop_pending", "Work has not safely settled. Wait, or retain it in the inspector before deleting.", true)
-			return true
-		}
+		runs = append(runs, link.JobID)
+	}
+	if !s.prepareConversationDeletion(w, actor, runs, choice) {
+		return true
 	}
 	if err := s.agentManager.DetachConversationIntents(s.workspaceID, actor, name); err != nil {
 		writeJobReadError(w, err)

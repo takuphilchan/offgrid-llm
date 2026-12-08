@@ -4,6 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strconv"
+	"strings"
+	"unicode"
 
 	"github.com/takuphilchan/offgrid-llm/internal/agents"
 	"github.com/takuphilchan/offgrid-llm/internal/capabilities"
@@ -32,10 +35,11 @@ func nativeReadFailureForTask(task *agents.Task, failure *agents.ToolFailure) *a
 
 func applicationReadinessFailure(result string, args json.RawMessage) *agents.ToolFailure {
 	var response struct {
-		Verified    *bool  `json:"verified"`
-		State       string `json:"readiness"`
-		Check       string `json:"check"`
-		Application string `json:"application_id"`
+		Verified     *bool    `json:"verified"`
+		State        string   `json:"readiness"`
+		Check        string   `json:"check"`
+		Application  string   `json:"application_id"`
+		WindowTitles []string `json:"window_titles"`
 	}
 	var request struct {
 		Application string `json:"application_id"`
@@ -55,6 +59,34 @@ func applicationReadinessFailure(result string, args json.RawMessage) *agents.To
 		failure.Readiness = "surface_unavailable" // older host
 	case "starting", "surface_unavailable", "observation_unavailable":
 		failure.Readiness = response.State
+	case "surface_ambiguous":
+		failure.Readiness, failure.Recovery = response.State, ""
+		failure.Message = "Which window should I use?"
+		var labels []string
+		seen := make(map[string]bool)
+		for _, raw := range response.WindowTitles {
+			title := strings.Join(strings.Fields(strings.Map(func(r rune) rune {
+				if unicode.IsSpace(r) {
+					return ' '
+				}
+				if !unicode.IsPrint(r) {
+					return -1
+				}
+				return r
+			}, raw)), " ")
+			if title == "" || seen[title] {
+				continue
+			}
+			seen[title] = true
+			runes := []rune(title)
+			labels = append(labels, strconv.Quote(string(runes[:min(len(runes), 96)])))
+			if len(labels) == 4 {
+				break
+			}
+		}
+		if len(labels) > 0 {
+			failure.Message += " I can see " + strings.Join(labels, ", ") + "."
+		}
 	case "unsupported_identity":
 		failure.Readiness, failure.Recovery = response.State, ""
 		failure.Message = "The installed application's identity changed or is unsupported. This read made no changes. Refresh application discovery before starting further work; do not repeat an earlier launch."

@@ -15,7 +15,8 @@ for (const theme of ['light','dark']) for(const locale of ['en','ar']) {
   await input.fill('A draft that must survive navigation.');
   await expect(page.locator('.sidebar .history-open')).toHaveCount(1);
   await expect(page.locator('.work-home-recent')).toHaveCount(0);
-  await expect(page.locator('.command-trigger > span')).toBeVisible();
+  await expect(page.locator('.command-trigger')).toBeVisible();
+  await expect(page.locator('.command-trigger > span')).toBeHidden();
   await page.screenshot({path:resolve(screenshots,`${locale}-${theme}-home.png`),animations:'disabled'});
   for(const route of ['models','knowledge','agents/profiles','activity','settings/appearance']) {
    await page.evaluate(hash=>{location.hash=hash;},'#/'+route);

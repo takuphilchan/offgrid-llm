@@ -9,6 +9,13 @@ upgrades. `branding.cjs` preserves Electron's existing user-data path before
 setting the public name. New release downloads include OS and architecture;
 see the [installation guide](../../docs/setup/installation.md).
 
+Desktop, taskbar and launcher icons use the white layered mark on a black rounded
+tile for contrast against arbitrary wallpapers and OS surfaces. The in-app mark
+stays transparent. The Windows tray uses the same black tile with a larger,
+heavier glyph for small sizes. Other platforms use a separate monochrome source
+(`assets/tray-mark.svg`) following the OS theme, with a macOS template image.
+Regenerate packaged launcher and tray assets with `npm run icons`.
+
 On Windows the native caption controls share the sidebar's light/dark surface.
 The application name remains available to Windows task switching; the visible
 brand appears once in the sidebar. The preload reserves a zoom-corrected drag
@@ -125,24 +132,32 @@ this declaration. Invalid declarations never fall back to that table.
 
 ### Windows task access
 
-Chat's computer-access control proposes whole-desktop scope and an approval policy.
-Selecting **Full task access** requires one explicit local confirmation and remembers
-authorization only for the live desktop session, service/workspace and actor.
-Subsequent tasks get distinct bounded grants without another consent popup.
-For a live Chat submission with desktop scope, both an initial desktop request
-and a later model-requested application attach through this same session path;
-valid Full access does not require another Allow click. Reopening saved work or
-recovering a lost session remains explicit and never silently replays actions.
-Quit, lock/suspend, account/workspace change, or Stop/revocation clear it. Stored
-UI defaults and page reloads do not create permission. Older per-task and limited
-window clients remain compatible without broadening their grants.
-The policy row is the authorization entry point, not a checked default followed
-by a separate Enable button. It is checked only after the host confirms access;
-denial or revocation leaves it unchecked. The in-app Stop and narrower policy
-selection revoke it.
+On the matching Windows x64 build, the shield beside the Chat or Talk input
+shows the approval policy or pending access. It opens a desktop-owned **Action
+approvals** card. Selecting **Full task access** in that card is the owner's
+consent for this desktop session. **Settings** opens folder, browser-site and
+scope controls. In the quick window the card fits above or below the draft.
+The attachment, model and response menus also open in a separate window.
+Opening or filtering one keeps the quick window's bounds fixed.
+The [interface tour](../../docs/guides/interface-tour.md#quick-window-and-voice)
+describes keyboard behavior for the compact menus.
 
-Windows consent uses an owned native OffGrid dialog rather than the generic
-Yes/No MessageBox. The session confirmation starts at 440 × 330 logical pixels,
+Each task gets a separate grant bound to the same actor, workspace and service.
+Supported tasks under a Full session can continue beyond one hour and 500
+changes while the worker and service stay connected. Individual task grants
+and older peers retain those limits. Choosing a narrower policy, local Stop,
+lock, suspend, a workspace or account change, or quitting clears the session
+grant. The owner can select Full again from the same card. Reopening saved
+work or recovering a lost session still requires explicit action.
+
+The host verifies the worker's startup dependencies before issuing a grant and
+the complete computer pack before the first attachment. Later attachments to
+the same helper recheck the native binary and companion code. A new helper
+gets a fresh complete check.
+
+When a task first needs access, the matching Windows host offers a task-only
+or session grant in one native menu. Earlier Windows clients use an owned
+native OffGrid dialog. The legacy session confirmation starts at 440 × 330 logical pixels,
 clamped to the available work area. Scope, task limits, restricted-action summary
 and revocation remain visible; **Details** expands the full exclusions and workspace
 identity. Segoe UI typography and a single solid rounded keyboard-focus border
@@ -208,8 +223,10 @@ after the installed model/projector passes a synthetic image and governed
 tool-call check in the current service session.
 This is not yet qualified general desktop or vision control; package manifests
 remain explicit about that boundary.
-The browser uses a separate profile, verifies its runtime manifest before starting,
-and requires exact-action approval for changes. Stop is available in the workspace,
+The browser verifies its runtime manifest before starting and uses a separate
+profile. **Ask every time** reviews each change. **Approve scoped changes**
+allows supported reversible edits and reviews consequential clicks. **Full task
+access** allows supported actions within the approved scope. Stop is available in the workspace,
 File menu, and tray. If local shutdown cannot be confirmed, the app reports that
 instead of claiming success. See [browser setup and limitations](../computer/README.md).
 

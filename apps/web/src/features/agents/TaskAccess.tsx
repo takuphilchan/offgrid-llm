@@ -4,6 +4,7 @@ import {
   api,
   type AgentRun,
   type ComputerSession,
+  type ExecutionWorkspace,
 } from "../../api/client";
 import { useI18n } from "../../i18n";
 import { taskWorkspaceText } from "../../i18n/task-workspace";
@@ -15,13 +16,13 @@ import {
   nativeAppFeedback,
   nativeAppText,
 } from "../../i18n/native-app";
-import { computerExperience } from "../../i18n/computer-experience";
+import { browserSourceText, computerExperience } from "../../i18n/computer-experience";
 import { stopOwnedComputer } from './TaskControls';
 import { draftKey, readDraft, writeDraft, useDraft } from "../../lib/drafts";
 import { taskAccessText } from '../../i18n/task-access';
-import { TaskDesktopAccess } from './TaskDesktopAccess';
+import { TaskDesktopAccess, type createTaskDesktopRequest, type DesktopReviewListener } from './TaskDesktopAccess';
 import { TaskWorkspaceAccess } from './TaskWorkspaceAccess';
-import { additionalBrowserOrigins } from './browser-scope';
+import { additionalBrowserOrigins,forecastChartDataSite } from './browser-scope';
 import {useBrowserHandoff} from './browser-handoff';
 import {browserManualText} from '../../i18n/browser-manual';
 
@@ -30,11 +31,11 @@ type Policy = ComputerSession["approval_mode"];
 
 // Access is an interruption of an existing job, not another task builder. Host
 // IDs come only from the trusted picker; model-proposed labels are never IDs.
-export function TaskAccess(props:{run:AgentRun;workspace:string;onResolved:()=>void;cancelSignal?:AbortSignal;initialConsentPending?:boolean}) {
+export function TaskAccess(props:{run:AgentRun;workspace:string;onResolved:()=>void;cancelSignal:AbortSignal;desktopRequest:ReturnType<typeof createTaskDesktopRequest>;desktopGranted:boolean;initialConsentPending?:boolean;selectedFolder?:ExecutionWorkspace|null;onDesktopReview?:DesktopReviewListener}) {
   if(props.run.pending_input?.kind==='worker_question'||props.run.pending_input?.kind==='worker_clarification')return <p role="status">{props.run.pending_input.target}</p>;
   if(props.run.pending_input?.kind==='workspace')return <TaskWorkspaceAccess {...props}/>;
   if(props.run.pending_input?.mode==='desktop'||(props.run.pending_input?.mode==='app'&&props.run.requested_computer_approval_mode&&props.run.requested_computer_scope!=='selected_window'&&window.electron?.desktopComputerProtocol===3))return <TaskDesktopAccess {...props}/>;
-  return <WindowTaskAccess {...props}/>;
+  return <fieldset className="task-access-fieldset" disabled={props.initialConsentPending}><WindowTaskAccess {...props}/></fieldset>;
 }
 function WindowTaskAccess({
   run,
@@ -79,6 +80,8 @@ function WindowTaskAccess({
   const [session, setSession] = useState<ComputerSession | null>(null);
   const [url, setURL] = useState(input.url ?? "");
   const [additionalSites, setAdditionalSites] = useState('');
+  const dataSite = forecastChartDataSite(url);
+  const [includeForecastData,setIncludeForecastData] = useState(false);
   const sitesHelpID = useId();
   const [network, setNetwork] = useState<"direct" | "trusted-vpn">("direct");
   const [upload, setUpload] = useState<{ id: string; name: string } | null>(
@@ -103,10 +106,11 @@ function WindowTaskAccess({
       .computerSessions()
       .then((data) => {
         if (!live) return;
-        const own = data.sessions.find(
-          (s) =>
-            (s.run_id === run.run_id && s.id !== input.previous_session) ||
-            (!s.run_id && s.id === readDraft(connectionKey)),
+        const draft=readDraft(connectionKey);
+        const own = data.sessions.find(s =>
+          s.id!==input.previous_session && (!s.run_id||s.run_id===run.run_id) &&
+          (input.mode==='browser'?(s.driver??'browser')==='browser':!!s.driver&&s.driver!=='browser') &&
+          (s.input_id?s.run_id===run.run_id&&s.input_id===input.id:s.id===draft)
         );
         if (own) setSession(own);
       })
@@ -114,7 +118,7 @@ function WindowTaskAccess({
     return () => {
       live = false;
     };
-  }, [run.run_id, connectionKey]);
+  }, [run.run_id, input.id, input.mode, input.previous_session, connectionKey]);
   const perform = async (work: (current: () => boolean) => Promise<void>) => {
     if (locked.current || stopPending.current) return;
     const generation = ++operation.current;
@@ -130,6 +134,8 @@ function WindowTaskAccess({
       const code = reason instanceof Error ? reason.message.replace(/^Error invoking remote method 'computer-(?:start|browser-resume)': Error: /,'') : '';
       if(current()&&mounted.current&&code==='consent_declined')setResumeRequested(false);
       const browserFailure = input.mode === 'browser' ? ({
+        target_invalid: experience.invalidWebsite,
+        computer_scope_violation: experience.scopeChanged,
         network_blocked: experience.networkBlocked,
         network_unavailable: experience.networkUnavailable,
         consent_declined: experience.declined,
@@ -172,10 +178,11 @@ function WindowTaskAccess({
         await attach(session.id);
         return;
       }
-      const additionalOrigins = input.mode === 'browser'&&!resumeRetained ? additionalBrowserOrigins(additionalSites,url.trim()) : [];
+      const additionalOrigins = input.mode === 'browser'&&!resumeRetained ? additionalBrowserOrigins(additionalSites,url.trim(),includeForecastData?dataSite:undefined) : [];
       // A handoff releases only the old session belonging to this saved task.
       // A retained browser is consumed by renewed host consent instead.
-      if(!resumeRetained)await stopOwnedComputer(input.previous_session);
+      const taskHandoff=input.mode==='browser'&&window.electron.browserTaskHandoffProtocol===1;
+      if(!resumeRetained&&!taskHandoff)await stopOwnedComputer(input.previous_session);
       if (!current()) return;
       if (input.mode === "app" && !launch && !targets.length) {
         const state = await window.electron!.discoverComputerApps!({
@@ -197,6 +204,11 @@ function WindowTaskAccess({
       }
       if (input.mode === "app" && !target) return;
       if (input.mode === "app" && launch) {
+        // A launch can succeed before window discovery finishes. A retry may
+        // refresh windows; opening the application again needs a new choice.
+        setLaunch(false);
+        setTarget("");
+        setTargets([]);
         await window.electron!.launchComputerApplication!({ id: target });
         if (!current()) return;
         const state = await window.electron!.discoverComputerApps!({
@@ -205,8 +217,7 @@ function WindowTaskAccess({
         });
         if (current() && mounted.current) {
           setTargets(state.targets ?? []);
-          setTarget("");
-          setLaunch(false);
+          setError(state.targets?.length ? "" : native.empty);
         }
         return;
       }
@@ -228,6 +239,7 @@ function WindowTaskAccess({
               workspace,
               requestId: input.id,
               ...(window.electron!.browserTaskBindingProtocol===1?{runId:run.run_id}:{}),
+              ...(taskHandoff&&input.previous_session?{previousSession:input.previous_session}:{}),
               origin: url.trim(),
               ...(additionalOrigins.length ? {additionalOrigins} : {}),
               approvalMode: mode,
@@ -310,7 +322,8 @@ function WindowTaskAccess({
                   <input
                     type="url"
                     value={url}
-                    onChange={(e) => setURL(e.target.value)}
+                    dir="ltr"
+                    onChange={(e) => {setURL(e.target.value);setIncludeForecastData(false);}}
                     disabled={busy}
                   />
                 </label>
@@ -318,7 +331,8 @@ function WindowTaskAccess({
                   <span id={`${sitesHelpID}-label`}>{experience.additionalSites}</span>
                   <textarea value={additionalSites} onChange={e=>setAdditionalSites(e.target.value)} disabled={busy} rows={3} maxLength={32768} spellCheck={false} dir="ltr" aria-labelledby={`${sitesHelpID}-label`} aria-describedby={sitesHelpID} />
                   <small id={sitesHelpID}>{experience.additionalSitesHint}</small>
-                </label></>
+                </label>
+                {dataSite&&<label><input type="checkbox" checked={includeForecastData} disabled={busy} onChange={e=>setIncludeForecastData(e.target.checked)} /> {browserSourceText[locale].forecast} <bdi dir="ltr">{dataSite}</bdi></label>}</>
               )}
               {run.requested_computer_approval_mode ? <div className="field">
                 <span>{taskAccessText(locale).selected}</span>

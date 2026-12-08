@@ -9,7 +9,7 @@
   surface.id = 'workspace-startup';
   surface.dataset.startupState = 'loading';
   surface.innerHTML = `<section class="startup-content" tabindex="-1">
-    <header class="startup-brand"><span class="startup-emblem"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m12 2-10 5 10 5 10-5-10-5Z"/><path d="m2 12 10 5 10-5"/><path d="m2 17 10 5 10-5"/></svg></span><span>OffGrid</span></header>
+    <header class="startup-brand"><span class="startup-emblem"><svg aria-hidden="true" viewBox="8 8 48 48" fill="none" stroke="currentColor" stroke-width="3.25" stroke-linecap="round" stroke-linejoin="round"><path d="M32 14 15 22.5 32 31l17-8.5L32 14Z"/><path d="m15 32 17 8.5L49 32"/><path d="m15 41.5 17 8.5 17-8.5"/></svg></span><span>OffGrid</span></header>
     <div class="startup-details">
       <div class="startup-progress" aria-hidden="true"><span></span></div>
       <div class="startup-status" role="status" aria-live="polite"><h1 class="startup-stage"></h1><p class="startup-message"></p></div>
@@ -69,6 +69,7 @@
   themeChanges.observe(root,{attributes:true,attributeFilter:['data-palette','data-theme']});
   followWorkspacePalette();
   render(); watch(); document.body.append(surface);
+  window.OffGridStartupMotion?.attach(surface.querySelector('.startup-progress span'));
   retry.addEventListener('click',() => {
     if (!retryAction || !failed) { location.reload(); return; }
     failed = ''; slow = false; render(); watch();

@@ -137,6 +137,42 @@ func TestConversationDeleteSerializesWithRename(t *testing.T) {
 	}
 }
 
+func TestConversationDeletionChecksUnconfirmedChildInFinalTransaction(t *testing.T) {
+	m, _, scope, _ := controlFixture(t)
+	parent := Task{ID: "parent-run", Actor: scope.Actor, Status: TaskCancelled, ChildHistory: []ChildLink{{ID: "child-run"}}}
+	child := Task{ID: "child-run", Actor: scope.Actor, ParentID: parent.ID, Status: TaskUncertain, Error: "Missing worker receipt.", Checkpoint: &Checkpoint{ExecutingCall: "dispatched"}}
+	imported := ConversationImport{LegacyName: "with-child", Source: []byte("{}"), LegacyRunIDs: []string{parent.ID}}
+	db, err := m.controlDatabase()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	for _, task := range []*Task{&parent, &child} {
+		data, err := json.Marshal(task)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.Exec("INSERT INTO agent_tasks(id,actor,snapshot) VALUES(?,?,?)", task.ID, task.Actor, data); err != nil {
+			t.Fatal(err)
+		}
+	}
+	manifest, err := m.ImportConversation(scope, imported)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = m.DeleteImportedConversation(scope, imported.LegacyName, manifest.ConversationID, 1, false); !errors.Is(err, ErrConversationHasWork) {
+		t.Fatal("root termination hid its uncertain child", err)
+	}
+	if err = m.DeleteImportedConversation(scope, imported.LegacyName, manifest.ConversationID, 1, true); err != nil {
+		t.Fatal(err)
+	}
+	before, _ := json.Marshal(child)
+	var after []byte
+	if err = db.QueryRow("SELECT snapshot FROM agent_tasks WHERE id=? AND actor=?", child.ID, scope.Actor).Scan(&after); err != nil || string(before) != string(after) {
+		t.Fatal("retaining a chat's work changed its subordinate receipt", err)
+	}
+}
+
 func TestConversationDeleteTransactionRollsBackOnPurgeFailure(t *testing.T) {
 	m, _, scope, _ := controlFixture(t)
 	input := ConversationImport{LegacyName: "rollback", Source: []byte(`{"messages":[]}`)}

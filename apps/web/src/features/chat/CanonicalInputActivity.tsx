@@ -40,7 +40,7 @@ export function CanonicalInputActivity({inputs, control, error, question}: {inpu
   const plainProgress = pending.length === 1 && !question && !error && !failure && !pending[0].delivery_issue && !pending[0].decision_issue && pending[0].state !== 'stopping' && pending[0].run_status === 'running';
   return <section className="canonical-response-status" data-progress-only={plainProgress || undefined} aria-label={conversationWorkText[locale].activity}>
     {question && <p className="composer-question" role="status">{question.content}</p>}
-    {pending.length > 0 && <div className="canonical-response-summary" role="status"><span className="response-pulse" aria-hidden="true"/>{status(pending[0].state === 'accepted' ? 'pending' : pending[0].state === 'stopping' ? 'stopping' : pending[0].run_status ?? pending[0].state)}{pending.length > 1 && <span> · {pending.length}</span>}</div>}
+    {pending.length > 0 && <div className="canonical-response-summary" role="status">{status(pending[0].state === 'accepted' ? 'pending' : pending[0].state === 'stopping' ? 'stopping' : pending[0].run_status ?? pending[0].state)}{pending.length > 1 && <span> ({pending.length})</span>}</div>}
     {pending.filter(input => input.delivery_issue || input.decision_issue || input.run_status === 'interrupted').map(input => <div className="canonical-response-issue" key={input.id}>
       {input.delivery_issue && <p role="status">{input.delivery_issue.message}</p>}
       {input.decision_issue && <p role="status">{input.decision_issue.message}</p>}

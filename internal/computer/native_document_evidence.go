@@ -41,6 +41,47 @@ func DocumentTextDigest(text string) string {
 	sum := sha256.Sum256([]byte(text))
 	return hex.EncodeToString(sum[:])
 }
+
+// Refreshing the window inventory issues a new action ID. Surface matching
+// must also be backed by retained provider references to the actual document.
+func sameNativeSurface(a, b TargetIdentity) bool {
+	return a.Validate() == nil && b.Validate() == nil && a.Driver == b.Driver &&
+		a.Surface == b.Surface && a.OSSession == b.OSSession && a.ProcessGeneration == b.ProcessGeneration
+}
+
+// DocumentReference is historical evidence and never a ControlBinding. The
+// current session must obtain fresh addresses and independently read the editor.
+type DocumentReference struct {
+	Binding DocumentBinding `json:"binding"`
+	SHA256  string          `json:"sha256"`
+}
+
+func (ref DocumentReference) MatchesWindow(target TargetIdentity) bool {
+	return ref.Binding.Validate() == nil && documentDigest(ref.SHA256) && sameNativeSurface(ref.Binding.Target, target)
+}
+
+func (ref DocumentReference) MatchesInventoryEntry(target TargetIdentity, doc NativeDocument) bool {
+	b := ref.Binding
+	return ref.MatchesWindow(target) && doc.ID == b.Document && doc.Generation == b.Generation && doc.Container == b.Container
+}
+
+// IdentifiesEditor permits a fresh read of a manually edited document.
+// Mutations additionally need the expected revision and content digest.
+func (ref DocumentReference) IdentifiesEditor(b DocumentBinding) bool {
+	a := ref.Binding
+	return a.Validate() == nil && b.Validate() == nil && documentDigest(ref.SHA256) &&
+		sameNativeSurface(a.Target, b.Target) && a.Document == b.Document &&
+		a.Generation == b.Generation && a.Container == b.Container && a.Editor == b.Editor
+}
+
+func (ref DocumentReference) MatchesBinding(b DocumentBinding) bool {
+	return ref.IdentifiesEditor(b) && ref.Binding.Revision == b.Revision
+}
+
+func (ref DocumentReference) MatchesRead(read DocumentReadback) bool {
+	return read.Validate() == nil && ref.MatchesBinding(read.Binding) && ref.SHA256 == read.TextSHA256
+}
+
 func documentDigest(value string) bool {
 	raw, err := hex.DecodeString(value)
 	return err == nil && len(raw) == sha256.Size && value == strings.ToLower(value)
@@ -140,6 +181,13 @@ func NewDocumentCreationEvidence(actionID, command string, before, after Documen
 // successful provider call or a digest without a document identity is not proof
 // of a text edit. This checks provenance; the backend must perform the read-back.
 func validateDocumentResult(binding ControlBinding, action PreparedControlAction, result ControlResult) error {
+	if opened := result.OpenedDocument; opened != nil {
+		if action.Operation.Kind != "open_saved_document" || result.Outcome != "verified" || !opened.MatchesWindow(binding.Target) || opened.SHA256 != action.ExpectedChange {
+			return ErrUncertain
+		}
+	} else if action.Operation.Kind == "open_saved_document" && result.Outcome == "verified" {
+		return ErrUncertain
+	}
 	if action.Operation.Kind != "document" {
 		if result.Document != nil {
 			return ErrUncertain

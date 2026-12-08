@@ -21,12 +21,13 @@ async function paletteCheck(page,palette){
  await expect(page.locator('.startup-game h2')).toHaveCSS('color',rgb(palette.text));
  await expect(page.locator('.game-cell:first-child')).toHaveCSS('color',rgb(palette.accent));
 }
-let protocol=2,failAccess=true,accessGate,releaseAccess,firstProbe,releaseProbe;
+let protocol=2,failAccess=true,accessGate,releaseAccess,firstProbe,releaseProbe,entryGate,releaseEntry;
 const writes=[],checks=[];
 const server=createServer(async(req,res)=>{
  try{
   const p=new URL(req.url,'http://localhost').pathname;if(req.method!=='GET')writes.push(p);
   if(firstProbe)await firstProbe;
+  if(entryGate && /^\/ui\/assets\/index-[^/]+\.js$/.test(p))await entryGate;
   if(p.startsWith('/ui/')){const file=resolve(ui,p.slice(4)||'index.html');assert.ok(file.startsWith(ui+sep));res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.webp':'image/webp','.woff2':'font/woff2'})[extname(file)]||'application/octet-stream');res.end(readFileSync(file));return;}
   if(p==='/v1/users/me'){await accessGate;if(failAccess){res.writeHead(503,{'Content-Type':'application/json'}).end(JSON.stringify({error:{message:'Fixture workspace is temporarily unavailable.'}}));return;}}
   const data={'/api/v2/system':{product:'offgrid',version:'0.4.32',api_version:2,workspace_id:'startup-entrance-fixture',ui_build_id:uiBuild,desktop_bridge:{status:'ready',schema_version:1,protocol,ui_build_id:uiBuild},capabilities:['sessions-v1','chat-streaming-v1','durable-agent-runs-v1']},'/health':{status:'healthy'},'/v1/users/me':{authenticated:false,auth_required:false,user:null},'/v1/models':{data:[]},'/v1/sessions':{sessions:[]},'/v1/catalog':{models:[]},'/api/v2/models':{models:[]},'/api/v2/models/packages':{packages:[]},'/v1/agents/tasks':[], '/v1/documents':{documents:[],count:0},'/v1/rag/status':{enabled:false,stats:{}},'/v1/system/config':{version:'0.4.32',require_auth:false}};
@@ -89,8 +90,21 @@ try{
   await expect(page.locator('.game-cell').nth(4)).toHaveText('O');
   await expect.poll(()=>page.evaluate(async()=>(await window.electron.getPresentation()).startupMoves)).toBe('0');
   await capture(page,'native-loading-'+name);
-  protocol=1;await page.evaluate(()=>window.electron.retryStartup());await page.waitForURL(/\/ui\//);
+  const checkCaptionInset=process.platform==='win32'&&name==='en-light-1';
+  if(checkCaptionInset)entryGate=new Promise(resolve=>{releaseEntry=resolve;});
+  protocol=1;await page.evaluate(()=>window.electron.retryStartup());await page.waitForURL(/\/ui\//,{waitUntil:'commit'});
   await expect(page.locator('#workspace-startup')).toBeVisible();
+  if(checkCaptionInset){
+   // Hold the entry module: the entrance really paints before DOMContentLoaded
+   // creates the caption controls. Its inset must already match the final inset.
+   const track=page.locator('.startup-progress');
+   await expect(page.locator('#offgrid-native-chrome')).toHaveCount(0);
+   const firstTrack=await track.boundingBox();
+   assert.equal(await page.locator('#workspace-startup').evaluate(el=>el.getBoundingClientRect().top),32);
+   releaseEntry();entryGate=undefined;
+   await expect(page.locator('#offgrid-native-chrome')).toBeAttached();
+   assert.deepEqual(await track.boundingBox(),firstTrack);
+  }
   // Zoom is a test stress condition, reapplied after the navigation creates a
   // new document; it is not a claim that an arbitrary DevTools zoom persists.
   await expect(page.locator('#root .boot-screen')).toBeAttached();
@@ -117,4 +131,4 @@ try{
  assert.deepEqual(writes,[]);
  writeFileSync(join(evidence,'result.json'),JSON.stringify({status:'passed',binary,uiBuild,checks,serviceWrites:0,personalData:false,nativeBusyPresentation:'synthetic host event; real packaged assets',handoff:'real host retry and renderer readiness'},null,2));
  console.log(JSON.stringify({status:'passed',evidence,checks:checks.length}));
-}finally{releaseProbe?.();releaseAccess?.();clearTimeout(deadline);await app?.close();server.closeAllConnections();await new Promise(r=>server.close(r));}
+}finally{releaseProbe?.();releaseAccess?.();releaseEntry?.();clearTimeout(deadline);await app?.close();server.closeAllConnections();await new Promise(r=>server.close(r));}

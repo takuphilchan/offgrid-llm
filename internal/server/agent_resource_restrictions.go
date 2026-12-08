@@ -25,6 +25,9 @@ func inheritConversationRestrictions(previous agents.ResourceRestrictions, reque
 		if requested.Computer != nil {
 			result.Computer = requested.Computer
 		}
+		if requested.ComputerScope != "" || requested.ComputerApprovalMode != "" {
+			result.ComputerScope, result.ComputerApprovalMode = requested.ComputerScope, requested.ComputerApprovalMode
+		}
 		if requested.Execution != nil {
 			result.Execution = requested.Execution
 		}
@@ -101,6 +104,9 @@ func restrictedProfileView(profile *agents.AgentProfile, restrictions *agentReso
 	if restrictions == nil {
 		return &view, true
 	}
+	if !agents.ValidConversationComputerPreference(*restrictions) {
+		return nil, false
+	}
 	if restrictions.Tools != nil {
 		allowed := map[agents.ProfileToolReference]bool{}
 		for _, ref := range profile.Settings.Tools {
@@ -165,6 +171,14 @@ func restrictProfileConfig(w http.ResponseWriter, restrictions *agentResourceRes
 		if config.RestrictComputer && (config.RequestedComputerScope != "" || len(config.NativeExpectations) > 0) {
 			return deny()
 		}
+	}
+	if restrictions.ComputerScope != "" && config.Profile != nil && config.Profile.Settings.Computer && !config.RestrictComputer {
+		if !agents.ValidConversationComputerPreference(*restrictions) ||
+			(config.RequestedComputerScope != "" && config.RequestedComputerScope != restrictions.ComputerScope) ||
+			(config.RequestedComputerApprovalMode != "" && config.RequestedComputerApprovalMode != restrictions.ComputerApprovalMode) {
+			return deny()
+		}
+		config.RequestedComputerScope, config.RequestedComputerApprovalMode = restrictions.ComputerScope, restrictions.ComputerApprovalMode
 	}
 	if restrictions.Tools != nil {
 		allowed := map[string]capabilities.Descriptor{}

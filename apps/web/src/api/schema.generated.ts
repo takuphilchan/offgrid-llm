@@ -3821,6 +3821,8 @@ export interface components {
             attachments?: components["schemas"]["SessionAttachmentReference"][];
             images?: components["schemas"]["SessionImage"][];
             job_id?: string;
+            /** @description Name from the agent profile revision that produced this assistant reply. */
+            readonly agent_name?: string;
             turn_id?: string;
             knowledge_sources?: components["schemas"]["KnowledgePassage"][];
             /** @description Retained source dependencies checked against current access; not an access grant. */
@@ -4226,6 +4228,8 @@ export interface components {
             instruction_version: number;
             /** @description Required only for new_work. A proposed acceptance condition; the objective remains the exact accepted user input. */
             expected_result?: string;
+            /** @description Optional application to request access to first for new_work. A routing hint grants no device access. */
+            application?: string;
         };
         ConversationDecisionIssue: {
             code: string;
@@ -4503,6 +4507,16 @@ export interface components {
             tools?: components["schemas"]["AgentToolReference"][];
             knowledge?: string[];
             computer?: boolean;
+            /**
+             * @description Proposed native scope paired with computer_approval_mode. Never grants host access.
+             * @enum {string}
+             */
+            computer_scope?: "desktop" | "selected_window";
+            /**
+             * @description Approval ceiling paired with computer_scope. The local host must independently confirm the session.
+             * @enum {string}
+             */
+            computer_approval_mode?: "ask_every_time" | "scoped_changes" | "full_task";
             /** @description May only narrow profile and host ceilings. All false disables host tools; never creates access. */
             execution?: components["schemas"]["ExecutionPermissions"];
         };
@@ -5636,7 +5650,7 @@ export interface components {
             readiness?: components["schemas"]["NativeApplicationReadiness"];
         };
         /** @enum {string} */
-        NativeApplicationReadiness: "ready" | "starting" | "surface_unavailable" | "unsupported_identity" | "observation_unavailable";
+        NativeApplicationReadiness: "ready" | "starting" | "surface_unavailable" | "surface_ambiguous" | "unsupported_identity" | "observation_unavailable";
         AgentProgress: {
             /** @enum {string} */
             phase: "queued" | "loading" | "processing" | "generating" | "preparing_tool" | "tool" | "approval";
@@ -9266,10 +9280,10 @@ export interface operations {
                     execution_request_version?: 1;
                     restrictions?: components["schemas"]["AgentResourceRestrictions"];
                     /**
-                     * @description Optional on-demand desktop availability
+                     * @description Optional on-demand native scope. Requires an explicit approval policy and host consent.
                      * @enum {string}
                      */
-                    computer_scope?: "desktop";
+                    computer_scope?: "desktop" | "selected_window";
                     /**
                      * @description Proposed action policy only; existing host consent remains required.
                      * @enum {string}
@@ -12572,6 +12586,8 @@ export interface operations {
                 "application/json": {
                     /** @enum {integer} */
                     protocol_version?: 1 | 3;
+                    /** @description Request session-lifetime eligibility for a pending Windows full-task desktop grant. Activation requires the companion's local confirmation. */
+                    session_bound?: boolean;
                     run_id?: string;
                     input_id?: string;
                     previous_session?: string;
@@ -12590,6 +12606,8 @@ export interface operations {
                     "application/json": {
                         code: string;
                         expires_seconds: number;
+                        /** @description The requested Full desktop session lifetime may be activated by the locally consenting companion. */
+                        session_bound_eligible?: boolean;
                         protocol_version: number;
                     };
                 };
@@ -12630,7 +12648,10 @@ export interface operations {
                             };
                             /** Format: date-time */
                             expires_at: string;
+                            /** @description Remaining action allowance; -1 for an active session-bound desktop. */
                             remaining_actions: number;
+                            /** @description Local Full desktop authorization follows the live session. expires_at is the zero timestamp for this mode. */
+                            session_bound?: boolean;
                             /** @enum {string} */
                             state?: "ready" | "awaiting_consent" | "in_use" | "finished" | "exhausted";
                             run_id?: string;

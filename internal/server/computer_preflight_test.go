@@ -121,19 +121,19 @@ func TestComputerModelCheckAdmissionDoesNotConsumeProbeBudget(t *testing.T) {
 	}
 	defer release()
 	engine := &probeEngine{mode: "good"}
-	s := &Server{config: &config.Config{MaxContextSize: 8192, ModelLoadTimeout: 2}, engine: engine, inferenceLifecycle: gate}
+	s := &Server{config: &config.Config{MaxContextSize: 32768, ModelLoadTimeout: 2}, engine: engine, inferenceLifecycle: gate}
 	// The model's existing request lasts longer than the entire probe budget.
 	// Waiting must neither interrupt it nor expire a probe that has not started.
 	go func() { time.Sleep(200 * time.Millisecond); release() }()
-	result := s.checkComputerModelDriverWithBudget(context.Background(), "model", "browser", 100*time.Millisecond)
+	result := s.checkComputerModelDriverWithBudget(context.Background(), "model", "browser", 8192, 100*time.Millisecond)
 	if !result.Passed || engine.requests != 2 {
 		t.Fatalf("cold/queued admission stole probe budget: %+v calls=%d", result, engine.requests)
 	}
 	if result.Timings == nil || result.Timings.AdmissionMS < 100 || result.Timings.ProbeMS >= 100 {
 		t.Fatalf("admission/probe timing not separated: %+v", result.Timings)
 	}
-	if gate.Status().Active != 0 {
-		t.Fatal("probe leaked inference lease")
+	if status := gate.Status(); status.Active != 0 || status.ContextWindow != 8192 {
+		t.Fatal("probe changed the task allocation or leaked its lease", status)
 	}
 }
 
@@ -157,7 +157,7 @@ func TestComputerModelCheckReportsProbeDeadlineAndCancellation(t *testing.T) {
 			} else {
 				release()
 			}
-			result := s.checkComputerModelDriverWithBudget(ctx, "model", "browser", 20*time.Millisecond)
+			result := s.checkComputerModelDriverWithBudget(ctx, "model", "browser", 8192, 20*time.Millisecond)
 			if result.Passed || !result.Retryable || result.Code != want {
 				t.Fatalf("wrong phase failure: %+v", result)
 			}

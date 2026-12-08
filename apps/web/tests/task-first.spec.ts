@@ -325,6 +325,34 @@ test('completed subtasks do not hide paused instruction updates; active delegati
   await expect(page.getByRole('textbox',{name:'Update instruction'})).toHaveCount(0);
 });
 
+test('retry after launching an editor refreshes windows without another launch', async ({page}) => {
+  const f = await fixture(page, {desktop:true});
+  await page.goto(`/ui/#/agents/task/${id}`);
+  await page.evaluate(() => {
+    const host = window.electron!;
+    const calls = {launch:0, discover:0};
+    (window as any).pickerCalls = calls;
+    host.listComputerApplications = async () => ({state:'selecting', targets:[{id:'launcher',title:'Text Editor',driver:'linux-atspi'}]});
+    host.launchComputerApplication = async () => {
+      calls.launch++;
+      return {id:'launcher', title:'Text Editor', driver:'linux-atspi'};
+    };
+    host.discoverComputerApps = async () => {
+      if (++calls.discover === 1) throw Error('computer_window_unavailable');
+      return {state:'selecting', targets:[{id:'fresh',title:'Workshop — Text Editor',driver:'linux-atspi'}]};
+    };
+  });
+  const panel = page.locator('.task-access');
+  await panel.getByRole('button',{name:'Open an application',exact:true}).click();
+  await panel.locator('select').filter({has:page.getByRole('option',{name:'Text Editor',exact:true})}).selectOption('launcher');
+  await panel.getByRole('button',{name:'Launch selected application',exact:true}).click();
+  await expect(panel.getByRole('alert')).toBeVisible();
+  await panel.getByRole('button',{name:'Choose an application',exact:true}).click();
+  await expect(panel.getByRole('option',{name:'Workshop — Text Editor'})).toHaveCount(1);
+  expect(await page.evaluate(() => (window as any).pickerCalls)).toEqual({launch:1, discover:2});
+  expect(f.inputCount()).toBe(0);
+});
+
 test('access-panel Stop cannot stop another task when only the launch picker is open', async ({page}) => {
   const f=await fixture(page,{desktop:true});
   await page.goto(`/ui/#/agents/task/${id}`);

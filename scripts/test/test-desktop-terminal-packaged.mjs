@@ -5,7 +5,7 @@ import {createServer} from 'node:http';
 import {realpathSync} from 'node:fs';
 import {mkdtemp, mkdir, readFile, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
-import {join, resolve, sep, extname} from 'node:path';
+import {dirname, join, resolve, sep, extname} from 'node:path';
 import {createRequire} from 'node:module';
 import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
@@ -16,13 +16,15 @@ const {_electron: electron} = require('playwright');
 const {expect} = require('@playwright/test');
 assert.ok(process.argv[2], 'Pass the packaged desktop executable');
 const binary = resolve(process.argv[2]);
-const ui = join(root, 'apps/web/dist');
+const ui = join(dirname(binary), 'resources', 'ui');
 const version = JSON.parse(await readFile(join(root, 'apps/desktop/package.json'), 'utf8')).version;
 require(join(root,'apps/desktop/presentation-pack.cjs')).verifyExecutable(binary,version);
 const uiBuild = createHash('sha256').update((await readFile(join(ui, 'index.html'), 'utf8')).replace(/\r\n/g, '\n')).digest('hex');
 // Windows runner TEMP may use an 8.3 alias; PowerShell expands it on entry.
 // Compare the same canonical directory identity after Agent exits.
 const evidence = realpathSync.native(await mkdtemp(join(tmpdir(), 'offgrid-desktop-terminal-')));
+const osConfig=join(evidence,'config');
+await mkdir(osConfig);
 await writeFile(join(evidence, 'desktop-presentation.json'), JSON.stringify({locale:'en',theme:'dark'}));
 const savedSessions=new Map();let submittedTurns=0;
 const server = createServer(async (request, response) => {
@@ -67,7 +69,7 @@ const server = createServer(async (request, response) => {
   } catch { response.statusCode = 500; response.end('{}'); }
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-const env = {...process.env,OFFGRID_DESKTOP_HOME:evidence,OFFGRID_PORT:String(server.address().port),APPDATA:join(evidence,'config'),XDG_CONFIG_HOME:join(evidence,'config')};
+const env = {...process.env,OFFGRID_DESKTOP_HOME:evidence,OFFGRID_PORT:String(server.address().port),APPDATA:osConfig,XDG_CONFIG_HOME:osConfig};
 // Capture the normal styled terminal, even when the test runner disables color
 // for its own logs. Plain/no-color behavior has separate CLI contract tests.
 env.NO_COLOR='';env.FORCE_COLOR='1';
@@ -98,6 +100,8 @@ async function capture(page,file) {
 async function launch() {
   console.log('Launching isolated packaged terminal check');
   app = await electron.launch({executablePath:binary,env,timeout:30000});
+  const profilePaths=await app.evaluate(({app})=>[app.getPath('userData'),app.getPath('sessionData')]);
+  assert.deepEqual(profilePaths.map(value=>realpathSync.native(value)),[join(evidence,'electron'),join(evidence,'electron')]);
   app.context().setDefaultTimeout(15000);
   app.context().setDefaultNavigationTimeout(15000);
   const page = await app.firstWindow();
@@ -138,15 +142,8 @@ try {
  }
  assert.equal(await page.evaluate(()=>typeof window.terminalDesktop),'undefined');
  await app.evaluate(({dialog},folder)=>{dialog.showOpenDialog=async()=>({canceled:false,filePaths:[folder]});dialog.showMessageBox=async()=>({response:1});},evidence);
- console.log('Opening dock');
- // Localized menus use explicit labels instead of Electron's viewmenu role.
- // Select the same native terminal action by its stable keyboard accelerator.
- await app.evaluate(({Menu})=>{
-   const actions=Menu.getApplicationMenu().items.flatMap(item=>item.submenu?.items??[])
-     .filter(item=>item.accelerator==='CommandOrControl+`');
-   if(actions.length!==1)throw Error('Expected one native terminal menu action');
-   actions[0].click();
- });
+ console.log('Opening Terminal from Chat');
+ await page.getByRole('button',{name:'Open terminal',exact:true}).click();
  await expect.poll(()=>app.context().pages().some(x=>x.url().endsWith('/terminal.html'))).toBe(true);
  const terminal=app.context().pages().find(x=>x.url().endsWith('/terminal.html'));
  terminal.setDefaultTimeout(15000);
@@ -273,7 +270,15 @@ try {
  await input.pressSequentially("[Console]::Write(([char]27)+']52;c;dW50cnVzdGVk'+([char]7)); [Console]::WriteLine(('ESCAPE_'+'DONE'))");await input.press('Enter');
  await expect(terminal.locator('.pane:not([hidden]) .xterm-accessibility-tree')).toContainText('ESCAPE_DONE');
  assert.deepEqual(await app.evaluate(()=>global.__terminalCopy),['SECOND_TAB','SECOND_TAB']);
- const currentPrompt=()=>terminal.evaluate(()=>{const b=tabs.get(current).term.buffer.active;return b.getLine(b.baseY+b.cursorY)?.translateToString().trim();});
+ const currentPrompt=()=>terminal.evaluate(()=>{
+   const buffer=tabs.get(current).term.buffer.active;
+   const last=buffer.baseY+buffer.cursorY;
+   let first=last;
+   while(first>0&&buffer.getLine(first)?.isWrapped)first--;
+   let prompt='';
+   for(let index=first;index<=last;index++)prompt+=buffer.getLine(index)?.translateToString(index===last)||'';
+   return prompt.trim();
+ });
  await expect.poll(currentPrompt).toMatch(/^PS .*>$/);
  // Copy while a command is busy must not cancel it. No selection must retain
  // the normal interrupt path. All commands run in the disposable fixture folder.
@@ -310,10 +315,10 @@ try {
  await input.pressSequentially("[Console]::WriteLine(('INTERRUPT_'+'RUNNING')); Start-Sleep -Seconds 30");await input.press('Enter');
  await expect(terminal.locator('.pane:not([hidden]) .xterm-accessibility-tree')).toContainText('INTERRUPT_RUNNING');
  await input.press('Control+C');
- await expect.poll(()=>terminal.evaluate(()=>{const b=tabs.get(current).term.buffer.active;return b.getLine(b.baseY+b.cursorY)?.translateToString().trim();}),{timeout:5000}).toMatch(/^PS .*>$/);
+ await expect.poll(currentPrompt,{timeout:5000}).toMatch(/^PS .*>$/);
  await input.pressSequentially("[Console]::WriteLine(('INTERRUPT_'+'RETURNED'))");await input.press('Enter');
  await expect(terminal.locator('.pane:not([hidden]) .xterm-accessibility-tree')).toContainText('INTERRUPT_RETURNED',{timeout:5000});
- await expect.poll(()=>terminal.evaluate(()=>{const b=tabs.get(current).term.buffer.active;return b.getLine(b.baseY+b.cursorY)?.translateToString().trim();})).toMatch(/^PS .*>$/);
+ await expect.poll(currentPrompt).toMatch(/^PS .*>$/);
  // Exercise the actual accelerator through the owned clipboard bridge. Pasting
  // inserts a command and must not submit until Enter is pressed.
  await input.press('Control+V');
@@ -323,14 +328,14 @@ try {
  await expect(terminal.locator('.pane:not([hidden]) .xterm-accessibility-tree')).toContainText('PASTE_caf\u00e9_\u65e5\u672c\u8a9e');
  // Output can precede PowerShell's next input prompt. Do not send the following
  // command while the previous pasted command is still finishing.
- await expect.poll(()=>terminal.evaluate(()=>{const b=tabs.get(current).term.buffer.active;return b.getLine(b.baseY+b.cursorY)?.translateToString().trim();})).toMatch(/^PS .*>$/);
+ await expect.poll(currentPrompt).toMatch(/^PS .*>$/);
  // Exercise a prompt+draft exactly one row wide. ConPTY can move the cursor
  // onto an empty next row; that is valid wrapping, not missing input.
  const draftCommand="[Console]::WriteLine(('TAB_'+'DRAFT'))";
  const promptPadding=await terminal.evaluate(length=>tabs.get(current).term.cols-length-5,draftCommand.length);
  assert.ok(promptPadding>0);
  await input.pressSequentially(`function prompt { 'PS '+('x'*${promptPadding})+'> ' }`);await input.press('Enter');
- await expect.poll(()=>terminal.evaluate(()=>{const b=tabs.get(current).term.buffer.active;return b.getLine(b.baseY+b.cursorY)?.translateToString().trim();})).toBe('PS '+'x'.repeat(promptPadding)+'>');
+ await expect.poll(currentPrompt).toBe('PS '+'x'.repeat(promptPadding)+'>');
  await expect(terminal.locator('#chat')).toHaveAccessibleName('Back to workspace');
  await terminal.locator('#chat').click();
  await page.getByRole('button',{name:'Open terminal',exact:true}).click();
@@ -339,7 +344,7 @@ try {
  // event to re-enable input and restore focus before sending a single command.
  await expect.poll(()=>terminal.evaluate(()=>visible&&!tabs.get(current).term.options.disableStdin)).toBe(true);
  await expect(input).toBeFocused();
- await expect.poll(()=>terminal.evaluate(()=>{const b=tabs.get(current).term.buffer.active;return b.getLine(b.baseY+b.cursorY)?.translateToString().trim();})).toMatch(/^PS .*>$/);
+ await expect.poll(currentPrompt).toMatch(/^PS .*>$/);
  await input.pressSequentially(draftCommand);
  const draftSnapshot=()=>terminal.evaluate(()=>{const b=tabs.get(current).term.buffer.active;return {x:b.cursorX,y:b.cursorY,baseY:b.baseY,lines:Array.from({length:3},(_,i)=>b.getLine(b.baseY+b.cursorY-2+i)?.translateToString(true)||'')};});
  await expect.poll(async()=> (await draftSnapshot()).lines.join('')).toContain('PS '+'x'.repeat(promptPadding)+'> '+draftCommand);
@@ -380,7 +385,12 @@ try {
  await expect(terminal.locator('#chat')).toHaveAccessibleName('Back to workspace');
  await terminal.locator('#chat').click();
  await expect(page.locator('main.workspace')).not.toHaveAttribute('inert');
- await page.getByRole('button',{name:'Open terminal',exact:true}).click();
+ await app.evaluate(({Menu})=>{
+   const actions=Menu.getApplicationMenu().items.flatMap(item=>item.submenu?.items??[])
+     .filter(item=>item.accelerator==='CommandOrControl+`');
+   if(actions.length!==1)throw Error('Expected one native terminal menu action');
+   actions[0].click();
+ });
  await expect(input).toBeFocused();
  await input.press('ArrowRight');await input.press('Enter');
  await expect(terminal.locator('.pane:not([hidden]) .xterm-accessibility-tree')).toContainText('RETURN_EXACT');
@@ -394,7 +404,7 @@ try {
  const menuPadding=await terminal.evaluate(length=>tabs.get(current).term.cols-length-3,menuDraft.length);
  assert.ok(menuPadding>0);
  await input.pressSequentially(`function prompt { 'PS '+('x'*${menuPadding})+'> ' }`);await input.press('Enter');
- await expect.poll(()=>terminal.evaluate(()=>{const b=tabs.get(current).term.buffer.active;return b.getLine(b.baseY+b.cursorY)?.translateToString().trim();})).toBe('PS '+'x'.repeat(menuPadding)+'>');
+ await expect.poll(currentPrompt).toBe('PS '+'x'.repeat(menuPadding)+'>');
  await input.pressSequentially(menuDraft);await input.press('ArrowLeft');
  await expect.poll(async()=> (await draftSnapshot()).lines.join('')).toContain('PS '+'x'.repeat(menuPadding)+'> '+menuDraft);
  const cursorBeforeMenu=await draftSnapshot();
@@ -488,7 +498,7 @@ try {
  await capture(terminal,join(evidence,'agent-profile-continuity.png'));
  await input.pressSequentially('/exit');await input.press('Enter');
  await expect(terminal.locator('.pane:not([hidden]) .xterm-accessibility-tree')).toContainText('Conversation saved');
- await expect.poll(()=>terminal.evaluate(()=>{const b=tabs.get(current).term.buffer.active;return b.getLine(b.baseY+b.cursorY)?.translateToString().trim();})).toMatch(/^PS .*>$/);
+ await expect.poll(currentPrompt).toMatch(/^PS .*>$/);
  await input.pressSequentially("[Console]::WriteLine(('AFTER_'+'AGENT:'+(Get-Location).Path))");await input.press('Enter');
  await expect(terminal.locator('.pane:not([hidden]) .xterm-accessibility-tree')).toContainText('AFTER_AGENT:'+evidence);
  await expect(terminal.locator('.pane:not([hidden]) .xterm-accessibility-tree')).not.toContainText('[Process exited:');
@@ -514,6 +524,7 @@ try {
  assert.equal(execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',`if(Get-Process -Id ${quitPID} -ErrorAction SilentlyContinue){'alive'}else{'gone'}`],{encoding:'utf8',windowsHide:true}).trim(),'gone');
  console.log(JSON.stringify({passed:true,evidence,reloadChild:true,search:true,copy:true,paste:true,agentPaste:true,oscClipboardBlocked:true,cliInteractive:true,agentClear:true,agentDraft:true,cursorPreserved:true,mainWorkspace:true,zoom200:true,tabs:true,unicode:true,hiddenRetained:true,closeChild:true,quitChild:true,serviceIdentity:true}));
 }catch(error){
+ console.error('Packaged terminal assertion failed:',error);
  const terminal=app?.context().pages().find(page=>page.url().endsWith('/terminal.html'));
  if(terminal)await capture(terminal,join(evidence,'terminal-at-failure.png')).catch(()=>{});
  throw error;

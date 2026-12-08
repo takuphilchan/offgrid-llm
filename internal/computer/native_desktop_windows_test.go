@@ -4,6 +4,7 @@ package computer
 
 import (
 	"context"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -11,6 +12,49 @@ import (
 	"testing"
 	"time"
 )
+
+func TestWindowsFocusReadsOutcomeWithoutRequestingTwice(t *testing.T) {
+	const target, other uintptr = 10, 20
+	for _, tc := range []struct {
+		name     string
+		readings []uintptr
+		failRead int
+		accepted bool
+		calls    int
+		want     error
+	}{
+		{"already foreground", []uintptr{target}, -1, false, 0, nil},
+		{"stale before request", []uintptr{other}, 0, false, 0, ErrControlScope},
+		{"foreground refused", []uintptr{other, other}, -1, false, 1, errForegroundRefused},
+		{"user focused it during the request", []uintptr{other, target}, -1, false, 1, nil},
+		{"accepted foreground arrives asynchronously", []uintptr{other, 0, target}, -1, true, 1, nil},
+		{"accepted but a different window is foreground", []uintptr{other}, -1, true, 1, ErrUncertain},
+		{"target disappeared after refusal", []uintptr{other}, 1, false, 1, ErrUncertain},
+		{"accepted but target identity lost", []uintptr{other}, 1, true, 1, ErrUncertain},
+		{"no foreground read back after refusal", []uintptr{0}, -1, false, 1, ErrUncertain},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			reads, requests := 0, 0
+			err := focusWindowsSurface(target, func() (uintptr, error) {
+				index := reads
+				reads++
+				if index == tc.failRead {
+					return 0, ErrControlScope
+				}
+				return tc.readings[min(index, len(tc.readings)-1)], nil
+			}, func(window uintptr) bool {
+				if window != target {
+					t.Fatalf("attempted to focus another window: %d", window)
+				}
+				requests++
+				return tc.accepted
+			})
+			if !errors.Is(err, tc.want) || requests != tc.calls {
+				t.Fatalf("focus requests=%d, err=%v; want %d and %v", requests, err, tc.calls, tc.want)
+			}
+		})
+	}
+}
 
 func TestNativeWindowsDesktopOwnedApplicationLaunch(t *testing.T) {
 	if os.Getenv("OFFGRID_TEST_NATIVE_WINDOWS") != "1" {

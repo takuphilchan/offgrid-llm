@@ -24,6 +24,44 @@ func latestApplicationQuery(task *agents.Task, name string) string {
 	return string(data)
 }
 
+func TestCatalogSuggestsOnlyReadOnlyLookupForMentionedName(t *testing.T) {
+	catalog := []computer.NativeApplication{{Name: "Notes"}, {Name: "Notes++"}, {Name: "Carnet", Aliases: []string{"Cahier"}}}
+	for _, tc := range []struct{ text, want string }{
+		{"Please start Notes++ and make a list.", "Notes++"},
+		{"Ouvre Cahier.", "Cahier"},
+		{"Launch an editor.", ""},
+		{"Compare Notes and Carnet.", ""},
+		{"Type footnotes.", ""},
+	} {
+		task := &agents.Task{Prompt: tc.text}
+		suggested := mentionedApplicationQuery(task, catalog, 17)
+		if tc.want == "" {
+			if suggested != nil {
+				t.Fatalf("unexpected lookup for %q: %+v", tc.text, suggested)
+			}
+		} else if suggested == nil || suggested.Query != tc.want || suggested.CatalogStep != 17 {
+			t.Fatalf("%q: got %+v", tc.text, suggested)
+		}
+		if _, err := resolvedApplicationLookup(task); err == nil || len(task.Steps) != 0 {
+			t.Fatal("planning hint became launch evidence")
+		}
+	}
+}
+
+func TestStandaloneLaunchUsesTheWholeRequestAndRegisteredName(t *testing.T) {
+	app := computer.NativeApplication{Name: "Workshop Notes++", Aliases: []string{"Notes++"}}
+	for _, request := range []string{"Open Workshop Notes++", "Please open Notes++.", "Could you please start up Notes++ for me?", "Launch “Notes++”!", "bring up Notes++, please"} {
+		if !requestedLaunchOnly(request, app) {
+			t.Errorf("missed standalone request %q", request)
+		}
+	}
+	for _, request := range []string{"open Notes++ and write a list", "open Notes++\nSave it", "show me how to open Notes++", "open Notes++ and Chrome", "don't open Notes++", "is Notes++ open?", "open Notes", "open the document in Notes++"} {
+		if requestedLaunchOnly(request, app) {
+			t.Errorf("incorrectly completed %q at readiness", request)
+		}
+	}
+}
+
 func appendApplicationLookup(t *testing.T, task *agents.Task, name string, catalog int) {
 	t.Helper()
 	args, _ := json.Marshal(applicationQuery{Query: name, CatalogStep: catalog})
@@ -32,6 +70,46 @@ func appendApplicationLookup(t *testing.T, task *agents.Task, name string, catal
 		t.Fatal(err)
 	}
 	task.Steps = append(task.Steps, agents.Step{ID: len(task.Steps) + 1, Type: "action", ToolName: applicationSearchTool, ToolArgs: string(args), ToolResult: result})
+}
+
+func TestFollowUpAppReadsUseOnlyCurrentCatalogAndDispatchedTarget(t *testing.T) {
+	adapter := &browserRunTools{}
+	task := &agents.Task{
+		Prompt: "Open Notes",
+		Config: agents.AgentConfig{ComputerScope: "desktop", ComputerSession: "session"},
+		Steps:  []agents.Step{{ID: 1, Type: "action", ToolName: "computer_applications", ToolResult: `{"applications":[{"id":"notes","name":"Notes"},{"id":"paint","name":"Paint"}]}`}},
+	}
+	name, args := adapter.NativeVerificationRead(task)
+	if name != applicationSearchTool || args != `{"query":"Notes","catalog_step":1}` {
+		t.Fatal(name, args)
+	}
+	task.Prompt = "Compare Notes and Paint"
+	if name, _ := adapter.NativeVerificationRead(task); name != "" {
+		t.Fatal("selected one of multiple explicitly named applications", name)
+	}
+	task.Prompt = "Open Notes"
+	appendApplicationLookup(t, task, "Notes", 1)
+	task.Prompt = "Which installed app is named Notes? Leave it closed."
+	if name, _ := adapter.NativeVerificationRead(task); name != "" {
+		t.Fatal("derived an action from catalog evidence", name)
+	}
+	task.Prompt = "Open Notes"
+	task.Steps = append(task.Steps, agents.Step{ID: 3, Type: "action", ToolName: "computer_open_application", ToolArgs: `{"application_id":"notes"}`})
+	if name, args = adapter.NativeVerificationRead(task); name != "computer_verify_application" || args != `{"application_id":"notes"}` {
+		t.Fatal(name, args)
+	}
+	task.Steps[2].ToolArgs = `{"application_id":"paint"}`
+	if name, _ := adapter.NativeVerificationRead(task); name != "" {
+		t.Fatal("verified a different application's launch", name)
+	}
+	task.Steps[2].ToolArgs, task.Steps[2].Type = `{"application_id":"notes"}`, "rejected"
+	if name, _ := adapter.NativeVerificationRead(task); name != "" {
+		t.Fatal("verified a rejected proposal", name)
+	}
+	task.Config.ComputerStepOffset = len(task.Steps)
+	if name, _ := adapter.NativeVerificationRead(task); name != "" {
+		t.Fatal("reused prior grant", name)
+	}
 }
 
 func TestApplicationLookupBindsLaunchAndRejectsSubstitution(t *testing.T) {

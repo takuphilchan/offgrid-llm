@@ -32,6 +32,37 @@ func TestDesktopBindingSeparatesMissingSelectionFromAuthorityFailure(t *testing.
 	}
 }
 
+func TestPolicyReviewDoesNotLoadTheDesktopApplicationCatalog(t *testing.T) {
+	consent, _ := desktopConsentFixture()
+	driver := &desktopFixtureAdapter{identity: consent.Binding.Target}
+	calls := 0
+	discover := func() ([]installedApplication, error) {
+		calls++
+		time.Sleep(30 * time.Millisecond) // controlled OS enumeration cost; actual registrations are never read
+		return nil, nil
+	}
+	start := time.Now()
+	_, _ = discover()
+	eagerCost := time.Since(start)
+	calls = 0
+	start = time.Now()
+	c, err := newDesktopController(driver, discover)
+	if err != nil || c.Check() != nil || c.Identity() != driver.identity || calls != 0 {
+		t.Fatal("policy/identity path touched the catalog", calls, err)
+	}
+	reviewCost := time.Since(start)
+	if _, err := c.Surfaces(); err != nil || calls != 1 {
+		t.Fatal("surface-first caller did not initialize the catalog", calls, err)
+	}
+	if _, err := c.Surfaces(); err != nil || calls != 1 {
+		t.Fatal("surface reads repeated initial discovery", calls, err)
+	}
+	if _, err := c.Applications(); err != nil || calls != 2 {
+		t.Fatal("explicit discovery did not refresh the known catalog", calls, err)
+	}
+	t.Logf("controlled inventory cost %s; permission controller plus identity check %s, zero inventory reads", eagerCost, reviewCost)
+}
+
 type desktopFixtureAdapter struct {
 	NativeAdapter
 	identity TargetIdentity
@@ -39,6 +70,7 @@ type desktopFixtureAdapter struct {
 	paths    map[string]string
 	selected NativeTarget
 	focus    int
+	focusErr error
 }
 
 func (d *desktopFixtureAdapter) DesktopIdentity() (TargetIdentity, error) { return d.identity, nil }
@@ -55,7 +87,7 @@ func (d *desktopFixtureAdapter) Select(id string) (NativeTarget, error) {
 	}
 	return NativeTarget{}, ErrControlScope
 }
-func (d *desktopFixtureAdapter) FocusSelected() error { d.focus++; return nil }
+func (d *desktopFixtureAdapter) FocusSelected() error { d.focus++; return d.focusErr }
 func (d *desktopFixtureAdapter) Observe(context.Context) (NativeView, error) {
 	return NativeView{Observation: ControlObservation{ID: "view", Target: d.selected.Identity, Sequence: 1, CapturedAt: time.Now(), StateDigest: strings.Repeat("a", 64)}}, nil
 }
@@ -141,6 +173,36 @@ func TestDesktopControllerCatalogLaunchReadinessAndSwitch(t *testing.T) {
 		t.Fatal("OS session changed")
 	}
 }
+func TestDesktopFocusPreservesTheObservedOutcome(t *testing.T) {
+	for _, tc := range []struct {
+		driverErr, wantErr error
+		outcome            string
+	}{
+		{errForegroundRefused, ErrFocusDenied, "failed"},
+		{ErrControlScope, ErrControlScope, "failed"},
+		{ErrUncertain, ErrUncertain, "uncertain"},
+		{errors.New("unexpected provider error"), ErrUncertain, "uncertain"},
+	} {
+		c, driver := desktopControllerFixture(t)
+		driver.focusErr = tc.driverErr
+		surfaces, err := c.Surfaces()
+		if err != nil {
+			t.Fatal(err)
+		}
+		action, err := c.Prepare(Operation{Kind: "focus_surface", Target: surfaces[0].Identity.ID})
+		if err != nil {
+			t.Fatal(err)
+		}
+		result, err := c.Dispatch(context.Background(), action)
+		if !errors.Is(err, tc.wantErr) || result.Outcome != tc.outcome || result.Uncertain != (tc.outcome == "uncertain") {
+			t.Fatalf("focus with %v produced %+v, %v", tc.driverErr, result, err)
+		}
+		if _, err := c.Dispatch(context.Background(), action); err == nil || driver.focus != 1 || c.selectedApp != "" {
+			t.Fatal("failed focus selected a target or allowed replay")
+		}
+	}
+}
+
 func TestDesktopControllerRejectsReplacementAndCancelledLaunch(t *testing.T) {
 	c, d := desktopControllerFixture(t)
 	launches := 0

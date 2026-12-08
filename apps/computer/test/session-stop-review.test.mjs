@@ -5,9 +5,13 @@ import {BrowserWorkspace} from '../browser-workspace.mjs';
 import {CompanionSession} from '../session.mjs';
 import {ManagedBrowserController} from '../managed-controller.mjs';
 
-test('failed retained-browser close keeps ownership until explicit Stop retry confirms termination',async()=>{
+test('failed retained-browser close keeps ownership until explicit Stop retry confirms termination',async t=>{
  const server=createServer((_request,response)=>response.end('<p>Isolated close confirmation fixture</p>'));
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ t.after(async()=>{
+  server.closeAllConnections();
+  await new Promise(resolve=>server.close(resolve));
+ });
  const driver=await BrowserWorkspace.open(`http://127.0.0.1:${server.address().port}`,{headless:true,testLoopback:true});
  const close=driver.close.bind(driver),messages=[],exits=[];
  try{
@@ -29,5 +33,5 @@ test('failed retained-browser close keeps ownership until explicit Stop retry co
   assert.deepEqual(exits,[0]);
   assert.equal(messages.at(-1).state,'stopped');
   await controller.command({type:'stop'});assert.deepEqual(exits,[0]);
- }finally{await close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
+ }finally{await close();}
 });

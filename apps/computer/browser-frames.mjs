@@ -89,7 +89,11 @@ export class BrowserFrames {
       // URL matching here only checks scope conservatively: every browser frame
       // with that URL must have an allowed origin. It never selects the target.
       // Ambiguous approved/opaque duplicates are unavailable, not guessed.
-      const candidates=origins.filter(candidate=>candidate.url===current.url());
+      // CDP reports the fragment separately from Frame.url. Anchors identify
+      // a location within the document and cannot distinguish an opaque
+      // duplicate from an approved frame. Keep the entire query string.
+      const documentURL=current.url().split('#',1)[0];
+      const candidates=origins.filter(candidate=>candidate.url.split('#',1)[0]===documentURL);
       if(!candidates.length||candidates.some(candidate=>!this.driver.allows(candidate.actualOrigin)))return false;
     }
     return true;

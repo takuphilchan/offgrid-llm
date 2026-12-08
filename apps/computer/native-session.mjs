@@ -3,7 +3,7 @@
 import {mkdir, chmod} from 'node:fs/promises';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
-import {localService} from './session.mjs';
+import {localService} from './local-service.mjs';
 import {DispatchJournal} from './journal.mjs';
 import {policyAllows, validActionClass, validApprovalMode} from './approval-policy.mjs';
 import featureContract from './native-features.cjs';
@@ -165,6 +165,9 @@ export class NativeSession {
             const reply={id:action.id,result:'',error:code};
             this.journal.complete(action.id,reply);
             await this.companion('reply',reply);
+            // Windows checked the selected window after declining to foreground
+            // it. The desktop session can still verify the application by readback.
+            if(action.kind==='computer_focus_window'&&code==='computer_focus_denied')continue;
             // These failures happen before input dispatch and do not invalidate
             // the selected target or transport. Keep the controller alive so one
             // bad model proposal is not misreported as a lost host connection.

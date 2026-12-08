@@ -63,7 +63,7 @@ func TestToolDecisionActivityOnlyOwnedPrefix(t *testing.T) {
 				if end > len(raw) {
 					end = len(raw)
 				}
-				if err := observeToolDecision(raw[:end], &notified, func() error { calls++; return nil }); err != nil {
+				if err := observeToolDecision(raw[:end], false, &notified, func() error { calls++; return nil }); err != nil {
 					t.Fatal(err)
 				}
 				if end == len(raw) {
@@ -81,7 +81,7 @@ func TestToolDecisionActivityOnlyOwnedPrefix(t *testing.T) {
 	}
 	notified := false
 	want := errors.New("presentation cancelled")
-	if err := observeToolDecision(`{"tool_call":{`, &notified, func() error { return want }); !errors.Is(err, want) {
+	if err := observeToolDecision(`{"tool_call":{`, false, &notified, func() error { return want }); !errors.Is(err, want) {
 		t.Fatal(err)
 	}
 }

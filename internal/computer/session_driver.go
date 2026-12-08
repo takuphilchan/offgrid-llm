@@ -25,7 +25,7 @@ func (h *BrowserHub) RevokeCompanion(token string) error {
 
 func desktopTool(name string) bool {
 	switch name {
-	case "computer_applications", "computer_open_application", "computer_windows", "computer_focus_window", "computer_verify_application":
+	case "computer_applications", "computer_open_application", "computer_windows", "computer_focus_window", "computer_verify_application", "computer_reopen_saved_document":
 		return true
 	}
 	return false
@@ -38,17 +38,29 @@ func desktopReadOnlyTool(name string) bool {
 // ActivateDesktop is companion-only, called after the native authority granted
 // consent. Enrollment alone never makes a session usable by the runner.
 func (h *BrowserHub) ActivateDesktop(token string) error {
+	return h.ActivateDesktopWithLifetime(token, false)
+}
+
+func (h *BrowserHub) ActivateDesktopWithLifetime(token string, sessionBound bool) error {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	s, err := h.tokenSession(token)
 	if err != nil {
 		return err
 	}
-	if s.Desktop == nil || s.Desktop.Validate() != nil {
+	if s.Desktop == nil || s.Desktop.Validate() != nil || (sessionBound && !s.SessionBoundEligible) {
 		return ErrControlScope
 	}
-	if !s.authorized {
-		s.authorized = true
+	if s.authorized {
+		if s.SessionBound != sessionBound {
+			return ErrControlScope
+		}
+		return nil // A replay never changes the authorization's lifetime.
+	}
+	s.authorized, s.SessionBound = true, sessionBound
+	if sessionBound {
+		s.ExpiresAt, s.Remaining = time.Time{}, -1
+	} else {
 		s.ExpiresAt = time.Now().Add(DesktopConsentDuration)
 	}
 	return nil

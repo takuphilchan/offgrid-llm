@@ -2,7 +2,6 @@ package server
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"time"
 
@@ -38,8 +37,8 @@ func (s *Server) projectConversationInputs(r *http.Request, conversation string,
 }
 
 func (s *Server) projectConversationInput(r *http.Request, input api.ConversationInboxEntry, session *sessions.Session) error {
-	if s.conversationQuestionSourceAllowed(s.controlScope(r), input.Question) {
-		session.Messages = append(session.Messages, sessions.Message{Role: "assistant", Content: input.Question.Content, Timestamp: input.AcceptedAt, TurnID: input.ID})
+	if source := s.conversationQuestionSource(s.controlScope(r), input.Question); source != nil {
+		session.Messages = append(session.Messages, sessions.Message{Role: "assistant", Content: input.Question.Content, Timestamp: input.AcceptedAt, TurnID: input.ID, AgentName: producingAgentName(source)})
 	}
 	message := sessions.Message{Role: "user", Content: input.Input.Content, Timestamp: input.AcceptedAt, TurnID: input.ID, JobID: input.RunID}
 	message.Images = input.Input.Images
@@ -68,7 +67,12 @@ func (s *Server) projectConversationInput(r *http.Request, input api.Conversatio
 		}
 		if !s.taskSourceAllowed(task) {
 			message.Content = "This reply is unavailable because source access changed."
+		} else if task.ConversationTurn.Decision != nil && (task.ConversationTurn.Decision.Kind == "new_work" || task.ConversationTurn.Decision.Kind == "correction") {
+			// A routing receipt still belongs to its foreground job. The
+			// linked worker supplies the user-facing answer when it finishes.
+			message.Content = ""
 		} else {
+			message.AgentName = producingAgentName(task)
 			turn.Output, turn.Error = task.Result, task.Error
 			if len(task.Config.AttachmentSelections) > 0 {
 				if err := json.Unmarshal(task.Config.AttachmentSelections, &message.AttachmentSelections); err != nil {
@@ -86,18 +90,15 @@ func (s *Server) projectConversationInput(r *http.Request, input api.Conversatio
 			updateProjectedTime(session, message.Timestamp)
 		}
 	}
-	// State receipts remain separate from generated prose. A pending reply must
-	// not conceal a later correction, withdrawal or failed attempt on reload.
+	// The inbox retains successful admissions, corrections and worker answers.
+	// Their timestamps affect recency without adding dialogue to the transcript.
+	if input.AppliedAt != nil {
+		updateProjectedTime(session, *input.AppliedAt)
+	}
 	status, at := "", input.AcceptedAt
 	switch {
 	case input.StoppedAt != nil:
 		status, at = "This input was withdrawn; its proposed decision will not be applied.", *input.StoppedAt
-	case input.AppliedAt != nil && input.Incorporation == "correction":
-		status, at = fmt.Sprintf("Correction applied to work instruction version %d.", input.AppliedInstructionVersion), *input.AppliedAt
-	case input.AppliedAt != nil && input.Incorporation == "new_work":
-		status, at = "Ongoing work was accepted. Its result is recorded separately.", *input.AppliedAt
-	case input.AppliedAt != nil && input.Incorporation == "worker_answer":
-		status, at = "Your answer was accepted. Work can continue.", *input.AppliedAt
 	case input.State == "failed":
 		status = "This conversation attempt did not complete."
 		if turn.Error == agents.ContextWindowExceeded && len(input.Input.Images) > 0 {

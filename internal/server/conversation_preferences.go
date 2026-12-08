@@ -2,6 +2,7 @@ package server
 
 import (
 	"net/http"
+	"strings"
 
 	"github.com/takuphilchan/offgrid-llm/internal/agents"
 	"github.com/takuphilchan/offgrid-llm/internal/capabilities"
@@ -61,6 +62,7 @@ func (s *Server) resolveConversationRunBeforeInput(w http.ResponseWriter, r *htt
 	req := jobSubmitRequest{ConversationModelOverride: true, Prompt: command.Payload.Input.Content, Model: e.Model, ProfileID: e.ProfileID, ProfileRevision: e.ProfileRevision}
 	if len(acceptedInput) > 0 {
 		req.ResponseProfile = acceptedInput[0].ResponseProfile
+		req.ResponseTokens = acceptedInput[0].MaxTokens
 	}
 	// Validate the profile inventory here, but leave retrieval to the immutable
 	// source selector. A pinned passage must not trigger a broader semantic search
@@ -79,8 +81,9 @@ func (s *Server) resolveConversationRunBeforeInput(w http.ResponseWriter, r *htt
 	if !ok {
 		return config, "", false
 	}
-	if len(acceptedInput) > 0 && acceptedInput[0].MaxTokens > 0 {
-		config.MaxTokens = min(acceptedInput[0].MaxTokens, config.ContextWindow/4)
+	if config.Profile == nil && len(acceptedInput) > 0 && acceptedInput[0].Generation != nil {
+		config.ChatInstructions = strings.TrimSpace(acceptedInput[0].Generation.Instructions)
+		config.SystemPrompt = config.WithProfileIdentity(config.SystemPrompt)
 	}
 	config.DisableDelegation = !e.Delegation
 	// The conversation preview owns admission of the durable clarification
@@ -107,6 +110,9 @@ func (s *Server) resolveConversationRunBeforeInput(w http.ResponseWriter, r *htt
 		if e.Restrictions.Computer != nil {
 			config.RestrictComputer = !*e.Restrictions.Computer
 		}
+		if !config.RestrictComputer && e.Restrictions.ComputerScope != "" {
+			config.RequestedComputerScope, config.RequestedComputerApprovalMode = e.Restrictions.ComputerScope, e.Restrictions.ComputerApprovalMode
+		}
 		config.ExecutionPolicy = e.Restrictions.Execution
 	}
 	if e.ProfileID == "" && e.Restrictions.Knowledge != nil {
@@ -123,7 +129,7 @@ func (s *Server) resolveConversationRunBeforeInput(w http.ResponseWriter, r *htt
 	if !s.pinConversationResources(w, r, e, &config, &req) {
 		return config, "", false
 	}
-	if err = s.assembleCanonicalHistory(r, c, beforeInput, &config); err != nil {
+	if err = s.assembleCanonicalHistory(r, c, beforeInput, &config, req.Prompt); err != nil {
 		writeControlError(w, err)
 		return config, "", false
 	}

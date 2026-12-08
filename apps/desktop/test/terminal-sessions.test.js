@@ -64,3 +64,31 @@ test('a supervisor that never started does not strand application shutdown',asyn
  await assert.rejects(manager.create({kind:'offgrid',cols:80,rows:24}),/spawn rejected/);
  await manager.stop();assert.equal(manager.sessions.size,0);
 });
+
+test('verified shutdown requires both the receipt and process exit, even with stderr held open', async t=>{
+ const {EventEmitter}=require('node:events'),{PassThrough}=require('node:stream');
+ const systemRoot=process.env.SystemRoot;process.env.SystemRoot='C:\\Windows';
+ t.after(()=>{if(systemRoot===undefined)delete process.env.SystemRoot;else process.env.SystemRoot=systemRoot;});
+ t.mock.method(require('node:fs'),'existsSync',()=>true);
+ for(const receiptFirst of [true,false]){
+  const child=Object.assign(new EventEmitter(),{pid:10,stdin:new PassThrough(),stdout:new PassThrough(),stderr:new PassThrough()});
+  const events=[];
+  const manager=new TerminalSessions({choose:async()=>'/fixture',cli:process.execPath,service:()=>'http://127.0.0.1:1',send:event=>events.push(event),spawnProcess:()=>{
+   queueMicrotask(()=>child.stdout.write('{"type":"ready","pid":11}\n'));
+   return child;
+  }});
+  await manager.create({kind:'shell',cols:80,rows:24});
+  const stop=manager.stop();
+  const receipt=()=>child.stdout.write('{"type":"stopped","confirmed":true}\n');
+  const exit=()=>child.emit('exit',0,null);
+  (receiptFirst?receipt:exit)();
+  assert.equal(manager.sessions.size,1);
+  assert.equal(child.stderr.destroyed,false);
+  (receiptFirst?exit:receipt)();
+  await stop;
+  assert.ok(child.stderr.destroyed);
+  assert.equal(manager.sessions.size,0);
+  child.emit('close',0,null);
+  assert.deepEqual(events.map(event=>event.type),['stopped']);
+ }
+});

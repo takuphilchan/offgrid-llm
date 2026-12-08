@@ -201,7 +201,12 @@ func (s *Server) taskContextWindow(task *agents.Task) int {
 // advertised and allocated to external agent requests. Never truncate history;
 // callers can select extended when a conversation exceeds this profile.
 func (s *Server) chatContextWindowForModel(profile, modelID string) int {
-	limit := s.modelContextWindow(modelID)
+	return s.chatProfileWindow(profile, s.modelContextWindow(modelID))
+}
+
+// A qualified native/endpoint provider supplies its own allocation. Only the
+// interactive profile imposes an additional foreground context limit.
+func (s *Server) chatProfileWindow(profile string, limit int) int {
 	if profile == "extended" {
 		return limit
 	}

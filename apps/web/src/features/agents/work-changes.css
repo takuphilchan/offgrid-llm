@@ -1,4 +1,5 @@
-.work-changes { margin-block: .75rem; min-inline-size: 0; }
+.work-changes { min-inline-size: 0; }
+.inline-work .work-changes { margin-block: .75rem; }
 .work-changes summary { cursor: pointer; padding-block: .5rem; overflow-wrap: anywhere; }
 .work-changes-body, .work-change-body { padding-inline-start: .75rem; min-inline-size: 0; }
 .work-change { margin-block: .5rem; }

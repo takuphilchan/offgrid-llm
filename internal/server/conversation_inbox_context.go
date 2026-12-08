@@ -1,6 +1,7 @@
 package server
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 
@@ -61,7 +62,7 @@ func (s *Server) collectConversationInputHistory(scope agents.ControlScope, conv
 		h.add(*input.StoppedAt, api.ChatMessage{Role: "assistant", Content: fmt.Sprintf("Recorded user control: this input was withdrawn. Retained historical text, not a current instruction: %q. Do not apply its decision or infer approval from it.", input.Input.Content)})
 		return nil
 	}
-	if s.conversationQuestionSourceAllowed(scope, input.Question) {
+	if s.conversationQuestionSource(scope, input.Question) != nil {
 		h.add(at, api.ChatMessage{Role: "assistant", Content: input.Question.Content})
 	}
 	h.add(at, api.ChatMessage{Role: "user", Content: input.Input.Content})
@@ -86,9 +87,20 @@ func (s *Server) collectConversationInputHistory(scope agents.ControlScope, conv
 	if !s.taskSourceAllowed(task) {
 		h.add(at, api.ChatMessage{Role: "assistant", Content: "A prior conversation result and its derived context are unavailable because source access changed. Retain the original user input; do not reconstruct the withheld result."})
 	} else {
-		if task.Result != "" {
-			h.add(at, api.ChatMessage{Role: "assistant", Content: task.Result})
+		if d := task.ConversationTurn.Decision; task.Status == agents.TaskCompleted && d != nil && input.Decision != nil && *d == *input.Decision && (d.Kind == "new_work" || d.Kind == "correction") {
+			// The service acknowledges this durable decision in the transcript.
+			// Using its acknowledgement as the model's prior answer would teach
+			// subsequent turns that saying "recorded" requests further work.
+			decision, err := json.Marshal(d)
+			if err != nil {
+				return err
+			}
+			h.add(at, api.ChatMessage{Role: "assistant", Name: api.HistoricalConversationDecision, Content: string(decision)})
+		} else if task.Result != "" {
+			h.addReply(at, task.Result, &task.Config)
 		}
+		h.rememberForecast(task)
+		h.rememberVerifiedDocument(task)
 		if task.Status != agents.TaskCompleted {
 			h.add(at, api.ChatMessage{Role: "assistant", Content: fmt.Sprintf("Recorded conversation attempt state: %s. Limitation: %s. Do not represent this attempt as completed.", task.Status, task.Error)})
 		}
@@ -98,13 +110,13 @@ func (s *Server) collectConversationInputHistory(scope agents.ControlScope, conv
 		at = *input.AppliedAt
 	}
 	if input.Incorporation == "correction" && input.AppliedAt != nil {
-		h.add(at, api.ChatMessage{Role: "assistant", Content: fmt.Sprintf("Recorded control receipt: user input %s was applied to work instruction version %d. This supersedes an earlier reply saying it was pending; it does not prove execution or task completion.", input.ID, input.AppliedInstructionVersion)})
+		h.add(at, api.ChatMessage{Role: "assistant", Name: api.HistoricalWorkState, Content: fmt.Sprintf("Recorded control receipt: user input %s was applied to work instruction version %d. This supersedes an earlier reply saying it was pending; it does not prove execution or task completion.", input.ID, input.AppliedInstructionVersion)})
 	} else if input.Decision != nil && input.AppliedAt == nil && input.Decision.Kind == "correction" {
-		h.add(at, api.ChatMessage{Role: "assistant", Content: "Recorded control receipt: this correction decision remains pending, not applied. A completed foreground reply is not a work mutation receipt."})
+		h.add(at, api.ChatMessage{Role: "assistant", Name: api.HistoricalWorkState, Content: "Recorded control receipt: this correction decision remains pending, not applied. A completed foreground reply is not a work mutation receipt."})
 	} else if input.Incorporation == "new_work" && input.AppliedAt != nil {
-		h.add(at, api.ChatMessage{Role: "assistant", Content: "Recorded admission receipt: this input created work " + input.CreatedWorkID + ". Admission is not proof of execution or successful completion; use the recorded work outcome."})
+		h.add(at, api.ChatMessage{Role: "assistant", Name: api.HistoricalWorkState, Content: "Recorded admission receipt: this input created work " + input.CreatedWorkID + ". Admission is not proof of execution or successful completion; use the recorded work outcome."})
 	} else if input.Decision != nil && input.Decision.Kind == "new_work" {
-		h.add(at, api.ChatMessage{Role: "assistant", Content: "Recorded control receipt: the new-work decision is pending admission. The foreground reply is not proof that ongoing work started."})
+		h.add(at, api.ChatMessage{Role: "assistant", Name: api.HistoricalWorkState, Content: "Recorded control receipt: the new-work decision is pending admission. The foreground reply is not proof that ongoing work started."})
 	}
 	return nil
 }

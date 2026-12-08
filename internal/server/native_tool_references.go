@@ -29,10 +29,18 @@ func selectedWindowToolReferences(task *agents.Task, tool api.Tool) api.Tool {
 	if err != nil {
 		return tool
 	}
+	projected, _ := observedControlToolReferences(view, tool, nil)
+	return projected
+}
+
+// Keep references in the same namespace as the observed controls shown to the
+// model. A whole-value replacement with no observed writable target cannot
+// advance this stage. A limited snapshot does not prove absence.
+func observedControlToolReferences(view computer.NativeView, tool api.Tool, refs map[string]string) (api.Tool, bool) {
 	params := tool.Function.Parameters
 	properties, ok := params["properties"].(map[string]interface{})
 	if !ok || properties["observation_id"] == nil {
-		return tool
+		return tool, true
 	}
 	copyParams := make(map[string]interface{}, len(params))
 	for k, v := range params {
@@ -42,7 +50,7 @@ func selectedWindowToolReferences(task *agents.Task, tool api.Tool) api.Tool {
 	for k, v := range properties {
 		copyProperties[k] = v
 	}
-	copyProperties["observation_id"] = map[string]any{"type": "string", "enum": []string{observation}}
+	copyProperties["observation_id"] = map[string]any{"type": "string", "enum": []string{modelReference(refs, view.Observation.ID)}}
 	var ids []string
 	for _, e := range view.Elements {
 		eligible := false
@@ -57,7 +65,7 @@ func selectedWindowToolReferences(task *agents.Task, tool api.Tool) api.Tool {
 			eligible = true
 		}
 		if eligible {
-			ids = append(ids, e.ID)
+			ids = append(ids, modelReference(refs, e.ID))
 		}
 	}
 	// Keep schema growth bounded. Discovery/inspection and authoritative target
@@ -67,5 +75,5 @@ func selectedWindowToolReferences(task *agents.Task, tool api.Tool) api.Tool {
 	}
 	copyParams["properties"] = copyProperties
 	tool.Function.Parameters = copyParams
-	return tool
+	return tool, tool.Function.Name != "computer_replace_text" || properties["element"] == nil || len(ids) != 0 || view.Limited
 }

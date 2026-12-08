@@ -19,6 +19,7 @@ type axDocumentTreeNode struct {
 	Text       bool     `json:"text"`
 	Visible    bool     `json:"visible"`
 	Protected  bool     `json:"protected"`
+	Standalone string   `json:"standalone"`
 	Controls   []string `json:"controls"`
 }
 
@@ -32,7 +33,7 @@ func axDocumentTree(ctx context.Context) ([]documentNode, error) {
 	}
 	nodes := make([]documentNode, 0, len(raw))
 	for _, n := range raw {
-		nodes = append(nodes, documentNode{key: n.Key, parent: n.Parent, group: n.Group, title: n.Title, tab: n.Tab, selected: n.Selected, selectable: n.Selectable, text: n.Text, visible: n.Visible, protected: n.Protected, controls: n.Controls})
+		nodes = append(nodes, documentNode{key: n.Key, parent: n.Parent, group: n.Group, title: n.Title, tab: n.Tab, selected: n.Selected, selectable: n.Selectable, text: n.Text, visible: n.Visible, protected: n.Protected, standalone: n.Standalone, controls: n.Controls})
 	}
 	return nodes, nil
 }
@@ -135,6 +136,9 @@ func (d *NativeDarwin) ApplyDocumentText(ctx context.Context, binding ControlBin
 		return err
 	}
 	args := map[string]any{"editor": snap.Binding.Editor, "document": snap.Binding.Container, "preimage": snap.Text, "selection": selection, "kind": op.Kind}
+	if represented := d.documents.docs[snap.Binding.Container].represented; represented != "" {
+		args["standalone"] = represented
+	}
 	if op.Kind == "select_text" {
 		r, e := DocumentRangeToNative(snap.Text, *op.Range, TextUnitUTF16)
 		if e != nil {

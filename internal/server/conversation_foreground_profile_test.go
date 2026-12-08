@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/takuphilchan/offgrid-llm/internal/agents"
+	"github.com/takuphilchan/offgrid-llm/internal/computer"
 	"github.com/takuphilchan/offgrid-llm/pkg/api"
 )
 
@@ -28,8 +29,61 @@ func TestConversationForegroundProfileDoesNotRequestHostAccess(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if task.Config.Profile == nil || task.Config.Profile.Digest != profile.Digest || !strings.Contains(task.Config.SystemPrompt, settings.Instructions) || task.PendingInput != nil || task.Config.RequestedComputerScope != "" || task.Config.ComputerSession != "" || task.Config.ComputerAccessOnDemand || len(task.Config.AllowedCapabilities) != 0 {
+	if task.Config.Profile == nil || task.Config.Profile.Digest != profile.Digest || !strings.Contains(task.Config.SystemPrompt, settings.Instructions) || !strings.Contains(task.Config.SystemPrompt, settings.Name) || task.PendingInput != nil || task.Config.RequestedComputerScope != "" || task.Config.ComputerSession != "" || task.Config.ComputerAccessOnDemand || len(task.Config.AllowedCapabilities) != 0 {
 		t.Fatal("specialization introduced host setup or lost its revision/instructions", task)
+	}
+}
+
+func TestConversationPersonaSurvivesComputerPlanning(t *testing.T) {
+	const general = "Your name is Atlas."
+	const instructions = "Use concise museum labels."
+	const folder = "Only the approved demo folder is attached."
+	base := conversationTaskProtocol + "\n\n" + taskFirstPrompt + serviceFilePrompt
+	for _, persona := range []string{"general", "named", "named without instructions"} {
+		t.Run(persona, func(t *testing.T) {
+			config := agents.AgentConfig{TaskFirst: true, ChatInstructions: general, ComputerAccessOnDemand: true, RequestedComputerScope: "desktop", ContextWindow: 4096, NativeActionContractVersion: agents.NativeActionContractVersion, NativeWorkflowVersion: agents.DocumentWorkflowEvidenceVersion}
+			if persona != "general" {
+				config.Profile = &agents.AgentProfile{Settings: agents.ProfileSettings{Name: "Curator"}}
+				if persona == "named" {
+					config.Profile.Settings.Instructions = instructions
+				}
+			}
+			check := func(t *testing.T, prompt string) {
+				t.Helper()
+				if strings.Contains(prompt, general) != (persona == "general") || strings.Contains(prompt, "Curator") != (persona != "general") || strings.Contains(prompt, instructions) != (persona == "named") ||
+					strings.Count(prompt, general) > 1 || strings.Count(prompt, instructions) > 1 || strings.Contains(prompt, "You are OffGrid.") {
+					t.Fatal("conflicting or missing persona", prompt)
+				}
+			}
+			config.SystemPrompt = config.WithProfileIdentity(base + "\n" + folder)
+			initial := []api.ChatMessage{{Role: "system", Content: config.SystemPrompt}}
+			view := (&browserRunTools{}).ProjectModelContext(&agents.Task{Config: config}, initial)
+			check(t, view[0].StringContent())
+			if strings.Contains(view[0].StringContent(), taskFirstPrompt) || !strings.Contains(view[0].StringContent(), folder) || initial[0].StringContent() != config.SystemPrompt {
+				t.Fatal("identity prevented compact planning or displaced the pinned folder protocol")
+			}
+			for _, tc := range []struct {
+				driver, scope string
+				window        int
+				reopen        bool
+			}{
+				{"managed-browser", "", 4096, false},
+				{"windows-uia", "desktop", 4096, false}, {"windows-uia", "desktop", 4096, true},
+				{"macos-accessibility", "desktop", 8192, false}, {"linux-atspi", "selected_window", 4096, false},
+				{"linux-atspi", "selected_window", 8192, false},
+			} {
+				cfg := config
+				cfg.ComputerDriver, cfg.ComputerScope, cfg.ContextWindow = tc.driver, tc.scope, tc.window
+				if tc.reopen {
+					cfg.PreviousDocument = &computer.DocumentReference{}
+				}
+				configureComputerTask(&cfg)
+				check(t, cfg.SystemPrompt)
+				if cfg.CompactNativePlanning() && strings.Contains(cfg.SystemPrompt, taskFirstPrompt) {
+					t.Fatalf("%s %s received the expanded task prompt", tc.driver, tc.scope)
+				}
+			}
+		})
 	}
 }
 
@@ -81,11 +135,12 @@ func TestChatInstructionsReachModelOnEachTurn(t *testing.T) {
 				t.Fatal(err)
 			}
 			for _, candidate := range []string{"Optimus", "Atlas"} {
-				if strings.Contains(captured, candidate) != (candidate == name) {
+				if strings.Contains(captured, candidate) != (candidate == name && !withProfile) {
 					t.Fatalf("wrong instructions at model boundary for %q, profile %v", name, withProfile)
 				}
 			}
-			if strings.Contains(captured, "Your default chat name is OffGrid.") != (name == "") ||
+			if strings.Contains(captured, "Your default chat name is OffGrid.") != (name == "" && !withProfile) ||
+				strings.Contains(captured, "Writer") != withProfile ||
 				strings.Contains(captured, "Use short paragraphs.") != withProfile ||
 				(temperature == float64(override)) != (name != "" && !withProfile) {
 				t.Fatalf("wrong defaults, sampling, or profile for %q, profile %v", name, withProfile)

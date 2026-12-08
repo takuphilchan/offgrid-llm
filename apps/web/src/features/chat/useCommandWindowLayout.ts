@@ -21,6 +21,7 @@ export function useCommandWindowLayout(layout: 'input' | 'work' | 'voice') {
     let mounted = true;
     let frame = 0;
     let generation = 0;
+    let possibleClipWidth: number | undefined;
     let shell: HTMLElement | null = null;
     let observedPanels: HTMLElement[] = [];
     const clearPlacement = () => {
@@ -45,16 +46,22 @@ export function useCommandWindowLayout(layout: 'input' | 'work' | 'voice') {
       }
       if (clippedInputWidth.current !== undefined && innerWidth > clippedInputWidth.current + 1) clippedInputWidth.current = undefined;
       const settled = !document.documentElement.hasAttribute('data-window-transition');
-      // Native resize can report innerHeight before CSS viewport units have
-      // caught up. Measure the settled workspace, not that intermediate frame.
-      const viewportReady = Math.abs((compact?.querySelector('.workspace')?.getBoundingClientRect().height ?? innerHeight) - innerHeight) < 2;
-      if (settled && viewportReady && layout === 'input' && compact && composer?.getClientRects().length) {
+      // The host caption and React's compact workspace update independently.
+      // Both the origin and the bottom must have reached the compact viewport.
+      const workspace = compact?.querySelector('.workspace')?.getBoundingClientRect();
+      const viewportReady = workspace && Math.abs(workspace.top) < 2 && Math.abs(workspace.bottom - innerHeight) < 2;
+      const caption = document.getElementById('offgrid-native-chrome');
+      let clipped = false;
+      if (settled && viewportReady && !caption?.getClientRects().length && layout === 'input' && compact && composer?.getClientRects().length) {
         const headerBottom=compact.querySelector('.command-window-header')?.getBoundingClientRect().bottom ?? 0;
         const editor=composer.getBoundingClientRect();
-        // A bottom-aligned composer can extend behind the header while its
-        // bottom still fits. Check the space its controls actually require.
-        if (headerBottom+composer.scrollHeight>innerHeight+1 || editor.top+composer.scrollHeight>innerHeight+1) clippedInputWidth.current=innerWidth;
+        clipped = headerBottom+composer.scrollHeight>innerHeight+1 || editor.top+composer.scrollHeight>innerHeight+1;
       }
+      // A single resize sample can still contain the previous composer's
+      // measurements. Confirm clipping on the next frame before retaining it.
+      if (clipped && possibleClipWidth === innerWidth) clippedInputWidth.current = innerWidth;
+      else if (clipped) scheduleFit();
+      possibleClipWidth = clipped ? innerWidth : undefined;
       // Zoom can leave the native input window shorter than its controls. Use
       // the existing work size and retain it at this width, so its resize does
       // not immediately shrink the window again. Widening permits input size.
@@ -65,9 +72,10 @@ export function useCommandWindowLayout(layout: 'input' | 'work' | 'voice') {
       const zoom = window.electron?.getCommandZoomFactor?.() ?? window.outerWidth / innerWidth;
       const zoomNeedsRoom = zoom > 1.2;
       const needsRoom = compact && (expanded || clippedInputWidth.current !== undefined || zoomNeedsRoom);
-      const fitMenu = compact && !needsRoom && layout === 'input' && window.electron?.commandMenuLayoutProtocol === 1 && window.electron.setCommandLayout;
+      const detached = window.electron?.commandPopupProtocol === 1;
+      const fitMenu = compact && !detached && !needsRoom && layout === 'input' && window.electron?.commandMenuLayoutProtocol === 1 && window.electron.setCommandLayout;
       const height = fitMenu && panels.length ? Math.max(...panels.map(menuHeight)) : 0;
-      const effective = layout === 'input' && (needsRoom || !height && document.querySelector(':popover-open')) ? 'work' : layout;
+      const effective = layout === 'input' && (needsRoom || !detached && !height && document.querySelector(':popover-open')) ? 'work' : layout;
       const key = height ? `menu:${height}` : effective;
       if (key === previous.current) return;
       const initial = previous.current === undefined;
@@ -104,7 +112,7 @@ export function useCommandWindowLayout(layout: 'input' | 'work' | 'voice') {
     const observer = new ResizeObserver(scheduleFit);
     document.querySelectorAll('.composer, .composer textarea, .command-window-header, .command-window .workspace').forEach(node => observer.observe(node));
     const transition = new MutationObserver(scheduleFit);
-    transition.observe(document.documentElement, { attributes: true, attributeFilter: ['data-window-transition'] });
+    transition.observe(document.documentElement, { attributes: true, attributeFilter: ['data-window-transition','data-compact-chrome'] });
     document.addEventListener('toggle', scheduleFit, true);
     window.addEventListener('resize', scheduleFit);
     return () => {

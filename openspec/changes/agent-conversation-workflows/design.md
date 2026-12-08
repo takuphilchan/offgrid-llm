@@ -281,6 +281,14 @@ Interactive terminal output shows assistant text and compact progress, with an e
 
 ## Migration Plan
 
+The hands-free information tools use fixed HTTPS provider endpoints and bounded
+structured requests. They inherit administrator-owned network-tool policy,
+profile selection, connection failure handling and the service's execution
+location. Forecast periods resolve in the place's timezone. Quotes return
+original trading dates and confirmed previous closes. Provider result text
+and credentials cannot become navigation authority. A returned public source
+URL is a candidate for ordinary managed-browser navigation and observation.
+
 1. Add profile and job-origin schemas with reversible/additive migrations and disposable upgrade fixtures. Existing jobs and conversations remain valid without profile or origin fields.
 2. Land effects/intent/discovery corrections and shared contracts before changing the default navigation. Add feature negotiation so mismatched clients give a useful message.
 3. Introduce profile management and linked tool-enabled turns behind one coherent service capability. Avoid exposing a partially functional profile picker against an older server.
@@ -289,3 +297,11 @@ Interactive terminal output shows assistant text and compact progress, with an e
 6. Deployment is a separately authorized operation: back up affected stores, build verified current UI assets, replace the existing container with one running service and update matching desktop assets if required. Verify image/build identity, health and a read-only profile/conversation smoke check.
 
 Rollback disables new admissions while retaining canonical work and data. A previous binary must refuse or safely ignore unsupported records, not delete them. If its schema compatibility cannot be established, restore the pre-deployment backup only after confirming no newer user work would be discarded; otherwise retain the current data and fix forward. Active or uncertain jobs are never automatically resumed during either direction of migration.
+
+### Access from the input area
+
+On a matching packaged Windows desktop, activating the input's access control opens a locally packaged policy card. The same card handles an existing Full grant and the first grant. The user chooses Full on that local surface. The main process binds the choice to the service, account and workspace and hands a single-use receipt to its own native worker. The worker checks its launching desktop and identity before retaining permission. The workspace renderer can request review and show the result. An occupied controller keeps its work. A first-use request stays closed until the operator reviews it. Transport acknowledgements remain queryable as execution records. The conversation presents the worker's real result once.
+
+The card uses the composer's typography, selection mark, policy descriptions and Settings entry. The closed control reflects the current policy and device status. Revoking a grant retires its owner. A later Full selection goes through a fresh review and can be cancelled. Screenshots for this path identify which component produced them.
+
+Chat and Talk expose the same access choices. The saved conversation records the requested policy. The local host owns active authorizations for the device, selected folder and browser origins. The control describes which authorizations apply and obtains a local decision when a new scope needs one. Each task keeps its own identity and each operation keeps its ordinary verification. After Stop, a scope change or a lost acknowledgement, the host rechecks authority before another action. A source link, spoken answer or historical consent event cannot confer new access.

@@ -9,6 +9,31 @@ import (
 	"github.com/takuphilchan/offgrid-llm/internal/sessions"
 )
 
+func TestLegacySessionCarriesSelectedWindowPolicyAcrossTurns(t *testing.T) {
+	f := newConversationFixture(t)
+	p, err := f.s.agentManager.SaveProfile(f.s.workspaceID, "local-admin", "", 0, agents.ProfileSettings{Name: "Editor", Model: "model", Computer: true, MaxIterations: 8})
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := f.request
+	req.Agent = &sessions.AgentSelection{ID: p.ID, Revision: p.Revision}
+	req.ComputerScope, req.ComputerApprovalMode = "selected_window", "scoped_changes"
+	for i, requestID := range []string{"session-native-policy", "session-native-inherit"} {
+		req.RequestID = requestID
+		if i > 0 {
+			req.ComputerScope, req.ComputerApprovalMode = "", ""
+		}
+		if w := f.submit(req); w.Code != 202 {
+			t.Fatal(w.Code, w.Body.String())
+		}
+		completed := f.waitComplete(t)
+		run, exists := f.s.agentManager.GetTask(completed.Turn.JobID)
+		if !exists || run.Config.ComputerSession != "" || run.Config.RequestedComputerScope != "selected_window" || run.Config.RequestedComputerApprovalMode != "scoped_changes" {
+			t.Fatal("legacy session omitted selected scope or assigned a host", run)
+		}
+	}
+}
+
 func TestDisabledUnavailableProfileResourceDoesNotBlockConversation(t *testing.T) {
 	s := profileFixture(t)
 	d, _ := s.toolRegistry.Capability("calculator")

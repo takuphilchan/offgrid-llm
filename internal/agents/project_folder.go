@@ -52,8 +52,12 @@ func (m *Manager) ConversationFolder(scope ControlScope, id string) (*execution.
 	if err = json.Unmarshal(record.Snapshot, &conversation); err != nil {
 		return nil, err
 	}
+	return readConversationFolder(db, scope, &conversation)
+}
+
+func readConversationFolder(db controlReader, scope ControlScope, conversation *Conversation) (*execution.Reference, error) {
 	var data []byte
-	err = db.QueryRow(`SELECT reference FROM agent_conversation_folders WHERE workspace=? AND actor=? AND conversation_id=? AND project_id=?`, scope.Workspace, scope.Actor, id, conversation.ProjectID).Scan(&data)
+	err := db.QueryRow(`SELECT reference FROM agent_conversation_folders WHERE workspace=? AND actor=? AND conversation_id=? AND project_id=?`, scope.Workspace, scope.Actor, conversation.ID, conversation.ProjectID).Scan(&data)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}

@@ -80,7 +80,7 @@ func TestDefaultConversationOptionsPinBeforeQualificationAndSurviveDisable(t *te
 			var advertised struct {
 				Capabilities []string `json:"capabilities"`
 			}
-			if json.Unmarshal(identity.Body.Bytes(), &advertised) != nil || !slices.Contains(advertised.Capabilities, "conversation-input-options-v1") || slices.Contains(advertised.Capabilities, "conversation-input-admission-v1") {
+			if json.Unmarshal(identity.Body.Bytes(), &advertised) != nil || !slices.Contains(advertised.Capabilities, "conversation-input-options-v1") || !slices.Contains(advertised.Capabilities, "conversation-computer-policy-v1") || slices.Contains(advertised.Capabilities, "conversation-input-admission-v1") {
 				t.Fatal("format support confused with admission", identity.Body.String())
 			}
 			control := api.ConversationInputControlCommand{RequestID: "stop-disabled", TargetID: receipt.Input.ID, ExpectedRevision: current.Revision, Kind: "stop"}

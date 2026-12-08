@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-export type IconName = 'language' | 'browser' | 'calculator' | 'archive' | 'edit' | 'compose' | 'expand' | 'contract' | 'plug' | 'external' | 'tool' | 'palette' | 'quick-window' | 'shield' | 'drive' | 'info' | 'compare' | 'file-search' | 'collections' | 'home' | 'power' | 'warning' | 'image' | 'folder' | 'terminal' | 'arrow-up' | 'arrow-down' | 'download' | 'chevron-left' | 'chevron-right' | 'chevron-down' | 'file' | 'sliders' | 'help' | 'chat' | 'knowledge' | 'agents' | 'models' | 'activity' | 'settings' | 'send' | 'upload' | 'refresh' | 'plus' | 'trash' | 'check' | 'copy' | 'search' | 'menu' | 'close' | 'mic' | 'waveform' | 'stop' | 'speaker' | 'more' | 'sidebar' | 'sidebar-expand' | 'sidebar-collapse';
+export type IconName = 'language' | 'browser' | 'calculator' | 'archive' | 'edit' | 'compose' | 'expand' | 'contract' | 'plug' | 'external' | 'tool' | 'palette' | 'quick-window' | 'shield' | 'drive' | 'info' | 'compare' | 'file-search' | 'collections' | 'home' | 'power' | 'warning' | 'image' | 'folder' | 'terminal' | 'arrow-up' | 'arrow-down' | 'download' | 'chevron-left' | 'chevron-right' | 'chevron-down' | 'file' | 'sliders' | 'help' | 'chat' | 'knowledge' | 'agents' | 'models' | 'activity' | 'settings' | 'send' | 'upload' | 'refresh' | 'plus' | 'trash' | 'check' | 'copy' | 'search' | 'menu' | 'close' | 'mic' | 'waveform' | 'pause' | 'hand' | 'stop' | 'speaker' | 'more' | 'sidebar' | 'sidebar-expand' | 'sidebar-collapse';
 
 const panelOutline = ['M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', 'M9 4v16'];
 
@@ -62,6 +62,8 @@ const paths: Record<IconName, string[]> = {
   menu: ['M4 6h16M4 12h16M4 18h16'],
   close: ['M18 6 6 18M6 6l12 12'],
   mic: ['M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z', 'M19 10v2a7 7 0 0 1-14 0v-2', 'M12 19v3', 'M8 22h8'],
+  pause: ['M8 5v14M16 5v14'],
+  hand: ['M8 12V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v6-3a1.5 1.5 0 0 1 3 0v5c0 4.5-2.6 7-6.5 7-2.2 0-4.1-.9-5.4-2.7l-4-5.1a1.5 1.5 0 0 1 2.2-2L8 13'],
   stop: ['M6 6h12v12H6z']
 };
 

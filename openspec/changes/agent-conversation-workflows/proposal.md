@@ -6,6 +6,8 @@ Current task-wide access couples permission to computer-work intent: even a gree
 
 ## What Changes
 
+Expose access beside the message input and in Talk. Let the user choose their approval policy and manage the folder, device and managed-browser scope there. Reuse a still-valid local authorization for covered follow-ups. Present a new scope or an expired authorization at that same entry point.
+
 ### Approved replacement (2026-11-12)
 
 The approved implementation replaces mandatory profile selection with a default assistant, scoped progressive discovery and optional reusable profiles. It separates projects, conversations, work items, runs, resumable worker sessions, immutable results and change sets. The existing agent database becomes canonical for new control state, events and durable inboxes; migrated session JSON is a compatibility projection. Legacy interfaces keep their semantics through adapters.
@@ -42,6 +44,14 @@ This change owns conversational coordination and profile configuration, not a re
 Profiles reference only connections the actor is entitled to use. Existing administrator-configured workspace connections must be labelled as such; attaching one does not establish new personal OAuth isolation or authorize connection administration. Connection lifecycle/secret-store gaps remain separate requirements.
 
 ## Capabilities
+
+### Hands-free online information (2026-11-30)
+
+The cross-platform hands-free milestone adds explicitly configured service-side
+forecast and quote lookups to the existing governed registry. An admitted
+profile may use dated provider evidence and follow a credential-free forecast
+link through the separately consented managed browser. The native editor and
+local conversation remain usable when no provider data is available.
 
 ### New Capabilities
 

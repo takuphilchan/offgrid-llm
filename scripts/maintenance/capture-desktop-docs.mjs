@@ -1,6 +1,8 @@
 // Hidden native terminal capture with a disposable profile and local API fixtures.
 // Capture CLI help and a directory listing in a disposable demonstration folder.
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import {createServer} from 'node:http';
 import {once} from 'node:events';
 import {mkdtemp, mkdir, readFile, writeFile} from 'node:fs/promises';
@@ -28,6 +30,9 @@ const packageInfo = JSON.parse(metadata);
 const version = packageInfo.version;
 const profile = await mkdtemp(join(tmpdir(), 'offgrid-documentation-'));
 const folder = join(profile, 'OffGrid Demo'), output = join(root, 'build/documentation-captures');
+const cli = source ? join(profile, 'offgrid.exe') : join(dirname(binary), 'resources', 'bin', 'offgrid.exe');
+if (source) execFileSync('go', ['build', '-ldflags', `-X main.Version=v${version}`, '-o', cli, './cmd/offgrid'], {cwd:root, windowsHide:true, stdio:'inherit'});
+const cliSHA256 = createHash('sha256').update(await readFile(cli)).digest('hex');
 await mkdir(folder); await mkdir(output, {recursive: true});
 for (const name of ['agenda.md', 'facilitator-notes.md', 'workshop-checklist.md']) {
   await writeFile(join(folder, name), '# Workshop\n');
@@ -100,7 +105,8 @@ try {
   await expect(terminal.locator('.pane:not([hidden]) .xterm-accessibility-tree')).toContainText('PS ');
   // Use the terminal's ordinary trusted IPC input path; no OS input or focus.
   const send = text => terminal.evaluate(text => request('input', {id: current, text}), text);
-  await send("New-PSDrive -Name Demo -PSProvider FileSystem -Root (Get-Location).Path | Out-Null; Set-Location Demo:\\; Clear-Host\r");
+  const quotedCLI = "'" + cli.replaceAll("'", "''") + "'";
+  await send(`Set-Alias -Name offgrid -Value ${quotedCLI}; New-PSDrive -Name Demo -PSProvider FileSystem -Root (Get-Location).Path | Out-Null; Set-Location Demo:\\; Clear-Host\r`);
   await expect.poll(() => terminal.evaluate(() => {
     const term = tabs.get(current).term;
     return term.buffer.active.getLine(term.buffer.active.baseY + term.buffer.active.cursorY)?.translateToString(true) || '';
@@ -145,7 +151,7 @@ try {
   assert.deepEqual(writes, [], 'Documentation capture must not submit service work');
   assert.equal(await app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows()[0].isVisible()), false);
   await writeFile(join(output, 'desktop-provenance.json'), JSON.stringify({version, ui_build_id: hash,
-    profile, hidden: true, commands: ['offgrid --help','Get-ChildItem -Name'], service: 'local HTTP fixture', modelInference: false}, null, 2));
+    profile, cliSHA256, cliSource:source?'fresh source build':'bundled executable', hidden: true, commands: ['offgrid --help','Get-ChildItem -Name'], service: 'local HTTP fixture', modelInference: false}, null, 2));
   console.log(JSON.stringify({status: 'captured', version, output}));
 } finally {
   if (app) await app.close();

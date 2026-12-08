@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/takuphilchan/offgrid-llm/internal/capabilities"
+	"github.com/takuphilchan/offgrid-llm/internal/computer"
 	"github.com/takuphilchan/offgrid-llm/internal/jsonwire"
 	"github.com/takuphilchan/offgrid-llm/pkg/api"
 )
@@ -203,10 +204,18 @@ func nativeReadSemantics(name, result string) (any, bool) {
 		}
 		return pick(data, "applications", "query", "resolution", "total_matches", "next_offset"), true
 	case "computer_windows":
-		if _, ok := data["windows"].([]any); !ok {
+		surfaces, ok := computer.ReadDesktopSurfaces(result)
+		if !ok {
 			return nil, false
 		}
-		return data["windows"], true
+		stable := make([]string, 0, len(surfaces))
+		for _, surface := range surfaces {
+			// Action addresses and window order change on rediscovery.
+			id := surface.Identity
+			stable = append(stable, nativeProgressDigest([]string{surface.Application, id.Driver, id.OSSession, id.ProcessGeneration, id.Surface, surface.Title}))
+		}
+		sort.Strings(stable)
+		return stable, true
 	default:
 		// Unreviewed/other read shapes cannot claim progress or trip this guard.
 		return nil, false

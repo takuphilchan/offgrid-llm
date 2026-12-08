@@ -34,6 +34,7 @@ function applyPresentation(value) {
   if (lastState) render(lastState);
 }
 if (preferences) applyPresentation(preferences);
+window.OffGridStartupMotion?.attach(document.querySelector('.startup-progress span'));
 if (bridge?.getPresentation) void bridge.getPresentation().then(applyPresentation).catch(() => {});
 if (bridge?.onThemeChange && bridge?.getPresentation) {
   const unsubscribe=bridge.onThemeChange(()=>void bridge.getPresentation().then(applyPresentation).catch(()=>{}));
@@ -102,6 +103,6 @@ if (bridge?.getBackendInfo && bridge?.onStartupState) {
   window.addEventListener('pagehide', unsubscribe, { once: true });
   // Subscribe first; this read is a cached snapshot, not another network probe.
   void bridge.getBackendInfo().then(state => { if (!receivedUpdate) render(state); }).catch(() => {
-    if (!receivedUpdate) render({ state: 'error', reason: 'The desktop bridge is unavailable. Close and reopen OffGrid.' });
+    if (!receivedUpdate) render({ state: 'error', reason: preferences?.nativeCopy?.bridge || t('actionError') });
   });
-} else render({ state: 'error', reason: 'The desktop bridge is unavailable. Close and reopen OffGrid.' });
+} else render({ state: 'error', reason: preferences?.nativeCopy?.bridge || t('actionError') });

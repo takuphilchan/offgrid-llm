@@ -13,6 +13,7 @@ import (
 
 	"github.com/takuphilchan/offgrid-llm/internal/agents"
 	"github.com/takuphilchan/offgrid-llm/internal/inference"
+	"github.com/takuphilchan/offgrid-llm/internal/sessions"
 	"github.com/takuphilchan/offgrid-llm/pkg/api"
 )
 
@@ -97,6 +98,64 @@ func TestNativeTextJobRejectsToolsAndNeverFallsBackToLlama(t *testing.T) {
 	s.nativeChatSelector = nativeChatSelectorFixture{err: errors.New("stale qualification")}
 	if _, err := s.callNativeTextAgent(context.Background(), task, []api.ChatMessage{{Role: "user", Content: "hello"}}, nil, nil); err == nil || runtime.called != 0 {
 		t.Fatal("stale native model silently fell back or generated")
+	}
+}
+
+func TestQualifiedProviderOwnsExtendedAgentWindow(t *testing.T) {
+	s, runtime := nativeAgentFixture(t)
+	runtime.descriptor.ContextLength = 32768
+	s.nativeChatSelector = nativeChatSelectorFixture{descriptor: runtime.descriptor}
+	s.config.MaxContextSize, s.config.ChatContextSize = 4096, 2048
+	messages := []api.ChatMessage{{Role: "user", Content: "Explain the materials."}}
+	for _, entry := range []struct {
+		profile        string
+		window, output int
+	}{
+		{"extended", 32768, 4096}, {"interactive", 2048, 512}, {"", 32768, 4096},
+	} {
+		w := httptest.NewRecorder()
+		req := jobSubmitRequest{Model: "test@revision", Prompt: "Explain the materials.", ResponseProfile: entry.profile, ResponseTokens: 4096}
+		got, ok := s.resolveJobConfig(w, httptest.NewRequest(http.MethodPost, "/api/v2/jobs", nil), &req)
+		if !ok || !got.TextOnlyInference || got.ContextWindow != entry.window || got.MaxTokens != entry.output || got.MaxIterations != 30 {
+			t.Fatalf("%q: context=%d output=%d steps=%d status=%d", entry.profile, got.ContextWindow, got.MaxTokens, got.MaxIterations, w.Code)
+		}
+		_, err := s.callAgentModel(context.Background(), &agents.Task{Model: req.Model, Config: got}, messages, nil)
+		if err != nil || runtime.lastRequest.ContextLength != entry.window || runtime.lastRequest.MaxOutputTokens != entry.output {
+			t.Fatalf("%q provider received context=%d output=%d: %v", entry.profile, runtime.lastRequest.ContextLength, runtime.lastRequest.MaxOutputTokens, err)
+		}
+	}
+	request := &api.ChatCompletionRequest{Model: "test@revision", Messages: messages}
+	for _, entry := range []struct {
+		profile string
+		window  int
+	}{{"extended", 32768}, {"interactive", 2048}} {
+		result, err := s.streamSessionChat(context.Background(), request, entry.profile, func(ChatStreamEvent) error { return nil })
+		if err != nil || result.Metrics.ContextWindow != entry.window || runtime.lastRequest.ContextLength != entry.window {
+			t.Fatalf("%q session reported %d, provider used %d: %v", entry.profile, result.Metrics.ContextWindow, runtime.lastRequest.ContextLength, err)
+		}
+	}
+	request.InteractiveContext = true
+	if _, err := s.completeChat(context.Background(), request); err != nil || runtime.lastRequest.ContextLength != 2048 {
+		t.Fatalf("interactive completion used context %d: %v", runtime.lastRequest.ContextLength, err)
+	}
+}
+
+func TestExtendedNativeSessionUsesProviderWindowForSources(t *testing.T) {
+	s, runtime := nativeAgentFixture(t)
+	runtime.descriptor.ContextLength = 32768
+	s.nativeChatSelector = nativeChatSelectorFixture{descriptor: runtime.descriptor}
+	s.config.MaxContextSize, s.config.ChatContextSize = 4096, 2048
+	turn := &sessions.Turn{Prompt: "Which part did we order?", MaxTokens: 4096}
+	sources := []sessions.AttachmentText{{Attachment: sessions.Attachment{ID: "sheet", Name: "parts.txt"}, Text: "The workshop order includes part WX-714."}}
+	ctx := withChatSources(context.Background(), sources, turn)
+	request := &api.ChatCompletionRequest{Model: "test@revision", Messages: []api.ChatMessage{{Role: "user", Content: turn.Prompt}}, MaxTokens: &turn.MaxTokens}
+	emit := func(ChatStreamEvent) error { return nil }
+	if _, err := s.streamSessionChat(ctx, request, "interactive", emit); err == nil || runtime.called != 0 {
+		t.Fatal("source admission exceeded the chosen interactive window", err)
+	}
+	result, err := s.streamSessionChat(ctx, request, "extended", emit)
+	if err != nil || result.Metrics.ContextWindow != 32768 || runtime.called != 1 || !strings.Contains(string(runtime.lastRequest.Prompt), "WX-714") {
+		t.Fatalf("extended source did not reach provider: context=%d calls=%d err=%v", result.Metrics.ContextWindow, runtime.called, err)
 	}
 }
 

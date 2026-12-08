@@ -87,6 +87,14 @@ function inspectBackend(serverURL, expectedVersion, expectedUIBuild, timeoutMs =
   });
 }
 
+function workspaceURL(serverURL, uiBuildID, route = '') {
+  const url = new URL('/ui/', serverURL);
+  // Older services may have allowed Chromium to cache this document across updates.
+  url.searchParams.set('build', uiBuildID);
+  url.hash = route;
+  return url.href;
+}
+
 function isTrustedPage(value, serverURL, loadingURL) {
   try {
     const parsed = new URL(value);
@@ -104,10 +112,12 @@ function isTrustedSender(event, contents, serverURL, loadingURL) {
 // Caller must still validate the exact trusted sender. Offline recovery may
 // revoke/read local control, never start it or grant new access.
 function workspaceChannelAllowed(channel, ready, loading) {
+  if (channel.startsWith('command-popup-')) return !loading && ready;
+  if (channel === 'talk-indicator') return !loading && ready;
   if(channel.startsWith('workspace-recovery-'))return !loading&&(ready||['workspace-recovery-status','workspace-recovery-cancel','workspace-recovery-resume'].includes(channel));
   if (['computer-stop','computer-stop-access','computer-status','computer-takeover-access','execution-stop','execution-status'].includes(channel)) return true;
   if (loading) return !channel.startsWith('computer-') && !channel.startsWith('execution-') && !['get-paths','select-directory'].includes(channel);
   return ready || ['get-backend-info','get-server-status'].includes(channel);
 }
 
-module.exports = { assessIdentity, inspectBackend, isTrustedPage, isTrustedSender, fingerprintUI, workspaceChannelAllowed };
+module.exports = { assessIdentity, inspectBackend, workspaceURL, isTrustedPage, isTrustedSender, fingerprintUI, workspaceChannelAllowed };

@@ -89,6 +89,9 @@ func validateConversationPreferences(p ConversationPreferences) error {
 		return ErrControlCommand
 	}
 	r := p.Restrictions
+	if !ValidConversationComputerPreference(r) {
+		return ErrControlCommand
+	}
 	if r.Tools != nil {
 		if len(*r.Tools) > 128 {
 			return ErrControlCommand

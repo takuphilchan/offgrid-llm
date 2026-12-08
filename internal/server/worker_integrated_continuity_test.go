@@ -11,7 +11,7 @@ import (
 	"github.com/takuphilchan/offgrid-llm/pkg/api"
 )
 
-func testIntegratedWorkerFollowup(t *testing.T, ctx context.Context, s *Server, root *agents.Task, source string, scope agents.ControlScope, alreadyIntegrated bool) {
+func testIntegratedWorkerFollowup(t *testing.T, s *Server, root *agents.Task, source string, scope agents.ControlScope, alreadyIntegrated bool) {
 	t.Helper()
 	editor, _ := s.agentManager.GetTask(root.ChildHistory[0].ID)
 	worker, err := s.agentManager.WorkerSession(scope, editor.Worker.SessionID)
@@ -24,6 +24,8 @@ func testIntegratedWorkerFollowup(t *testing.T, ctx context.Context, s *Server, 
 		}
 	}
 	command := api.WorkerCommand{RequestID: "followup-integrated", TargetID: worker.ID, ExpectedRevision: worker.Revision, Kind: "continue", Payload: api.WorkerCommandPayload{Content: "Extend the current file and independently validate it"}}
+	ctx, cancel := context.WithTimeout(t.Context(), workerAttemptTimeout)
+	defer cancel()
 	continued, err := s.agentRunner.CommandWorker(scope, command)
 	if err != nil {
 		t.Fatal(err)

@@ -7,15 +7,15 @@ import { deleteConversationBody } from '../i18n/history-deletion';
 import { activityArchive } from '../i18n/activity-archive';
 
 export type HistoryItem = { id: string; label: string; canonicalId?: string; revision?: number };
+export type HistoryFailure = {item: HistoryItem; reason: unknown};
+type DeleteReview = {content: ReactNode; confirmLabel?: string; confirmDisabled?: boolean};
 
 // Delete exactly the snapshot the user confirmed, not items added in another
 // tab afterwards. Partial failure keeps only failed items selected for retry.
-export function HistoryDeleteDialog({ items, kind, remove, onDeleted, onClose, options, onFailure, confirmDisabled = false }: {
-  items: HistoryItem[]; kind: 'chats' | 'tasks' | 'archive'; remove: (id: string) => Promise<unknown>;
+export function HistoryDeleteDialog({ items, kind, remove, onDeleted, onClose, review }: {
+  items: HistoryItem[]; kind: 'chats' | 'tasks' | 'archive'; remove: (id: string, previousFailure?: unknown) => Promise<unknown>;
   onDeleted: (ids: string[]) => void; onClose: () => void;
-  options?: (busy: boolean) => ReactNode;
-  onFailure?: (reason: unknown) => void;
-  confirmDisabled?: boolean;
+  review?: (failures: HistoryFailure[], remaining: HistoryItem[], busy: boolean) => DeleteReview;
 }) {
   const { messages: text, locale } = useI18n();
   const archive = kind === 'archive' ? activityArchive(locale) : undefined;
@@ -27,9 +27,11 @@ export function HistoryDeleteDialog({ items, kind, remove, onDeleted, onClose, o
   const [processed, setProcessed] = useState(0);
   const [remaining, setRemaining] = useState(items);
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [serviceError, setServiceError] = useState('');
-  const [reasons,setReasons]=useState<{label:string;message:string}[]>([]);
+  const [failures, setFailures] = useState<HistoryFailure[]>([]);
+  const [batchError, setBatchError] = useState('');
+  const currentReview = failures.length ? review?.(failures, remaining, busy) : undefined;
+  const singleChat = kind === 'chats' && remaining.length === 1;
+  const [beforeName, afterName] = deleteConversationBody[locale].split('{name}');
   const id = useId();
   useEffect(() => {
     const element = dialog.current!;
@@ -45,43 +47,49 @@ export function HistoryDeleteDialog({ items, kind, remove, onDeleted, onClose, o
     };
   }, []);
   const confirm = async () => {
-    if (locked.current) return;
-    locked.current = true; stopRequested.current = false; setStopping(false); setProcessed(0); setBusy(true); setFailed(false); setServiceError('');
-    const removed: string[] = [], failures: HistoryItem[] = [];
-    let failure = false;
-    const details: {label:string;message:string}[]=[];
+    if (locked.current || currentReview?.confirmDisabled) return;
+    locked.current = true; stopRequested.current = false; setStopping(false); setProcessed(0); setBusy(true); setBatchError('');
+    const removed: string[] = [], retry: HistoryItem[] = [], nextFailures: HistoryFailure[] = [];
+    const previous = new Map(failures.map(failure => [failure.item.id, failure]));
+    const keepUnattempted = (index: number) => {
+      for (const item of remaining.slice(index)) {
+        retry.push(item);
+        const known = previous.get(item.id);
+        if (known) nextFailures.push(known);
+      }
+    };
     for (let index = 0; index < remaining.length; index++) {
-      if (stopRequested.current) { failures.push(...remaining.slice(index)); break; }
+      if (stopRequested.current) { keepUnattempted(index); break; }
       const item = remaining[index];
-      try { await remove(item.id); removed.push(item.id); }
+      try { await remove(item.id, previous.get(item.id)?.reason); removed.push(item.id); }
       catch (reason) {
-        if (!archive && reason instanceof APIError && reason.status === 404) removed.push(item.id);
+        if (kind === 'tasks' && reason instanceof APIError && reason.status === 404) removed.push(item.id);
         else {
-          const message = reason instanceof Error ? reason.message : text.common.error;
-          failures.push(item); failure = true; onFailure?.(reason);
+          retry.push(item); nextFailures.push({item, reason});
           if (reason instanceof TypeError || reason instanceof APIError && (reason.status >= 500 || reason.status === 408 || reason.status === 401)) {
-            setServiceError(message);
-            failures.push(...remaining.slice(index + 1));
+            setBatchError(reason.message);
+            keepUnattempted(index + 1);
             break;
           }
-          details.push({label:item.label,message});
         }
       }
       setProcessed(index + 1);
     }
-    onDeleted(removed);
+    if (removed.length) onDeleted(removed);
     locked.current = false; setBusy(false);
-    if (!failures.length) onClose();
-    else { setRemaining(failures); setFailed(failure); setReasons(details); }
+    if (!retry.length) onClose();
+    else { setRemaining(retry); setFailures(nextFailures); }
   };
-  return <dialog closedby="any" ref={dialog} className="history-delete-dialog" aria-labelledby={`${id}-title`} aria-describedby={`${id}-body`} onCancel={event => { event.preventDefault(); if (!locked.current) onClose(); }}>
+  return <dialog closedby="any" ref={dialog} className={`history-delete-dialog${kind === 'chats' ? ' chat-delete-dialog' : ''}`} aria-labelledby={`${id}-title`} aria-describedby={`${id}-body`} onCancel={event => { event.preventDefault(); if (!locked.current) onClose(); }}>
     <h2 id={`${id}-title`}>{archive ? archive.bulk : kind === 'chats' && items.length === 1 ? text.chat.deleteConversation : text.history.confirmTitle}</h2>
-    <p id={`${id}-body`}>{archive ? archive.review.replace('{count}',String(remaining.length)) : kind === 'chats' && remaining.length === 1 ? deleteConversationBody[locale] : (kind === 'chats' ? text.history.deleteChatsBody : text.history.deleteTasksBody).replace('{count}', String(remaining.length))}</p>
-    <ul>{remaining.slice(0, 5).map(item => <li key={item.id}>{item.label}</li>)}{remaining.length > 5 && <li>+{remaining.length - 5}</li>}</ul>
-    {options?.(busy)}
-    {failed && <p role="alert">{serviceError || (archive?.failed ?? text.history.partialFailure).replace('{count}', String(reasons.length))}</p>}
-    {failed && reasons.length>0 && <details className="history-delete-reasons"><summary>{presentation[locale].details}</summary>{reasons.map((reason,index)=><div key={index}><strong>{reason.label}</strong><p>{reason.message}</p></div>)}</details>}
+    <p id={`${id}-body`}>{archive ? archive.review.replace('{count}',String(remaining.length)) : singleChat ? <>{beforeName}<bdi>{remaining[0].label}</bdi>{afterName}</> : (kind === 'chats' ? text.history.deleteChatsBody : text.history.deleteTasksBody).replace('{count}', String(remaining.length))}</p>
+    {!singleChat && !currentReview && <ul>{remaining.slice(0, 5).map(item => <li key={item.id}>{item.label}</li>)}{remaining.length > 5 && <li>+{remaining.length - 5}</li>}</ul>}
+    {currentReview?.content}
+    {!currentReview && failures.length > 0 && <>
+      <p role="alert">{batchError || (archive?.failed ?? text.history.partialFailure).replace('{count}', String(failures.length))}</p>
+      <details className="history-delete-reasons"><summary>{presentation[locale].details}</summary>{failures.map(({item,reason})=><div key={item.id}><strong>{item.label}</strong><p>{reason instanceof Error ? reason.message : text.common.error}</p></div>)}</details>
+    </>}
     {busy && <p role="status">{interaction[locale].deleteProgress.replace('{done}', String(processed)).replace('{total}', String(remaining.length))}</p>}
-    <div className="history-dialog-actions"><button ref={cancel} className="secondary-button" disabled={stopping && busy} onClick={() => { if (busy) { stopRequested.current = true; setStopping(true); } else onClose(); }}>{busy ? interaction[locale].stopAfterCurrent : text.models.cancel}</button><button className={archive ? 'primary-button' : 'danger-button'} disabled={busy || confirmDisabled} onClick={() => void confirm()}>{busy ? (archive ? text.common.loading : text.history.deleting) : failed && archive ? text.common.retry : (archive?.archive ?? text.models.confirmDelete)}</button></div>
+    <div className="history-dialog-actions"><button ref={cancel} className="secondary-button" disabled={stopping && busy} onClick={() => { if (busy) { stopRequested.current = true; setStopping(true); } else onClose(); }}>{busy ? interaction[locale].stopAfterCurrent : text.models.cancel}</button><button className={archive ? 'primary-button' : 'danger-button'} disabled={busy || currentReview?.confirmDisabled} onClick={() => void confirm()}>{busy ? (archive ? text.common.loading : text.history.deleting) : currentReview?.confirmLabel ?? (failures.length && archive ? text.common.retry : archive?.archive ?? text.models.confirmDelete)}</button></div>
   </dialog>;
 }

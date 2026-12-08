@@ -65,6 +65,8 @@ export function App() {
   const [narrow, setNarrow] = useState(() => matchMedia('(max-width: 1023px)').matches);
   const [historyTarget, setHistoryTarget] = useState<HTMLDivElement | null>(null);
   const [actionTarget, setActionTarget] = useState<HTMLDivElement | null>(null);
+  const [deviceActions,setDeviceActions] = useState<HTMLSpanElement|null>(null);
+  const [composerDeviceActions,setComposerDeviceActions] = useState<HTMLSpanElement|null>(null);
   const [collapsed, setCollapsed] = useState(() => readPreference('offgrid.sidebar.collapsed') === 'true');
   const toggleSidebar = () => setCollapsed(value => { writePreference('offgrid.sidebar.collapsed', String(!value)); return !value; });
   const closeNavigation = useCallback(() => {
@@ -342,15 +344,15 @@ export function App() {
     {narrow && navigationOpen && <button className="navigation-scrim" tabIndex={-1} aria-label={text.models.cancel} onClick={closeNavigation} />}
 
     <main data-page={page} className={`workspace${page === 'chat' && !showHelp ? ' chat-page' : ''}${showHelp ? ' help-page' : ''}`} inert={!compactWindow && narrow && navigationOpen}>
-      {compactWindow ? <CommandWindowHeader/> : <WorkspaceHeader title={showHelp ? workspaceHelp[locale].help : page === 'chat' && route === '#/home' ? workSurface(locale).home : page === 'knowledge' ? workSurface(locale).library : text[page].title} shortcut={commandShortcut} onCommands={() => {setShowHelp(false);setShowCommands(true);}} narrow={narrow} navigationOpen={narrow ? navigationOpen : !collapsed} onNavigation={narrow ? () => setNavigationOpen(true) : toggleSidebar} />}
-      {admin && <ComputerActivity key={authUser?.id ?? 'local'} />}
+      {compactWindow ? <CommandWindowHeader deviceActions={setDeviceActions}/> : <WorkspaceHeader deviceActions={setDeviceActions} title={showHelp ? workspaceHelp[locale].help : page === 'chat' && route === '#/home' ? workSurface(locale).home : page === 'knowledge' ? workSurface(locale).library : text[page].title} shortcut={commandShortcut} onCommands={() => {setShowHelp(false);setShowCommands(true);}} narrow={narrow} navigationOpen={narrow ? navigationOpen : !collapsed} onNavigation={narrow ? () => setNavigationOpen(true) : toggleSidebar} />}
+      {admin && <ComputerActivity key={authUser?.id ?? 'local'} idleTarget={deviceActions} composerTarget={page==='chat'&&!showHelp&&!showOnboarding?composerDeviceActions:null}/>}
       {loadError && <div className="error-banner" role="alert"><span>{loadError}</span><button onClick={() => void refreshBase()}>{text.common.retry}</button></div>}
       <section className="page-content" hidden={showHelp || showOnboarding}>
         <WorkSearchReturn />
         {(page === 'chat' || page === 'agents') && <DraftRecoveryNotice />}
         <SetupHandoffProvider key={workspaceScope} refresh={refreshBase}>
         <PageBoundary key={`${page}:${workspaceScope}`} message={text.common.error} retry={text.common.retry}>
-          {page === 'chat' && <ChatPage onInitialReady={finishChatStartup} scope={actor} models={models} model={model} setModel={setModel} onboardingPending={onboardingPending} onFirstResponse={finishOnboarding} onOpenModels={() => { window.location.hash = '#/models'; }} />}
+          {page === 'chat' && <ChatPage deviceActions={setComposerDeviceActions} onInitialReady={finishChatStartup} scope={actor} models={models} model={model} setModel={setModel} onboardingPending={onboardingPending} onFirstResponse={finishOnboarding} onOpenModels={() => { window.location.hash = '#/models'; }} />}
           {page === 'knowledge' && <KnowledgePage models={models} onModelsChanged={refreshBase} onOpenModels={() => { window.location.hash = '#/models'; }} />}
           {page === 'agents' && <AgentPage models={models} model={model} />}
           {page === 'models' && <ModelsPage models={models} selected={model} setSelected={setModel} onRefresh={refreshBase} onImportRefresh={() => refreshBase(true)} onboardingPending={onboardingPending} />}

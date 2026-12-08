@@ -437,7 +437,7 @@ func (s *Server) registerUIRoutes(mux *http.ServeMux, guards routeGuards) {
 	uiPath := resolveUIRoot()
 
 	// Serve static files
-	fs := http.FileServer(http.Dir(uiPath))
+	fs := uiStaticFiles(uiPath)
 	mux.Handle("/ui/", http.StripPrefix("/ui/", fs))
 
 	// Root endpoint

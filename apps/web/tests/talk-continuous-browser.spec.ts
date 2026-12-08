@@ -45,7 +45,8 @@ for (const theme of ['light','dark']) test(`capture documentation automatic Talk
   await expect(surface.locator('.voice-core')).toHaveCSS('animation-name','none');
   await expect(surface.locator('.talk-visual')).toHaveCSS('transform','none');
   await expect(surface.locator('.talk-surface-copy [role=status]')).toHaveText('Listening');
-  await expect(surface.getByRole('button')).toHaveCount(1);
+  await expect(surface.getByRole('button',{name:'Stop Talk',exact:true})).toBeInViewport();
+  await expect(surface.getByRole('button',{name:'Workspace',exact:true})).toBeInViewport();
   await expect(surface).toHaveCSS('opacity','1');
   await page.evaluate(()=>document.fonts.ready);
   await mkdir(resolve('../../build/documentation-captures'),{recursive:true});
@@ -236,9 +237,7 @@ test('Stop Talk aborts recognition and fences its late transcript', async ({page
   await page.evaluate(() => (window as any).mic.pending[0].finish('Do not submit this late transcript.'));
   await expect(page.getByRole('button', {name: 'Talk', exact: true})).toBeVisible();
   expect(fixture.submissions()).toHaveLength(0);
-  // Explicit Stop retains canonical job cancellation; automatic onset does not.
-  await expect.poll(() => fixture.commands.filter(command => command.kind === 'stop').length).toBe(1);
-  expect(fixture.commands.find(command => command.kind === 'stop').target_id).toBe('original-input');
+  expect(fixture.commands.filter(command => command.kind === 'stop')).toHaveLength(0);
 });
 
 test('a short renderer stall during speech keeps the same recording', async ({page}) => {

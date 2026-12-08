@@ -13,6 +13,32 @@ import (
 	"github.com/takuphilchan/offgrid-llm/pkg/api"
 )
 
+func TestDesktopPreferenceCanUseSeparatelyConsentedBrowser(t *testing.T) {
+	m, r, task, _, _ := waitingInputFixture(t)
+	task, err := m.updateTask(task.ID, func(next *Task) error {
+		next.Config.RequestedComputerScope = "desktop"
+		next.PendingInput.Mode = "browser"
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := task.Config
+	cfg.ComputerSession, cfg.ComputerDriver, cfg.ComputerApprovalMode = "fixture-browser", "browser", "scoped_changes"
+	cfg.ComputerScope = "desktop"
+	if _, err = r.ResolveComputerInput(task.ID, task.Actor, task.PendingInput.ID, cfg); !errors.Is(err, ErrRunConflict) {
+		t.Fatalf("browser inherited desktop authority: %v", err)
+	}
+	cfg.ComputerScope = ""
+	saved, err := r.ResolveComputerInput(task.ID, task.Actor, task.PendingInput.ID, cfg)
+	if err != nil || saved.Config.ComputerDriver != "browser" || saved.Config.ComputerScope != "" {
+		t.Fatalf("scoped browser was not attached: %v", err)
+	}
+	if ComputerGrantMatches("desktop", "app", "browser", false) || ComputerGrantMatches("desktop", "app", "windows-uia", false) || ComputerGrantMatches("selected_window", "app", "windows-uia", true) {
+		t.Fatal("browser or native grant matched the wrong pending scope")
+	}
+}
+
 func waitingInputFixture(t *testing.T) (*Manager, *Runner, *Task, *runTestTools, string) {
 	t.Helper()
 	dir := t.TempDir()

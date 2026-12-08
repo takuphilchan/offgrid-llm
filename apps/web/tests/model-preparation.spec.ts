@@ -123,6 +123,28 @@ test('the open picker follows actual residency across a switch and an external e
  await expect(page.locator('.model-preparation')).toHaveAttribute('data-state','ready');
 });
 
+for (const [width,height,locale] of [[1280,800,'en'],[900,620,'en'],[390,844,'ar']] as const) {
+ test(`progress track stays put when the selected model starts preparing at ${width}px`,async({page})=>{
+   await boot(page,true,true,'light',locale);
+   const inventory=latch(), prepared=latch();
+   await page.route('**/v1/models',async route=>{await inventory.promise;await route.fallback();});
+   await page.route('**/v1/inference/prepare',async route=>{await prepared.promise;await route.fulfill({json:{model:first,prepared:true}});});
+   await page.setViewportSize({width,height});
+   try {
+     await page.goto('/ui/#/chat');
+     const entrance=page.locator('#workspace-startup'), copy=startupCopy(locale);
+     const track=entrance.locator('.startup-progress');
+     await expect(entrance.locator('.startup-stage')).toHaveText(copy.opening);
+     await expect(track).toBeVisible();
+     const opening=await track.boundingBox();
+     inventory.release();
+     await expect(entrance.locator('.startup-stage')).toHaveText(copy.startupPreparing);
+     await expect(entrance.getByRole('button',{name:copy.startupOpenPreparing})).toBeVisible();
+     expect(await track.boundingBox()).toEqual(opening);
+   } finally {inventory.release();prepared.release();}
+ });
+}
+
 test('startup waits for preparation, keeps a stable layout during a long load and reveals once ready',async({page})=>{
  await boot(page);await page.clock.install();const ready=latch();
  await page.route('**/v1/inference/prepare',async route=>{await ready.promise;await route.fulfill({json:{model:first,prepared:true,prefix_prepared:true,prefix_tokens:578}});});

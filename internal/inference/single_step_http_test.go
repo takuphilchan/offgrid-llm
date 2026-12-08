@@ -27,6 +27,100 @@ func TestSingleStepGrammarSelectsToolBeforeArguments(t *testing.T) {
 	}
 }
 
+func TestForegroundWireRoutesRequestedWorkAndStreamsHowTo(t *testing.T) {
+	req := singleStepFixture()
+	req.ConversationRouting = true
+	req.Tools[0].Function = api.FunctionDef{Name: "conversation_decide", Parameters: map[string]any{
+		"type": "object", "required": []string{"kind", "instruction_version"}, "additionalProperties": false,
+		"properties": map[string]any{"kind": map[string]any{"enum": []string{"new_work", "correction", "answered"}}, "instruction_version": map[string]any{"type": "integer"}, "expected_result": map[string]any{"type": "string"}, "application": map[string]any{"type": "string", "minLength": 1, "maxLength": 256}},
+	}}
+	for _, tc := range []struct{ prompt, wire, answer string }{
+		{"Open the editor and save a new list.", `{"new_work":"A new file saved and independently read back"}`, ""},
+		{"Please add these notes in my editor.", `{"new_work":"Notes verified in the editor","application":"TextEdit"}`, ""},
+		{"How would I save a list in the editor?", `{"answer_in_chat":"Choose File, then Save As."}`, "Choose File, then Save As."},
+	} {
+		req.Messages[len(req.Messages)-1].Content = tc.prompt
+		body, err := marshalLlamaRequest(req, true)
+		if err != nil || !strings.Contains(string(body), `"required":["new_work"]`) || !strings.Contains(string(body), `"required":["answer_in_chat"]`) || strings.Contains(string(body), `"required":["message"]`) {
+			t.Fatalf("ambiguous first-step grammar: %s %v", body, err)
+		}
+		preview := singleStepPreview{foreground: true}
+		var shown strings.Builder
+		for i := 1; i <= len(tc.wire); i++ {
+			if err := preview.update(tc.wire[:i], func(delta string) error { shown.WriteString(delta); return nil }); err != nil {
+				t.Fatal(err)
+			}
+		}
+		choice := api.ChatCompletionChoice{FinishReason: "stop", Message: api.ChatMessage{Role: "assistant", Content: tc.wire}}
+		if err := decodeSingleStep(req, &choice); err != nil {
+			t.Fatal(err)
+		}
+		if err := ValidateToolDecision(req, &api.ChatCompletionResponse{Choices: []api.ChatCompletionChoice{choice}}); err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(tc.wire, "TextEdit") && !strings.Contains(choice.Message.ToolCalls[0].Function.Arguments, `"application":"TextEdit"`) {
+			t.Fatal("application hint was lost from the routed decision")
+		}
+		if shown.String() != tc.answer || choice.Message.StringContent() != tc.answer {
+			t.Fatal("direct answer preview or canonical message mismatch", shown.String(), choice)
+		}
+		if tc.answer != "" {
+			if len(choice.Message.ToolCalls) != 0 {
+				t.Fatal("how-to generated executable work", choice)
+			}
+		} else if len(choice.Message.ToolCalls) != 1 || choice.Message.ToolCalls[0].Function.Name != "conversation_decide" || !strings.Contains(choice.Message.ToolCalls[0].Function.Arguments, `"kind":"new_work"`) {
+			t.Fatal("operational route bypassed canonical work admission", choice)
+		}
+	}
+	for _, raw := range []string{`{"message":"silent fallback"}`, `{"new_work":"a","answer_in_chat":"b"}`, `{"new_work":null}`, `{"new_work":"a","application":null}`, `{"new_work":"a","application":"\n"}`, `{"answer_in_chat":"ok","application":"TextEdit"}`} {
+		choice := api.ChatCompletionChoice{FinishReason: "stop", Message: api.ChatMessage{Content: raw}}
+		if err := decodeSingleStep(req, &choice); err == nil {
+			t.Fatal("accepted ambiguous or missing foreground decision", raw)
+		}
+	}
+	req.Tools = req.Tools[1:]
+	choice := api.ChatCompletionChoice{FinishReason: "stop", Message: api.ChatMessage{Content: `{"new_work":"Open something"}`}}
+	if err := decodeSingleStep(req, &choice); err == nil {
+		t.Fatal("missing foreground capability inferred from model output")
+	}
+}
+
+func TestCompactQwenCatalogKeepsFunctionContracts(t *testing.T) {
+	req := singleStepFixture()
+	req.Tools[1].Function.Description = "Read a named item."
+	req.Tools[1].Function.Parameters = map[string]any{
+		"type": "object", "required": []string{"name"}, "additionalProperties": false,
+		"properties": map[string]any{"name": map[string]any{"type": "string", "pattern": "^[A-Z].*$"}},
+	}
+	wrapped, _ := json.Marshal(req.Tools)
+	functions, _ := json.Marshal([]api.FunctionDef{req.Tools[0].Function, req.Tools[1].Function})
+	project := func() (string, string) {
+		t.Helper()
+		body, err := marshalLlamaRequest(req, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var sent struct {
+			Messages []api.ChatMessage
+			Format   json.RawMessage `json:"response_format"`
+		}
+		if err := json.Unmarshal(body, &sent); err != nil || len(sent.Messages) != 2 || sent.Messages[0].Role != "system" {
+			t.Fatal("invalid Qwen message projection", err)
+		}
+		return sent.Messages[0].StringContent(), string(sent.Format)
+	}
+	previous, grammar := project()
+	req.DisableThinking = true
+	compact, after := project()
+	if strings.Count(previous, string(wrapped)) != 1 || !strings.Contains(compact, string(functions)) ||
+		strings.Replace(previous, string(wrapped), string(functions), 1) != compact || grammar != after {
+		t.Fatal("compact instructions must preserve every function definition, other instruction and grammar branch")
+	}
+	if len(previous)-len(compact) != 31*len(req.Tools) {
+		t.Fatal("function wrappers still consume the compact prompt")
+	}
+}
+
 func TestSingleStepCatalogDoesNotDisplaceCurrentUserRequest(t *testing.T) {
 	for _, history := range []bool{false, true} {
 		req := singleStepFixture()
@@ -119,6 +213,30 @@ func singleStepFixture() *api.ChatCompletionRequest {
 		{Type: "function", Function: api.FunctionDef{Name: "fixture_open", Parameters: map[string]any{"type": "object", "properties": map[string]any{}, "additionalProperties": false}}},
 		{Type: "function", Function: api.FunctionDef{Name: "fixture_read", Parameters: map[string]any{"type": "object", "properties": map[string]any{}, "additionalProperties": false}}},
 	}}
+}
+
+func TestSingleStepRepairStartsFreshQwenDecision(t *testing.T) {
+	req := singleStepFixture()
+	req.Messages = append(req.Messages, api.ChatMessage{Role: "assistant", Content: "First proposal"}, api.ChatMessage{Role: "system", Content: "Check the current result"}, api.ChatMessage{Role: "assistant", Content: "Second proposal"})
+	wire, err := marshalLlamaRequest(req, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var result struct{ Messages []api.ChatMessage }
+	if err = json.Unmarshal(wire, &result); err != nil {
+		t.Fatal(err)
+	}
+	last := len(result.Messages) - 1
+	if result.Messages[last].Role != "user" || !strings.Contains(result.Messages[last].StringContent(), "runtime continuation") ||
+		!strings.Contains(result.Messages[last-1].StringContent(), "Second proposal") || !strings.Contains(result.Messages[last-2].StringContent(), "First proposal") ||
+		req.Messages[len(req.Messages)-1].Role != "assistant" {
+		t.Fatal("committed replies must remain historical in a fresh governed decision", result.Messages)
+	}
+	req.SingleStepTools = false
+	wire, err = marshalLlamaRequest(req, true)
+	if err != nil || strings.Contains(string(wire), "runtime continuation") {
+		t.Fatal("ordinary caller history changed", err)
+	}
 }
 
 func TestSingleStepStrictResponseBeforeToolDispatch(t *testing.T) {

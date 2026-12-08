@@ -5,6 +5,7 @@ import { copyText } from '../../lib/clipboard';
 import type { StartupPreparation } from '../../lib/workspace-startup';
 
 export type ChatPageProps = {
+  deviceActions?: (target: HTMLSpanElement|null) => void;
   onInitialReady?: (preparation:StartupPreparation) => void;
   scope: string;
   models: Model[];

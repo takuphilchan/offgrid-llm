@@ -5,6 +5,15 @@ import { writeDraft } from '../../lib/drafts';
 
 export type TalkState = 'off' | 'checking' | 'listening' | 'transcribing' | 'thinking' | 'speaking' | 'needs_attention';
 
+// Only whole utterances in Talk are controls. Dictated phrases inside a
+// longer request and ordinary typed messages retain their normal meaning.
+export function spokenTalkControl(text: string): 'quiet' | 'stop' | 'end' | undefined {
+  const command = text.trim().toLowerCase().replace(/^please[ ,]+/, '').replace(/[.!?]+$/, '');
+  if (/^(stop speaking|stop reading aloud|stop talking)$/.test(command)) return 'quiet';
+  if (/^(stop|cancel) (the |this |my )?(task|job)$/.test(command)) return 'stop';
+  if (/^(?:(?:end|exit|stop) (?:talk|voice mode)|stop listening)$/.test(command)) return 'end';
+}
+
 export function useTalkMode() {
   const [state, updateState] = useState<TalkState>('off');
   const currentState = useRef<TalkState>('off');

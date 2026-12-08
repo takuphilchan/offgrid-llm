@@ -22,6 +22,7 @@ import (
 )
 
 type request struct {
+	Saved        *computer.SavedDocument       `json:"saved,omitempty"`
 	Protocol     int                           `json:"protocol"`
 	ID           string                        `json:"id"`
 	Kind         string                        `json:"kind"`
@@ -37,7 +38,10 @@ type request struct {
 	Prompt       string                        `json:"prompt,omitempty"`
 	Application  string                        `json:"application,omitempty"`
 	Permission   *computer.DesktopPermission   `json:"permission,omitempty"`
+	Menu         *computer.DesktopPolicyMenu   `json:"menu,omitempty"`
+	Receipt      string                        `json:"receipt,omitempty"`
 	Service      string                        `json:"service,omitempty"`
+	SessionBound bool                          `json:"session_bound,omitempty"`
 	Page         *computer.DocumentPageRequest `json:"page,omitempty"`
 }
 
@@ -46,14 +50,28 @@ func (r request) valid() bool {
 		return false
 	}
 	fields := 0
+	if r.Receipt != "" {
+		fields++
+	}
+	if r.Saved != nil {
+		fields++
+	}
 	if r.Page != nil {
 		fields++
 	}
 	if r.Permission != nil {
 		fields++
 	}
+	if r.Menu != nil {
+		fields++
+	}
 	if r.Service != "" {
 		fields++
+	}
+	if r.SessionBound {
+		if r.Protocol != 3 || r.Kind != "grant_desktop" || (r.Service == "" && r.Permission == nil) || r.ApprovalMode != computer.ApprovalFullTask {
+			return false
+		}
 	}
 	if r.Target != "" {
 		fields++
@@ -90,14 +108,21 @@ func (r request) valid() bool {
 	}
 	if r.Protocol == 3 {
 		switch r.Kind {
+		case "reopen_saved_document":
+			return fields == 1 && r.Saved != nil
 		case "enable_desktop":
 			return fields == 1 && r.Permission != nil && r.Permission.Validate() == nil
+		case "choose_desktop_policy":
+			return fields == 2 && r.Permission != nil && r.Permission.Validate() == nil && r.Menu != nil && r.Menu.Valid()
+		case "accept_desktop_policy":
+			return fields == 2 && r.Permission != nil && r.Permission.Validate() == nil && len(r.Receipt) == 64
 		case "release_desktop":
 			return fields == 0
 		case "desktop_identity", "applications", "surfaces":
 			return fields == 0
 		case "grant_desktop":
-			return (fields == 3 || fields == 4 && r.Service != "") && r.Permission == nil && r.Desktop != nil && r.ApprovalMode.Valid() && r.Prompt != "" && len(r.Prompt) <= 32000
+			owner := fields == 4 && (r.Service != "" || r.Permission != nil && r.Permission.Validate() == nil)
+			return (fields == 3 || owner) && r.Desktop != nil && r.ApprovalMode.Valid() && r.Prompt != "" && len(r.Prompt) <= 32000
 		case "prepare_lifecycle":
 			return fields == 1 && r.Operation != nil
 		case "verify_application":
@@ -123,6 +148,7 @@ func (r request) valid() bool {
 	return false
 }
 func run() error {
+	panelReceipt := takeDesktopPanelReceipt()
 	directory := flag.String("state", "", "host dispatch-journal directory (not a service workspace)")
 	protocol := flag.Int("protocol", 2, "private host protocol (2 or 3)")
 	stopControl := flag.String("stop-control", "window", "Stop control owner (window or app); not an authorization")
@@ -194,10 +220,20 @@ func run() error {
 		if err != nil {
 			return err
 		}
-		desktop = &desktopWorker{driver: driver, controller: controller, journal: journal, ctx: ctx, active: &active}
+		desktop = &desktopWorker{driver: driver, controller: controller, journal: journal, ctx: ctx, active: &active, taskReview: computer.NativeDesktopTaskReview}
+		if *stopControl == "app" && runtime.GOOS == "windows" && runtime.GOARCH == "amd64" {
+			desktop.panelReceipt = panelReceipt
+		}
 		defer desktop.stop()
 	}
-	if err := computer.WriteControlFrame(os.Stdout, map[string]any{"protocol": *protocol, "id": "startup", "result": map[string]any{"ready": true, "native_features": computer.ProviderNativeFeatures(driver)}}); err != nil {
+	startup := map[string]any{"ready": true, "native_features": computer.ProviderNativeFeatures(driver)}
+	if desktop != nil && desktop.controller.Identity().Driver == "windows-uia" {
+		startup["desktop_task_review"] = 1
+		if desktop.panelReceipt != nil {
+			startup["desktop_panel_receipt"] = 1
+		}
+	}
+	if err := computer.WriteControlFrame(os.Stdout, map[string]any{"protocol": *protocol, "id": "startup", "result": startup}); err != nil {
 		return err
 	}
 	requests := make(chan request)
@@ -451,6 +487,8 @@ func nativeErrorCode(err error) string {
 	switch {
 	case errors.Is(err, computer.ErrUncertain):
 		return "computer_uncertain_outcome"
+	case errors.Is(err, computer.ErrFocusDenied):
+		return "computer_focus_denied"
 	case errors.Is(err, context.Canceled):
 		return "computer_cancelled"
 	case errors.Is(err, computer.ErrControlScope):

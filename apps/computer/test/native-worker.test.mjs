@@ -10,7 +10,7 @@ function fixture(options={}) {
   const child=new EventEmitter();child.stdin=new PassThrough();child.stdout=new PassThrough();child.stderr=new PassThrough();child.requests=[];
   child.stdin.on('data',data=>{const value=JSON.parse(data.subarray(4));child.requests.push(value);if(value.kind==='stop' && !options.hang)queueMicrotask(()=>child.emit('exit',0));});
   child.kill=()=>{child.killed=true;if(!options.hang)queueMicrotask(()=>child.emit('exit',2));return true;};
-  const worker=new NativeWorker({root:'test-pack',directory:'test-journal',verify:async()=>{},spawnWorker:(file,args,config)=>{assert.equal(config.shell,false);assert.equal(config.windowsHide,true);assert.deepEqual(args.slice(0,1),['--state']);child.executable=file;child.args=args;queueMicrotask(()=>child.stdout.write(frame({protocol:options.protocol??2,id:'startup',result:options.startup??{ready:true}})));return child;},timeoutMs:50,stopMs:20,...options});
+  const worker=new NativeWorker({root:'test-pack',directory:'test-journal',verify:async()=>{},spawnWorker:(file,args,config)=>{assert.equal(config.shell,false);assert.equal(config.windowsHide,true);assert.deepEqual(args.slice(0,1),['--state']);child.executable=file;child.args=args;child.receipt=config.env.OFFGRID_DESKTOP_POLICY_RECEIPT;queueMicrotask(()=>child.stdout.write(frame({protocol:options.protocol??2,id:'startup',result:options.startup??{ready:true}})));return child;},timeoutMs:50,stopMs:20,...options});
   const reply=(result)=>{const {id}=child.requests.at(-1);child.stdout.write(frame({protocol:options.protocol??2,id,result}));};
   return {worker,child,reply};
 }
@@ -23,6 +23,34 @@ test('native IPC frames split responses; validates operations and serializes req
   const response=frame({protocol:2,id:child.requests.at(-1).id,result:[]});
   child.stdout.write(response.subarray(0,3));child.stdout.write(response.subarray(3));
   assert.deepEqual(await pending,[]);await worker.stop();assert.equal(worker.child,null);
+});
+
+test('only the designated Windows worker receives the local panel decision',async()=>{
+  const previous=process.env.OFFGRID_DESKTOP_POLICY_RECEIPT;
+  process.env.OFFGRID_DESKTOP_POLICY_RECEIPT='unrelated environment';
+  const permission={service:'http://127.0.0.1:1234',workspace:'demo',actor:'owner'};
+  const decision={token:'18'.repeat(32),binding:JSON.stringify(permission)};
+  const args={permission,receipt:decision.token};
+  try{
+    for(const armed of [false,true]){
+      const {worker,child,reply}=fixture({platform:'win32',arch:'x64',protocol:3,startup:{ready:true,...(armed?{desktop_panel_receipt:1}:{})}});
+      try{
+        await worker.start(armed?decision:undefined);
+        assert.equal(child.receipt,armed?decision.token:undefined);
+        if(armed){
+          const result=worker.request('accept_desktop_policy',args);
+          assert.equal(child.requests.at(-1).receipt,decision.token);
+          reply({choice:'full_task',enabled:true});assert.equal((await result).enabled,true);
+        }else{
+          await assert.rejects(worker.request('accept_desktop_policy',args),/invalid_action/);
+          assert.equal(child.requests.length,0);
+        }
+      }finally{await worker.stop();}
+    }
+  }finally{
+    if(previous===undefined)delete process.env.OFFGRID_DESKTOP_POLICY_RECEIPT;
+    else process.env.OFFGRID_DESKTOP_POLICY_RECEIPT=previous;
+  }
 });
 test('native IPC refuses stale/malformed responses and retains uncertain mutations',async()=>{
   const {worker,child}=fixture();await worker.start();

@@ -48,6 +48,36 @@ test('missing target read keeps the desktop transport alive but scope loss stops
   }finally{await session.stop();await rm(directory,{recursive:true,force:true});}
  }
 });
+test('a denied explicit focus can be followed by readback, while an uncertain focus stops the controller',async()=>{
+ for(const code of ['computer_focus_denied','computer_uncertain_outcome']){
+  const {session,worker,action}=fixture();
+  const directory=await mkdtemp(join(tmpdir(),'offgrid-focus-receipt-'));
+  const original=worker.request, replies=[];
+  let attempts=0;
+  worker.request=async(kind,args)=>{
+   if(kind==='execute'){attempts++;throw Error(code);}
+   return original(kind,args);
+  };
+  const focus=action('computer_focus_window',{target_id:'chrome-window'},'focus');
+  // Redelivery of the same focus ID must return the stored denial.
+  const queue=[focus,focus,action('computer_verify_application',{application_id:'chrome'},'verify')];
+  session.scope='fixture';session.journal=new DispatchJournal(join(directory,'journal.sqlite'));
+  session.companion=async(kind,body)=>{
+   if(kind==='reply'){replies.push(body);return {};}
+   if(kind==='poll'&&queue.length)return {action:queue.shift()};
+   session.stopping=true;return {};
+  };
+  try{
+   await session.loop();
+   assert.equal(attempts,1);
+   assert.equal(replies[0].error,code);
+   if(code==='computer_focus_denied'){
+    assert.deepEqual(replies[1],replies[0]);
+    assert.equal(JSON.parse(replies[2].result).verified,true);
+   }else assert.equal(replies.length,1);
+  }finally{await session.stop();await rm(directory,{recursive:true,force:true});}
+ }
+});
 test('desktop discovery, durable launch, independent readback and target switch use one grant',async()=>{
  const f=fixture();const {session,worker,action}=f;
  assert.equal((await session.execute(action('computer_applications'))).applications[0].id,'chrome');
@@ -55,7 +85,8 @@ test('desktop discovery, durable launch, independent readback and target switch 
  const opened=await session.execute(action('computer_open_application',{application_id:'chrome'},'launch'));
  assert.equal(opened.actions[0].outcome,'dispatched');assert.equal(session.view,null);
  const verified=await session.execute(action('computer_verify_application',{application_id:'chrome'}));assert.equal(verified.verified,true);
- await session.execute(action('computer_windows'));
+ const listed=await session.execute(action('computer_windows'));
+ assert.equal(listed.surfaces[0].identity.id,'chrome-window');
  await session.execute(action('computer_focus_window',{target_id:'chrome-window'},'focus'));
  const approvals=worker.calls.filter(c=>c.kind==='approve');assert.equal(approvals.length,2);
  assert.equal(approvals[0].args.step.binding.target.id,'desktop');assert.equal(approvals[1].args.step.binding.target.id,'chrome-window');
@@ -64,7 +95,7 @@ test('desktop discovery, durable launch, independent readback and target switch 
 });
 
 test('readiness failures are structured and never expose an empty usable target',async()=>{
- for(const state of ['starting','surface_unavailable','unsupported_identity','observation_unavailable']){
+ for(const state of ['starting','surface_unavailable','surface_ambiguous','unsupported_identity','observation_unavailable']){
   const {session,worker,action}=fixture();
   worker.request=async()=>({verified:false,check:'application_open',application_id:'chrome',readiness:state});
   const result=await session.execute(action('computer_verify_application',{application_id:'chrome'}));
@@ -127,4 +158,75 @@ test('two task sessions release their authority and listeners without ending the
   }
   assert.equal(releases,2);
  }finally{await f.worker.stop();await rm(directory,{recursive:true,force:true});}
+});
+
+test('session lifetime requires matching service enrollment, local permission and worker receipt',async()=>{
+ const directory=await mkdtemp(join(tmpdir(),'offgrid-session-lifetime-'));
+ try {
+  for(const scenario of ['matched','older worker','older service','older enrollment','ordinary task','missing native attestation','missing service acknowledgement']){
+   const {worker,binding,desktop}=fixture();
+   const retained=scenario!=='ordinary task',eligible=scenario!=='older enrollment',serviceSupports=scenario!=='older service';
+   const requests=[],grants=[];
+   const original=worker.request;
+   worker.request=async(kind,args)=>{
+    if(kind!=='grant_desktop')return original(kind,args);
+    grants.push(args);return {granted:true,binding,...(args.session_bound&&scenario!=='missing native attestation'?{session_bound:true}:{})};
+   };
+   const fetchRequest=async(url,options)=>{
+    if(url.pathname.endsWith('/poll'))return {ok:false,status:403};
+    let data={};
+    if(url.pathname==='/api/v2/system')data={product:'offgrid',api_version:2,workspace_id:'workspace',
+      capabilities:['task-desktop-sessions-v3',...(serviceSupports?['desktop-session-lifetime-v1']:[])]};
+    if(url.pathname.endsWith('/pair'))data={session_bound_eligible:eligible,session:{id:'session',run_id:'run',input_id:'input',approval_mode:'full_task',state:'awaiting_consent',target:desktop,desktop:{workspace:'workspace',binding}},token:'b'.repeat(64)};
+    if(url.pathname.endsWith('/activate')){const body=JSON.parse(options.body);requests.push(body);data={active:true,...(scenario==='missing service acknowledgement'?{}:body)};}
+    return {ok:true,json:async()=>data};
+   };
+   const session=new DesktopSession({service:'http://127.0.0.1:11611',directory,worker,fetchRequest,emit:()=>{},...(retained?{releaseWorker:async()=>{}}:{})});
+   const start=session.start({code:'a'.repeat(64),workspace:'workspace',run:'run',input:'input',prompt:'An editor task',approvalMode:'full_task',sessionLifetime:scenario!=='older worker'});
+   if(scenario.startsWith('missing'))await assert.rejects(start,/computer_protocol_invalid/,scenario);
+   else {await start;await session.running;}
+   assert.equal(grants.length,1,scenario);
+   const requested=scenario==='matched'||scenario.startsWith('missing');
+   assert.equal(grants[0].session_bound===true,requested,scenario);
+   assert.deepEqual(requests,scenario==='missing native attestation'?[]:[requested?{session_bound:true}:{}],scenario);
+   await session.stop();
+  }
+ }finally{await rm(directory,{recursive:true,force:true});}
+});
+
+test('first task review retains only a native session choice and keeps stricter task actions bounded',async()=>{
+ const directory=await mkdtemp(join(tmpdir(),'offgrid-first-task-review-'));
+ try{
+  for(const [approvalMode,remember] of [['full_task',false],['full_task',true],['scoped_changes',true],['ask_every_time',true]]){
+   const {desktop,binding,worker}=fixture();
+   worker.desktopTaskReview=1;
+   const owner={service:'http://127.0.0.1:11611',workspace:'workspace',actor:binding.actor};
+   const events=[],calls=[],activations=[];
+   const original=worker.request;
+   worker.request=async(kind,args)=>{
+    if(kind!=='grant_desktop')return original(kind,args);
+    calls.push(args);
+    return {granted:true,binding,...(remember?{remembered:true}:{}),...(remember&&args.session_bound?{session_bound:true}:{})};
+   };
+   const fetchRequest=async(url,options)=>{
+    if(url.pathname.endsWith('/poll'))return {ok:false,status:403};
+    let data={};
+    if(url.pathname==='/api/v2/system')data={product:'offgrid',api_version:2,workspace_id:'workspace',capabilities:['task-desktop-sessions-v3','desktop-session-lifetime-v1']};
+    if(url.pathname.endsWith('/pair'))data={session_bound_eligible:true,session:{id:'session',run_id:'run',input_id:'input',approval_mode:approvalMode,state:'awaiting_consent',target:desktop,desktop:{workspace:'workspace',binding}},token:'b'.repeat(64)};
+    if(url.pathname.endsWith('/activate')){const body=JSON.parse(options.body);activations.push(body);data={active:true,...body};}
+    return {ok:true,json:async()=>data};
+   };
+   let remembered=0, released=0;
+   const session=new DesktopSession({service:owner.service,directory,worker,fetchRequest,emit:event=>events.push(event)});
+   await session.start({code:'a'.repeat(64),workspace:owner.workspace,run:'run',input:'input',prompt:'Open the editor',approvalMode,reviewOwner:owner,sessionLifetime:true,onRemember:()=>{
+    remembered++;session.releaseWorker=async()=>{released++;};
+   }});
+   await session.running;
+   assert.equal(calls.length,1);assert.deepEqual(calls[0].permission,owner);
+   assert.equal(session.approvalMode,approvalMode);assert.equal(calls[0].session_bound===true,approvalMode==='full_task');
+   assert.equal(remembered,Number(remember));assert.equal(released,Number(remember));
+   assert.deepEqual(activations,[approvalMode==='full_task'&&remember?{session_bound:true}:{}]);
+   assert.equal(events.some(e=>e.state==='ready'&&e.sessionRemembered),remember);
+  }
+ }finally{await rm(directory,{recursive:true,force:true});}
 });

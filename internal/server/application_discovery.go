@@ -3,6 +3,7 @@ package server
 import (
 	"encoding/json"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/takuphilchan/offgrid-llm/internal/agents"
@@ -16,6 +17,40 @@ type applicationQuery struct {
 	Query       string `json:"query"`
 	CatalogStep int    `json:"catalog_step"`
 	Offset      int    `json:"offset,omitempty"`
+}
+
+// Surface a read-only lookup even when the named app is outside the preview.
+// Only an explicitly mentioned name/alias is a candidate. No app is selected
+// and duplicate matches still require resolution against the full catalog.
+func mentionedApplicationQuery(task *agents.Task, catalog []computer.NativeApplication, step int) *applicationQuery {
+	request := task.Prompt
+	if len(task.Instructions) != 0 {
+		request = task.Instructions[len(task.Instructions)-1].Text
+	}
+	normalize := func(s string) string {
+		words := strings.FieldsFunc(strings.ToLower(s), func(r rune) bool {
+			return !unicode.IsLetter(r) && !unicode.IsNumber(r) && r != '+' && r != '#'
+		})
+		return " " + strings.Join(words, " ") + " "
+	}
+	request = normalize(request)
+	var match string
+	for _, app := range catalog {
+		for _, name := range append([]string{app.Name}, app.Aliases...) {
+			phrase := normalize(name)
+			if len(phrase) < 4 || len(name) > 256 || strings.ContainsAny(name, "\x00\r\n") || !strings.Contains(request, phrase) {
+				continue
+			}
+			if match != "" && !strings.EqualFold(match, name) {
+				return nil // Do not suggest one of several mentioned names.
+			}
+			match = name
+		}
+	}
+	if match == "" {
+		return nil
+	}
+	return &applicationQuery{Query: match, CatalogStep: step}
 }
 
 func applicationSearchSchema() api.Tool {
@@ -115,8 +150,13 @@ func applicationSearchResult(task *agents.Task, args json.RawMessage) (string, e
 // selection or result text. Catalog refresh and session replacement invalidate
 // the lookup. This is intent consistency, not a substitute for host authority.
 func resolvedApplicationLookup(task *agents.Task) (string, error) {
-	failure := func(message string) (string, error) {
-		return "", &agents.ToolAuthorizationError{Code: "computer_application_lookup_required", Message: message}
+	app, err := resolvedCatalogApplication(task)
+	return app.ID, err
+}
+
+func resolvedCatalogApplication(task *agents.Task) (computer.NativeApplication, error) {
+	failure := func(message string) (computer.NativeApplication, error) {
+		return computer.NativeApplication{}, &agents.ToolAuthorizationError{Code: "computer_application_lookup_required", Message: message}
 	}
 	if task == nil || task.Config.ComputerStepOffset < 0 || task.Config.ComputerStepOffset > len(task.Steps) {
 		return failure("No launch was dispatched. Obtain a current installed-application catalog and look up the requested name.")
@@ -149,7 +189,7 @@ func resolvedApplicationLookup(task *agents.Task) (string, error) {
 		if match.Total != 1 || len(match.Applications) != 1 || match.Applications[0].ID == "" {
 			return failure("No launch was dispatched. The latest name lookup is missing or ambiguous. Ask which installed application is intended; do not substitute another app or select the first match.")
 		}
-		return match.Applications[0].ID, nil
+		return match.Applications[0], nil
 	}
 	return failure("No launch was dispatched. Call computer_find_applications with the user's requested application name and latest catalog_step before choosing its application_id.")
 }

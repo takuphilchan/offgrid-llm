@@ -40,25 +40,27 @@ func (s *Server) checkComputerModel(ctx context.Context, model string) computerM
 }
 
 func (s *Server) checkComputerModelDriver(ctx context.Context, model, driver string) computerModelCheck {
-	return s.checkComputerModelDriverWithBudget(ctx, model, driver, 3*time.Minute)
+	return s.checkComputerModelDriverWithBudget(ctx, model, driver, s.modelContextWindow(model), 3*time.Minute)
 }
 
-func (s *Server) checkComputerModelDriverWithBudget(ctx context.Context, model, driver string, probeBudget time.Duration) computerModelCheck {
+func (s *Server) checkComputerModelDriverWithBudget(ctx context.Context, model, driver string, window int, probeBudget time.Duration) computerModelCheck {
 	if driver == "" {
 		driver = "browser"
 	}
-	key := computerCheckKey{model: model, driver: driver, contextWindow: s.modelContextWindow(model), budget: probeBudget}
+	key := computerCheckKey{model: model, driver: driver, contextWindow: window, budget: probeBudget}
 	return s.computerModelChecks.do(ctx, s.runtimeCtx, key, func(checkCtx context.Context) computerModelCheck {
-		return s.runComputerModelCheck(checkCtx, model, driver, probeBudget)
+		return s.runComputerModelCheck(checkCtx, key)
 	})
 }
 
-func (s *Server) runComputerModelCheck(ctx context.Context, model, driver string, probeBudget time.Duration) (result computerModelCheck) {
+func (s *Server) runComputerModelCheck(ctx context.Context, check computerCheckKey) (result computerModelCheck) {
+	model, driver := check.model, check.driver
+	pass := s.computerModelChecks.beginDriverCheck(driver)
 	result = computerModelCheck{Model: model, Code: "computer_model_check_unavailable", Message: "The model runtime could not complete its tool-call check. Check service health and retry this saved task; no computer action was executed by the check.", Retryable: true, Timings: &computerCheckTimings{}}
 	// Admission already has the configured model-load deadline (including queue
 	// wait). Cold loading must not consume the two-step inference check's budget.
 	admissionStarted := time.Now()
-	lease, err := s.acquireInferenceLease(ctx, model, s.modelContextWindow(model), nil)
+	lease, err := s.acquireInferenceLease(ctx, model, check.contextWindow, nil)
 	result.Timings.AdmissionMS = time.Since(admissionStarted).Milliseconds()
 	if err != nil {
 		result.Code = "computer_model_admission_unavailable"
@@ -74,8 +76,9 @@ func (s *Server) runComputerModelCheck(ctx context.Context, model, driver string
 	defer lease.Release()
 	probeStarted := time.Now()
 	defer func() { result.Timings.ProbeMS = time.Since(probeStarted).Milliseconds() }()
-	ctx, cancel := context.WithTimeout(ctx, probeBudget)
+	ctx, cancel := context.WithTimeout(ctx, check.budget)
 	defer cancel()
+	before := s.observeComputerToolRuntime(ctx, model, check.contextWindow)
 	if runtime, ok := s.engine.(interface {
 		ToolRuntimeInfo(context.Context) (*inference.ToolRuntimeInfo, error)
 	}); ok {
@@ -114,6 +117,11 @@ func (s *Server) runComputerModelCheck(ctx context.Context, model, driver string
 		return result
 	}
 	result.Passed, result.Retryable, result.Code = true, false, "computer_tool_check_passed"
+	if before.generation != 0 && before == s.observeComputerToolRuntime(ctx, model, check.contextWindow) {
+		s.computerModelChecks.mu.Lock()
+		pass.runtime = before
+		s.computerModelChecks.mu.Unlock()
+	}
 	result.Message = "Two-step tool-call smoke check passed. This is not full computer-task qualification; actions still require approval and results must be verified."
 	return result
 }
@@ -143,6 +151,11 @@ func probeComputerToolsDriver(ctx context.Context, engine inference.Engine, mode
 			{Role: "user", Content: "Inspect the browser page, then verify its heading using the supplied tools."},
 		},
 	}
+	// This fixed two-call protocol check measures exact argument copying.
+	// On Qwen a hidden reasoning turn can consume the entire 192-token
+	// response before the checked call appears. User tasks retain their
+	// own reasoning policy and still pass the same dispatch gates.
+	request.DisableThinking = strings.Contains(strings.ToLower(model), "qwen3.5")
 	names := []string{"browser_observe", "browser_verify"}
 	if nativeComputerDriver(driver) {
 		names = []string{"computer_observe", "computer_replace_text"}

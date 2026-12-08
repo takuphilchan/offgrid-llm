@@ -51,20 +51,36 @@ class TerminalSessions {
     const result=new Promise((resolve,reject)=>{
       const timer=setTimeout(()=>{this.closeInBackground(id);reject(Error('Terminal startup timed out.'));},20000);
       const settled=(error)=>{clearTimeout(timer);error?reject(error):resolve(this.snapshot(record));};
+      let supervisorExited=false;
+      const confirmStop=()=>{
+        if(!supervisorExited||!record.confirmed||record.state==='stopped')return;
+        record.state='stopped';
+        record.resolveStop(true);
+        this.sessions.delete(id);
+        // ConPTY can retain its inherited diagnostic handle after the supervisor
+        // has exited and confirmed the job empty. That pipe has no more owners
+        // whose output this session needs to read.
+        child.stderr.destroy();
+        this.send({id,type:'stopped',message:''});
+        if(record.pid===undefined)settled(Error('Terminal worker exited before becoming ready.'));
+      };
+      child.once('exit',()=>{supervisorExited=true;confirmStop();});
       child.once('error',error=>{record.state='failed';if(!child.pid){record.confirmed=true;record.resolveStop(true);this.sessions.delete(id);}else this.closeInBackground(id);settled(error);});
       child.stdout.on('data',data=>{
         buffer+=decoder.write(data); if(Buffer.byteLength(buffer)>1024*1024){this.closeInBackground(id);settled(Error('Invalid terminal output.'));return;}
         let index;while((index=buffer.indexOf('\n'))>=0){const line=buffer.slice(0,index);buffer=buffer.slice(index+1);let event;try{event=JSON.parse(line);}catch{this.closeInBackground(id);settled(Error('Invalid terminal frame.'));return;}
           if(event.type==='ready'){record.state='running';record.pid=event.pid;settled();}
-          else if(event.type==='stopped'){record.confirmed=event.confirmed===true;}
+          else if(event.type==='stopped'){record.confirmed=event.confirmed===true;confirmStop();}
           else if(event.type==='exit'){record.state='exited';this.send({id,...event});this.closeInBackground(id);}
           else if(event.type==='error'){record.state='failed';this.send({id,...event});settled(Error(event.message));}
           else if(event.type==='data'){if(record.attached)this.send({id,...event});else record.frames.push({id,...event});}
         }
       });
       child.once('close',()=>{
-        const stopped=record.confirmed;record.state=stopped?'stopped':'uncertain';record.resolveStop(stopped);if(stopped)this.sessions.delete(id);
-        this.send({id,type:stopped?'stopped':'error',message:stopped?'':'Terminal stopping could not be confirmed.'});
+        supervisorExited=true;
+        if(record.confirmed){confirmStop();return;}
+        record.state='uncertain';record.resolveStop(false);
+        this.send({id,type:'error',message:'Terminal stopping could not be confirmed.'});
         if(record.pid===undefined)settled(Error('Terminal worker exited before becoming ready.'));
       });
     });
@@ -85,7 +101,7 @@ class TerminalSessions {
   async close(id,ask=true){
     const r=this.sessions.get(id);if(!r)return;
     if(ask&&['running','starting'].includes(r.state)&&!await this.confirm(r))throw Error('terminal_close_cancelled');
-    if(!['stopped','uncertain'].includes(r.state)){r.state='stopping';r.child.stdin.end(JSON.stringify({action:'stop'})+'\n');}
+    if(!['stopping','stopped','uncertain'].includes(r.state)){r.state='stopping';r.child.stdin.end(JSON.stringify({action:'stop'})+'\n');}
     let timer;const stopped=await Promise.race([r.stopped,new Promise(resolve=>{timer=setTimeout(()=>resolve(false),8000);})]);clearTimeout(timer);
     if(!stopped)throw Error('terminal_stop_unconfirmed');
     this.sessions.delete(id);

@@ -1,4 +1,21 @@
 {
+  "i18n/composer-access:copy": {
+    "busy": "A task is using the computer.",
+    "granted": "Granted",
+    "nextTasks": "For new tasks",
+    "reviewing": "Reviewing",
+    "taskGranted": "Access granted for this task",
+    "fullHelp": "Run supported computer actions in the approved scope without asking each time.",
+    "question": "How should OffGrid approve actions?",
+    "scope": "Choose a folder for file access. The managed browser uses approved sites. Your device may also ask for permission.",
+    "sites": "Approved browser sites"
+  },
+  "i18n/computer-experience:browserSourceText": {
+    "source": "Page read by OffGrid",
+    "blocked": "Sites blocked in this session",
+    "hint": "If the page is missing information, start a new browser session and enter the sites you need under Additional sites.",
+    "forecast": "Include forecast data from"
+  },
   "i18n/agent-context:agentContextText": {
     "edit": "Edit"
   },
@@ -101,7 +118,7 @@
     "nav.activity": "Activity",
     "nav.settings": "Settings",
     "chat.title": "Chat",
-    "chat.placeholder": "Ask, draft, analyze, or plan…",
+    "chat.placeholder": "Ask, draft, analyze, or plan",
     "chat.send": "Send",
     "chat.stop": "Stop",
     "chat.selectModel": "Select a model",
@@ -125,7 +142,8 @@
   },
   "i18n/computer-experience:copy": {
     "cancel": "Cancel",
-    "details": "Technical details"
+    "details": "Technical details",
+    "rememberSites": "Remember these sites and this policy for my account and workspace for up to one hour. Stop, lock or quit clears this permission."
   },
   "i18n/document-review:labels": {
     "title": "Review extracted text",
@@ -394,5 +412,23 @@
     "hiddenRow": "Hidden row",
     "hiddenColumn": "Hidden column",
     "note": "Retained extraction metadata. Formulas are not recalculated; display text may differ from the original file."
+  },
+  "i18n/spoken-device:labels": {
+    "0": "Saved on disk",
+    "1": "Reopened and checked in the editor",
+    "2": "Editor reopen unconfirmed",
+    "3": "Unavailable",
+    "4": "Which one?",
+    "5": "Highest hourly rain chance",
+    "6": "Partial forecast",
+    "7": "Market close",
+    "8": "Previous close",
+    "9": "Checked at",
+    "10": "Opened",
+    "11": "Editor reopen unavailable",
+    "12": "Editor open requested"
+  },
+  "i18n/chat-conflict:chatConflict": {
+    "": "Your draft is still here. Review the latest conversation and send it again."
   }
 }

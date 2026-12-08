@@ -138,3 +138,11 @@ conversation owners. No microphone use or model download is authorized here.
 - [ ] 14.4 Track generated, queued and actually played speech separately; preserve interrupted answer context and exact canonical message/turn references. Verify cancellation before playback, interruption mid-answer and late completions without claiming unheard content was delivered.
 - [ ] 14.5 Replace rigid pause-only turn completion with bounded adaptive endpointing and explicit user completion controls, supporting hesitation, longer pauses, backchannels, silence/noise and supported languages. Measure end-of-utterance and interruption latency; unavailable semantic/VAD models must remain explicit rather than silently falling back to cloud services.
 - [ ] 14.6 Run integrated local ASR/conversation/TTS interruption and active-agent journeys, applicable Go/web/desktop checks, accessibility/localization and physical microphone/speaker/headset/noise/device-reconnect qualification. Record actual supported model/hardware results, human naturalness evaluation and current-system comparisons; synthetic audio fixtures do not close acoustic or human gates.
+
+## Hands-free desktop milestone (approved 2026-11-30)
+
+- [x] Present listening, working, permission and speaking while the desktop workspace is visible and another app has focus. Exercise the non-focusing indicator with a synthetic Electron window and speak verified task outcomes once in the renderer. Physical focus and microphone qualification remain in the platform task below.
+
+- [x] Start Talk from a new canonical agent conversation, preserve profile and scope, and exercise speech controls for playback, task cancellation and microphone exit through the ordinary composer with synthetic input.
+- [ ] Offer installed macOS system speech for offline WAV synthesis when running the service on macOS. Keep named package selection exact. Verify the packaged route on a disposable Mac.
+- [ ] Repeat offline editor, browser round trip and online/offline recovery on the supported Windows and macOS desktops and on Linux X11 and Wayland. Record actual end-of-speech, action, verification and playback timings.

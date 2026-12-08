@@ -74,17 +74,17 @@ func (s *Server) computerVisionReady(model string) bool {
 }
 
 func (s *Server) checkComputerVision(ctx context.Context, model string) computerVisionCheck {
-	return s.checkComputerVisionWithBudget(ctx, model, 90*time.Second)
+	return s.checkComputerVisionWithBudget(ctx, model, s.modelContextWindow(model), 90*time.Second)
 }
 
-func (s *Server) checkComputerVisionWithBudget(ctx context.Context, model string, probeBudget time.Duration) computerVisionCheck {
+func (s *Server) checkComputerVisionWithBudget(ctx context.Context, model string, window int, probeBudget time.Duration) computerVisionCheck {
 	result := computerVisionCheck{Code: "computer_vision_unavailable", Message: "Local vision is not installed for this model. Structured controls remain available.", Retryable: false}
 	key, installed := s.visionCheckKey(model)
 	result.Installed = installed
 	if !installed {
 		return result
 	}
-	lease, err := s.acquireInferenceLease(ctx, model, s.modelContextWindow(model), nil)
+	lease, err := s.acquireInferenceLease(ctx, model, window, nil)
 	if err != nil {
 		result.Retryable = true
 		result.Message = "The local vision runtime is busy or unavailable. Structured controls remain available; retry the check later."

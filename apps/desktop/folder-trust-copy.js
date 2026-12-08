@@ -12,4 +12,6 @@ const rows={
 };
 const permissions={en:['Read files','Edit files','Project commands'],fr:['Lire les fichiers','Modifier les fichiers','Commandes du projet'],de:['Dateien lesen','Dateien bearbeiten','Projektbefehle'],es:['Leer archivos','Editar archivos','Comandos del proyecto'],ar:['قراءة الملفات','تعديل الملفات','أوامر المشروع'],sw:['Soma faili','Hariri faili','Amri za mradi'],sn:['Verenga mafaera','Gadzirisa mafaera','Mirairo yepurojekiti'],nd:['Bala amafayela','Lungisa amafayela','Imilayo yephrojekthi'],zu:['Funda amafayela','Hlela amafayela','Imiyalo yephrojekthi']};
 function folderTrustCopy(locale){return require('./locale-messages').resolveMessages({...Object.fromEntries(keys.map((key,index)=>[key,(rows[locale]??rows.en)[index]])),permissions:permissions[locale]??permissions.en},require('./locale-messages').overrides[locale]?.['desktop/folder-trust']);}
-module.exports={folderTrustCopy};
+const editorLabels=require('./editor-reopen.json');
+function editorReopenCopy(locale){return require('./locale-messages').resolveMessages(editorLabels[locale]??editorLabels.en,require('./locale-messages').overrides[locale]?.['desktop/editor-reopen']);}
+module.exports={folderTrustCopy,editorReopenCopy};

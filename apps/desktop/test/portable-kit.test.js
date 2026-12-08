@@ -5,6 +5,9 @@ const path=require('node:path');
 const os=require('node:os');
 const kit=require('../portable-kit.cjs');
 async function fixture(t){
+  const account={username:'portable-fixture-user'};
+  t.mock.method(os,'hostname',()=>'portable-fixture-host');
+  t.mock.method(os,'userInfo',()=>account);
   const parent=await fs.mkdtemp(path.join(os.tmpdir(),'offgrid-portable-'));
   t.after(()=>fs.rm(parent,{recursive:true,force:true}));
   const root=path.join(parent,'usb');await fs.mkdir(path.join(root,'application'),{recursive:true});await fs.mkdir(path.join(root,'models'));
@@ -14,7 +17,7 @@ async function fixture(t){
   await fs.writeFile(path.join(root,'portable-kit.json'),JSON.stringify({schema_version:1,platform:'windows-x64',default_chat:'starter',default_asr:'small@v1',default_tts:'english@v1'}));
   await fs.writeFile(path.join(root,'kit.json'),JSON.stringify({schema_version:2,profile:'portable',files:await kit.inventory(root)}));
   const value=kit.detect(path.join(root,'application','OffGrid LLM Desktop.exe'));kit.initialize(value);
-  return {parent,root,value,destination:path.join(parent,'pc')};
+  return {parent,root,value,account,destination:path.join(parent,'pc')};
 }
 test('portable root follows executable, isolates configuration and preserves preferences after relocation',async t=>{
   const f=await fixture(t);
@@ -33,6 +36,27 @@ test('portable root follows executable, isolates configuration and preserves pre
   const moved=path.join(f.parent,'different-letter');await fs.rename(f.root,moved);
   const next=kit.detect(path.join(moved,'application','OffGrid LLM Desktop.exe'));kit.initialize(next);
   assert.deepEqual(kit.loadPreferences(next),{'offgrid.model':'changed','offgrid.onboarding.stage':'working'});
+  f.account.username='another-fixture-user';
+  const other=kit.detect(path.join(moved,'application','OffGrid LLM Desktop.exe'));
+  assert.notEqual(other.hostRoot,next.hostRoot);
+});
+test('portable startup pins both Electron paths to this kit and account',async t=>{
+  const {root,parent,value}=await fixture(t);
+  const {openDesktopProfile}=require('../desktop-profile.cjs');
+  const paths={};
+  const app={
+    isPackaged:true,
+    getPath(key){assert.equal(key,'exe');return path.join(root,'application','OffGrid LLM Desktop.exe');},
+    setPath(key,location){paths[key]=location;},
+    setName(){}
+  };
+  const installed=path.join(parent,'installed profile');
+  const selected=openDesktopProfile(app,false,[],{OFFGRID_DESKTOP_HOME:installed});
+  assert.equal(selected.configRoot,value.workspace);
+  const directory=path.join(value.hostRoot,'electron');
+  assert.deepEqual(paths,{userData:directory,sessionData:directory});
+  assert.ok((await fs.stat(directory)).isDirectory());
+  await assert.rejects(fs.stat(installed),{code:'ENOENT'});
 });
 test('the optional portable Hermes profile starts offline and preserves user edits',async t=>{
   const f=await fixture(t);

@@ -32,8 +32,19 @@ func (a DesktopAuthority) permits(binding ControlBinding) bool {
 
 func (consent LocalConsent) permits(binding ControlBinding) bool {
 	if consent.Desktop == nil {
-		return consent.Binding == binding
+		return !consent.SessionBound && consent.Binding == binding
 	}
 	return consent.Desktop.Binding == consent.Binding && consent.Desktop.permits(binding) &&
-		consent.ExpiresAt.Sub(consent.IssuedAt) > 0 && consent.ExpiresAt.Sub(consent.IssuedAt) <= DesktopConsentDuration
+		(consent.SessionBound || consent.ExpiresAt.Sub(consent.IssuedAt) > 0 && consent.ExpiresAt.Sub(consent.IssuedAt) <= DesktopConsentDuration)
+}
+
+func (consent LocalConsent) activeAt(now time.Time) bool {
+	if !consent.Active || now.Before(consent.IssuedAt) {
+		return false
+	}
+	if consent.SessionBound {
+		return consent.ExpiresAt.IsZero() && consent.ApprovalMode == ApprovalFullTask && consent.Desktop != nil &&
+			consent.Binding.Target.Driver == "windows-uia" && consent.permits(consent.Binding)
+	}
+	return now.Before(consent.ExpiresAt)
 }

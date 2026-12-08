@@ -17,7 +17,7 @@ const en = {
   profiles: 'Agent profiles', introduction: 'Configure reusable agents here. Talk and work with them in Chat.',
   create: 'New agent', edit: 'Edit agent', empty: 'Create an agent for the work you do often.',
   name: 'Name', description: 'Description', instructions: 'Instructions',
-  instructionHint: 'Describe the role and how it should work. Instructions cannot override access limits. Do not put passwords or tokens here.',
+  instructionHint: 'The agent uses its profile name unless you give it another name here. Access limits still apply. Keep passwords and tokens private.',
   save: 'Save agent', saved: 'Agent saved. Changes apply to future turns.', duplicate: 'Duplicate', archive: 'Archive',
   archiveBody: 'Remove this profile from new selections? Existing conversations and recorded revisions are kept.',
   duplicateName: 'Copy of {name}', revision: 'Revision {revision}', resources: 'Tools and context',
@@ -40,7 +40,7 @@ export const agentProfilesText = defineMessages<typeof en>("i18n/agent-profiles:
   en,
   fr: {
     profiles: 'Profils d’agents', introduction: 'Configurez des agents réutilisables ici. Discutez et travaillez avec eux dans Chat.', create: 'Nouvel agent', edit: 'Modifier l’agent', empty: 'Créez un agent pour vos tâches habituelles.',
-    name: 'Nom', description: 'Description', instructions: 'Consignes', instructionHint: 'Décrivez son rôle et sa façon de travailler. Les consignes ne modifient pas les limites d’accès. Ne saisissez aucun mot de passe ni jeton.',
+    name: 'Nom', description: 'Description', instructions: 'Consignes', instructionHint: 'L’agent utilise le nom de son profil, sauf si vous lui en donnez un autre ici. Les limites d’accès restent en vigueur. Gardez vos mots de passe et jetons confidentiels.',
     save: 'Enregistrer l’agent', saved: 'Agent enregistré. Les modifications s’appliquent aux prochains échanges.', duplicate: 'Dupliquer', archive: 'Archiver', archiveBody: 'Retirer ce profil des nouvelles sélections ? Les conversations et révisions existantes seront conservées.', duplicateName: 'Copie de {name}', revision: 'Révision {revision}', resources: 'Outils et contexte',
     computer: 'Utilisation de l’ordinateur', computerHint: 'Autoriser cet agent à demander l’accès à l’ordinateur. Le consentement local et votre politique d’accès restent obligatoires.', tools: 'Outils', knowledge: 'Connaissances', noResources: 'Aucune ressource disponible.', workspaceConnections: 'Les connexions sont gérées par l’administrateur de l’espace. Sélectionner un outil n’accorde aucun droit supplémentaire.',
     unavailable: 'Sélection indisponible', review: 'Vérifier les ressources', advanced: 'Avancé', iterations: 'Nombre maximal d’étapes', delegates: 'Agents associés', delegateHint: 'Facultatif : jusqu’à quatre agents en lecture seule. Ils partagent le budget du parent et ne peuvent ni contrôler l’ordinateur ni s’accorder des accès.',
@@ -49,7 +49,7 @@ export const agentProfilesText = defineMessages<typeof en>("i18n/agent-profiles:
   },
   de: {
     profiles: 'Agentenprofile', introduction: 'Konfiguriere hier wiederverwendbare Agenten. Sprich und arbeite mit ihnen im Chat.', create: 'Neuer Agent', edit: 'Agent bearbeiten', empty: 'Erstelle einen Agenten für häufige Aufgaben.',
-    name: 'Name', description: 'Beschreibung', instructions: 'Anweisungen', instructionHint: 'Beschreibe Rolle und Arbeitsweise. Anweisungen können Zugriffsgrenzen nicht aufheben. Keine Passwörter oder Tokens eingeben.',
+    name: 'Name', description: 'Beschreibung', instructions: 'Anweisungen', instructionHint: 'Der Agent verwendet seinen Profilnamen, sofern du ihm hier keinen anderen Namen gibst. Die Zugriffsgrenzen gelten weiterhin. Halte Passwörter und Tokens geheim.',
     save: 'Agent speichern', saved: 'Agent gespeichert. Änderungen gelten für künftige Nachrichten.', duplicate: 'Duplizieren', archive: 'Archivieren', archiveBody: 'Dieses Profil aus neuen Auswahlen entfernen? Bestehende Gespräche und Versionen bleiben erhalten.', duplicateName: 'Kopie von {name}', revision: 'Version {revision}', resources: 'Werkzeuge und Kontext',
     computer: 'Computernutzung', computerHint: 'Dieser Agent darf Computerzugriff anfragen. Lokale Zustimmung und deine Zugriffsrichtlinie gelten weiterhin.', tools: 'Werkzeuge', knowledge: 'Wissen', noResources: 'Keine Ressourcen verfügbar.', workspaceConnections: 'Verbindungen verwaltet die Arbeitsbereichsadministration. Die Auswahl eines Werkzeugs gewährt keine zusätzlichen Rechte.',
     unavailable: 'Auswahl nicht verfügbar', review: 'Ressourcen prüfen', advanced: 'Erweitert', iterations: 'Maximale Schritte', delegates: 'Verknüpfte Agenten', delegateHint: 'Optional: bis zu vier Agenten mit Lesezugriff. Sie teilen das Budget des übergeordneten Agenten und können weder den Computer steuern noch sich Zugriff gewähren.',
@@ -58,7 +58,7 @@ export const agentProfilesText = defineMessages<typeof en>("i18n/agent-profiles:
   },
   es: {
     profiles: 'Perfiles de agentes', introduction: 'Configura aquí agentes reutilizables. Conversa y trabaja con ellos en Chat.', create: 'Nuevo agente', edit: 'Editar agente', empty: 'Crea un agente para las tareas que haces a menudo.',
-    name: 'Nombre', description: 'Descripción', instructions: 'Instrucciones', instructionHint: 'Describe su función y cómo debe trabajar. Las instrucciones no anulan los límites de acceso. No incluyas contraseñas ni tokens.',
+    name: 'Nombre', description: 'Descripción', instructions: 'Instrucciones', instructionHint: 'El agente usa el nombre de su perfil, salvo que le des otro aquí. Se mantienen los límites de acceso. Mantén en privado las contraseñas y los tokens.',
     save: 'Guardar agente', saved: 'Agente guardado. Los cambios se aplican a los próximos mensajes.', duplicate: 'Duplicar', archive: 'Archivar', archiveBody: '¿Quitar este perfil de las nuevas selecciones? Se conservarán las conversaciones y revisiones existentes.', duplicateName: 'Copia de {name}', revision: 'Revisión {revision}', resources: 'Herramientas y contexto',
     computer: 'Uso del ordenador', computerHint: 'Permite que este agente solicite acceso al ordenador. Siguen siendo necesarios el consentimiento local y tu política de acceso.', tools: 'Herramientas', knowledge: 'Conocimiento', noResources: 'No hay recursos disponibles.', workspaceConnections: 'Las conexiones las administra el responsable del espacio. Seleccionar una herramienta no concede permisos adicionales.',
     unavailable: 'Selección no disponible', review: 'Revisar recursos', advanced: 'Avanzado', iterations: 'Máximo de pasos', delegates: 'Agentes vinculados', delegateHint: 'Opcional: hasta cuatro agentes de solo lectura. Comparten el presupuesto del agente principal y no pueden controlar el ordenador ni concederse acceso.',
@@ -67,7 +67,7 @@ export const agentProfilesText = defineMessages<typeof en>("i18n/agent-profiles:
   },
   ar: {
     profiles: 'ملفات الوكلاء', introduction: 'اضبط هنا وكلاء يمكنك إعادة استخدامهم. تحدث واعمل معهم في الدردشة.', create: 'وكيل جديد', edit: 'تعديل الوكيل', empty: 'أنشئ وكيلاً للعمل الذي تنجزه كثيراً.',
-    name: 'الاسم', description: 'الوصف', instructions: 'التعليمات', instructionHint: 'صف الدور وطريقة العمل. لا تتجاوز التعليمات حدود الوصول. لا تضع كلمات مرور أو رموز وصول هنا.',
+    name: 'الاسم', description: 'الوصف', instructions: 'التعليمات', instructionHint: 'يستخدم الوكيل اسم ملفه الشخصي ما لم تمنحه اسماً آخر هنا. تظل حدود الوصول سارية. احتفظ بسرية كلمات المرور ورموز الوصول.',
     save: 'حفظ الوكيل', saved: 'تم حفظ الوكيل. تنطبق التغييرات على الرسائل القادمة.', duplicate: 'إنشاء نسخة', archive: 'أرشفة', archiveBody: 'هل تريد إزالة هذا الملف من الخيارات الجديدة؟ ستُحفظ المحادثات والمراجعات السابقة.', duplicateName: 'نسخة من {name}', revision: 'المراجعة {revision}', resources: 'الأدوات والسياق',
     computer: 'استخدام الحاسوب', computerHint: 'اسمح لهذا الوكيل بطلب الوصول إلى الحاسوب. تظل الموافقة المحلية وسياسة الوصول مطلوبة.', tools: 'الأدوات', knowledge: 'المعرفة', noResources: 'لا توجد موارد متاحة.', workspaceConnections: 'يدير مسؤول مساحة العمل الاتصالات. اختيار أداة لا يمنح صلاحيات إضافية.',
     unavailable: 'خيار غير متاح', review: 'مراجعة الموارد', advanced: 'خيارات متقدمة', iterations: 'الحد الأقصى للخطوات', delegates: 'الوكلاء المرفقون', delegateHint: 'اختياري: حتى أربعة وكلاء للقراءة فقط. يتشاركون ميزانية الوكيل الرئيسي ولا يمكنهم التحكم بالحاسوب أو منح أنفسهم صلاحيات.',
@@ -76,7 +76,7 @@ export const agentProfilesText = defineMessages<typeof en>("i18n/agent-profiles:
   },
   sw: {
     profiles: 'Wasifu wa mawakala', introduction: 'Sanidi mawakala wa kutumia tena hapa. Zungumza na kufanya kazi nao katika Chat.', create: 'Wakala mpya', edit: 'Hariri wakala', empty: 'Unda wakala kwa kazi unazofanya mara kwa mara.',
-    name: 'Jina', description: 'Maelezo', instructions: 'Maelekezo', instructionHint: 'Eleza jukumu na jinsi ya kufanya kazi. Maelekezo hayaondoi mipaka ya ufikiaji. Usiweke nywila au tokeni hapa.',
+    name: 'Jina', description: 'Maelezo', instructions: 'Maelekezo', instructionHint: 'Wakala hutumia jina la wasifu wake isipokuwa ukimpa jina jingine hapa. Mipaka ya ufikiaji bado inatumika. Weka nywila na tokeni zako kuwa siri.',
     save: 'Hifadhi wakala', saved: 'Wakala amehifadhiwa. Mabadiliko yatatumika kwa ujumbe ujao.', duplicate: 'Tengeneza nakala', archive: 'Weka kwenye kumbukumbu', archiveBody: 'Ondoa wasifu huu kwenye chaguo mpya? Mazungumzo na matoleo yaliyopo yatahifadhiwa.', duplicateName: 'Nakala ya {name}', revision: 'Toleo {revision}', resources: 'Zana na muktadha',
     computer: 'Matumizi ya kompyuta', computerHint: 'Ruhusu wakala huyu kuomba ufikiaji wa kompyuta. Idhini ya ndani na sera yako ya ufikiaji bado zinahitajika.', tools: 'Zana', knowledge: 'Maarifa', noResources: 'Hakuna rasilimali zinazopatikana.', workspaceConnections: 'Miunganisho inasimamiwa na msimamizi wa nafasi ya kazi. Kuchagua zana hakutoi ruhusa zaidi.',
     unavailable: 'Chaguo halipatikani', review: 'Kagua rasilimali', advanced: 'Mipangilio ya kina', iterations: 'Idadi ya juu ya hatua', delegates: 'Mawakala walioambatishwa', delegateHint: 'Hiari: hadi mawakala wanne wa kusoma tu. Wanashiriki bajeti ya wakala mkuu na hawawezi kudhibiti kompyuta au kujipa ruhusa.',
@@ -85,7 +85,7 @@ export const agentProfilesText = defineMessages<typeof en>("i18n/agent-profiles:
   },
   sn: {
     profiles: 'Maprofile emaagent', introduction: 'Gadzira maagent aunogona kushandisa zvakare pano. Taura uye shanda nawo muChat.', create: 'Agent mutsva', edit: 'Gadzirisa agent', empty: 'Gadzira agent webasa raunowanzoita.',
-    name: 'Zita', description: 'Tsananguro', instructions: 'Mirayiridzo', instructionHint: 'Tsanangura basa nemaitiro ekushanda. Mirayiridzo haibvisi miganhu yemvumo. Usaise mapassword kana matoken pano.',
+    name: 'Zita', description: 'Tsananguro', instructions: 'Mirayiridzo', instructionHint: 'Mumiririri anoshandisa zita riri papurofaira yake kunze kwekunge wamupa rimwe pano. Miganhu yemvumo inoramba iripo. Chengeta mapassword nematokeni zvakavanzika.',
     save: 'Chengeta agent', saved: 'Agent achengetwa. Shanduko dzinoshanda kumameseji anotevera.', duplicate: 'Ita kopi', archive: 'Isa mudura', archiveBody: 'Bvisa profile iyi pazvisarudzo zvitsva? Hurukuro neshanduro dziripo zvichachengetwa.', duplicateName: 'Kopi ya{name}', revision: 'Shanduro {revision}', resources: 'Maturusi nemamiriro ebasa',
     computer: 'Kushandisa komputa', computerHint: 'Bvumira agent uyu kukumbira kushandisa komputa. Mvumo yemuno nemutemo wako wekushandisa zvichiri kudiwa.', tools: 'Maturusi', knowledge: 'Ruzivo', noResources: 'Hapana zviwanikwa zviripo.', workspaceConnections: 'Makonesheni anotungamirirwa nemutungamiriri wenzvimbo yebasa. Kusarudza turusi hakupe imwe mvumo.',
     unavailable: 'Sarudzo haisi kuwanikwa', review: 'Ongorora zviwanikwa', advanced: 'Zvimwe zvigadziriso', iterations: 'Matanho akawanda anobvumirwa', delegates: 'Maagent akabatanidzwa', delegateHint: 'Hazvisungirwi: maagent anosvika mana ekuverenga chete. Anogovana bhajeti reagent mukuru uye haakwanisi kudzora komputa kana kuzvipa mvumo.',
@@ -94,7 +94,7 @@ export const agentProfilesText = defineMessages<typeof en>("i18n/agent-profiles:
   },
   nd: {
     profiles: 'Amaphrofayili ama-agent', introduction: 'Lungisa ama-agent ongawasebenzisa futhi lapha. Xoxa futhi usebenze lawo kuChat.', create: 'I-agent entsha', edit: 'Hlela i-agent', empty: 'Dala i-agent yomsebenzi owujayele ukwenza.',
-    name: 'Ibizo', description: 'Incazelo', instructions: 'Imilayo', instructionHint: 'Chaza umsebenzi lendlela yokusebenza. Imilayo ayisusi imingcele yokufinyelela. Ungafaki amaphasiwedi kumbe amathokheni lapha.',
+    name: 'Ibizo', description: 'Incazelo', instructions: 'Imilayo', instructionHint: 'Umenzeli usebenzisa ibizo elikuphrofayela yakhe ngaphandle kokuthi umnike elinye lapha. Imingcele yokufinyelela ilokhu isebenza. Gcina amaphasiwedi lamathokheni kuyimfihlo.',
     save: 'Gcina i-agent', saved: 'I-agent igciniwe. Inguquko zizasebenza emilayezweni elandelayo.', duplicate: 'Yenza ikhophi', archive: 'Faka endaweni yokugcina', archiveBody: 'Susa le phrofayili ekukhetheni okutsha? Izingxoxo lezinguqulo ezikhona zizagcinwa.', duplicateName: 'Ikhophi ka-{name}', revision: 'Inguqulo {revision}', resources: 'Amathuluzi lomongo',
     computer: 'Ukusebenzisa ikhompiyutha', computerHint: 'Vumela i-agent le ukuthi icele ukufinyelela ikhompiyutha. Imvumo yalapha lomthetho wakho wokufinyelela kusadingeka.', tools: 'Amathuluzi', knowledge: 'Ulwazi', noResources: 'Akulazinsiza ezitholakalayo.', workspaceConnections: 'Ukuxhumana kuphethwe ngumlawuli wendawo yomsebenzi. Ukukhetha ithuluzi akuphi ezinye imvumo.',
     unavailable: 'Okukhethiweyo akutholakali', review: 'Hlola izinsiza', advanced: 'Ezinye izilungiselelo', iterations: 'Inani eliphezulu lezinyathelo', delegates: 'Ama-agent axhunyiwe', delegateHint: 'Akuphoqelekile: ama-agent afika kwamane okufunda kuphela. Abelana isabelomali se-agent enkulu futhi awakwazi ukulawula ikhompiyutha kumbe ukuzinika imvumo.',
@@ -103,7 +103,7 @@ export const agentProfilesText = defineMessages<typeof en>("i18n/agent-profiles:
   },
   zu: {
     profiles: 'Amaphrofayela ama-agent', introduction: 'Lungisa ama-agent ongawasebenzisa futhi lapha. Xoxa futhi usebenze nawo kuChat.', create: 'I-agent entsha', edit: 'Hlela i-agent', empty: 'Dala i-agent yomsebenzi ojwayele ukuwenza.',
-    name: 'Igama', description: 'Incazelo', instructions: 'Imiyalelo', instructionHint: 'Chaza indima nendlela yokusebenza. Imiyalelo ayisusi imikhawulo yokufinyelela. Ungafaki amaphasiwedi noma amathokheni lapha.',
+    name: 'Igama', description: 'Incazelo', instructions: 'Imiyalelo', instructionHint: 'I-ejenti isebenzisa igama lephrofayela yayo ngaphandle uma uyinika elinye lapha. Imikhawulo yokufinyelela isasebenza. Gcina amaphasiwedi namathokheni kuyimfihlo.',
     save: 'Londoloza i-agent', saved: 'I-agent ilondoloziwe. Izinguquko zisebenza emilayezweni ezayo.', duplicate: 'Yenza ikhophi', archive: 'Faka kungobo yomlando', archiveBody: 'Susa le phrofayela ezinkethweni ezintsha? Izingxoxo nezinguqulo ezikhona zizogcinwa.', duplicateName: 'Ikhophi ka-{name}', revision: 'Inguqulo {revision}', resources: 'Amathuluzi nomongo',
     computer: 'Ukusebenzisa ikhompuyutha', computerHint: 'Vumela le-agent ukuba icele ukufinyelela ikhompuyutha. Imvume yasendaweni nenqubomgomo yakho yokufinyelela kusadingeka.', tools: 'Amathuluzi', knowledge: 'Ulwazi', noResources: 'Azikho izinsiza ezitholakalayo.', workspaceConnections: 'Ukuxhumana kulawulwa umlawuli wendawo yokusebenza. Ukukhetha ithuluzi akunikezi izimvume ezengeziwe.',
     unavailable: 'Okukhethiwe akutholakali', review: 'Hlola izinsiza', advanced: 'Izilungiselelo ezithuthukile', iterations: 'Inani eliphezulu lezinyathelo', delegates: 'Ama-agent axhunyiwe', delegateHint: 'Ongakukhetha: ama-agent afika kwamane okufunda kuphela. Abelana isabelomali se-agent eyinhloko futhi awakwazi ukulawula ikhompuyutha noma ukuzinika ukufinyelela.',

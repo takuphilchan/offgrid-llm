@@ -14,11 +14,42 @@ import (
 // ProjectModelTools narrows planning schemas to durable observed references.
 // It never changes canonical checks, capability identities or dispatch validation.
 func (b *browserRunTools) ProjectModelTools(task *agents.Task, tools []api.Tool) []api.Tool {
-	if task == nil || !task.Config.TaskFirst || task.Config.ComputerScope != "desktop" || !nativeComputerDriver(task.Config.ComputerDriver) || task.Config.NativeWorkflowVersion != agents.DocumentWorkflowEvidenceVersion {
+	if task == nil || !task.Config.TaskFirst || !nativeComputerDriver(task.Config.ComputerDriver) || task.Config.NativeWorkflowVersion != agents.DocumentWorkflowEvidenceVersion {
 		return tools
 	}
+	selectedWindow := task.Config.ComputerScope != "desktop"
 	if agents.UsesNativeActionContract(task) {
-		return b.projectActionCoupledTools(task, tools)
+		if selectedWindow && !task.Config.CompactNativePlanning() {
+			return tools
+		}
+		projected := b.projectActionCoupledTools(task, tools)
+		if task.Config.CompactNativePlanning() {
+			for i := range projected {
+				// These are planning descriptions only. Required fields, fixed
+				// references, executor validation and grants are unchanged.
+				if projected[i].Function.Name == computerAccessToolName {
+					projected[i] = computerAccessSchema(true)
+				}
+				if description, ok := compactNativeDescriptions[projected[i].Function.Name]; ok {
+					projected[i].Function.Description = description
+				}
+			}
+		}
+		return projected
+	}
+	state, err := documentState(task)
+	if selectedWindow && (err != nil || (task.Checkpoint != nil && task.Checkpoint.WorkflowEditPending)) {
+		return tools
+	}
+	verificationPending := pendingDocumentReadback(task, state)
+	if selectedWindow && state.step == 0 {
+		if !verificationPending || len(task.Steps) == 0 {
+			return tools
+		}
+		last := task.Steps[len(task.Steps)-1]
+		if last.Type != "action" || !documentMutationTool(last.ToolName) {
+			return tools
+		}
 	}
 	documentIntent := nativeDocumentTaskIntent(task)
 	recoveryPending := nativeDocumentObservationRecoveryPending(task)
@@ -87,7 +118,6 @@ func (b *browserRunTools) ProjectModelTools(task *agents.Task, tools []api.Tool)
 	if len(apps) > 0 && lastCatalog > lastTarget {
 		items = append(items, item("application_open", map[string]any{"application_id": map[string]any{"type": "string", "enum": apps}}))
 	}
-	state, err := documentState(task)
 	lastPlanStep := 0
 	for _, step := range task.Steps {
 		if step.Type == "task_metadata" && step.ToolName == "task_plan" {
@@ -241,7 +271,6 @@ func (b *browserRunTools) ProjectModelTools(task *agents.Task, tools []api.Tool)
 		break
 	}
 	projected := make([]api.Tool, 0, len(tools))
-	verificationPending := pendingDocumentReadback(task, state)
 	lastAction, lastPlan := 0, 0
 	for _, step := range task.Steps {
 		if step.Type == "action" {
@@ -253,6 +282,13 @@ func (b *browserRunTools) ProjectModelTools(task *agents.Task, tools []api.Tool)
 	}
 	for _, tool := range tools {
 		name := tool.Function.Name
+		// A selected window with an active document uses the same observed
+		// declarations and guarded mutations. Leave its controls, access
+		// requests, history and connected tools at their existing scope.
+		if selectedWindow && name != "task_expectations" && !documentMutationTool(name) {
+			projected = append(projected, tool)
+			continue
+		}
 		if !documentIntent && nativeDocumentOnlyToolName(name) {
 			continue
 		}
@@ -325,133 +361,6 @@ func (b *browserRunTools) ProjectModelTools(task *agents.Task, tools []api.Tool)
 		projected = append(projected, tool)
 	}
 	return projected
-}
-
-// New contracts derive mechanical checks at dispatch admission. Projection is
-// still only a planning aid: references and host authority are revalidated.
-func (b *browserRunTools) projectActionCoupledTools(task *agents.Task, tools []api.Tool) []api.Tool {
-	refs := nativeModelReferences(task)
-	state, _ := documentState(task)
-	documentIntent := nativeDocumentTaskIntent(task)
-	pending := documentIntent && pendingDocumentReadback(task, state)
-	controlPending := b.pendingNativeControlReadback(task)
-	recoveryPending := nativeDocumentObservationRecoveryPending(task)
-	matched, lookupErr := resolvedApplicationLookup(task)
-	lastAction, lastPlan := 0, lastNativePlanStep(task)
-	for _, step := range task.Steps {
-		if step.Type == "action" {
-			lastAction = step.ID
-		}
-	}
-	var result []api.Tool
-	for _, tool := range tools {
-		name := tool.Function.Name
-		if !documentIntent && nativeDocumentOnlyToolName(name) {
-			continue
-		}
-		if recoveryPending && !nativeDocumentRecoveryToolAllowed(name) && strings.HasPrefix(name, "computer_") {
-			continue
-		}
-		// Discovery availability is not a selection of the document protocol.
-		// Keep observation available until typed document state exists; otherwise
-		// merely negotiating a provider would force browser work into it.
-		if controlPending && (name == "task_history" || name == "task_plan" || name == "task_expectations" || (strings.HasPrefix(name, "computer_") && name != "computer_observe" && name != "computer_verify" && name != "computer_verify_checked" && name != "computer_inspect_control" && name != "computer_find_controls")) {
-			continue
-		}
-		if pending && (name == "task_history" || name == "task_plan" || name == "task_expectations" || (strings.HasPrefix(name, "computer_") && name != "computer_documents" && name != "computer_read_text")) {
-			continue
-		}
-		if name == "task_expectations" {
-			// Read-only requested content checks remain available. Mechanical
-			// mutation checks are derived instead of adding a metadata round trip.
-			var ok bool
-			tool, ok = b.projectReadOnlyNativeExpectations(task, tool)
-			if !ok {
-				continue
-			}
-		}
-		if name == "task_plan" && lastPlan > lastAction {
-			continue
-		}
-		if name == "task_history" {
-			var ok bool
-			tool, ok = projectNeededHistory(task, tool, !desktopSelected(task))
-			if !ok {
-				continue
-			}
-		}
-		if name == "computer_documents" && nativeDocumentControlFallback(task) {
-			continue
-		}
-		if name == "computer_open_application" {
-			if lookupErr != nil || len(agents.PendingApplicationLaunches(task)) != 0 {
-				continue
-			}
-			verified := false
-			for _, id := range agents.VerifiedApplications(task) {
-				verified = verified || id == matched
-			}
-			if verified {
-				continue
-			}
-			tool.Function.Parameters = map[string]any{"type": "object", "additionalProperties": false, "required": []string{"application_id"}, "properties": map[string]any{"application_id": map[string]any{"type": "string", "const": modelReference(refs, matched)}}}
-		}
-		if documentMutationTool(name) && (name != "computer_replace_text" || state.step > 0) {
-			if state.step == 0 {
-				continue
-			}
-			fixed := func(v string) map[string]any { return map[string]any{"type": "string", "const": v} }
-			properties := map[string]any{}
-			required := []string{"observation_id"}
-			if name == "computer_create_document" {
-				if !nativeCreationCanAdvance(task, state) {
-					continue
-				}
-				commands := []string{}
-				for _, command := range state.inventory.Commands {
-					commands = append(commands, command.ID)
-				}
-				if len(commands) == 0 {
-					continue
-				}
-				properties["observation_id"], properties["command"] = fixed(state.inventory.Observation.ID), map[string]any{"type": "string", "enum": commands}
-				required = append(required, "command")
-				tool.Function.Description = "Create one fresh blank document using the observed command. The harness records its mechanical check before dispatch. Never clear an existing document; inspect documents and read the new document afterwards."
-			} else {
-				if !nativeEditCanAdvance(task, state) || !documentEditCapability(state, name) {
-					continue
-				}
-				properties["observation_id"], properties["document"], properties["snapshot"] = fixed(state.read.Binding.Observation), fixed(state.read.Binding.Document), fixed(state.read.Snapshot)
-				properties["text"] = map[string]any{"type": "string", "maxLength": computer.MaxDocumentInputBytes}
-				required = append(required, "document", "snapshot", "text")
-				tool.Function.Description = "Perform the requested " + documentEditModeForTool(name) + " once on the independently read document. The harness binds its mechanical check before dispatch. Preserve exact requested text; inspect documents and independently read back after input. Never repeat uncertain input."
-			}
-			tool.Function.Parameters = map[string]any{"type": "object", "additionalProperties": false, "required": required, "properties": properties}
-		}
-		if name == "computer_verify" || name == "computer_verify_checked" {
-			kind, exists := "control_text_equals", false
-			if name == "computer_verify_checked" {
-				kind = "control_checked_equals"
-			}
-			if task.Workflow != nil {
-				for _, check := range b.AssessWorkflow(task) {
-					exists = exists || (check.Expectation.Kind == kind && check.Binding != nil && check.State != "verified")
-				}
-			}
-			if !exists {
-				continue
-			}
-			if controlPending {
-				var ok bool
-				tool, ok = b.projectPendingControlReadback(task, tool, kind, refs)
-				if !ok {
-					continue
-				}
-			}
-		}
-		result = append(result, tool)
-	}
-	return result
 }
 
 func (b *browserRunTools) projectPendingControlReadback(task *agents.Task, tool api.Tool, kind string, refs map[string]string) (api.Tool, bool) {
@@ -539,6 +448,21 @@ func pendingDocumentReadback(task *agents.Task, state savedDocumentState) bool {
 		if !decodeNativeModelResult(step.ToolResult, &evidence) || evidence.Validate() != nil {
 			return false
 		}
+		if state.readStep <= step.ID && task.Workflow != nil && agents.UsesNativeActionContract(task) && task.Config.CompactNativePlanning() && step.CallID != "" {
+			// A subsequent screen inspection or window switch invalidates current
+			// document references. It cannot undo a completed independent edit
+			// check or make the latest user request inspect that old editor again.
+			for _, check := range task.Workflow.Checks {
+				if check.ActionDerivedCallID != step.CallID || check.State != "verified" {
+					continue
+				}
+				check.State = "pending"
+				assessDocumentOutcome(task, &check)
+				if check.State == "verified" {
+					return false
+				}
+			}
+		}
 		return state.readStep <= step.ID
 	}
 	return false
@@ -565,7 +489,7 @@ func projectNeededHistory(task *agents.Task, tool api.Tool, catalogCurrent bool)
 		if json.Unmarshal([]byte(step.ToolResult), &value) != nil {
 			continue
 		}
-		omitted := step.ToolName == "computer_applications" && catalogCurrent && len(value.Applications) > 40
+		omitted := step.ToolName == "computer_applications" && catalogCurrent && len(value.Applications) > projectedCatalogLimit(task)
 		if step.ToolName == "computer_observe" || (step.ToolName == "computer_verify_application" && value.View != nil) {
 			var view computer.NativeView
 			if step.ToolName == "computer_observe" {

@@ -21,10 +21,12 @@ type ProfileToolReference struct {
 	Location       string `json:"location"`
 }
 type ResourceRestrictions struct {
-	Tools     *[]ProfileToolReference `json:"tools,omitempty"`
-	Knowledge *[]string               `json:"knowledge,omitempty"`
-	Computer  *bool                   `json:"computer,omitempty"`
-	Execution *ExecutionPermissions   `json:"execution,omitempty"`
+	Tools                *[]ProfileToolReference `json:"tools,omitempty"`
+	Knowledge            *[]string               `json:"knowledge,omitempty"`
+	Computer             *bool                   `json:"computer,omitempty"`
+	ComputerScope        string                  `json:"computer_scope,omitempty"`
+	ComputerApprovalMode string                  `json:"computer_approval_mode,omitempty"`
+	Execution            *ExecutionPermissions   `json:"execution,omitempty"`
 }
 
 // Preferences contain no credentials, host enrollment, live grants or hooks.

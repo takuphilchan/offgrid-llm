@@ -3,9 +3,11 @@ import { ScopedNotice } from '../../components/WorkspacePresentation';
 import { useI18n } from '../../i18n';
 import { chatRecovery, chatBusyRecovery } from '../../i18n/chat-recovery';
 import { presentation } from '../../i18n/presentation';
+import {chatConflict} from '../../i18n/chat-conflict';
 
 export function ChatFailureNotice({ error, code, action, chooseModel, openSettings }: { error: string; code: string; action: ReactNode; chooseModel: () => void; openSettings?: () => void }) {
   const { messages: text, locale } = useI18n();
+  if(code==='conversation_conflict')return <ScopedNotice kind="error">{chatConflict[locale]}</ScopedNotice>;
   const capacity = code === 'insufficient_runtime_capacity';
   const busy = code === 'inference_busy';
   const vision = code === 'vision_projector_unavailable';

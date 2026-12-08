@@ -77,9 +77,18 @@ func (s *Server) configureAgentRequest(ctx context.Context, request *api.ChatCom
 	// Work runs retain their existing reasoning policy. This same configuration
 	// is applied under the lease for counting and every generation path.
 	request.DisableThinking = task.ConversationTurn != nil
+	request.ConversationRouting = false
 	request.TopP = task.Config.TopP
 	configureComputerRequest(request, task)
 	if task.Config.ToolAdapter == nil {
+		if request.SingleStepTools && task.ConversationTurn != nil && task.ConversationTurn.Decision == nil && !task.Config.TextOnlyInference && request.ToolChoice == "auto" {
+			for _, tool := range request.Tools {
+				if tool.Type == "function" && tool.Function.Name == "conversation_decide" {
+					request.ConversationRouting = true
+					break
+				}
+			}
+		}
 		return nil
 	}
 	if err := agents.ValidateAgentToolScope(task.Config.ToolAdapter); err != nil {

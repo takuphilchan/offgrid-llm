@@ -19,16 +19,28 @@ func (s *Server) handleRoot(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		http.ServeFile(w, r, filepath.Join(resolveUIRoot(), "index.html"))
+		s.handleWebUI(w, r)
 		return
 	}
 
 	http.NotFound(w, r)
 }
 
-// handleWebUI serves the HTML UI
 func (s *Server) handleWebUI(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
 	http.ServeFile(w, r, filepath.Join(resolveUIRoot(), "index.html"))
+}
+
+func uiStaticFiles(root string) http.Handler {
+	files := http.FileServer(http.Dir(root))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// The entry document and bootstrap resources keep the same URLs on upgrade.
+		// Only bundled assets under assets/ carry a content digest in their names.
+		if !strings.HasPrefix(strings.TrimPrefix(r.URL.Path, "/"), "assets/") {
+			w.Header().Set("Cache-Control", "no-store")
+		}
+		files.ServeHTTP(w, r)
+	})
 }
 
 func resolveUIRoot() string {

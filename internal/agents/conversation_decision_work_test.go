@@ -6,18 +6,25 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/takuphilchan/offgrid-llm/internal/execution"
 	"github.com/takuphilchan/offgrid-llm/pkg/api"
 )
 
 func finishNewWorkDecision(t *testing.T, m *Manager, scope ControlScope, c *Conversation, input *api.ConversationInboxEntry) *Runner {
 	t.Helper()
-	r := NewRunner(m, NewToolRegistry(), func(_ context.Context, task *Task, _ []api.ChatMessage, _ []api.Tool) (*api.ChatCompletionResponse, error) {
-		if len(task.Steps) == 0 {
-			return taskCall("conversation_decide", `{"kind":"new_work","instruction_version":0,"expected_result":"A sourced comparison with explicit limitations"}`), nil
+	calls := 0
+	r := NewRunner(m, NewToolRegistry(), func(context.Context, *Task, []api.ChatMessage, []api.Tool) (*api.ChatCompletionResponse, error) {
+		calls++
+		if calls > 1 {
+			return nil, errors.New("extra generation after recording new work")
 		}
-		return runAnswer(api.ChatMessage{Role: "assistant", Content: "The new work request is recorded."}), nil
+		return taskCall("conversation_decide", `{"kind":"new_work","instruction_version":0,"expected_result":"A sourced comparison with explicit limitations"}`), nil
 	})
-	finishTestConversationTurn(t, r, scope, c, input)
+	foreground := finishTestConversationTurn(t, r, scope, c, input)
+	entry, err := m.ConversationInput(scope, c.ID, input.ID)
+	if err != nil || calls != 1 || foreground.Checkpoint.BudgetedModelCalls != 1 || foreground.Result != "Your work request is recorded." || entry.Decision == nil || entry.Decision.Kind != "new_work" || entry.CreatedWorkID != "" || entry.AppliedAt != nil {
+		t.Fatal("fresh foreground settlement claimed or applied work", foreground, entry, err)
+	}
 	return r
 }
 
@@ -108,6 +115,19 @@ func TestConversationDecisionNewWorkRejectsUnsafePreparation(t *testing.T) {
 	config.ComputerSession = "must-not-transfer"
 	if _, err := r.AdmitConversationInputWork(scope, c.ID, input.ID, c.Revision, "model", config); !errors.Is(err, ErrControlCommand) {
 		t.Fatal("host grant transferred", err)
+	}
+	config = taskConfig()
+	config.Execution = &execution.Reference{Host: "host", Session: "session", Grant: "unselected", Revision: 1}
+	if _, err := r.AdmitConversationInputWork(scope, c.ID, input.ID, c.Revision, "model", config); !errors.Is(err, ErrControlCommand) {
+		t.Fatal("unselected folder grant transferred", err)
+	}
+	folder, err := m.ApplyProjectFolder(scope, folderCommand(c, "select-folder"), folderSnapshot(t, "model"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c = folder.Conversation
+	if _, err := r.AdmitConversationInputWork(scope, c.ID, input.ID, c.Revision, "model", config); !errors.Is(err, ErrControlCommand) {
+		t.Fatal("another grant substituted for the selected folder", err)
 	}
 	r.SourceAccess = func(*Task) bool { return false }
 	if _, err := r.AdmitConversationInputWork(scope, c.ID, input.ID, c.Revision, "model", taskConfig()); !errors.Is(err, ErrSourceAccess) {

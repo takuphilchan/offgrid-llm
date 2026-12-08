@@ -20,7 +20,7 @@ function fixture(overrides={}) {
    identity:async()=>({product:'offgrid',api_version:2,workspace_id:'owned-workspace',capabilities:['native-computer-sessions-v2']}),
    pairing:async()=>({code}),
    confirm:async()=>{confirmations++;return true;},
-   fork:(...args)=>{forks.push(args);queueMicrotask(()=>child.emit('message',{state:'booted'}));return child;},...overrides});
+   fork:(...args)=>{forks.push(args);queueMicrotask(()=>child.emit('message',{state:'booted',desktopPolicyMenu:1,desktopTaskReview:1}));return child;},...overrides});
  return {runtime,child,messages,forks,confirmations:()=>confirmations};
 }
 
@@ -40,23 +40,96 @@ async function fullAccessFixture(overrides={}){
  const enabling=f.runtime.enableDesktopAccess({workspace:'owned-workspace'});await tick();
  assert.equal(f.messages[0].type,'enable-desktop');
  assert.equal(f.runtime.desktopAccess,undefined,'spawn does not mean consent');
- f.child.emit('message',{state:'access_ready'});await enabling;
+ f.child.emit('message',{state:'access_ready',desktopPolicyReuse:1});await enabling;
  return f;
 }
 test('explicit session consent reuses one owned host across tasks without another enable',async()=>{
- const f=await fullAccessFixture();
+ const checks=[];
+ const f=await fullAccessFixture({verify:async()=>checks.push('full'),verifyDesktopReuse:async()=>checks.push('native')});
+ checks.length=0;
  try{
   for(let i=0;i<2;i++){
-   const pending=f.runtime.startDesktop(desktopRequest);await tick();
+   const pending=f.runtime.startDesktop({...desktopRequest,reuseOnly:true});await tick();
    assert.equal(f.messages.at(-1).type,'start-desktop');assert.equal(f.messages.at(-1).actor,'local-admin');
    f.child.emit('message',{state:'ready',target:{id:'session-'+i}});await pending;
    f.child.emit('message',{state:'access_ready'});
   }
   assert.equal(f.forks.length,1);assert.equal(f.messages.filter(m=>m.type==='enable-desktop').length,1);
+  assert.deepEqual(checks,['full','native'],'a retained worker rechecks desktop code without hashing Chromium again');
   await assert.rejects(f.runtime.enableDesktopAccess({workspace:'owned-workspace',approved:true}),/invalid_session/);
  }finally{await f.runtime.stop();}
  assert.equal((await f.runtime.desktopAccessStatus()).enabled,false);
  assert.equal(fixture().runtime.desktopAccess,undefined,'restart cannot restore permission');
+});
+
+test('a native policy choice needs one local decision and a busy task keeps its controller',async()=>{
+ const workspace='owned-workspace',menu={mode:'scoped_changes',locale:'en',x:42,y:120};
+ for(const choice of ['ask_every_time','scoped_changes','settings','dismissed']){
+  const f=fixture({identity:desktopIdentity,principal:async()=>'owner'});
+  const browserGrant={workspace};f.runtime.browserAccess=browserGrant;
+  const picked=f.runtime.chooseDesktopPolicy(workspace,menu);await tick();
+  assert.equal(f.messages.filter(message=>message.type==='choose-desktop-policy').length,1);
+  assert.equal(f.messages.filter(message=>message.type==='enable-desktop').length,0);
+  f.child.emit('message',{state:'policy_selected',choice});
+  assert.deepEqual(await picked,{choice,enabled:false});
+  await tick();
+  assert.equal(f.runtime.ownsWorker,false);
+  assert.equal(f.runtime.browserAccess,browserGrant);
+ }
+ const active=fixture();active.runtime.child=active.child;
+ assert.deepEqual(await active.runtime.chooseDesktopPolicy(workspace,menu),{choice:'busy',enabled:false});
+ assert.equal(active.runtime.child,active.child);assert.equal(active.forks.length,0);assert.equal(active.messages.length,0);
+ const full=await fullAccessFixture();
+ assert.deepEqual(await full.runtime.chooseDesktopPolicy(workspace,menu),{choice:'existing',enabled:true,workspace});
+ assert.deepEqual(await full.runtime.enableDesktopAccess({workspace}),{enabled:true,workspace});
+ assert.equal(full.forks.length,1);await full.runtime.stop();
+});
+
+test('dismissing a policy chooser waits for its native owner to release input before another can start',async()=>{
+ const f=fixture({identity:desktopIdentity,principal:async()=>'owner'});
+ const sent=[];f.child.postMessage=message=>sent.push(message.type);
+ const menu={mode:'',locale:'en',x:10,y:10};
+ const first=f.runtime.chooseDesktopPolicy('owned-workspace',menu);await tick();
+ f.child.emit('message',{state:'policy_selected',choice:'dismissed'});await tick();
+ assert.equal(f.runtime.ownsWorker,true);
+ assert.deepEqual(await f.runtime.chooseDesktopPolicy('owned-workspace',menu),{enabled:false,choice:'busy'});
+ assert.deepEqual(sent,['choose-desktop-policy','stop']);
+ f.child.emit('exit',0);
+ assert.equal((await first).choice,'dismissed');assert.equal(f.runtime.ownsWorker,false);
+});
+test('automatic desktop attachment cannot open first-use consent after a grant disappears',async()=>{
+ const f=await fullAccessFixture();
+ await f.runtime.stop();
+ const workers=f.forks.length, commands=f.messages.length;
+ await assert.rejects(f.runtime.startDesktop({...desktopRequest,reuseOnly:true}),/computer_desktop_consent_required/);
+ await assert.rejects(f.runtime.startDesktop({...desktopRequest,reuseOnly:false}),/invalid_session/);
+ assert.equal(f.forks.length,workers);
+ assert.equal(f.messages.length,commands);
+});
+test('policy chooser verifies its native boot files, then verifies the full pack before any task attachment',async()=>{
+ const checks=[];
+ const f=fixture({identity:desktopIdentity,principal:async()=> 'local-admin',task:desktopTask,
+   verifyMenu:async()=>{checks.push('menu');},verify:async()=>{checks.push('full');throw Error('pack_invalid');}});
+ const choice=f.runtime.chooseDesktopPolicy('owned-workspace',{mode:'scoped_changes',locale:'en',x:10,y:15});
+ await tick();assert.deepEqual(checks,['menu']);assert.equal(f.messages[0].type,'choose-desktop-policy');
+ f.child.emit('message',{state:'access_ready'});await choice;
+ await assert.rejects(f.runtime.startDesktop({...desktopRequest,reuseOnly:true}),/pack_invalid/);
+ assert.deepEqual(checks,['menu','full']);
+ assert.equal(f.messages.filter(m=>m.type==='start-desktop').length,0);
+ await f.runtime.stop();
+});
+test('only an enabled Full desktop session requests the negotiated session lifetime',async()=>{
+ const identity=async()=>({...await desktopIdentity(),capabilities:['task-desktop-sessions-v3','desktop-session-lifetime-v1']});
+ for(const remembered of [false,true]){
+   const requests=[];
+   const overrides={identity,task:desktopTask,verify:async()=>{},pairing:async(_service,body)=>{requests.push(body);return {code};}};
+   const f=remembered?await fullAccessFixture(overrides):fixture(overrides);
+   try{
+     const pending=f.runtime.startDesktop({...desktopRequest,...(remembered?{reuseOnly:true}:{})});await tick();
+     assert.deepEqual(requests,[{protocol_version:3,run_id:desktopRun,input_id:'input-desktop',...(remembered?{session_bound:true}:{})}]);
+     f.child.emit('message',{state:'ready',target:{id:'test-session',scope:'desktop'}});await pending;
+   }finally{await f.runtime.stop();}
+ }
 });
 test('actor/workspace change and stop during session consent revoke the owned permission',async()=>{
  for(const field of ['principal','identity']){
@@ -68,9 +141,67 @@ test('actor/workspace change and stop during session consent revoke the owned pe
  const pending=f.runtime.enableDesktopAccess({workspace:'owned-workspace'});const rejected=assert.rejects(pending,/computer_stopped/);await tick();
  await f.runtime.stop();f.child.emit('message',{state:'access_ready'});await rejected;assert.equal(f.runtime.desktopAccess,null);
 });
-test('a session permission never overrides the saved task policy or active input lease',async()=>{
- const f=await fullAccessFixture({task:async()=>({...await desktopTask(),requested_computer_approval_mode:'ask_every_time'})});
- try{await assert.rejects(f.runtime.startDesktop(desktopRequest),/computer_scope_violation/);assert.equal(f.messages.filter(m=>m.type==='start-desktop').length,0);}finally{await f.runtime.stop();}
+test('a Full session attaches on the same host under the stricter saved task policy',async()=>{
+ for(const mode of ['ask_every_time','scoped_changes']){
+  const pair=[];
+  const f=await fullAccessFixture({task:async()=>({...await desktopTask(),requested_computer_approval_mode:mode}),pairing:async(_service,body)=>{pair.push(body);return {code};}});
+  try{
+   const attaching=f.runtime.startDesktop({...desktopRequest,reuseOnly:true});await tick();
+   assert.equal(f.messages.at(-1).approvalMode,mode);assert.equal(pair[0].session_bound,undefined);
+   f.child.emit('message',{state:'ready',target:{id:'task-session',scope:'desktop'}});await attaching;
+   const inspected=await f.runtime.chooseDesktopPolicy(desktopRequest.workspace,{mode:'full_task',locale:'en',x:0,y:0},undefined,
+     ()=>assert.fail('a running task must remain read-only during inspection'));
+   assert.deepEqual(inspected,{choice:'task',enabled:false,workspace:desktopRequest.workspace,approvalMode:mode});
+   assert.equal(f.forks.length,1);
+  }finally{await f.runtime.stop();}
+ }
+});
+test('first task review supports one task or this session without opening another permission window',async()=>{
+ for(const remember of [false,true]){
+  const owner={service:'http://127.0.0.1:11611',workspace:desktopRequest.workspace,actor:'local-admin'};
+  const f=fixture({identity:desktopIdentity,principal:async()=>owner.actor,
+   task:async(_service,runId)=>({...await desktopTask(),run_id:runId,requested_computer_approval_mode:'scoped_changes'})});
+  try{
+   const first=f.runtime.startDesktop(desktopRequest);await tick();
+   assert.deepEqual(f.messages[0].reviewOwner,owner);assert.equal(f.runtime.desktopAccess,undefined);
+   const ids={runId:desktopRun,requestId:desktopRequest.requestId};
+   f.child.emit('message',{state:'ready',target:{id:'task-session',scope:'desktop'},...ids,...(remember?{sessionRemembered:true}:{})});
+   await first;
+   const menu=await f.runtime.chooseDesktopPolicy(owner.workspace,{mode:'scoped_changes',locale:'en',x:0,y:0});
+   if(!remember){assert.deepEqual(menu,{choice:'task',workspace:owner.workspace,enabled:false,approvalMode:'scoped_changes'});continue;}
+   assert.deepEqual(menu,{choice:'existing',workspace:owner.workspace,enabled:true});
+   f.child.emit('message',{state:'access_ready',...ids});
+   const next=f.runtime.startDesktop({...desktopRequest,runId:'run-'+'b'.repeat(32),reuseOnly:true});await tick();
+   assert.equal(f.messages.at(-1).approvalMode,'scoped_changes');assert.equal(f.messages.at(-1).reviewOwner,undefined);
+   f.child.emit('message',{state:'ready',target:{id:'next-session',scope:'desktop'},...ids,runId:'run-'+'b'.repeat(32)});
+   await next;
+  }finally{await f.runtime.stop();}
+  assert.equal(f.forks.length,1);assert.equal(f.messages.some(m=>m.type==='enable-desktop'),false);
+ }
+});
+test('a temporary ownership lookup denies attachment and preserves the native grant for a verified retry',async()=>{
+ let reachable=true;
+ const f=await fullAccessFixture({principal:async()=>{if(!reachable)throw Error('service_unavailable');return 'local-admin';}});
+ try{
+  reachable=false;
+  assert.deepEqual(await f.runtime.desktopAccessStatus(),{enabled:false});
+  await assert.rejects(f.runtime.startDesktop({...desktopRequest,reuseOnly:true}),/service_unavailable/);
+  assert.equal(f.messages.filter(m=>m.type==='start-desktop'||m.type==='stop').length,0);
+  reachable=true;
+  const attaching=f.runtime.startDesktop({...desktopRequest,reuseOnly:true});await tick();
+  f.child.emit('message',{state:'ready',target:{id:'task-session',scope:'desktop'}});await attaching;
+  assert.equal(f.forks.length,1);assert.equal(f.messages.filter(m=>m.type==='enable-desktop').length,1);
+ }finally{await f.runtime.stop();}
+});
+test('an older private worker keeps Full consent when it cannot attach a stricter task',async()=>{
+ const f=fixture({identity:desktopIdentity,principal:async()=>'owner',task:async()=>({...await desktopTask(),requested_computer_approval_mode:'scoped_changes'})});
+ try{
+  const enable=f.runtime.enableDesktopAccess({workspace:desktopRequest.workspace});await tick();
+  f.child.emit('message',{state:'access_ready'});await enable;
+  await assert.rejects(f.runtime.startDesktop({...desktopRequest,reuseOnly:true}),/consent_required/);
+  assert.equal((await f.runtime.desktopAccessStatus()).enabled,true);
+  assert.deepEqual(f.messages.map(m=>m.type),['enable-desktop']);
+ }finally{await f.runtime.stop();}
 });
 test('task desktop refuses protocol skew and limited-scope expansion before spawning',async()=>{
  for(const overrides of [{task:desktopTask},{identity:desktopIdentity,task:async()=>({...await desktopTask(),requested_computer_scope:'selected_window'})}]){
@@ -87,11 +218,13 @@ test('computer deep links carry no service, credentials, target or command',()=>
  for(const value of ['offgrid://computer?code=secret','offgrid://computer/run','offgrid://computer#command','https://computer']) assert.equal(isComputerLink(value),false);
  for(const value of ['http://example.com','https://user:password@example.com','https://127.0.0.1','https://[::1]','https://router.local']) assert.throws(()=>validateTarget(value));
  assert.equal(validateTarget('https://example.com'),'https://example.com');
+ assert.throws(()=>validateTarget('forecast tomorrow'),{message:'target_invalid'});
  assert.equal(validateTarget('offgrid-demo://research'),'demo');
  for(const value of ['offgrid-demo://other','offgrid-demo://research/extra','offgrid-demo://research?site=example.com'])assert.throws(()=>validateTarget(value));
  assert.equal(validateTarget('https://example.com/path?q=1#section'),'https://example.com/path?q=1#section');
- assert.match(fs.readFileSync(path.join(__dirname,'../main.js'),'utf8'),/!installerTest && !customHome\) app\.setAsDefaultProtocolClient/);
  const main=fs.readFileSync(path.join(__dirname,'../main.js'),'utf8');
+ assert.match(main,/const usesSystemIntegration = !customHome && !installerTest;/);
+ assert.match(main,/if\(app\.isPackaged && usesSystemIntegration\) app\.setAsDefaultProtocolClient/);
  assert.match(main,/require\(app\.isPackaged \? '\.\/computer-pack\/pack\.cjs'/);
  assert.doesNotMatch(main,/require\(path\.join\(root,'pack\.cjs'\)\)/);
 });
@@ -138,6 +271,42 @@ test('native discovery requires administrator access and cancels without launchi
  let release;const pendingVerify=new Promise(resolve=>release=resolve);
  const f=fixture({verify:()=>pendingVerify});const started=f.runtime.discoverNative({workspace:'owned-workspace'});await tick();
  await f.runtime.stop();release();await started;assert.equal(f.forks.length,0);
+});
+
+test('launch picker refreshes the same unpaired worker and replaces stale window choices', async () => {
+  const child = new EventEmitter();
+  const port = new EventEmitter();
+  const calls = [];
+  child.postMessage = data => queueMicrotask(() => port.emit('message', {data}));
+  port.postMessage = message => queueMicrotask(() => child.emit('message', message));
+  class TestWorker {
+    async start() { calls.push('start'); }
+    async request(kind) {
+      assert.equal(kind, 'targets');
+      calls.push(kind);
+      return [{identity: {id: `window-${calls.length}`, driver: 'linux-atspi'}, title: 'Example editor'}];
+    }
+    async stop() { calls.push('stop'); }
+  }
+  const f = fixture({fork() {
+    require('node:vm').runInNewContext(fs.readFileSync(path.join(__dirname, '../../computer/native-managed.cjs'), 'utf8'), {
+      require: name => name === './native-worker.cjs' ? {NativeWorker: TestWorker} : require(name),
+      __dirname: 'fixture-pack', process: {env:{},parentPort: port, exit: code => child.emit('exit', code)},
+    });
+    return child;
+  }});
+  const request = {workspace: 'owned-workspace', requestId: 'input-picker'};
+  try {
+    const first = await f.runtime.discoverNative(request);
+    await assert.rejects(f.runtime.discoverNative({...request, requestId:'input-other'}), /session_active/);
+    const next = await f.runtime.discoverNative(request);
+    assert.deepEqual(calls, ['start', 'targets', 'targets']);
+    assert.notEqual(next.targets[0].id, first.targets[0].id);
+    await assert.rejects(f.runtime.startNative({...request, target:first.targets[0].id}), /stale_target/);
+  } finally {
+    await f.runtime.stop();
+  }
+  assert.deepEqual(calls, ['start', 'targets', 'targets', 'stop']);
 });
 
 test('scoped stop cannot revoke a different task and cancels only its own pending startup',async()=>{
@@ -298,6 +467,151 @@ test('browser additional scope is rejected by old services before consent, enrol
  assert.equal(f.messages[0].additionalOrigins,undefined);assert.equal(f.messages[0].expectedBrowserWorkspace,false);f.child.emit('message',{state:'ready',target:{id:'legacy',origin:'https://example.com'}});await pending;await f.runtime.stop();
 });
 
+// Real host controller, synthetic task records, owner dialog and disposable
+// child processes. Each successful start must enroll a distinct run/input.
+function rememberedBrowserFixture(t,approvalMode='full_task'){
+ const f={dialogs:[],pairs:[],children:[],actor:'actor-a',workspace:'owned',decision:'remember',tasks:new Map(),sequence:0};
+ const capabilities=['browser-discovery-v1','browser-workspace-v1','browser-structured-v1','browser-file-transfers-v1','browser-task-pairing-v1'];
+ f.runtime=new ComputerRuntime({root:'test-pack',directory:'test-state',service:()=> 'http://127.0.0.1:11611',
+   identity:async()=>({product:'offgrid',api_version:2,workspace_id:f.workspace,capabilities}),
+   principal:async()=>f.actor,task:async(_service,id)=>f.tasks.get(id),
+   pairing:async(_service,binding)=>{f.pairs.push(binding);return {code};},
+   confirm:async(...args)=>{f.dialogs.push(args);return args[5]?f.decision:f.decision!==false;},
+   fork:()=>{
+     const child=new EventEmitter();f.children.push(child);
+     child.postMessage=m=>{
+       if(m.type==='stop')return queueMicrotask(()=>child.emit('exit',0));
+       child.command=m;
+       queueMicrotask(()=>child.emit('message',{state:'ready',target:{id:'browser-'+f.children.length,origin:new URL(m.origin).origin}}));
+     };
+     queueMicrotask(()=>child.emit('message',{state:'booted',browserFileBindingProtocol:1}));
+     return child;
+   }
+ });
+ f.request=(extra={})=>{
+   const n=++f.sequence;
+   const req={workspace:f.workspace,runId:'run-'+n.toString(16).padStart(32,'0'),requestId:'input-'+n,
+     origin:'https://weather.example/forecast',approvalMode,...extra};
+   f.tasks.set(req.runId,{run_id:req.runId,status:'waiting_for_input',requested_computer_approval_mode:req.approvalMode,
+     pending_input:{id:req.requestId,kind:'computer',mode:'browser',url:req.origin}});
+   return req;
+ };
+ f.close=()=>f.children.at(-1).emit('exit',0);
+ t.after(()=>f.runtime.stop());
+ return f;
+}
+
+test('preparing approved sites in the composer opens the first requested page without another dialog',async t=>{
+  const f=rememberedBrowserFixture(t,'scoped_changes');
+  const request={workspace:f.workspace,approvalMode:'scoped_changes',networkMode:'trusted-vpn',
+    origins:['https://weather.example','https://data.example']};
+  const prepared=await f.runtime.prepareBrowserAccess(request);
+  assert.deepEqual(prepared.origins,request.origins);
+  assert.equal(f.dialogs.length,1);
+  assert.equal(f.dialogs[0][6],true);
+  assert.equal(f.children.length,0);
+  assert.equal(f.pairs.length,0);
+  assert.equal((await f.runtime.prepareBrowserAccess(request)).enabled,true);
+  assert.equal(f.dialogs.length,1);
+  const first=f.request({origin:'https://weather.example/forecast?day=Saturday',networkMode:'trusted-vpn',
+    additionalOrigins:['https://data.example'],reuseOnly:true});
+  assert.equal((await f.runtime.start(first)).state,'ready');
+  assert.equal(f.children.length,1);
+  assert.equal(f.pairs.length,1);
+  assert.equal(f.dialogs.length,1);
+  f.close();
+  await f.runtime.prepareBrowserAccess({...request,origins:['https://weather.example']});
+  await assert.rejects(f.runtime.start(first),/computer_browser_consent_required/);
+  await assert.rejects(f.runtime.start({...first,additionalOrigins:[]}),/computer_handoff_unconfirmed/);
+  assert.equal(f.children.length,1);
+});
+
+test('site setup refuses invalid scopes and cannot outlive a denial, Stop or account change',async t=>{
+  for(const reason of ['invalid','declined','stop','account']){
+    await t.test(reason,async t=>{
+      const f=rememberedBrowserFixture(t);
+      const request={workspace:f.workspace,approvalMode:'full_task',networkMode:'direct',origins:['https://weather.example']};
+      if(reason==='invalid'){
+        for(const change of [{origins:[]},{origins:['https://127.0.0.1']},{origins:['https://weather.example/path']},
+          {origins:['https://weather.example','https://weather.example']},{approvalMode:'ask_every_time'},{upload:'file'}]){
+          await assert.rejects(f.runtime.prepareBrowserAccess({...request,...change}),/computer_browser_scope_invalid/);
+        }
+        assert.equal(f.dialogs.length,0);
+      }else{
+        let finish;
+        f.runtime.confirm=()=>new Promise(resolve=>{finish=resolve;});
+        const preparing=f.runtime.prepareBrowserAccess(request);await tick();
+        if(reason==='stop')await f.runtime.stop();
+        if(reason==='account')f.actor='another-account';
+        finish(reason==='declined'?false:'remember');
+        await assert.rejects(preparing,/consent_declined|computer_stopped|computer_browser_scope_changed/);
+      }
+      assert.equal((await f.runtime.browserSessionAccessStatus()).enabled,false);
+      assert.equal(f.children.length,0);
+      assert.equal(f.pairs.length,0);
+    });
+  }
+});
+
+test('remembered site consent opens a fresh task-scoped browser with the requested subset',async t=>{
+ for(const mode of ['full_task','scoped_changes']){
+   const f=rememberedBrowserFixture(t,mode);
+   const original=f.request({additionalOrigins:['https://data.example']});
+   assert.equal((await f.runtime.start(original)).state,'ready');f.close();
+   assert.equal(f.dialogs.length,1);assert.deepEqual(f.dialogs[0][5],{actor:'actor-a',workspace:'owned'});
+   const status=await f.runtime.browserSessionAccessStatus();
+   assert.deepEqual(status.origins,['https://weather.example','https://data.example']);assert.ok(status.expiresAt>Date.now());
+   const next=f.request({origin:'https://data.example/saturday',reuseOnly:true});
+   assert.equal((await f.runtime.start(next)).state,'ready');f.close();
+   assert.equal(f.dialogs.length,1);assert.equal(f.children.length,2);
+   assert.equal(f.children[1].command.additionalOrigins,undefined);
+   assert.deepEqual(f.pairs.map(p=>[p.run_id,p.input_id]),[[original.runId,original.requestId],[next.runId,next.requestId]]);
+   await assert.rejects(f.runtime.start(next),/computer_handoff_unconfirmed/);
+   assert.equal(f.children.length,2);
+   await f.runtime.stop();
+   assert.deepEqual(await f.runtime.browserSessionAccessStatus(),{enabled:false});
+   await assert.rejects(f.runtime.start(f.request({reuseOnly:true})),/computer_browser_consent_required/);
+   assert.equal(f.dialogs.length,1);
+ }
+});
+
+test('remembered browser consent resists policy, site, owner and saved destination changes',async t=>{
+ for(const change of ['one-time','ask','missing-initial','origin','additional','network','policy','actor','workspace','expired','different-request-url','foreign-input']){
+   await t.test(change,async t=>{
+     const f=rememberedBrowserFixture(t,change==='ask'?'ask_every_time':'full_task');
+     if(change==='one-time')f.decision=true;
+     if(change!=='missing-initial'){await f.runtime.start(f.request());f.close();}
+     const approved=f.dialogs.length,launched=f.children.length;
+     if(change==='actor')f.actor='other';
+     if(change==='workspace')f.workspace='elsewhere';
+     if(change==='expired')f.runtime.browserAccess=Object.freeze({...f.runtime.browserAccess,expiresAt:0});
+     const req=f.request({reuseOnly:true,...(change==='origin'?{origin:'https://other.example/page'}:{}),
+       ...(change==='additional'?{additionalOrigins:['https://other.example']}:{}),
+       ...(change==='network'?{networkMode:'trusted-vpn'}:{}),
+       ...(change==='policy'?{approvalMode:'ask_every_time'}:{})});
+     if(change==='different-request-url')f.tasks.get(req.runId).pending_input.url='https://weather.example/different';
+     if(change==='foreign-input')f.tasks.get(req.runId).pending_input.id='input-other';
+     await assert.rejects(f.runtime.start(req),/computer_browser_consent_required|computer_scope_violation|computer_stopped/);
+     assert.equal(f.dialogs.length,approved);assert.equal(f.children.length,launched);assert.equal(f.pairs.length,launched);
+     if(['one-time','ask','expired','policy','actor','workspace','missing-initial'].includes(change))assert.equal((await f.runtime.browserSessionAccessStatus()).enabled,false);
+   });
+ }
+});
+
+test('local Stop cancels a quiet browser check and clears its idle site grant',async t=>{
+ const f=rememberedBrowserFixture(t);
+ await f.runtime.start(f.request());f.close();
+ const identity=f.runtime.identity;
+ let unblock;
+ f.runtime.identity=async service=>{await new Promise(resolve=>{unblock=resolve;});return identity(service);};
+ const attempt=f.runtime.start(f.request({reuseOnly:true}));
+ await tick();
+ const rejected=assert.rejects(attempt,/computer_stopped/);
+ await f.runtime.stop();unblock();await rejected;
+ assert.equal(f.children.length,1);assert.equal(f.pairs.length,1);assert.equal(f.dialogs.length,1);
+ assert.deepEqual(await f.runtime.browserSessionAccessStatus(),{enabled:false});
+});
+
 test('browser consent expires when service, workspace, actor or tab capability changes',async()=>{
  for(const changed of ['service','workspace','actor','capability']){
   let checks=0,pairs=0,actorChecks=0,serviceChecks=0;
@@ -319,5 +633,106 @@ test('all supported locales contain browser scope consent, errors and tab labels
   for(const key of ['additionalSites','additionalSitesHint','invalidScope','workspaceConsent','scopeChanged','scopeUnsupported'])assert.ok(typeof value[key]==='string'&&value[key].trim(),`${locale}/${key}`);
   assert.equal(value.tabActions.length,4,locale);assert.ok(value.tabActions.every(label=>label.trim()),locale);
   if(locale!=='en')assert.notEqual(value.workspaceConsent,copy.en.workspaceConsent,locale);
+ }
+});
+
+test('switching from Full to scoped permits a fresh local Full choice after dismissal',async()=>{
+ const workers=[];
+ const workspace=desktopRequest.workspace;
+ const menu={mode:'scoped_changes',locale:'en',x:44,y:108};
+ const {runtime}=fixture({
+  identity:desktopIdentity,principal:async()=>'owner',
+  fork:()=>{
+   const worker=new EventEmitter();
+   worker.commands=[];
+   worker.postMessage=command=>{
+    worker.commands.push(command.type);
+    if(command.type==='stop')queueMicrotask(()=>worker.emit('exit',0));
+   };
+   workers.push(worker);
+   queueMicrotask(()=>worker.emit('message',{state:'booted',desktopPolicyMenu:1,desktopTaskReview:1}));
+   return worker;
+  }
+ });
+ const choose=async nativeReply=>{
+  const before=workers.length;
+  const result=runtime.chooseDesktopPolicy(workspace,menu);
+  await tick();
+  assert.equal(workers.length,before+1);
+  const worker=workers[before];
+  assert.deepEqual(worker.commands,['choose-desktop-policy']);
+  worker.emit('message',nativeReply);
+  return result;
+ };
+ const full={choice:'full_task',enabled:true,workspace};
+ try{
+  assert.deepEqual(await choose({state:'access_ready',desktopPolicyReuse:1}),full);
+  assert.equal((await runtime.chooseDesktopPolicy(workspace,menu)).choice,'existing');
+  assert.equal((await runtime.stop()).state,'stopped');
+  workers[0].emit('message',{state:'access_ready'});
+  assert.equal((await runtime.desktopAccessStatus()).enabled,false);
+  assert.deepEqual(await choose({state:'policy_selected',choice:'dismissed'}),{choice:'dismissed',enabled:false});
+  assert.equal((await runtime.desktopAccessStatus()).enabled,false);
+  assert.deepEqual(await choose({state:'access_ready',desktopPolicyReuse:1}),full);
+  assert.deepEqual(await runtime.desktopAccessStatus(),{workspace,enabled:true});
+ }finally{await runtime.stop();}
+});
+
+test('one packaged policy card can grant, inspect, downgrade and grant again',async()=>{
+ const workers=[],seen=[],workspace=desktopRequest.workspace;
+ const menu={locale:'en',mode:'scoped_changes',x:10,y:10};
+ const {runtime,confirmations}=fixture({identity:desktopIdentity,principal:async()=>'owner',
+   fork:(_module,_args,{env})=>{
+     const worker=new EventEmitter();
+     const commands=[];
+     workers.push({env,commands});
+     worker.postMessage=message=>{
+       commands.push(message);
+       if(message.type==='stop')queueMicrotask(()=>worker.emit('exit',0));
+       if(message.type==='accept-desktop-policy')queueMicrotask(()=>worker.emit('message',{state:'access_ready',desktopPolicyReuse:1}));
+     };
+     queueMicrotask(()=>worker.emit('message',{state:'booted',desktopPanelReceipt:1}));
+     return worker;
+   }});
+ const choose=choice=>runtime.chooseDesktopPolicy(workspace,menu,undefined,async(selected,signal)=>{
+   assert.equal(signal.aborted,false);seen.push(selected);return choice;
+ });
+ try{
+   for(const choice of ['settings','dismissed','ask_every_time']){
+     assert.equal((await choose(choice)).choice,choice);assert.equal(workers.length,0);
+   }
+   assert.deepEqual(await choose('full_task'),{enabled:true,workspace,choice:'full_task'});
+   menu.mode='full_task';
+   assert.deepEqual(await choose('full_task'),{choice:'full_task',enabled:true,workspace,reused:true});
+   assert.deepEqual(await choose('dismissed'),{choice:'dismissed',enabled:true,workspace});
+   assert.deepEqual(await choose('scoped_changes'),{choice:'scoped_changes',enabled:false});
+   assert.deepEqual(workers[0].commands.map(c=>c.type),['accept-desktop-policy','stop']);
+   assert.equal((await runtime.desktopAccessStatus()).enabled,false);
+   menu.mode='scoped_changes';
+   assert.deepEqual(await choose('full_task'),{enabled:true,workspace,choice:'full_task'});
+   assert.equal(workers.length,2);assert.equal(confirmations(),0);
+   assert.deepEqual(seen,['scoped_changes','scoped_changes','scoped_changes','scoped_changes','full_task','full_task','full_task','scoped_changes']);
+   for(const {env,commands:[accept]} of workers){
+     assert.match(accept.receipt,/^[a-f0-9]{64}$/);
+     assert.equal(accept.receipt,env.OFFGRID_DESKTOP_POLICY_RECEIPT);
+     assert.deepEqual(JSON.parse(env.OFFGRID_DESKTOP_POLICY_BINDING),{service:'http://127.0.0.1:11611',workspace,actor:'owner'});
+   }
+   assert.notEqual(workers[0].env.OFFGRID_DESKTOP_POLICY_RECEIPT,workers[1].env.OFFGRID_DESKTOP_POLICY_RECEIPT);
+ }finally{await runtime.stop();}
+});
+
+test('revocation or account change while choosing cannot start a fresh worker',async()=>{
+ const workspace=desktopRequest.workspace;
+ const menu={locale:'en',mode:'full_task',x:10,y:10};
+ for(const interruption of ['Stop','account']){
+   let principal='owner';
+   const f=fixture({identity:desktopIdentity,principal:async()=>principal});
+   const outcome=f.runtime.chooseDesktopPolicy(workspace,menu,undefined,async(selected,signal)=>{
+     assert.equal(selected,''); // Unconfirmed Full has no check mark.
+     if(interruption==='Stop'){await f.runtime.stop();assert.equal(signal.aborted,true);}
+     else principal='changed';
+     return 'full_task';
+   });
+   await assert.rejects(outcome,/computer_stopped|computer_scope_violation/);assert.equal(f.forks.length,0);
  }
 });

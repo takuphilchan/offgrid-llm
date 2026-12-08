@@ -8,7 +8,7 @@ import {Icon} from '../../components/Icon';
 export function ChatResponseDetails({metrics,jobID}:{metrics?:ChatMetrics;jobID?:string}){
  const {messages:text,locale, language}=useI18n();
  if(!metrics&&!jobID)return null;
- return <UtilityPopover label={workspaceExperience[locale].responseDetails} trigger={<Icon name="more" size={16}/>} className="response-details" compact panelClassName="response-details-panel">
+ return <UtilityPopover label={workspaceExperience[locale].responseDetails} trigger={<Icon name="info" size={16}/>} className="response-details" compact panelClassName="response-details-panel">
   {metrics&&<dl className="response-metrics">
    <div><dt>{text.chatStreaming.firstText}</dt><dd>{(metrics.first_text_ms/1000).toLocaleString(language,{maximumFractionDigits:2})} s</dd></div>
    {!!metrics.tokens_per_second&&<div><dt>{text.chatStreaming.tokensPerSecond}</dt><dd>{metrics.tokens_per_second.toLocaleString(language,{maximumFractionDigits:1})}</dd></div>}

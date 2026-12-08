@@ -61,7 +61,7 @@ func TestVisionProbeBudgetStartsAfterInferenceAdmission(t *testing.T) {
 	engine := &jobVisionEngine{}
 	process := &llamaLifecycleFixture{generation: 1}
 	s := &Server{config: &config.Config{MaxContextSize: 8192, ModelLoadTimeout: 2}, registry: registry, engine: engine, inferenceLifecycle: gate, llamaProcess: process}
-	window := s.modelContextWindow(model)
+	window := 4096 // A foreground task has a smaller allocation than the model default.
 	s.currentModelID, s.currentContext, s.currentPort, s.currentGeneration = model, window, 12345, 1
 	release, err := gate.AcquireWithContext(context.Background(), model, window, func(context.Context, string) error { return nil })
 	if err != nil {
@@ -72,8 +72,8 @@ func TestVisionProbeBudgetStartsAfterInferenceAdmission(t *testing.T) {
 	// encoding/decoding under the race detector. This tests deadline ownership,
 	// not whether instrumented image processing finishes within 100 ms.
 	go func() { time.Sleep(1500 * time.Millisecond); release() }()
-	result := s.checkComputerVisionWithBudget(context.Background(), model, time.Second)
-	if !result.Passed || engine.visionCalls != 1 || gate.Status().Active != 0 {
+	result := s.checkComputerVisionWithBudget(context.Background(), model, window, time.Second)
+	if !result.Passed || engine.visionCalls != 1 || gate.Status().Active != 0 || gate.Status().ContextWindow != window {
 		t.Fatalf("admission consumed perception budget or leaked lease: result=%+v calls=%d gate=%+v", result, engine.visionCalls, gate.Status())
 	}
 }

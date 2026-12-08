@@ -167,12 +167,18 @@ function ManualVoiceInputButton({ onTranscript, onFailure, onSilence, onPhaseCha
       else fail(reason instanceof Error ? reason.message : currentCopy.current.failed);
     }
   };
-  useEffect(() => { if (autoStart) void start(); }, [autoStart, contextKey]);
+  useEffect(() => {
+    // Request a device only for the committed capture. React may dispose and
+    // remount an effect synchronously even when the cached ASR status is ready.
+    let live = true;
+    if (autoStart) queueMicrotask(() => { if (live) void start(); });
+    return () => { live = false; };
+  }, [autoStart, contextKey]);
 
   const label = phase === 'recording' ? copy.stop : phase === 'transcribing' ? feedback.cancelTranscription : phase === 'idle' ? copy.record : feedback.cancelVoice;
   const status = phase === 'checking' ? feedback.checkingVoice : phase === 'permission' ? feedback.permissionPending : phase === 'transcribing' ? copy.transcribing : '';
   if (compact && error) return <span className="voice-input-control voice-input-compact" data-capture-phase={phase}>
-    <UtilityPopover defaultOpen label={voiceSettingsText(locale).title} trigger={<Icon name="mic" size={18} />} triggerClassName="icon-button voice-needs-setup" className="composer-voice-recovery" align="end">
+    <UtilityPopover floatInCommandWindow defaultOpen label={voiceSettingsText(locale).title} trigger={<Icon name="mic" size={18} />} triggerClassName="icon-button voice-needs-setup" className="composer-voice-recovery" align="end">
       <p className="voice-error" role="status">{error}</p>
       {(devices.length > 0 || device) && <label className="field">{micCopy.device}<select aria-label={micCopy.device} value={device} onChange={event => {setDevice(event.target.value); selectMicrophone(event.target.value);}}>
         <option value="">{micCopy.system}</option>{device && !devices.some(input => input.deviceId === device) && <option value={device} disabled>{micCopy.device} · {messages.settings.unavailable}</option>}{devices.map((input, index) => <option key={input.deviceId} value={input.deviceId}>{input.label || `${micCopy.device} ${index + 1}`}</option>)}

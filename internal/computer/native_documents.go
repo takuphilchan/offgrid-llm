@@ -76,6 +76,18 @@ type DocumentInventory struct {
 	Commands    []DocumentCreationCommand `json:"commands"`
 }
 
+// Leaving or creating a tab can commit an active composition just as typing
+// can. Publish only the operations that the executor could prepare on this read.
+func (v *DocumentInventory) restrictUnstableComposition(composition string) {
+	if composition == "stable" {
+		return
+	}
+	v.Commands = []DocumentCreationCommand{}
+	for i := range v.Documents {
+		v.Documents[i].Capabilities = DocumentCapabilities{Read: v.Documents[i].Capabilities.Read}
+	}
+}
+
 func (v DocumentInventory) Validate(target TargetIdentity, now time.Time) error {
 	if v.Version != NativeDocumentsVersion || len(v.Documents) > MaxDocumentInventory || len(v.Commands) > 16 {
 		return ErrDocumentUnavailable
@@ -126,7 +138,8 @@ func ValidateCreatedDocument(before, after DocumentInventory, text DocumentSnaps
 	if before.Validate(before.Observation.Target, now) != nil || after.Validate(before.Observation.Target, now) != nil || !before.Complete || !after.Complete || after.Active == nil {
 		return ErrDocumentIncomplete
 	}
-	if after.Active.Observation == before.Observation.ID {
+	if after.Observation.ID == before.Observation.ID || after.Observation.Sequence <= before.Observation.Sequence ||
+		!after.Observation.CapturedAt.After(before.Observation.CapturedAt) {
 		return ErrStaleObservation
 	}
 	if len(after.Documents) != len(before.Documents)+1 {

@@ -8,6 +8,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -17,6 +21,7 @@ import (
 	"github.com/takuphilchan/offgrid-llm/internal/agents"
 	"github.com/takuphilchan/offgrid-llm/internal/capabilities"
 	"github.com/takuphilchan/offgrid-llm/internal/computer"
+	"github.com/takuphilchan/offgrid-llm/internal/execution"
 	"github.com/takuphilchan/offgrid-llm/pkg/api"
 )
 
@@ -48,13 +53,14 @@ func (r documentFixtureRegistry) ExecuteWithPolicy(ctx context.Context, name str
 }
 
 type workflowDocumentBackend struct {
-	target   computer.TargetIdentity
-	text     string
-	created  bool
-	sequence uint64
-	inputs   atomic.Int32
-	creates  atomic.Int32
-	fault    string
+	target       computer.TargetIdentity
+	text         string
+	created      bool
+	replaceValue bool
+	sequence     uint64
+	inputs       atomic.Int32
+	creates      atomic.Int32
+	fault        string
 }
 
 func (f *workflowDocumentBackend) ReadDocument(ctx context.Context, binding computer.ControlBinding) (computer.DocumentInventory, computer.DocumentSnapshot, error) {
@@ -75,7 +81,7 @@ func (f *workflowDocumentBackend) ReadDocument(ctx context.Context, binding comp
 		// Advertise only operations implemented by this owned provider. Selection
 		// and replacement have separate executor fixtures; returning unsupported
 		// capabilities here falsely tests a host that promises actions it rejects.
-		inv.Documents = append(inv.Documents, computer.NativeDocument{ID: doc, Generation: gen, Container: container, Selected: true, Capabilities: computer.DocumentCapabilities{Read: true, InsertText: true}})
+		inv.Documents = append(inv.Documents, computer.NativeDocument{ID: doc, Generation: gen, Container: container, Selected: true, Capabilities: computer.DocumentCapabilities{Read: true, InsertText: true, ReplaceValue: f.replaceValue}})
 	}
 	caret := utf8.RuneCountInString(text)
 	snap := computer.DocumentSnapshot{ID: fmt.Sprintf("snapshot-%d", f.sequence), Binding: b, Text: text, Complete: true, Composition: "stable", Selection: &computer.DocumentTextRange{Start: caret, End: caret}}
@@ -116,6 +122,9 @@ type workflowDocumentHost struct {
 	prepared   computer.PreparedControlAction
 	desktop    bool
 	launches   atomic.Int32
+	focused    bool
+	reopens    atomic.Int32
+	folderRef  *execution.Reference
 	appName    string
 }
 
@@ -145,6 +154,38 @@ func (h *workflowDocumentHost) observe() computer.NativeView {
 
 func (h *workflowDocumentHost) execute(ctx context.Context, a *computer.BrowserAction) (string, error) {
 	switch a.Kind {
+	case "computer_windows":
+		if !h.backend.created {
+			return "", computer.ErrTargetNotSelected
+		}
+		h.focused = false
+		return documentJSON(map[string]any{"surfaces": []computer.DesktopSurface{{NativeTarget: computer.NativeTarget{Identity: h.binding.Target, Title: "Workshop"}, Application: "fixture-editor"}}}), nil
+	case "computer_focus_window":
+		var args struct {
+			Target string `json:"target_id"`
+		}
+		if json.Unmarshal(a.Arguments, &args) != nil || args.Target != h.binding.Target.ID || !h.backend.created {
+			return "", computer.ErrControlScope
+		}
+		h.focused = true
+		return `{"actions":[{"action_id":"fixture-focus","outcome":"dispatched","uncertain":false}]}`, nil
+	case "computer_reopen_saved_document":
+		var args struct {
+			Reference execution.Reference    `json:"reference"`
+			Document  computer.SavedDocument `json:"document"`
+		}
+		if !decodeNativeModelResult(string(a.Arguments), &args) || h.folderRef == nil || args.Reference != *h.folderRef ||
+			args.Document.Root != "" || args.Document.Name != "notes.txt" || args.Document.Snapshot != h.snapshot.ID ||
+			args.Document.FileIdentity == "" || args.Document.RootIdentity == "" || args.Document.Bytes != len(h.backend.text) ||
+			args.Document.Revision != computer.DocumentTextDigest(h.backend.text) || h.reopens.Add(1) != 1 {
+			return "", computer.ErrControlScope
+		}
+		if h.backend.fault == "editor-verified" {
+			opened := h.snapshot.Binding
+			opened.Document, opened.Generation = "saved-editor-tab", "saved-editor-generation"
+			return documentJSON(map[string]any{"outcome": "verified", "opened_document": computer.DocumentReference{Binding: opened, SHA256: args.Document.Revision}}), nil
+		}
+		return `{"outcome":"dispatched"}`, nil
 	case "computer_applications":
 		apps := []computer.NativeApplication{}
 		for i := 0; i < 96; i++ {
@@ -179,12 +220,12 @@ func (h *workflowDocumentHost) execute(ctx context.Context, a *computer.BrowserA
 		view := h.observe()
 		return documentJSON(computer.ApplicationEvidence{Verified: true, Check: "application_open", Application: "fixture-editor", Target: &h.binding.Target, View: &view}), nil
 	case "computer_observe":
-		if h.desktop && h.launches.Load() != 1 {
+		if h.desktop && h.launches.Load() != 1 && !h.focused {
 			return "", computer.ErrTargetNotSelected
 		}
 		return documentJSON(h.observe()), nil
 	case "computer_documents":
-		if h.desktop && h.launches.Load() != 1 {
+		if h.desktop && h.launches.Load() != 1 && !h.focused {
 			return "", computer.ErrTargetNotSelected
 		}
 		var err error
@@ -235,7 +276,7 @@ func (h *workflowDocumentHost) execute(ctx context.Context, a *computer.BrowserA
 		if computer.DecodeControlMessage(a.Arguments, &args) != nil {
 			return "", computer.ErrInvalidControl
 		}
-		if args.Tool == "computer_open_application" && h.desktop {
+		if (args.Tool == "computer_open_application" || args.Tool == "computer_focus_window") && h.desktop {
 			return `{"prepared":true,"approval_class":"reversible"}`, nil
 		}
 		edit, ok := decodeDocumentEditArguments(args.Tool, args.Arguments)
@@ -252,7 +293,7 @@ func (h *workflowDocumentHost) execute(ctx context.Context, a *computer.BrowserA
 			return "", err
 		}
 		return `{"prepared":true,"approval_class":"reversible"}`, nil
-	case "computer_create_document", "computer_insert_text":
+	case "computer_create_document", "computer_insert_text", "computer_replace_text":
 		if h.prepared.ID == "" {
 			return "", computer.ErrControlApproval
 		}
@@ -287,6 +328,34 @@ func TestDocumentWorkflowDesktopLaunchCreateEditReadback(t *testing.T) {
 	runDocumentWorkflowFixtureFrom(t, "none", nil, true)
 }
 
+// The model fixture would inspect the document after readiness if called again.
+// A complete, verified launch must terminate before that extra decision.
+func TestVerifiedStandaloneNotepadLaunchStopsAtReadiness(t *testing.T) {
+	runConversationQualificationFixture(t, "none", nil, true, "launch-only")
+}
+
+func TestVerifiedLaunchWithAgentInstructions(t *testing.T) {
+	for _, fault := range []string{"none", "unexpected-tool"} {
+		t.Run(fault, func(t *testing.T) {
+			runConversationQualificationFixture(t, fault, nil, true, "launch-persona")
+		})
+	}
+}
+
+func TestStarterDesktopDocumentWorkflow(t *testing.T) {
+	for _, scenario := range []string{"starter-document", "starter-save"} {
+		t.Run(scenario, func(t *testing.T) {
+			runConversationQualificationFixture(t, "none", nil, true, scenario)
+		})
+	}
+	t.Run("selected-window-save", func(t *testing.T) {
+		runConversationQualificationFixture(t, "none", nil, false, "starter-save")
+	})
+	t.Run("save-then-read-connected-notes", func(t *testing.T) {
+		runConversationQualificationFixture(t, "post-save-notes", nil, true, "starter-save")
+	})
+}
+
 // A callback may use an explicitly configured installed local model. Its only
 // executable computer tools still target the synthetic in-memory provider.
 func runDocumentWorkflowFixture(t *testing.T, fault string, modelCall agents.RunCaller) {
@@ -297,16 +366,34 @@ func runDocumentWorkflowFixtureFrom(t *testing.T, fault string, modelCall agents
 	runConversationQualificationFixture(t, fault, modelCall, desktop, "document", counters...)
 }
 
+func TestNativeDocumentSaveInApprovedFolder(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Run("editor-handoff", func(t *testing.T) { runConversationQualificationFixture(t, "editor-handoff", nil, true, "save-copy") })
+		t.Run("editor-verified", func(t *testing.T) { runConversationQualificationFixture(t, "editor-verified", nil, true, "save-copy") })
+	}
+	t.Run("selected-window", func(t *testing.T) {
+		runConversationQualificationFixture(t, "none", nil, false, "save-copy")
+	})
+	for _, fault := range []string{"none", "multi-page", "name-exists", "source-changed"} {
+		t.Run(fault, func(t *testing.T) {
+			runConversationQualificationFixture(t, fault, nil, true, "save-copy")
+		})
+	}
+}
+
 func runConversationQualificationFixture(t *testing.T, fault string, modelCall agents.RunCaller, desktop bool, scenario string, counters ...func(context.Context, *agents.Task, []api.ChatMessage, []api.Tool) (int, error)) {
 	t.Helper()
-	appOnly := scenario == "obs" || scenario == "settings" || scenario == "mixed" || scenario == "mcp-native"
+	launchOnly := scenario == "launch-only" || scenario == "launch-persona"
+	appOnly := scenario == "obs" || scenario == "settings" || scenario == "mixed" || scenario == "mcp-native" || launchOnly
+	starter := scenario == "starter-document" || scenario == "starter-save"
+	saveCopy := scenario == "save-copy" || scenario == "starter-save"
 	features := computer.NativeFeatures{Documents: 1}
 	if appOnly {
 		features.Documents = 0
 	}
 	measurements := &computer.NativeMeasurements{}
 	totalStarted := time.Now()
-	calls := 0
+	calls, peakContext := 0, 0
 	measuredTokens, tokensKnown := 0, modelCall != nil
 	defer func() {
 		var tokens *int
@@ -330,25 +417,82 @@ func runConversationQualificationFixture(t *testing.T, fault string, modelCall a
 		t.Fatal(err)
 	}
 	cfg := compositionConfig(target.Driver, true)
+	const frenchInstruction = "Confirm completed work in French."
+	if scenario == "launch-persona" {
+		cfg.Profile = &agents.AgentProfile{ID: "editor-guide", Revision: 1, Settings: agents.ProfileSettings{Name: "Camille", Instructions: frenchInstruction, Computer: true}}
+	}
 	cfg.ComputerSession, cfg.NativeWorkflowVersion = session.ID, 2
-	if scenario == "document-action" {
+	var savePath string
+	if saveCopy {
+		s.workspaceID = "fixture-workspace"
+		ref, root := approvedActorExecutionFixture(t, s, "alice", execution.Permissions{Read: true, Write: true}, execution.WorkingCopyPolicy{})
+		resource, resolveErr := s.executionHosts.Resolve(context.Background(), "alice", s.workspaceID, ref)
+		if resolveErr != nil {
+			t.Fatal(resolveErr)
+		}
+		cfg.Execution, cfg.ExecutionWorkspace = &ref, &resource
+		savePath = filepath.Join(root, "notes.txt")
+		if fault == "name-exists" {
+			if err := os.WriteFile(savePath, []byte("previous contents"), 0600); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if scenario == "document-action" || starter || launchOnly {
 		cfg.NativeActionContractVersion = agents.NativeActionContractVersion
 	}
 	if desktop {
 		cfg.ComputerSession = ""
 		cfg.RequestedComputerScope, cfg.RequestedComputerApprovalMode = "desktop", "full_task"
 	}
-	cfg.ContextWindow, cfg.MaxIterations = 8192, 24
-	if modelCall != nil {
+	// Reproduce the output reserve recorded for the legacy and starter
+	// fixtures explicitly. Attaching a desktop preserves the admitted limits.
+	cfg.ContextWindow, cfg.MaxIterations, cfg.MaxTokens = 8192, 24, 1024
+	if starter {
+		cfg.ContextWindow, cfg.MaxIterations = 4096, 10
+		if value := os.Getenv("OFFGRID_TEST_STARTER_DECISIONS"); modelCall != nil && value != "" {
+			budget, err := strconv.Atoi(value)
+			if err != nil || budget < 1 || budget > 50 {
+				t.Fatal("OFFGRID_TEST_STARTER_DECISIONS must be an integer from 1 through 50")
+			}
+			cfg.MaxIterations = budget
+		}
+	}
+	if modelCall != nil && !starter {
 		cfg.MaxTokens = 512
 	} // match the actual installed-model request/reserve
-	configureDesktopTask(&cfg)
+	if !desktop && saveCopy {
+		cfg.SystemPrompt = conversationTaskProtocol + "\n\n" + taskFirstPrompt + serviceFilePrompt
+		configureNativeTask(&cfg)
+	} else {
+		configureDesktopTask(&cfg)
+	}
 	if scenario == "greeting" {
 		cfg.ComputerSession, cfg.RequestedComputerScope, cfg.RequestedComputerApprovalMode = "", "", ""
 	}
-	const input = "OffGrid test — café 日本語 12345"
+	input := "OffGrid test — café 日本語 12345"
+	if starter {
+		input = "Workshop packing list\nProjector\nMarkers\n12 notebooks"
+	}
+	if scenario == "save-copy" && fault == "multi-page" {
+		input = strings.Repeat("supplies — café 日本語\r\n", 200)
+	}
 	runner := agents.NewRunner(s.agentManager, adapter, func(ctx context.Context, task *agents.Task, messages []api.ChatMessage, tools []api.Tool) (*api.ChatCompletionResponse, error) {
 		calls++
+		if starter && testing.Verbose() {
+			var names []string
+			for _, tool := range tools {
+				names = append(names, tool.Function.Name)
+			}
+			for _, message := range messages {
+				if message.Role == "system" && strings.HasPrefix(message.StringContent(), "Current observed desktop stage:") {
+					t.Logf("decision %d/%d: %v; %s", calls, cfg.MaxIterations, names, message.StringContent())
+				}
+			}
+		}
+		if task.Context != nil {
+			peakContext = max(peakContext, task.Context.EstimatedTokens)
+		}
 		if modelCall != nil {
 			started := time.Now()
 			result, err := modelCall(ctx, task, messages, tools)
@@ -363,6 +507,18 @@ func runConversationQualificationFixture(t *testing.T, fault string, modelCall a
 		name, args := "", "{}"
 		state, _ := documentState(task)
 		checks := adapter.AssessWorkflow(task)
+		if scenario == "launch-persona" && len(checks) == 1 && checks[0].State == "verified" {
+			if len(tools) != 0 || !strings.Contains(messages[0].StringContent(), frenchInstruction) {
+				t.Fatal("verified confirmation requires the pinned instructions and zero offered actions")
+			}
+			message := api.ChatMessage{Content: "Notepad est ouvert."}
+			reason := "stop"
+			if fault == "unexpected-tool" {
+				message = api.ChatMessage{ToolCalls: []api.ToolCall{{Function: api.FunctionCall{Name: "computer_focus_window", Arguments: "{}"}}}}
+				reason = "tool_calls"
+			}
+			return &api.ChatCompletionResponse{Choices: []api.ChatCompletionChoice{{FinishReason: reason, Message: message}}}, nil
+		}
 		baseChecks := 0
 		if desktop {
 			baseChecks = 1
@@ -372,6 +528,39 @@ func runConversationQualificationFixture(t *testing.T, fault string, modelCall a
 			verified = verified && check.State == "verified"
 		}
 		if verified {
+			if saveCopy {
+				if fault == "post-save-notes" {
+					saved, notes := false, false
+					for i, step := range task.Steps {
+						if _, ok := agents.DocumentSaveAtStep(task, i); ok {
+							saved = true
+						}
+						notes = notes || (saved && step.Type == "action" && step.ToolName == "mcp__docs__docs" && strings.Contains(step.ToolResult, "Synthetic notes"))
+					}
+					if notes {
+						return &api.ChatCompletionResponse{Choices: []api.ChatCompletionChoice{{FinishReason: "stop", Message: api.ChatMessage{Content: "Saved notes.txt. The connected source says Synthetic notes."}}}}, nil
+					}
+					if saved {
+						name, args := "mcp__docs__docs", "{}"
+						if !availableNames(tools)[name] {
+							name, args = "task_find_tools", `{"query":"mcp__docs__docs"}`
+						}
+						if !availableNames(tools)[name] {
+							t.Fatal("no route to the separately requested source")
+						}
+						call := api.ToolCall{Type: "function", Function: api.FunctionCall{Name: name, Arguments: args}}
+						return &api.ChatCompletionResponse{Choices: []api.ChatCompletionChoice{{FinishReason: "tool_calls", Message: api.ChatMessage{ToolCalls: []api.ToolCall{call}}}}}, nil
+					}
+				}
+				if task.Steps[len(task.Steps)-1].ToolName != execution.SaveDocumentTool {
+					if !availableNames(tools)[execution.SaveDocumentTool] {
+						t.Fatal("source and destination available but export tool absent")
+					}
+					export := api.ToolCall{ID: "save-copy", Type: "function", Function: api.FunctionCall{Name: execution.SaveDocumentTool, Arguments: documentJSON(execution.DocumentSaveArguments{Name: "notes.txt", ReadStep: state.readStep})}}
+					return &api.ChatCompletionResponse{Choices: []api.ChatCompletionChoice{{FinishReason: "tool_calls", Message: api.ChatMessage{Role: "assistant", ToolCalls: []api.ToolCall{export}}}}}, nil
+				}
+				return &api.ChatCompletionResponse{Choices: []api.ChatCompletionChoice{{FinishReason: "stop", Message: api.ChatMessage{Content: "Saved and verified a copy of the document."}}}}, nil
+			}
 			return &api.ChatCompletionResponse{Choices: []api.ChatCompletionChoice{{FinishReason: "stop", Message: api.ChatMessage{Content: "Created a new unsaved document, entered and independently read back the requested text."}}}}, nil
 		}
 		catalog, _, selected := desktopPlanningState(task)
@@ -380,7 +569,7 @@ func runConversationQualificationFixture(t *testing.T, fault string, modelCall a
 			name = "computer_applications"
 		} else if desktop && lookupErr != nil {
 			name, args = applicationSearchTool, latestApplicationQuery(task, "Notepad")
-		} else if desktop && len(checks) == 0 {
+		} else if desktop && len(checks) == 0 && !agents.UsesNativeActionContract(task) {
 			name, args = "task_expectations", `{"expectations":[{"id":"open","title":"Notepad ready","kind":"application_open","application_id":"fixture-editor"}]}`
 		} else if desktop && len(agents.PendingApplicationLaunches(task)) > 0 {
 			name, args = "computer_verify_application", `{"application_id":"fixture-editor"}`
@@ -389,7 +578,7 @@ func runConversationQualificationFixture(t *testing.T, fault string, modelCall a
 		} else if state.step == 0 {
 			name = "computer_documents"
 		} else if state.inventory.Active.Document != "new" {
-			if len(checks) == baseChecks {
+			if len(checks) == baseChecks && !agents.UsesNativeActionContract(task) {
 				name = "task_expectations"
 				args = documentJSON(map[string]any{"expectations": []agents.OutcomeExpectation{{ID: "blank", Title: "New blank document", Kind: "document_blank", TargetID: target.ID, Command: "new-command"}}})
 			} else {
@@ -399,7 +588,7 @@ func runConversationQualificationFixture(t *testing.T, fault string, modelCall a
 		} else if state.readStep == 0 {
 			name = "computer_read_text"
 			args = documentJSON(map[string]string{"observation_id": state.inventory.Observation.ID, "document": state.inventory.Active.Document})
-		} else if len(checks) == 1+baseChecks {
+		} else if len(checks) == 1+baseChecks && !agents.UsesNativeActionContract(task) {
 			name = "task_expectations"
 			text := input
 			args = documentJSON(map[string]any{"expectations": []agents.OutcomeExpectation{{ID: "edit", Title: "Exact text", Kind: "document_edit_matches", TargetID: target.ID, Document: state.read.Binding.Document, Snapshot: state.read.Snapshot, EditMode: "insert_text", Text: &text}}})
@@ -415,7 +604,7 @@ func runConversationQualificationFixture(t *testing.T, fault string, modelCall a
 	})
 	if len(counters) > 0 {
 		runner.CountContext = counters[0]
-	} else if desktop {
+	} else if !starter && desktop && (!saveCopy || fault == "multi-page") {
 		// Unit tokenizer double, not hardware/model evidence. The installed-model
 		// test supplies the real runtime counter for this same complete workflow.
 		runner.CountContext = func(context.Context, *agents.Task, []api.ChatMessage, []api.Tool) (int, error) { return 5200, nil }
@@ -430,6 +619,16 @@ func runConversationQualificationFixture(t *testing.T, fault string, modelCall a
 	}
 	appName := ""
 	switch scenario {
+	case "launch-only", "launch-persona":
+		appName, prompt = "Notepad", "open notepad"
+	case "save-copy", "starter-save":
+		prompt = "Create a new document in the selected editor. Save it as notes.txt in my selected workspace. The exact document contents follow on the next lines:\n" + input
+		if desktop {
+			prompt = "Open Notepad and create a new document. Save it as notes.txt in my selected workspace. The exact document contents follow on the next lines:\n" + input
+		}
+		if fault == "post-save-notes" {
+			prompt = "Open Notepad and save a new text file as notes.txt. After saving, read my connected documentation and tell me what it says. The exact document contents follow on the next lines:\n" + input
+		}
 	case "greeting":
 		prompt = "Hello!"
 	case "obs":
@@ -455,6 +654,9 @@ func runConversationQualificationFixture(t *testing.T, fault string, modelCall a
 		}
 		code, _ = s.browserHub.PairTaskCode("alice", task.ID, task.PendingInput.ID, "fixture-workspace", computer.ApprovalFullTask)
 		root := computer.TargetIdentity{ID: "fixture-desktop", OSSession: target.OSSession, ProcessGeneration: "fixture-desktop", Surface: "desktop", Driver: target.Driver}
+		if fault == "editor-handoff" || fault == "editor-verified" {
+			features.SavedDocument = 1
+		}
 		session, token, err = s.browserHub.PairDesktopFeatures(code, root, computer.ApprovalFullTask, features)
 		if err != nil {
 			t.Fatal(err)
@@ -484,7 +686,7 @@ func runConversationQualificationFixture(t *testing.T, fault string, modelCall a
 	now := time.Now()
 	supervisor := computer.NewNativeSupervisor(journal, computer.LocalConsent{ID: "fixture-consent", Binding: binding, ApprovalMode: computer.ApprovalFullTask, IssuedAt: now, ExpiresAt: now.Add(35 * time.Minute), Active: true}, executor.Dispatch)
 	defer supervisor.Stop()
-	host := &workflowDocumentHost{backend: backend, executor: executor, supervisor: supervisor, binding: binding, desktop: desktop, appName: appName}
+	host := &workflowDocumentHost{backend: backend, executor: executor, supervisor: supervisor, binding: binding, desktop: desktop, appName: appName, folderRef: cfg.Execution}
 	timeout := 30 * time.Second
 	if modelCall != nil {
 		// Isolated CPU qualification may be slow; this is not a latency gate or a
@@ -510,6 +712,9 @@ func runConversationQualificationFixture(t *testing.T, fault string, modelCall a
 		defer close(done)
 		for ctx.Err() == nil {
 			if action, e := s.browserHub.Poll(token); e == nil && action != nil {
+				if fault == "source-changed" && strings.Contains(action.ID, ":document-page:") {
+					backend.text = "Changed by user after the model requested export"
+				}
 				started := time.Now()
 				result, e := host.execute(ctx, action)
 				measurements.Add("tool", time.Since(started))
@@ -527,7 +732,7 @@ func runConversationQualificationFixture(t *testing.T, fault string, modelCall a
 		}
 	}()
 	got, err := runner.Continue(ctx, task.ID, "alice", "start", "", false)
-	for err == nil && got.Status == agents.TaskWaiting && scenario == "mcp-native" && got.PendingApproval != nil && got.PendingApproval.Tool == "mcp__docs__docs" {
+	for err == nil && got.Status == agents.TaskWaiting && (scenario == "mcp-native" || fault == "post-save-notes") && got.PendingApproval != nil && got.PendingApproval.Tool == "mcp__docs__docs" {
 		got, err = runner.Continue(ctx, task.ID, "alice", "approve", got.PendingApproval.ID, false)
 	}
 	cancel()
@@ -539,6 +744,19 @@ func runConversationQualificationFixture(t *testing.T, fault string, modelCall a
 		got, _ = s.agentManager.GetTask(task.ID)
 	}
 	if scenario == "greeting" || appOnly {
+		if launchOnly {
+			answer, decisions := "Notepad is open.", 3
+			if scenario == "launch-persona" {
+				decisions++
+				if fault == "none" {
+					answer = "Notepad est ouvert."
+				}
+			}
+			last := got.Steps[len(got.Steps)-1]
+			if got.Result != answer || last.ToolName != "computer_verify_application" || !strings.HasPrefix(last.CallID, "verification-") || calls != decisions {
+				t.Fatalf("expected to settle on independent readiness after catalog, lookup and open, got %q, last=%s, decisions=%d", got.Result, last.ToolName, calls)
+			}
+		}
 		if got.Status != agents.TaskCompleted || got.Result == "" || backend.creates.Load() != 0 || backend.inputs.Load() != 0 {
 			t.Fatalf("conversation/application failed: status=%s error=%s", got.Status, got.Error)
 		}
@@ -566,10 +784,85 @@ func runConversationQualificationFixture(t *testing.T, fault string, modelCall a
 				t.Log(step.ToolName, step.ToolResult)
 			}
 		}
-		t.Fatalf("dispatch counts create=%d edit=%d; status=%s error=%s", backend.creates.Load(), backend.inputs.Load(), got.Status, got.Error)
+		t.Fatalf("dispatch counts create=%d edit=%d; status=%s error=%s context=%+v", backend.creates.Load(), backend.inputs.Load(), got.Status, got.Error, got.Context)
 	}
 	if desktop && host.launches.Load() != 1 {
 		t.Fatal("application launch missing or repeated", host.launches.Load())
+	}
+	if starter {
+		t.Logf("starter: peak admitted input=%d, reserved=%d, window=%d, calls=%d/%d, compactions=%d", peakContext, max(cfg.MaxTokens+512, 1024), cfg.ContextWindow, calls, cfg.MaxIterations, got.Context.Compactions)
+		if got.Status == agents.TaskCompleted {
+			readbacks := 0
+			for i, step := range got.Steps {
+				if step.ToolName != "computer_documents" || !strings.HasPrefix(step.CallID, "verification-") {
+					continue
+				}
+				if i+1 >= len(got.Steps) || got.Steps[i+1].ToolName != "computer_read_text" || !strings.HasPrefix(got.Steps[i+1].CallID, "verification-") {
+					t.Fatal("successful mutation missing independent automatic read-back")
+				}
+				// A manual edit/focus switch after a write must never cause an
+				// automatic read of unrelated or newer content.
+				var inventory computer.DocumentInventory
+				if err := json.Unmarshal([]byte(step.ToolResult), &inventory); err != nil || inventory.Active == nil {
+					t.Fatal("invalid fresh inventory", err)
+				}
+				changed := *got
+				changed.Steps = append([]agents.Step(nil), got.Steps[:i+1]...)
+				inventory.Active.Revision += "-changed"
+				changed.Steps[i].ToolResult = documentJSON(inventory)
+				if name, _ := adapter.NativeVerificationRead(&changed); name != "" {
+					t.Fatal("scheduled read after a changed revision", name)
+				}
+				readbacks++
+			}
+			if readbacks != 2 {
+				t.Fatal("expected exactly one fresh inventory for each of two native mutations", readbacks)
+			}
+		}
+	}
+	if saveCopy {
+		if modelCall == nil && len(counters) == 0 && fault != "multi-page" {
+			t.Logf("save fixture using fallback estimator: peak admitted input=%d, reserved=%d, window=%d, model calls=%d", peakContext, cfg.MaxTokens+512, cfg.ContextWindow, calls)
+		}
+		contents, readErr := os.ReadFile(savePath)
+		switch fault {
+		case "none", "multi-page", "editor-handoff", "editor-verified", "post-save-notes":
+			if got.Status != agents.TaskCompleted || readErr != nil || string(contents) != input {
+				t.Fatalf("save: status=%s err=%s read=%v contents=%q", got.Status, got.Error, readErr, contents)
+			}
+			if fault == "post-save-notes" && (mcpCalls.Load() != 1 || !strings.Contains(got.Result, "Synthetic notes")) {
+				t.Fatalf("separate request unfinished: %d reads, %q", mcpCalls.Load(), got.Result)
+			}
+			if fault == "editor-handoff" {
+				found := false
+				for _, step := range got.Steps {
+					if step.ToolName == execution.SaveDocumentTool {
+						var view struct {
+							Editor string `json:"editor_reopen"`
+						}
+						found = json.Unmarshal([]byte(step.ToolResult), &view) == nil && view.Editor == "dispatched"
+					}
+				}
+				if !found || host.reopens.Load() != 1 || host.launches.Load() != 1 {
+					t.Fatalf("missing editor dispatch evidence, reopens=%d, launches=%d, steps=%v", host.reopens.Load(), host.launches.Load(), got.Steps)
+				}
+			}
+			if fault == "editor-verified" {
+				ref, _ := verifiedDocumentReference(got)
+				if ref == nil || ref.Binding.Document != "saved-editor-tab" || ref.SHA256 != computer.DocumentTextDigest(input) || host.reopens.Load() != 1 {
+					t.Fatalf("saved editor reference=%+v reopens=%d", ref, host.reopens.Load())
+				}
+			}
+		case "name-exists":
+			if got.ErrorCode != "execution_document_name_taken" || string(contents) != "previous contents" {
+				t.Fatalf("collision: code=%s result=%s file=%q", got.ErrorCode, got.Error, contents)
+			}
+		case "source-changed":
+			if got.ErrorCode != "execution_document_changed" || !os.IsNotExist(readErr) {
+				t.Fatalf("stale: code=%s result=%s read=%v", got.ErrorCode, got.Error, readErr)
+			}
+		}
+		return
 	}
 	if fault == "none" {
 		if got.Status != agents.TaskCompleted || backend.text != input || got.Workflow.State != "checks_passed" {
@@ -589,10 +882,10 @@ func runConversationQualificationFixture(t *testing.T, fault string, modelCall a
 	if calls > cfg.MaxIterations {
 		t.Fatal("unbounded model loop", calls)
 	}
-	if got.Context == nil || got.Context.EstimatedTokens+cfg.MaxTokens+512 > 8192 {
+	if got.Context == nil || peakContext+max(cfg.MaxTokens+512, 1024) > cfg.ContextWindow {
 		t.Fatal("context allocation exceeded", got.Context)
 	}
-	if got.Prompt != task.Prompt || !strings.Contains(got.Prompt, "Do not save or change the existing document") {
+	if got.Prompt != prompt {
 		t.Fatal("original instructions changed")
 	}
 	t.Logf("synthetic document workflow: model_calls=%d created=%d edits=%d status=%s", calls, backend.creates.Load(), backend.inputs.Load(), got.Status)

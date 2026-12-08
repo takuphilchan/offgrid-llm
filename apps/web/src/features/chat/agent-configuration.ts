@@ -19,6 +19,7 @@ export function useConversationConfiguration() {
   const key=agent?`${agent.id}:${agent.revision}`:'';
   const restrictions=resources.profile===key?resources.restrictions:{};
   const invalidate=()=>++revision.current;
+  const isCurrent=(expected:number)=>revision.current===expected;
   const select=(profile:AgentProfile|null)=>{
     invalidate();setAgent(profile);
     setResources({profile:profile?`${profile.id}:${profile.revision}`:'',restrictions:narrowProfileRestrictions(restrictions,profile)});
@@ -26,11 +27,11 @@ export function useConversationConfiguration() {
   const update=(value:AgentResourceRestrictions)=>{invalidate();setResources({profile:key,restrictions:value});};
   const reset=()=>{const next=invalidate();setAgent(null);setResources({profile:'',restrictions:{}});return next;};
   const restore=(saved:AgentRun['conversation_configuration'],expectedRevision:number)=>{
-    if(saved?.version!==1 || revision.current!==expectedRevision)return null;
+    if(saved?.version!==1 || !isCurrent(expectedRevision))return null;
     setAgent(saved.profile);setResources({profile:saved.profile?`${saved.profile.id}:${saved.profile.revision}`:'',restrictions:saved.restrictions});
     return saved.model;
   };
-  return {agent,key,restrictions,select,update,reset,restore,invalidate};
+  return {agent,key,restrictions,select,update,reset,restore,invalidate,isCurrent};
 }
 
 // Selecting a specialization never implicitly clears conversation restrictions.

@@ -1,13 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 
-async function fixture(page: Page) {
+async function fixture(page: Page, locale = 'en') {
   const date = new Date().toISOString();
   let chats = ['Keep this', 'Delete 日本語', 'Delete second'].map(name => ({ name, model_id: 'model', messages: [{role:'user',content:'Saved text'}], created_at: date, updated_at: date }));
   let tasks = Array.from({ length: 25 }, (_, i) => ({ id: `run-${String(i).padStart(32,'0')}`, prompt: `Task ${String(i).padStart(2,'0')}`, status: i === 0 ? 'running' : i === 1 ? 'uncertain' : 'completed', deletable: i > 1, created_at: date }));
   const calls: string[] = [];
   let failing = '', failureCode = '';
   const policies: string[] = [];
-  await page.addInitScript(() => { localStorage.setItem('offgrid.locale','en'); localStorage.setItem('offgrid.onboarding.complete','true'); });
+  await page.addInitScript(language => { localStorage.setItem('offgrid.locale',language); localStorage.setItem('offgrid.onboarding.complete','true'); },locale);
   await page.route('**/health', r => r.fulfill({ json: {status:'healthy'} }));
   await page.route('**/api/v2/system', r => r.fulfill({ json: {product:'offgrid',version:'test',api_version:2,workspace_id:'history-test',capabilities:['task-first-agents-v2']} }));
   await page.route(/\/(?:v1\/|api\/v2\/jobs(?:\/|$))/, async r => {
@@ -83,14 +83,14 @@ for (const policy of ['stop','retain'] as const) test(`active conversation delet
   await dialog.getByRole('button',{name:'Confirm delete'}).click();
   await expect(dialog.getByRole('radio')).toHaveCount(2);
   await expect(dialog.getByRole('button',{name:'Confirm delete'})).toBeDisabled();
-  await dialog.getByRole('radio',{name:policy==='stop'?'Stop active work first':'Keep work in Agents'}).check();
+  await dialog.getByRole('radio',{name:policy==='stop'?'Stop active work first':'Keep work in Activity'}).check();
   expect(state.policies).toEqual(['']);
   await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
   await expect(row.locator('.history-item-menu')).toBeFocused();
   await open();await expect(dialog.getByRole('radio')).toHaveCount(0);
   await dialog.getByRole('button',{name:'Confirm delete'}).click();
   await expect(dialog.getByRole('radio',{checked:true})).toHaveCount(0);
-  await dialog.getByRole('radio',{name:policy==='stop'?'Stop active work first':'Keep work in Agents'}).check();
+  await dialog.getByRole('radio',{name:policy==='stop'?'Stop active work first':'Keep work in Activity'}).check();
   state.fail('');
   await dialog.getByRole('button',{name:'Confirm delete'}).click();
   await expect(row).toHaveCount(0);
@@ -123,7 +123,7 @@ test('bulk chat deletion only removes confirmed matches and retries failures, no
   const dialog = page.locator('dialog.history-delete-dialog');
   await expect(dialog).toContainText('Delete 2 listed conversations');
   await dialog.getByRole('button',{name:'Confirm delete',exact:true}).click();
-  await expect(dialog.getByRole('alert')).toContainText('1 items could not be deleted');
+  await expect(dialog.getByRole('alert')).toHaveText('This conversation couldn’t be deleted. Try again.');
   await expect(dialog.getByRole('radio')).toHaveCount(0);
   expect(state.chats().map(item=>item.name)).toEqual(['Keep this','Delete second']);
   state.fail('');
@@ -252,7 +252,9 @@ for(const cleanupFailed of [false,true])test('canonical deletion pins identity a
  await page.goto('/ui/#/chat');const row=page.locator('.history-row',{hasText:'Keep this'});await row.locator('.history-item-menu').click();await page.getByRole('button',{name:'Delete conversation',exact:true}).click();
  const dialog=page.locator('.history-delete-dialog');await dialog.getByRole('button',{name:'Confirm delete'}).click();
  if(cleanupFailed){
-  await expect(dialog.getByRole('alert')).toHaveText('Storage cleanup could not finish');
+  await expect(dialog.getByRole('alert')).toHaveText('This conversation couldn’t be deleted. Try again.');
+  await dialog.getByText('Technical details',{exact:true}).click();
+  await expect(dialog.getByText('Storage cleanup could not finish',{exact:true})).toBeVisible();
   await dialog.getByRole('button',{name:'Confirm delete'}).click();
  }
  await expect(dialog).toHaveCount(0);await expect(row).toHaveCount(0);
@@ -260,5 +262,105 @@ for(const cleanupFailed of [false,true])test('canonical deletion pins identity a
 });
 test('pending conversation deletion offers the actual chat without stopping work automatically',async({page})=>{
  const state=await fixture(page);state.fail('Keep this','conversation_input_pending');await page.goto('/ui/#/chat');const row=page.locator('.history-row',{hasText:'Keep this'});await row.locator('.history-item-menu').click();await page.getByRole('button',{name:'Delete conversation',exact:true}).click();
- const dialog=page.locator('.history-delete-dialog');await dialog.getByRole('button',{name:'Confirm delete'}).click();await expect(dialog.locator('.history-delete-recovery')).toContainText('Stop active work');await dialog.locator('.history-delete-recovery').getByRole('button',{name:'Chat',exact:true}).click();await expect(dialog).toHaveCount(0);await expect(row).toHaveClass(/active/);expect(state.calls).toEqual(['Keep this']);
+ const dialog=page.locator('.history-delete-dialog');await dialog.getByRole('button',{name:'Confirm delete'}).click();await expect(dialog.locator('.history-delete-recovery')).toContainText('finish or stop its pending turn');await dialog.getByRole('button',{name:'Open chat',exact:true}).click();await expect(dialog).toHaveCount(0);await expect(row).toHaveClass(/active/);expect(state.calls).toEqual(['Keep this']);
+});
+
+for (const code of ['conversation_work_unconfirmed','task_stop_pending']) test(`deleting with ${code} keeps the task only after an explicit confirmation`,async({page})=>{
+  await fixture(page);
+  const requests:string[] = [];
+  await page.route('**/v1/sessions/Keep%20this?*',r=>{
+    if (r.request().method() !== 'DELETE') return r.fallback();
+    const policy = new URL(r.request().url()).searchParams.get('work') ?? '';
+    requests.push(policy);
+    if (policy === 'retain') return r.fulfill({json:{success:true,work_retained:true}});
+    const blocker = code === 'task_stop_pending' && !policy ? 'conversation_has_work' : code;
+    return r.fulfill({status:409,json:{error:{code:blocker,message:'Private diagnostic for testing',run_id:'run-specific'}}});
+  });
+  await page.goto('/ui/#/chat');
+  const row=page.locator('.history-row',{hasText:'Keep this'});
+  await row.locator('.history-item-menu').click();
+  await page.getByRole('button',{name:'Delete conversation',exact:true}).click();
+  const dialog=page.getByRole('dialog');
+  await dialog.getByRole('button',{name:'Confirm delete'}).click();
+  if(code==='task_stop_pending'){
+    await dialog.getByRole('radio',{name:'Stop active work first'}).check();
+    await dialog.getByRole('button',{name:'Confirm delete'}).click();
+  }
+  await expect(dialog.getByRole('button',{name:'Delete chat and keep work'})).toBeVisible();
+  await expect(dialog.getByRole('link',{name:'Inspect work'})).toHaveAttribute('href','#/activity/task/run-specific');
+  await expect(dialog.getByRole('radio')).toHaveCount(0);
+  await expect(dialog.getByText('Technical details')).toHaveCount(0);
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+  expect(requests).toEqual(code==='task_stop_pending'?['','stop']:['']);
+  await dialog.getByRole('button',{name:'Delete chat and keep work'}).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(row).toHaveCount(0);
+  expect(requests.at(-1)).toBe('retain');
+});
+
+test('a failed identity check keeps the conversation and its draft',async({page})=>{
+  const state=await fixture(page);
+  await page.goto('/ui/#/chat');
+  const row=page.locator('.history-row',{hasText:'Keep this'});
+  await row.locator('.history-open').click();
+  await page.locator('.composer textarea').fill('Draft for the original conversation');
+  await page.route('**/v1/sessions/Keep%20this?*',r=> r.request().method() === 'DELETE'
+    ? r.fulfill({status:404,json:{error:{code:'conversation_resource_not_found',message:'Unavailable'}}}) : r.fallback());
+  await row.locator('.history-item-menu').click();
+  await page.getByRole('button',{name:'Delete conversation',exact:true}).click();
+  const dialog=page.getByRole('dialog');
+  await dialog.getByRole('button',{name:'Confirm delete'}).click();
+  await expect(dialog.getByRole('alert')).toContainText('couldn’t be deleted');
+  await dialog.getByRole('button',{name:'Cancel'}).click();
+  await expect(row).toBeVisible();
+  await expect(page.locator('.composer textarea')).toHaveValue('Draft for the original conversation');
+  expect(state.chats().some(s=>s.name==='Keep this')).toBe(true);
+});
+
+for (const locale of ['en','ar']) test(`narrow ${locale} delete recovery keeps the named chat and buttons in view`,async({page},info)=>{
+  await page.setViewportSize({width:390,height:760});
+  const state = await fixture(page, locale);
+  state.fail('Keep this','conversation_work_unconfirmed');
+  await page.goto('/ui/#/chat');
+  await page.locator('.navigation-trigger').click();
+  const row=page.locator('.history-row',{hasText:'Keep this'});
+  await row.locator('.history-item-menu').click();
+  await row.locator('.utility-action-panel:popover-open .danger-button').click();
+  const dialog=page.locator('dialog.chat-delete-dialog');
+  await dialog.locator('.history-dialog-actions .danger-button').click();
+  await expect(dialog.locator('.chat-delete-review [role="status"]')).toBeVisible();
+  await expect(dialog.locator('bdi')).toHaveText('Keep this');
+  await expect(dialog.getByRole('button',{name:locale==='ar'?'حذف المحادثة والاحتفاظ بالعمل':'Delete chat and keep work'})).toBeInViewport({ratio:1});
+  expect(await dialog.evaluate(e=>getComputedStyle(e).direction)).toBe(locale==='ar'?'rtl':'ltr');
+  expect(await dialog.evaluate(e=>e.scrollWidth-e.clientWidth)).toBeLessThanOrEqual(1);
+  expect(await dialog.evaluate(e=>e.scrollHeight-e.clientHeight)).toBeLessThanOrEqual(1);
+  await page.screenshot({path:info.outputPath(`delete-uncertain-${locale}.png`)});
+});
+
+test('mixed work conflicts in bulk deletion retain each conversation’s own policy',async({page})=>{
+  await fixture(page);
+  const policies: Record<string,string[]> = {};
+  await page.route('**/v1/sessions/Delete*',r=>{
+    if(r.request().method() !== 'DELETE') return r.fallback();
+    const url = new URL(r.request().url()), name = decodeURIComponent(url.pathname.split('/').at(-1)!);
+    const policy = url.searchParams.get('work') ?? '';
+    (policies[name] ??= []).push(policy);
+    if (policy) return r.fulfill({json:{success:true}});
+    return r.fulfill({status:409,json:{error:{code:name==='Delete second'?'conversation_work_unconfirmed':'conversation_has_work',run_id:'task-'+name}}});
+  });
+  await page.goto('/ui/#/chat');
+  await page.getByRole('searchbox',{name:'Search conversations'}).fill('Delete');
+  await page.getByRole('button',{name:'Manage history',exact:true}).click();
+  await page.getByRole('button',{name:'Delete listed chats',exact:true}).click();
+  const dialog=page.getByRole('dialog');
+  await dialog.getByRole('button',{name:'Confirm delete'}).click();
+  await expect(dialog.getByRole('button',{name:'Confirm delete'})).toBeDisabled();
+  const uncertain=dialog.locator('.history-delete-recovery',{hasText:'Delete second'});
+  await expect(uncertain.getByRole('radio')).toHaveCount(0);
+  await expect(uncertain.getByRole('link')).toHaveAttribute('href','#/activity/task/task-Delete%20second');
+  await dialog.getByRole('radio',{name:'Stop active work first'}).check();
+  await dialog.getByRole('button',{name:'Confirm delete'}).click();
+  await expect(dialog).toHaveCount(0);
+  expect(policies['Delete second']).toEqual(['','retain']);
+  expect(policies['Delete 日本語']).toEqual(['','stop']);
 });

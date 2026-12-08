@@ -41,6 +41,77 @@ func TestForegroundThinkingPolicyDoesNotChangeWorkRuns(t *testing.T) {
 	}
 }
 
+func TestUndecidedForegroundRoutesOnlyWithOfferedControl(t *testing.T) {
+	s := profileFixture(t)
+	request := &api.ChatCompletionRequest{ToolChoice: "auto", Tools: []api.Tool{{Type: "function", Function: api.FunctionDef{Name: "conversation_decide"}}}}
+	task := &agents.Task{Config: agents.AgentConfig{TaskFirst: true, TopP: new(float32)}, ConversationTurn: &agents.ConversationTurnBinding{}}
+	check := func(want bool) {
+		t.Helper()
+		if err := s.configureAgentRequest(context.Background(), request, task); err != nil || request.ConversationRouting != want || request.TopP != task.Config.TopP || request.ToolChoice != "auto" {
+			t.Fatal("incorrect foreground adapter, sampling or forced tool policy", want, request, err)
+		}
+	}
+	check(true) // Also the policy used by foreground prefix preparation.
+	task.ConversationTurn.Decision = &api.ConversationDecision{Kind: "new_work", ExpectedResult: "Verified requested file"}
+	check(false)
+	task.ConversationTurn = nil
+	check(false)
+	task.ConversationTurn = &agents.ConversationTurnBinding{}
+	request.Tools = nil
+	check(false)
+}
+
+func TestCompactDesktopThinkingPreservesOtherProfiles(t *testing.T) {
+	base := agents.AgentConfig{TaskFirst: true, ContextWindow: 4096, ComputerDriver: "windows-uia", ComputerSession: "fixture", NativeActionContractVersion: agents.NativeActionContractVersion, NativeWorkflowVersion: agents.DocumentWorkflowEvidenceVersion}
+	for _, tc := range []struct {
+		name     string
+		edit     func(*agents.AgentConfig)
+		disabled bool
+	}{
+		{"compact default", func(c *agents.AgentConfig) {}, true},
+		{"extended", func(c *agents.AgentConfig) { c.ConversationProfile = "extended" }, false},
+		{"larger window", func(c *agents.AgentConfig) { c.ContextWindow = 32768 }, false},
+		{"reasoning profile", func(c *agents.AgentConfig) { c.ReasoningStyle = "cot" }, false},
+		{"qualified adapter", func(c *agents.AgentConfig) { c.ToolAdapter = &inference.AgentToolPin{} }, false},
+		{"browser", func(c *agents.AgentConfig) { c.ComputerDriver = "browser" }, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			config := base
+			tc.edit(&config)
+			request := &api.ChatCompletionRequest{Model: "Qwen3.5-2B-Q4_K_M"}
+			configureComputerRequest(request, &agents.Task{Config: config})
+			if request.DisableThinking != tc.disabled {
+				t.Fatal("unexpected reasoning policy", request.DisableThinking)
+			}
+		})
+	}
+}
+
+func TestStarterDesktopAccessRequestUsesShortDecisionBeforeConsent(t *testing.T) {
+	config := agents.AgentConfig{TaskFirst: true, ContextWindow: 4096, ComputerAccessOnDemand: true, RequestedComputerScope: "desktop"}
+	request := &api.ChatCompletionRequest{Model: "Qwen3.5-4B-Q4_K_M", Tools: []api.Tool{{Type: "function", Function: api.FunctionDef{Name: computerAccessToolName}}}}
+	for _, tc := range []struct {
+		name   string
+		adjust func(*agents.AgentConfig, *api.ChatCompletionRequest)
+		short  bool
+	}{
+		{"desktop", func(*agents.AgentConfig, *api.ChatCompletionRequest) {}, true},
+		{"unavailable", func(_ *agents.AgentConfig, r *api.ChatCompletionRequest) { r.Tools = nil }, false},
+		{"scope absent", func(c *agents.AgentConfig, _ *api.ChatCompletionRequest) { c.RequestedComputerScope = "" }, false},
+		{"larger model slot", func(c *agents.AgentConfig, _ *api.ChatCompletionRequest) { c.ContextWindow = 8192 }, false},
+		{"reasoning requested", func(_ *agents.AgentConfig, r *api.ChatCompletionRequest) { r.ReasoningEffort = "high" }, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, r := config, *request
+			tc.adjust(&c, &r)
+			configureComputerRequest(&r, &agents.Task{Config: c})
+			if r.DisableThinking != tc.short || !r.SingleStepTools {
+				t.Fatal("unexpected starter decision configuration", r)
+			}
+		})
+	}
+}
+
 func TestQualifiedAgentRequestKeepsToolsAndChecksCurrentEvidence(t *testing.T) {
 	s := profileFixture(t)
 	ctx := context.Background()

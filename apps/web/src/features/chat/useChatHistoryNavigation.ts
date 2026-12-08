@@ -1,6 +1,7 @@
 import { useEffect, useRef, type RefObject, type Dispatch, type SetStateAction } from 'react';
 import { api, type ChatSession } from '../../api/client';
 import { useI18n } from '../../i18n';
+import { chatDeleteRecovery } from '../../i18n/history-deletion';
 import { missingConversationText } from '../../i18n/draft-recovery';
 import { draftKey, readDraft, writeDraft } from '../../lib/drafts';
 import { selectChatEvent } from '../../lib/active-work';
@@ -114,7 +115,7 @@ export function useChatHistoryNavigation({
     setSessions(current => current.filter(item => !names.includes(item.name)));
     names.forEach(name => { writeDraft(draftKey(draftScope, 'chat', name), ''); writeDraft(draftKey(draftScope,'chat-images',name),''); writeDraft(draftKey(draftScope,'chat-files',name),''); forgetChat(name); });
     if (names.includes(activeName)) activate(undefined);
-    if (names.length) setHistoryNotice(text.history.removed.replace('{count}', String(names.length)));
+    if (names.length) setHistoryNotice(names.length === 1 ? chatDeleteRecovery[locale].deleted : text.history.removed.replace('{count}', String(names.length)));
   };
   return { loadSessions, refreshHistory, startNew, historyDeleted };
 }

@@ -28,9 +28,11 @@ func TestAccessSchemaRejectsInvalidModeCombinations(t *testing.T) {
 	} {
 		t.Run(tc.args, func(t *testing.T) {
 			response := &api.ChatCompletionResponse{Choices: []api.ChatCompletionChoice{{FinishReason: "tool_calls", Message: api.ChatMessage{Role: "assistant", ToolCalls: []api.ToolCall{{ID: "test", Type: "function", Function: api.FunctionCall{Name: computerAccessToolName, Arguments: tc.args}}}}}}}
-			err := inference.ValidateToolDecision(&api.ChatCompletionRequest{Tools: []api.Tool{computerAccessTool()}}, response)
-			if (err == nil) != tc.valid {
-				t.Fatalf("schema validity=%v: %v", tc.valid, err)
+			for _, compact := range []bool{false, true} {
+				err := inference.ValidateToolDecision(&api.ChatCompletionRequest{Tools: []api.Tool{computerAccessSchema(compact)}}, response)
+				if (err == nil) != tc.valid {
+					t.Fatalf("compact=%t schema validity=%v: %v", compact, tc.valid, err)
+				}
 			}
 			var input *agents.InputRequired
 			if errors.As(computerAccessRequest(json.RawMessage(tc.args)), &input) != tc.valid {

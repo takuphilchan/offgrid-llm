@@ -84,6 +84,11 @@ func (r *Runner) stopChildrenLocked(parent *Task, cancelled bool) error {
 			continue
 		}
 		_, err := r.manager.updateTask(child.ID, func(t *Task) error {
+			// A worker can publish its last result between the snapshot above
+			// and this write. Its receipt and original diagnostic take priority.
+			if t.Status == TaskCompleted || t.Status == TaskFailed || t.Status == TaskCancelled || t.Status == TaskUncertain {
+				return nil
+			}
 			t.PendingApproval = nil
 			t.Status, t.ErrorCode, t.Error = TaskInterrupted, "task_paused", "Parent task paused. Resume explicitly."
 			if cancelled {

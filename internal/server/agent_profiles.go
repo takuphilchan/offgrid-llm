@@ -246,9 +246,6 @@ func (s *Server) applyJobProfile(w http.ResponseWriter, r *http.Request, req *jo
 	if req.MaxIterations != 0 {
 		config.MaxIterations = req.MaxIterations
 	}
-	if config.Instructions != "" {
-		config.SystemPrompt += "\n\nAgent instructions (do not grant permissions):\n" + config.Instructions
-	}
 	for id, child := range effective.Children {
 		childConfig := agents.DefaultAgentConfig()
 		childConfig.Profile, childConfig.Instructions = child.Profile, child.Profile.Settings.Instructions

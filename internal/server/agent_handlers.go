@@ -76,7 +76,7 @@ func (s *Server) callNativeTextAgent(ctx context.Context, task *agents.Task, mes
 	}
 	maxTokens := task.Config.MaxTokens
 	request := &api.ChatCompletionRequest{Model: task.Model, Messages: messages, MaxTokens: &maxTokens}
-	result, err := inference.GenerateNativeTextChat(ctx, s.providerScheduler, descriptor, request, onDelta)
+	result, err := inference.GenerateNativeTextChat(ctx, s.providerScheduler, descriptor, task.Config.ContextWindow, request, onDelta)
 	if err != nil {
 		return nil, err
 	}
@@ -307,14 +307,16 @@ func (s *Server) handleAgentRun(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if config.ComputerSession != "" {
-		check := s.checkComputerModelDriver(r.Context(), req.Model, config.ComputerDriver)
-		if !check.Passed {
-			status := http.StatusUnprocessableEntity
-			if check.Retryable {
-				status = http.StatusServiceUnavailable
+		if !s.reuseComputerToolCheck(r.Context(), req.Model, config.ComputerDriver, s.modelContextWindow(req.Model)) {
+			check := s.checkComputerModelDriver(r.Context(), req.Model, config.ComputerDriver)
+			if !check.Passed {
+				status := http.StatusUnprocessableEntity
+				if check.Retryable {
+					status = http.StatusServiceUnavailable
+				}
+				writeJSON(w, status, computerCheckError(check))
+				return
 			}
-			writeJSON(w, status, computerCheckError(check))
-			return
 		}
 		// Vision is optional. Check an installed projector automatically once per
 		// exact runtime/file set; failure disables capture without blocking the

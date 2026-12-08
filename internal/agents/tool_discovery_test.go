@@ -10,6 +10,8 @@ import (
 
 	"github.com/takuphilchan/offgrid-llm/internal/agentcontext"
 	"github.com/takuphilchan/offgrid-llm/internal/capabilities"
+	"github.com/takuphilchan/offgrid-llm/internal/computer"
+	"github.com/takuphilchan/offgrid-llm/internal/execution"
 	"github.com/takuphilchan/offgrid-llm/pkg/api"
 )
 
@@ -126,6 +128,196 @@ func TestDiscoveryHiddenWhenAllAuthorizedSchemasAreAlreadyVisible(t *testing.T) 
 	}
 	if seen != 2 {
 		t.Fatal("lost visible provider tools")
+	}
+}
+
+func TestEmptyToolSearchDistinguishesGrantedInstalledAppCatalog(t *testing.T) {
+	provider := newDiscoveryTools(0)
+	const name = "computer_applications"
+	provider.tools = []api.Tool{{Type: "function", Function: api.FunctionDef{Name: name}}}
+	provider.descriptors[name] = capabilities.Descriptor{Name: name, Namespace: "computer", Source: "local-companion", Kind: capabilities.Computer}
+	r := NewRunner(nil, provider, nil)
+	task := &Task{Config: taskConfig(), Checkpoint: &Checkpoint{}}
+	task.Config.ComputerScope = "desktop"
+	for _, revoked := range []bool{false, true} {
+		provider.hidden[name] = revoked
+		result, err := r.discoverTools(context.Background(), task, `{"query":"Notepad"}`)
+		if err != nil || strings.Contains(result, "installed_apps") == revoked || !strings.Contains(result, `"total_matches":0`) || len(task.Checkpoint.DiscoveredTools) != 0 {
+			t.Fatalf("revoked=%v search result=%s err=%v", revoked, result, err)
+		}
+	}
+}
+
+func TestCompactNativePlannerRetainsExplicitToolDiscovery(t *testing.T) {
+	t.Run("attached", func(t *testing.T) { checkCompactNativeDiscovery(t, false) })
+	t.Run("before-consent", func(t *testing.T) { checkCompactNativeDiscovery(t, true) })
+}
+
+func TestCompactDiscoveryPagesFuzzyMatchesAndPinsOnlySelectedSchema(t *testing.T) {
+	provider := newDiscoveryTools(9)
+	r := NewRunner(nil, provider, nil)
+	cfg := taskConfig()
+	cfg.ContextWindow, cfg.MaxTokens, cfg.ComputerAccessOnDemand, cfg.RequestedComputerScope = 4096, 1024, true, "desktop"
+	cfg.NativeWorkflowVersion, cfg.NativeActionContractVersion = DocumentWorkflowEvidenceVersion, NativeActionContractVersion
+	task := &Task{Config: cfg, Checkpoint: &Checkpoint{}}
+	seen := map[string]bool{}
+	for offset := 0; ; {
+		result, err := r.discoverTools(context.Background(), task, fmt.Sprintf(`{"query":"mcp_docs_","offset":%d}`, offset))
+		var page struct {
+			Tools []capabilities.Descriptor `json:"tools"`
+			Next  *int                      `json:"next_offset"`
+		}
+		if err != nil || json.Unmarshal([]byte(compactDiscoveryResult(result)), &page) != nil || len(page.Tools) > 4 || len(task.Checkpoint.DiscoveredTools) != 0 {
+			t.Fatal("ambiguous search expanded a page of schemas", result, err)
+		}
+		for _, row := range page.Tools {
+			if seen[row.Name] || row.Kind == "" || row.Source == "" {
+				t.Fatal("invalid compact page", row)
+			}
+			seen[row.Name] = true
+		}
+		if page.Next == nil {
+			break
+		}
+		offset = *page.Next
+	}
+	if len(seen) != 9 {
+		t.Fatal("paging lost authorized names", seen)
+	}
+	if _, err := r.discoverTools(context.Background(), task, `{"query":"mcp_docs_008"}`); err != nil || len(task.Checkpoint.DiscoveredTools) != 1 || task.Checkpoint.DiscoveredTools["mcp_docs_008"] != provider.descriptors["mcp_docs_008"] {
+		t.Fatal("exact name did not restore its schema", err)
+	}
+	task.Config.ContextWindow = 32768
+	result, _ := r.discoverTools(context.Background(), task, `{"query":"mcp_docs_missing"}`)
+	if len(task.Checkpoint.DiscoveredTools) != discoveryPageSize || !strings.Contains(result, `"next_offset":8`) {
+		t.Fatal("larger context lost its previous selection or page size", result)
+	}
+	// A resumed compact job may still contain those historical pins and receipt.
+	task.Config = cfg
+	task.Checkpoint.Messages = []api.ChatMessage{{Role: "user", Content: strings.Repeat("occupied context ", 440)}, {Role: "tool", Name: "task_find_tools", Content: result}}
+	visible := r.relevantTools(task, append(r.authorizedTools(context.Background(), task), toolDiscoverySchema()))
+	for _, tool := range visible {
+		if strings.HasPrefix(tool.Function.Name, "mcp_docs_") {
+			t.Fatal("historical broad pin bypassed remaining room", tool)
+		}
+	}
+	if !strings.Contains(compactDiscoveryResult(result), `"next_offset":8`) || !strings.Contains(compactDiscoveryResult(result), "mcp_docs_007") {
+		t.Fatal("legacy model view lost its page coordinates")
+	}
+}
+
+func TestCompactDocumentContinuationDefersOnlyCommandConsent(t *testing.T) {
+	provider := newDiscoveryTools(0)
+	access := execution.AccessRequestSchema()
+	access.Function.Parameters["properties"].(map[string]any)["access"].(map[string]any)["enum"] = []string{"trusted"}
+	provider.tools = append(provider.tools, access)
+	provider.descriptors[execution.AccessRequestTool] = execution.AccessRequestDescriptor()
+	for _, tool := range execution.Tools() {
+		if tool.Function.Name == "workspace_list" {
+			provider.tools = append(provider.tools, tool)
+			provider.descriptors[tool.Function.Name], _ = execution.Descriptor(tool.Function.Name)
+		}
+	}
+	r := NewRunner(nil, provider, nil)
+	cfg := taskConfig()
+	cfg.ContextWindow, cfg.MaxTokens, cfg.ComputerAccessOnDemand, cfg.RequestedComputerScope = 4096, 1024, true, "desktop"
+	cfg.NativeWorkflowVersion, cfg.NativeActionContractVersion = DocumentWorkflowEvidenceVersion, NativeActionContractVersion
+	cfg.ExecutionRequestVersion = execution.AccessRequestVersion
+	cfg.Execution = &execution.Reference{Host: "host", Session: "session", Grant: "folder", Revision: 1}
+	cfg.ExecutionWorkspace = &execution.Resource{Backend: "local", Permissions: execution.Permissions{Read: true, Write: true}}
+	cfg.PreviousDocument = &computer.DocumentReference{SHA256: strings.Repeat("a", 64), Binding: computer.DocumentBinding{
+		Target:   computer.TargetIdentity{ID: "window", OSSession: "session", ProcessGeneration: "process", Surface: "surface", Driver: "windows-uia"},
+		Document: "doc", Generation: "generation", Container: "tab", Editor: "editor", Observation: "observed", Revision: "revision",
+	}}
+	task := &Task{Config: cfg, Prompt: "A follow-up", Checkpoint: &Checkpoint{}}
+	menu := func(discovery, native bool) map[string]bool {
+		tools := r.authorizedTools(context.Background(), task)
+		if discovery {
+			tools = append(tools, toolDiscoverySchema())
+		}
+		if native {
+			tools = append(tools, api.Tool{Type: "function", Function: api.FunctionDef{Name: "request_computer_access"}})
+		}
+		names := map[string]bool{}
+		for _, tool := range r.relevantTools(task, tools) {
+			names[tool.Function.Name] = true
+		}
+		return names
+	}
+	names := menu(true, true)
+	if names[execution.AccessRequestTool] || !names["task_find_tools"] || !names["request_computer_access"] || !names["workspace_list"] {
+		t.Fatal("command prompt competed with the document or hid normal reads", names)
+	}
+	if _, err := r.discoverTools(context.Background(), task, `{"query":"commands"}`); err != nil || !menu(true, true)[execution.AccessRequestTool] || provider.calls.Load() != 0 {
+		t.Fatal("authorized escalation must still be discoverable without an effect", err)
+	}
+	provider.hidden[execution.AccessRequestTool] = true
+	if menu(true, true)[execution.AccessRequestTool] {
+		t.Fatal("a saved discovery exposed a revoked tool")
+	}
+	delete(provider.hidden, execution.AccessRequestTool)
+	task.Checkpoint.DiscoveredTools = nil
+	if !menu(false, true)[execution.AccessRequestTool] || !menu(true, false)[execution.AccessRequestTool] {
+		t.Fatal("removed consent when discovery or native access was unavailable")
+	}
+	for _, change := range []func(*AgentConfig){
+		func(c *AgentConfig) { c.ContextWindow = 32768 },
+		func(c *AgentConfig) { c.PreviousDocument = nil },
+		func(c *AgentConfig) { c.PreviousDocument = &computer.DocumentReference{} },
+		func(c *AgentConfig) { c.Execution = nil; c.ExecutionWorkspace = nil },
+		func(c *AgentConfig) {
+			c.ExecutionWorkspace = &execution.Resource{Backend: "local", Permissions: execution.Permissions{Read: true}}
+		},
+	} {
+		task.Config = cfg
+		change(&task.Config)
+		if !menu(true, true)[execution.AccessRequestTool] {
+			t.Fatal("ordinary folder access or larger profile lost its consent option", task.Config)
+		}
+	}
+}
+
+func checkCompactNativeDiscovery(t *testing.T, beforeConsent bool) {
+	t.Helper()
+	provider := newDiscoveryTools(4)
+	r := NewRunner(nil, provider, nil)
+	cfg := taskConfig()
+	cfg.ContextWindow, cfg.ComputerDriver, cfg.ComputerSession = 4096, "windows-uia", "test-session"
+	if beforeConsent {
+		cfg.ComputerAccessOnDemand = true
+		cfg.ComputerDriver, cfg.ComputerSession, cfg.RequestedComputerScope = "", "", "desktop"
+	}
+	cfg.MaxTokens = 1024
+	cfg.NativeWorkflowVersion, cfg.NativeActionContractVersion = DocumentWorkflowEvidenceVersion, NativeActionContractVersion
+	task := &Task{Prompt: "read my connected notes", Config: cfg, Checkpoint: &Checkpoint{}}
+	visible := func(name string) bool {
+		tools := append(r.authorizedTools(context.Background(), task), toolDiscoverySchema())
+		for _, tool := range r.relevantTools(task, tools) {
+			if tool.Function.Name == name {
+				return true
+			}
+		}
+		return false
+	}
+	if visible("task_find_tools") || !visible("mcp_docs_003") {
+		t.Fatal("plenty of context room yet optional provider requires discovery")
+	}
+	task.Checkpoint.Messages = []api.ChatMessage{{Role: "user", Content: strings.Repeat("occupied context ", 440)}}
+	if !visible("task_find_tools") || visible("mcp_docs_003") {
+		t.Fatal("no room for optional schemas, but discovery was not staged")
+	}
+	if _, err := r.discoverTools(context.Background(), task, `{"query":"mcp_docs_003"}`); err != nil || !visible("mcp_docs_003") {
+		t.Fatal("explicitly requested provider unavailable", err)
+	}
+	provider.hidden["mcp_docs_003"] = true
+	if visible("mcp_docs_003") || provider.calls.Load() != 0 {
+		t.Fatal("discovery bypassed revocation or caused an effect")
+	}
+	// Models with larger admitted contexts keep their normal tool menu
+	// despite using the same native workflow and checkpoint.
+	task.Config.ContextWindow = 16384
+	if !visible("mcp_docs_002") {
+		t.Fatal("larger profile acquired the starter's compact staging")
 	}
 }
 

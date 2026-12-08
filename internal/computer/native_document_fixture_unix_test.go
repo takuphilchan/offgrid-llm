@@ -189,8 +189,11 @@ func runUnixDocumentFixture(t *testing.T, create func() (NativeAdapter, error)) 
 			if snap.Composition != "unknown" {
 				t.Fatal("generic AT-SPI fabricated composition state")
 			}
+			if len(inv.Commands) != 0 {
+				t.Fatal("unknown composition advertised creation")
+			}
 			for _, doc := range inv.Documents {
-				if doc.Capabilities.InsertText || doc.Capabilities.ReplaceSelection {
+				if doc.Capabilities != (DocumentCapabilities{Read: doc.Selected}) {
 					t.Fatal("unknown composition advertised input")
 				}
 			}

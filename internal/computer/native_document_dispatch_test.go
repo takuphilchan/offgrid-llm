@@ -26,6 +26,7 @@ func (f *documentDispatchFixture) ReadDocument(ctx context.Context, binding Cont
 		return DocumentInventory{}, DocumentSnapshot{}, f.readError
 	}
 	f.inventory.Observation.ID = nativeID()
+	f.inventory.Observation.Sequence++
 	f.inventory.Observation.CapturedAt = time.Now()
 	f.inventory.Active.Observation = f.inventory.Observation.ID
 	f.snapshot.Binding = *f.inventory.Active

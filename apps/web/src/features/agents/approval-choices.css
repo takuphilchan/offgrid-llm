@@ -1,0 +1,22 @@
+.task-access-policy fieldset { min-width:0; border:0; padding:0; margin:0; display:grid; gap:.35rem; }
+.access-mode-panel { padding:6px; border-radius:12px; scrollbar-gutter:auto; box-shadow:0 3px 12px rgb(0 0 0 / .08),0 12px 32px rgb(0 0 0 / .09); }
+.access-mode-panel .access-policies { gap:2px; }
+.access-mode-panel legend,.access-section-title { color:var(--muted); font-size:var(--type-meta); font-weight:500; padding:6px 10px; margin:0; }
+.access-mode-panel .task-policy-choice { position:relative; display:flex; align-items:center; gap:10px; padding:7px 10px; min-height:36px; border-radius:7px; cursor:pointer; }
+.access-mode-panel .task-policy-choice:has(input:checked),.access-mode-panel .task-policy-choice:hover:has(input:enabled) { background:var(--surface-2); }
+.access-mode-panel .task-policy-choice > span { min-width:0; flex:1; }
+.access-mode-panel .task-policy-choice strong { display:block; color:var(--text); font-size:var(--type-ui); font-weight:500; line-height:1.3; }
+.access-mode-panel .task-policy-choice > svg { flex:none; color:var(--muted); }
+.access-mode-panel .task-policy-choice:has(input:checked) > svg { color:var(--text); }
+.access-mode-panel .task-policy-choice input { position:absolute; margin:0; width:1px; height:1px; opacity:0; }
+.access-mode-panel .task-policy-choice:has(:focus-visible) { outline:2px solid var(--accent); outline-offset:-2px; }
+.access-mode-panel .task-policy-choice:has(input:disabled) { cursor:default; }
+.access-mode-panel .task-policy-choice:has(input:disabled) strong { color:var(--muted); }
+.access-mode-panel .task-policy-choice small { display:block; color:var(--muted); font-size:var(--type-meta); line-height:1.35; margin-block-start:2px; }
+.access-menu-footer { margin-block-start:4px; padding-block-start:4px; border-block-start:1px solid var(--line); }
+.access-mode-panel .access-nav { display:flex; align-items:center; gap:10px; min-height:34px; width:100%; padding:6px 10px; border:0; border-radius:7px; background:transparent; color:var(--muted); font-size:var(--type-ui); font-weight:450; text-align:start; }
+.access-nav span { flex:1; }
+.access-mode-panel .access-nav:hover { color:var(--text); background:var(--surface-2); }
+.access-nav:dir(rtl) > svg:last-child,.access-back:dir(rtl) > svg { transform:scaleX(-1); }
+.access-mode-panel .task-policy-choice > .access-selection { visibility:hidden; flex:none; line-height:0; }
+.access-mode-panel .task-policy-choice:has(input:checked) > .access-selection { visibility:visible; }

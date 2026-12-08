@@ -26,6 +26,7 @@ const syntheticSearchURL = "https://example.test/search?q=tourism+in+Zimbabwe"
 
 type searchActionHost struct {
 	base                                         *workflowDocumentHost
+	existing, ambiguous, focused, switching      bool
 	view                                         computer.NativeView
 	text                                         string
 	inputs, submits, observations, documentReads int
@@ -43,7 +44,7 @@ func (h *searchActionHost) observe() computer.NativeView {
 }
 
 func (h *searchActionHost) validateControl(name string, raw json.RawMessage) error {
-	if h.base.launches.Load() != 1 {
+	if !h.existing && h.base.launches.Load() != 1 || h.existing && !h.focused {
 		return computer.ErrTargetNotSelected
 	}
 	if err := validateNativeArguments(name, raw); err != nil {
@@ -71,8 +72,40 @@ func (h *searchActionHost) execute(ctx context.Context, action *computer.Browser
 	switch action.Kind {
 	case "computer_applications", "computer_open_application":
 		return h.base.execute(ctx, action)
+	case "computer_windows":
+		primary := computer.DesktopSurface{NativeTarget: computer.NativeTarget{Identity: h.base.binding.Target, Title: "Workshop – Microsoft Edge"}, Application: "fixture-editor"}
+		windows := []computer.DesktopSurface{primary}
+		if h.ambiguous {
+			second := primary
+			second.Identity.ID = "other-window"
+			second.Identity.Surface = "other-surface"
+			second.Title = "Home – Microsoft Edge"
+			windows = append(windows, second)
+		}
+		if h.switching {
+			for i, title := range []string{"New tab - Google Chrome", "Research - Google Chrome"} {
+				other := primary
+				other.Application, other.Title = "fixture-chrome", title
+				other.Identity.ID = fmt.Sprintf("chrome-window-%d", i)
+				other.Identity.ProcessGeneration, other.Identity.Surface = "fixture-chrome-process", other.Identity.ID
+				windows = append(windows, other)
+			}
+		}
+		return documentJSON(map[string]any{"surfaces": windows}), nil
+	case "computer_focus_window":
+		if !h.existing || string(action.Arguments) != `{"target_id":"fixture-window"}` {
+			return "", computer.ErrControlScope
+		}
+		h.focused = true
+		return `{"actions":[{"action_id":"focus-search-window","outcome":"dispatched","uncertain":false}]}`, nil
 	case "computer_verify_application":
-		if h.base.launches.Load() != 1 {
+		if h.switching && !h.focused {
+			return documentJSON(computer.ApplicationEvidence{Check: "application_open", Application: "fixture-chrome", Readiness: "surface_ambiguous", WindowTitles: []string{"New tab - Google Chrome", "Research - Google Chrome"}}), nil
+		}
+		if h.ambiguous && !h.focused {
+			return documentJSON(computer.ApplicationEvidence{Check: "application_open", Application: "fixture-editor", Readiness: "surface_ambiguous", WindowTitles: []string{"Workshop – Microsoft Edge", "Home – Microsoft Edge"}}), nil
+		}
+		if !h.existing && h.base.launches.Load() != 1 {
 			return "", computer.ErrApplicationNotReady
 		}
 		view := h.observe()
@@ -81,7 +114,7 @@ func (h *searchActionHost) execute(ctx context.Context, action *computer.Browser
 		h.documentReads++
 		return "", computer.ErrDocumentUnavailable
 	case "computer_observe":
-		if h.base.launches.Load() != 1 {
+		if !h.existing && h.base.launches.Load() != 1 || h.existing && !h.focused {
 			return "", computer.ErrTargetNotSelected
 		}
 		return documentJSON(h.observe()), nil
@@ -95,6 +128,9 @@ func (h *searchActionHost) execute(ctx context.Context, action *computer.Browser
 		}
 		if request.Tool == "computer_open_application" {
 			return h.base.execute(ctx, action)
+		}
+		if request.Tool == "computer_focus_window" && h.existing && string(request.Arguments) == `{"target_id":"fixture-window"}` {
+			return `{"prepared":true,"approval_class":"reversible"}`, nil
 		}
 		if request.Tool != "computer_replace_text" && request.Tool != "computer_shortcut" {
 			return "", computer.ErrInvalidControl
@@ -133,6 +169,18 @@ func (h *searchActionHost) execute(ctx context.Context, action *computer.Browser
 	return "", computer.ErrInvalidControl
 }
 
+func TestNativeExistingBrowserSearchResumesInChosenWindow(t *testing.T) {
+	for _, mode := range []string{"single", "multiple", "after-launch", "switch-browser", "early-answer"} {
+		t.Run(mode, func(t *testing.T) { runSyntheticSearchActionScenario(t, nil, nil, false, mode) })
+	}
+}
+
+func TestNativeFocusDenialAndLostAcknowledgementStayDistinct(t *testing.T) {
+	for _, fault := range []string{"focus-denied", "focus-unknown"} {
+		t.Run(fault, func(t *testing.T) { runSyntheticSearchActionScenario(t, nil, nil, false, fault) })
+	}
+}
+
 func TestNativeSearchActionWorkflowRunnerCompletes(t *testing.T) {
 	for _, explicit := range []bool{false, true} {
 		t.Run(fmt.Sprintf("caller-check-%t", explicit), func(t *testing.T) { runSyntheticSearchActionWorkflow(t, nil, nil, explicit) })
@@ -140,12 +188,35 @@ func TestNativeSearchActionWorkflowRunnerCompletes(t *testing.T) {
 }
 
 func runSyntheticSearchActionWorkflow(t *testing.T, model agents.RunCaller, counter func(context.Context, *agents.Task, []api.ChatMessage, []api.Tool) (int, error), preserveExplicit bool) {
+	runSyntheticSearchActionScenario(t, model, counter, preserveExplicit, "")
+}
+
+func runSyntheticSearchActionScenario(t *testing.T, model agents.RunCaller, counter func(context.Context, *agents.Task, []api.ChatMessage, []api.Tool) (int, error), preserveExplicit bool, existing string) {
 	t.Helper()
 	s, adapter, _, _, _ := compositionFixture(t)
 	s.browserHub.RecordReply = s.recordComputerReply
 	adapter.RunTools = documentFixtureRegistry{adapter.RunTools}
 	sequence := []api.FunctionCall{{Name: "computer_applications", Arguments: `{}`}, {Name: applicationSearchTool}, {Name: "computer_open_application", Arguments: `{"application_id":"fixture-editor"}`}, {Name: "computer_verify_application", Arguments: `{"application_id":"fixture-editor"}`}, {Name: "computer_observe", Arguments: `{}`}, {Name: "computer_replace_text"}, {Name: "computer_observe", Arguments: `{}`}, {Name: "computer_verify"}, {Name: "computer_shortcut"}, {Name: "computer_observe", Arguments: `{}`}}
 	calls := 0
+	needsAnswer := existing == "multiple" || existing == "after-launch" || existing == "switch-browser"
+	if existing != "" {
+		first := []api.FunctionCall{{Name: "computer_windows", Arguments: "{}"}}
+		if existing == "after-launch" {
+			first = append([]api.FunctionCall(nil), sequence[:3]...)
+		}
+		if needsAnswer {
+			app := "fixture-editor"
+			if existing == "switch-browser" {
+				app = "fixture-chrome"
+			}
+			first = append(first, api.FunctionCall{Name: "computer_verify_application", Arguments: documentJSON(map[string]string{"application_id": app})}, api.FunctionCall{Name: "computer_windows", Arguments: "{}"})
+		}
+		first = append(first, api.FunctionCall{Name: "computer_focus_window", Arguments: `{"target_id":"fixture-window"}`})
+		if existing == "after-launch" {
+			first = append(first, sequence[3])
+		}
+		sequence = append(first, sequence[4:]...)
+	}
 	runner := agents.NewRunner(s.agentManager, adapter, func(ctx context.Context, task *agents.Task, messages []api.ChatMessage, tools []api.Tool) (*api.ChatCompletionResponse, error) {
 		calls++
 		if model != nil {
@@ -156,8 +227,28 @@ func runSyntheticSearchActionWorkflow(t *testing.T, model agents.RunCaller, coun
 		}
 		message := api.ChatMessage{Role: "assistant", Content: "The synthetic Edge search results heading is visible. This is fixture evidence, not public research."}
 		finish := "stop"
-		if calls <= len(sequence) {
-			call := sequence[calls-1]
+		index := calls - 1
+		if existing == "early-answer" && index == len(sequence)-1 {
+			// The starter tries to finish on Enter's dispatch receipt. The
+			// runner must request the missing read without submitting again.
+			index = len(sequence)
+		} else if existing == "early-answer" && index >= len(sequence) {
+			index--
+		}
+		if index < len(sequence) {
+			call := sequence[index]
+			if existing == "switch-browser" && call.Name == "computer_focus_window" {
+				var userMessages []string
+				for _, m := range messages {
+					if m.Role == "user" {
+						userMessages = append(userMessages, m.StringContent())
+					}
+				}
+				visible := strings.Join(userMessages, "\n")
+				if !strings.Contains(visible, syntheticSearchQuery) || !strings.Contains(visible, "Actually use the Workshop window in Microsoft Edge") {
+					t.Fatal("inference lost the original query or the browser correction")
+				}
+			}
 			if call.Name == applicationSearchTool {
 				call.Arguments = latestApplicationQuery(task, "Microsoft Edge")
 			}
@@ -196,7 +287,27 @@ func runSyntheticSearchActionWorkflow(t *testing.T, model agents.RunCaller, coun
 		cfg.NativeExpectations = []agents.OutcomeExpectation{explicit}
 	}
 	prompt := "Open Microsoft Edge. Search for exactly tourism in Zimbabwe using the address/search field, submit with Enter, then read the search-results heading. Do not follow links, sign in, download, or use personal browser profiles."
-	task, err := runner.Create(prompt, "fixture-model", "alice", cfg)
+	if existing == "switch-browser" {
+		prompt = strings.Replace(prompt, "Microsoft Edge", "Google Chrome", 1)
+	}
+	var task *agents.Task
+	var err error
+	scope := agents.ControlScope{Workspace: "fixture-workspace", Actor: "alice"}
+	var convoID string
+	if existing != "" {
+		conversation, createErr := s.agentManager.ApplyConversationCommand(scope, agents.ConversationCommand{RequestID: "create", Kind: "create_conversation"})
+		if createErr != nil {
+			t.Fatal(createErr)
+		}
+		convoID = conversation.TargetID
+		work, createErr := runner.AdmitConversationWork(scope, agents.ConversationCommand{RequestID: "search", Kind: "create_work", TargetID: convoID, ExpectedRevision: conversation.Revision, Payload: agents.ConversationCommandPayload{Input: &agents.ConversationInput{Content: prompt}}}, "fixture-model", cfg)
+		if createErr != nil {
+			t.Fatal(createErr)
+		}
+		task, _ = s.agentManager.GetTask(work.Work.RunID)
+	} else {
+		task, err = runner.Create(prompt, "fixture-model", "alice", cfg)
+	}
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -226,7 +337,7 @@ func runSyntheticSearchActionWorkflow(t *testing.T, model agents.RunCaller, coun
 	}
 	target := computer.TargetIdentity{ID: "fixture-window", OSSession: desktop.OSSession, ProcessGeneration: "fixture-process", Surface: "fixture-surface", Driver: desktop.Driver}
 	base := &workflowDocumentHost{backend: &workflowDocumentBackend{target: target}, binding: computer.ControlBinding{Actor: "alice", Task: task.ID, Companion: session.ID, Session: session.ID, Target: target}, desktop: true, appName: "Microsoft Edge"}
-	host := &searchActionHost{base: base}
+	host := &searchActionHost{base: base, existing: existing != "", ambiguous: existing == "multiple" || existing == "after-launch", switching: existing == "switch-browser"}
 	timeout := 30 * time.Second
 	if model != nil {
 		timeout = 30 * time.Minute
@@ -242,6 +353,14 @@ func runSyntheticSearchActionWorkflow(t *testing.T, model agents.RunCaller, coun
 				return
 			}
 			if action != nil {
+				if action.Kind == "computer_focus_window" && (existing == "focus-denied" || existing == "focus-unknown") {
+					code := "computer_focus_denied"
+					if existing == "focus-unknown" {
+						code = "computer_uncertain_outcome"
+					}
+					done <- s.browserHub.Reply(token, computer.BrowserReply{ID: action.ID, Error: code})
+					return
+				}
 				result, executeErr := host.execute(ctx, action)
 				reply := computer.BrowserReply{ID: action.ID, Result: result}
 				if executeErr != nil {
@@ -262,14 +381,51 @@ func runSyntheticSearchActionWorkflow(t *testing.T, model agents.RunCaller, coun
 		done <- nil
 	}()
 	result, err := runner.Continue(ctx, task.ID, "alice", "start", "", false)
+	if needsAnswer {
+		title, choice := "Workshop", "Use the Workshop window"
+		if existing == "switch-browser" {
+			title, choice = "Research - Google Chrome", "Actually use the Workshop window in Microsoft Edge for that same search"
+		}
+		if err != nil || result.Status != agents.TaskInput || result.PendingInput == nil || result.PendingInput.Kind != "worker_clarification" || !strings.Contains(result.PendingInput.Target, title) || strings.Contains(result.PendingInput.Target, "computer_") || host.focused || host.inputs != 0 {
+			t.Fatalf("expected saved window question, got %+v / %v", result, err)
+		}
+		current, e := s.agentManager.Conversation(scope, convoID)
+		if e != nil {
+			t.Fatal(e)
+		}
+		answer := api.ConversationInputCommand{TargetID: convoID, Kind: "submit_input", ExpectedRevision: current.Revision, RequestID: "choose-workshop", Payload: api.ConversationInboxInput{Content: choice, Intent: "answer", QuestionID: result.PendingInput.ID}}
+		for j := 0; j < 2; j++ {
+			if _, e := runner.AcceptConversationInput(scope, answer); e != nil {
+				t.Fatal(e)
+			}
+		}
+		result, err = runner.Continue(ctx, task.ID, "alice", "start", "", false)
+	}
 	cancel()
 	if hostErr := <-done; hostErr != nil {
 		t.Fatal(hostErr)
 	}
+	if existing == "focus-denied" || existing == "focus-unknown" {
+		if result == nil || calls != 2 || base.launches.Load() != 0 || host.inputs != 0 {
+			t.Fatalf("focus failure repeated input or lost the run: %v, model calls=%d", err, calls)
+		}
+		if existing == "focus-denied" {
+			if err != nil || result.Status != agents.TaskFailed || result.ErrorCode != "computer_focus_denied" || result.Checkpoint.ExecutingCall != "" {
+				t.Fatalf("confirmed focus refusal incorrectly recorded: %s %s %v", result.Status, result.ErrorCode, err)
+			}
+		} else if err == nil || result.Status != agents.TaskUncertain || result.Checkpoint.ExecutingCall == "" {
+			t.Fatalf("unconfirmed focus lost its uncertainty: %s %s %v", result.Status, result.ErrorCode, err)
+		}
+		return
+	}
 	if err != nil {
 		t.Fatal(err)
 	}
-	if result.Status != agents.TaskCompleted || base.launches.Load() != 1 || host.inputs != 1 || host.submits != 1 || host.text != syntheticSearchURL || host.documentReads != 0 {
+	expectedLaunches := int32(1)
+	if existing != "" && existing != "after-launch" {
+		expectedLaunches = 0
+	}
+	if result.Status != agents.TaskCompleted || int32(base.launches.Load()) != expectedLaunches || host.inputs != 1 || host.submits != 1 || host.text != syntheticSearchURL || host.documentReads != 0 {
 		for _, step := range result.Steps {
 			t.Logf("synthetic step: %s %s %s %s", step.Type, step.ToolName, step.ToolArgs, step.ToolResult)
 		}
@@ -290,11 +446,18 @@ func runSyntheticSearchActionWorkflow(t *testing.T, model agents.RunCaller, coun
 			}
 		}
 	}
-	if derived != 2 || foundExplicit != preserveExplicit {
+	expectedChecks := 3
+	if existing == "after-launch" {
+		expectedChecks++
+	}
+	if derived != expectedChecks || foundExplicit != preserveExplicit {
 		t.Fatalf("wrong check set: derived=%d explicit=%t", derived, foundExplicit)
 	}
-	resultObserved, entered := false, false
+	resultObserved, entered, earlyAnswerRejected := false, false, false
 	for _, step := range result.Steps {
+		if entered && step.Type == "completion_rejected" && !resultObserved {
+			earlyAnswerRejected = true
+		}
 		if step.Type != "action" {
 			continue
 		}
@@ -308,7 +471,33 @@ func runSyntheticSearchActionWorkflow(t *testing.T, model agents.RunCaller, coun
 	if !resultObserved {
 		t.Fatal("missing independent post-navigation observation")
 	}
-	t.Logf("synthetic search full flow: calls=%d one launch/input/Enter; source checks retained after URL transition", calls)
+	if existing == "early-answer" && !earlyAnswerRejected {
+		t.Fatal("premature result claim was not rejected before reading the results")
+	}
+	if existing == "single" {
+		// Replacing a window can retain its ID, title and visible contents.
+		// Neither its earlier focus nor its post-submit read proves work there.
+		other := *result
+		other.Steps = append([]agents.Step(nil), result.Steps...)
+		for i := range other.Steps {
+			step := &other.Steps[i]
+			if step.ToolName != "computer_observe" || step.Type != "action" {
+				continue
+			}
+			var view computer.NativeView
+			if !decodeNativeModelResult(step.ToolResult, &view) {
+				t.Fatal("expected host view")
+			}
+			view.Observation.Target.ProcessGeneration += fmt.Sprintf("-replaced-%d", i)
+			step.ToolResult = documentJSON(view)
+		}
+		for _, check := range adapter.AssessWorkflow(&other) {
+			if (check.Expectation.Kind == "window_selected" || check.Expectation.Kind == "submitted_view_read") && check.State == "verified" {
+				t.Fatal("a replacement window supplied evidence for the original", check)
+			}
+		}
+	}
+	t.Logf("synthetic search full flow: calls=%d launches=%d edits=%d submissions=%d; read the results after navigation", calls, base.launches.Load(), host.inputs, host.submits)
 }
 
 func TestNativeSearchActionWorkflowInstalledModel(t *testing.T) {

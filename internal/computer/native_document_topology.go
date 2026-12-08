@@ -10,6 +10,7 @@ type documentNode struct {
 	selectable              bool
 	text, visible           bool
 	protected               bool
+	standalone              string // provider identity for a represented, non-tabbed document
 	controls                []string
 	automationID, className string
 	invokable               bool
@@ -33,7 +34,7 @@ func sameDocumentNodes(a, b []documentNode) bool {
 	}
 	for _, node := range b {
 		old, ok := byID[node.key]
-		if !ok || old.parent != node.parent || old.group != node.group || old.tab != node.tab || old.selected != node.selected || old.selectable != node.selectable || old.text != node.text || old.visible != node.visible || old.protected != node.protected || old.automationID != node.automationID || old.className != node.className || old.invokable != node.invokable || nativeHash(old.controls) != nativeHash(node.controls) {
+		if !ok || old.parent != node.parent || old.group != node.group || old.tab != node.tab || old.selected != node.selected || old.selectable != node.selectable || old.text != node.text || old.visible != node.visible || old.protected != node.protected || old.standalone != node.standalone || old.automationID != node.automationID || old.className != node.className || old.invokable != node.invokable || nativeHash(old.controls) != nativeHash(node.controls) {
 			return false
 		}
 	}
@@ -99,6 +100,23 @@ func resolveDocumentTopology(nodes []documentNode, complete bool) (documentTopol
 				return documentTopology{}, ErrDocumentChanged
 			}
 			result.active = node.key
+		}
+	}
+	// Selected-window providers may expose the document itself instead of a
+	// tab. Require an explicit document role/represented resource and exactly
+	// one such object. A lone generic text box is insufficient.
+	if len(result.tabs) == 0 {
+		for _, node := range nodes {
+			if node.standalone == "" {
+				continue
+			}
+			if result.active != "" || node.protected || !node.visible || !opaqueID(node.standalone) {
+				return documentTopology{}, ErrDocumentUnavailable
+			}
+			node.selected = true
+			node.selectable = false
+			result.active = node.key
+			result.tabs = append(result.tabs, node)
 		}
 	}
 	if len(result.tabs) == 0 || len(result.tabs) > MaxDocumentInventory || result.active == "" {

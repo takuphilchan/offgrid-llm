@@ -1,6 +1,9 @@
 package server
 
 import (
+	"encoding/json"
+	"strings"
+
 	"github.com/takuphilchan/offgrid-llm/internal/agents"
 	"github.com/takuphilchan/offgrid-llm/internal/computer"
 	"github.com/takuphilchan/offgrid-llm/pkg/api"
@@ -12,9 +15,68 @@ const actionDocumentTaskProtocol = " For document work use computer_documents. F
 
 func nativeDocumentProtocol(config agents.AgentConfig) string {
 	if config.NativeActionContractVersion == agents.NativeActionContractVersion {
-		return actionDocumentTaskProtocol
+		return actionDocumentTaskProtocol + nativeContinuationGuidance(config)
 	}
-	return documentTaskProtocol
+	return documentTaskProtocol + nativeContinuationGuidance(config)
+}
+
+// Use the native planner for decisions. Deterministic, scoped reads can run
+// between decisions when their arguments already follow from durable evidence.
+func (b *browserRunTools) NativeVerificationRead(task *agents.Task) (string, string) {
+	if task.Config.ComputerStepOffset < 0 || len(task.Steps) <= task.Config.ComputerStepOffset {
+		return "", ""
+	}
+	last := task.Steps[len(task.Steps)-1]
+	if last.Type == "action" && task.Config.ComputerScope == "desktop" {
+		switch last.ToolName {
+		case "computer_applications":
+			var catalog struct {
+				Applications []computer.NativeApplication `json:"applications"`
+			}
+			if decodeNativeModelResult(last.ToolResult, &catalog) {
+				if query := mentionedApplicationQuery(task, catalog.Applications, last.ID); query != nil {
+					args, _ := json.Marshal(query)
+					return applicationSearchTool, string(args)
+				}
+			}
+		case "computer_open_application":
+			var target struct {
+				Application string `json:"application_id"`
+			}
+			if json.Unmarshal([]byte(last.ToolArgs), &target) == nil && target.Application != "" {
+				app, err := resolvedCatalogApplication(task)
+				if err == nil && app.ID == target.Application && (task.Config.CompactNativePlanning() || requestedLaunchOnly(task.Prompt, app) && len(task.Instructions) == 0) {
+					args, _ := json.Marshal(target)
+					return "computer_verify_application", string(args)
+				}
+			}
+		}
+	}
+	if task.Workflow == nil || !b.documentToolsAvailable(task) {
+		return "", ""
+	}
+	effect := last
+	afterInventory := last.Type == "action" && last.ToolName == "computer_documents" && strings.HasPrefix(last.CallID, "verification-")
+	if afterInventory {
+		if len(task.Steps)-2 < task.Config.ComputerStepOffset {
+			return "", ""
+		}
+		effect = task.Steps[len(task.Steps)-2]
+	}
+	var evidence computer.DocumentActionEvidence
+	if effect.Type != "action" || !documentMutationTool(effect.ToolName) || !decodeNativeModelResult(effect.ToolResult, &evidence) || evidence.Validate() != nil || documentOperationTool(evidence.Operation) != effect.ToolName {
+		return "", ""
+	}
+	if !afterInventory {
+		return "computer_documents", "{}"
+	}
+	state, err := documentState(task)
+	active := state.inventory.Active
+	if err != nil || active == nil || !computer.SameDocument(*active, evidence.After) || active.Revision != evidence.After.Revision {
+		return "", ""
+	}
+	args, _ := json.Marshal(map[string]string{"document": active.Document, "observation_id": state.inventory.Observation.ID})
+	return "computer_read_text", string(args)
 }
 
 func nativeDocumentTools() []api.Tool {
@@ -55,18 +117,22 @@ func (b *browserRunTools) documentToolsAvailable(task *agents.Task) bool {
 // rechecks the feature and exact references and the host re-observes before input.
 func stagedDocumentTools(task *agents.Task) []api.Tool {
 	state, _ := documentState(task)
+	ref := continuedDocument(task)
 	allowed := map[string]bool{"computer_documents": true}
 	if state.step > 0 {
 		allowed["computer_create_document"] = len(state.inventory.Commands) > 0
 		for _, doc := range state.inventory.Documents {
+			if ref != nil && !ref.MatchesInventoryEntry(state.inventory.Observation.Target, doc) {
+				continue
+			}
 			allowed["computer_select_document"] = allowed["computer_select_document"] || (!doc.Selected && doc.Capabilities.Select)
-			if !doc.Selected {
+			if !doc.Selected || (ref != nil && (state.inventory.Active == nil || !ref.IdentifiesEditor(*state.inventory.Active))) {
 				continue
 			}
 			// A complete read is already in the current stage. Rediscover documents
 			// to refresh it; only an actual returned continuation may request a page.
 			allowed["computer_read_text"] = doc.Capabilities.Read && state.inventory.Active != nil && (state.readStep == 0 || (state.read.Page != nil && state.read.Page.Next != nil))
-			if state.readStep == 0 {
+			if state.readStep == 0 || (ref != nil && !ref.MatchesRead(state.read)) {
 				continue
 			}
 			allowed["computer_select_text"] = doc.Capabilities.SelectText && state.read.Page != nil && state.read.Page.TotalScalars > 0
@@ -85,7 +151,7 @@ func stagedDocumentTools(task *agents.Task) []api.Tool {
 			if tool.Function.Name == "computer_select_document" {
 				var selectable []string
 				for _, doc := range state.inventory.Documents {
-					if !doc.Selected && doc.Capabilities.Select {
+					if !doc.Selected && doc.Capabilities.Select && (ref == nil || ref.MatchesInventoryEntry(state.inventory.Observation.Target, doc)) {
 						selectable = append(selectable, doc.ID)
 					}
 				}

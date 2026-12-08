@@ -2,6 +2,8 @@
 // No renderer receives the session credential or arbitrary execution APIs.
 import { mkdir, chmod } from 'node:fs/promises';
 import { join } from 'node:path';
+import {localService} from './local-service.mjs';
+export {localService};
 import { DispatchJournal } from './journal.mjs';
 import { BrowserDriver } from './browser.mjs';
 import { BrowserWorkspace } from './browser-workspace.mjs';
@@ -12,11 +14,6 @@ import {policyAllows, validActionClass, validApprovalMode} from './approval-poli
 import {safeBrowserFailure} from './browser-outcome.mjs';
 import {browserFileTask,browserFileBinding,browserFileAction,browserFileCapabilities} from './browser-file-binding.mjs';
 
-export function localService(value) {
-  const url = new URL(value);
-  if (!['http:', 'https:'].includes(url.protocol) || !['127.0.0.1', '[::1]'].includes(url.hostname) || url.username || url.password || url.pathname !== '/' || url.search || url.hash) throw Error('service_invalid');
-  return url;
-}
 export function browserOrigin(value) {
   if (value === 'demo' || value === DEMO_ORIGIN) return DEMO_ORIGIN;
   return publicPage(value).href;

@@ -95,3 +95,53 @@ func TestDesktopSupervisorBudgetAndTargetBoundGrants(t *testing.T) {
 		t.Fatal("budget overflow")
 	}
 }
+
+func TestSessionBoundDesktopOutlivesTaskLimitsAndKeepsExactStepGrants(t *testing.T) {
+	consent, step := desktopConsentFixture()
+	consent.IssuedAt = time.Now().Add(-2 * DesktopConsentDuration)
+	consent.ExpiresAt = time.Time{}
+	consent.ApprovalMode = ApprovalFullTask
+	consent.SessionBound = true
+	journal, err := OpenNativeJournal(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer journal.Close()
+	effects := 0
+	s := NewNativeSupervisor(journal, consent, func(_ context.Context, a PreparedControlAction) (ControlResult, error) {
+		effects++
+		return ControlResult{ActionID: a.ID, Outcome: "dispatched"}, nil
+	})
+	defer s.Stop()
+	for i := 0; i <= DesktopActionBudget; i++ {
+		step.ID = fmt.Sprintf("step-%d", i)
+		step.Actions[0].ID = fmt.Sprintf("action-%d", i)
+		g, err := s.Approve(step, func(BoundedStep) bool { return true })
+		if err != nil || g.ExpiresAt.Sub(g.IssuedAt) > 5*time.Minute {
+			t.Fatal(i, g, err)
+		}
+		if _, err = s.Execute(step, g.ID); err != nil {
+			t.Fatal(i, err)
+		}
+	}
+	g, err := s.Approve(step, func(BoundedStep) bool { return true })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.Execute(step, g.ID); err != nil || effects != DesktopActionBudget+1 {
+		t.Fatalf("journal replay: effects=%d err=%v", effects, err)
+	}
+	if err = s.Check(); err != nil {
+		t.Fatal(err)
+	}
+	s.Revoke()
+	if s.Check() == nil {
+		t.Fatal("revoked desktop session remained available")
+	}
+	for _, mode := range []ApprovalMode{ApprovalScopedChanges, ApprovalAskEveryTime} {
+		consent.ApprovalMode = mode
+		if consent.activeAt(time.Now()) {
+			t.Fatal("lower policy used a session lifetime", mode)
+		}
+	}
+}

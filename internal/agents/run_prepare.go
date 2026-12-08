@@ -64,7 +64,11 @@ func prepareConversationRunInput(prompt, model, actor string, config AgentConfig
 			if (message.Role != "user" && message.Role != "assistant") || len(message.ToolCalls) != 0 || message.ToolCallID != "" {
 				return nil, ErrRunConflict
 			}
-			history = append(history, api.ChatMessage{Role: message.Role, Content: message.StringContent()})
+			entry := api.ChatMessage{Role: message.Role, Content: message.StringContent()}
+			if entry.Role == "assistant" && (message.Name == api.HistoricalConversationDecision || message.Name == api.HistoricalWorkState || message.Name == api.HistoricalAgentReply) {
+				entry.Name = message.Name
+			}
+			history = append(history, entry)
 		}
 		history = append(history, task.Checkpoint.Messages[1:]...)
 		task.Checkpoint.Messages = history

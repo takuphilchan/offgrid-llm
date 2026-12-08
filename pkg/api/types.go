@@ -26,6 +26,9 @@ type ChatCompletionRequest struct {
 	// SingleStepTools selects the private governed-runner adapter in process only.
 	// Public cardinality controls must not rewrite a model's native tool template.
 	SingleStepTools bool `json:"-"`
+	// ConversationRouting gives an undecided foreground turn a distinct
+	// new-work branch and a streaming answer branch in the owned wire grammar.
+	ConversationRouting bool `json:"-"`
 	// The owned runtime applies this foreground policy to prompt counting and
 	// generation. Direct text chat may request it with reasoning_effort=none.
 	// Saved agent policy is determined separately.

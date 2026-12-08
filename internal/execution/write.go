@@ -7,6 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/takuphilchan/offgrid-llm/internal/savedfile"
 )
 
 // MutationError preserves uncertainty after dispatch; callers must not turn it
@@ -27,6 +31,8 @@ type WriteResult struct {
 	Bytes            int    `json:"bytes"`
 	Created          bool   `json:"created"`
 	Verified         bool   `json:"verified"`
+	FileIdentity     string `json:"file_identity,omitempty"`
+	RootIdentity     string `json:"root_identity,omitempty"`
 	ReplacementID    string `json:"replacement_id,omitempty"`
 	OriginalRetained bool   `json:"original_retained,omitempty"`
 }
@@ -56,12 +62,21 @@ func (s *Session) write(ctx context.Context, binding Binding, path string, data 
 	if err != nil {
 		return WriteResult{}, err
 	}
+	var original *os.File
 	if expected == "" {
 		f, err := s.root.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
 		if err != nil {
 			return WriteResult{}, err
 		}
-		err = writeAndSync(f, data)
+		original = f
+		defer func() {
+			if original != nil {
+				original.Close()
+			}
+		}()
+		if _, err = f.Write(data); err == nil {
+			err = f.Sync()
+		}
 		if err != nil {
 			return WriteResult{}, &MutationError{Cause: err, Effects: "partial"}
 		}
@@ -93,14 +108,32 @@ func (s *Session) write(ctx context.Context, binding Binding, path string, data 
 	}
 	// The write already happened. Cancellation/revocation must not be reported
 	// as proof of no effects or cause another attempt through a different route.
-	observed, err := s.read(context.WithoutCancel(ctx), name)
+	observed, err := s.readOriginal(context.WithoutCancel(ctx), name, original)
 	if err != nil {
 		return WriteResult{}, &MutationError{Cause: err, Effects: "unknown"}
 	}
 	if !bytes.Equal(observed, data) {
 		return WriteResult{}, &MutationError{Cause: ErrRevision, Effects: "unknown"}
 	}
-	return WriteResult{Location: s.location(name), Revision: digest(observed), Bytes: len(observed), Created: expected == "", Verified: true}, nil
+	result := WriteResult{Location: s.location(name), Revision: digest(observed), Bytes: len(observed), Created: true, Verified: true}
+	// Only direct children of the approved root are eligible for editor handoff.
+	// Unsupported filesystems still provide the ordinary read-back receipt.
+	if s.config.Backend == "local" && filepath.Dir(name) == "." && strings.EqualFold(filepath.Ext(name), ".txt") {
+		if root, err := s.root.Open("."); err == nil {
+			rootID, rootErr := savedfile.Identity(root, true)
+			root.Close()
+			fileID, fileErr := savedfile.Identity(original, false)
+			if rootErr == nil && fileErr == nil {
+				result.RootIdentity, result.FileIdentity = rootID, fileID
+			}
+		}
+	}
+	err = original.Close()
+	original = nil
+	if err != nil {
+		return WriteResult{}, &MutationError{Cause: err, Effects: "unknown"}
+	}
+	return result, nil
 }
 
 func writeAndSync(f *os.File, data []byte) error {

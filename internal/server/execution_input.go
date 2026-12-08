@@ -3,6 +3,8 @@ package server
 import (
 	"encoding/json"
 	"net/http"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/takuphilchan/offgrid-llm/internal/agents"
@@ -12,33 +14,50 @@ import (
 	"github.com/takuphilchan/offgrid-llm/pkg/api"
 )
 
-func workspaceAccessTool() api.Tool {
-	return execution.AccessRequestSchema()
+func workspaceAccessTool(modes []string) api.Tool {
+	tool := execution.AccessRequestSchema()
+	tool.Function.Description = "Request additional permission for local folder files or commands. The client chooses the folder and obtains consent. Choose the least access the task needs. Call alone."
+	access := tool.Function.Parameters["properties"].(map[string]any)["access"].(map[string]any)
+	access["enum"] = modes
+	var choices []string
+	for _, mode := range modes {
+		switch mode {
+		case "read":
+			choices = append(choices, "read lists and reads files")
+		case "edit":
+			choices = append(choices, "edit creates or changes files")
+		case "trusted":
+			choices = append(choices, "trusted permits running commands")
+		}
+	}
+	access["description"] = strings.Join(choices, ", ") + "."
+	return tool
 }
 
-func requestableWorkspace(task *agents.Task) bool {
-	if !task.Config.TaskFirst || task.Config.TextOnlyInference || task.ParentID != "" || task.Config.Automation != nil || task.Config.ExecutionRequestVersion != execution.AccessRequestVersion {
-		return false
+// Discovery and dispatch must agree on each cumulative level. A workspace
+// pinned without resource metadata cannot be upgraded from guessed permissions.
+func requestableWorkspace(task *agents.Task) []string {
+	if task == nil || !task.Config.TaskFirst || task.Config.TextOnlyInference || task.ParentID != "" ||
+		task.Config.Automation != nil || task.Config.ExecutionRequestVersion != execution.AccessRequestVersion ||
+		task.Config.Execution != nil && task.Config.ExecutionWorkspace == nil {
+		return nil
 	}
-	ceiling := execution.Permissions{Read: true, Write: true, Processes: true}
-	if task.Config.ExecutionPolicy != nil {
-		ceiling = *task.Config.ExecutionPolicy
+	var modes []string
+	for _, mode := range []string{"read", "edit", "trusted"} {
+		want, _ := execution.AccessPermissions(mode)
+		if task.Config.ExecutionWorkspace != nil && execution.PermissionsWithin(want, task.Config.ExecutionWorkspace.Permissions) ||
+			task.Config.ExecutionPolicy != nil && !execution.PermissionsWithin(want, *task.Config.ExecutionPolicy) ||
+			task.Config.Profile != nil && task.Config.Profile.Settings.Execution != nil && !execution.PermissionsWithin(want, *task.Config.Profile.Settings.Execution) {
+			continue
+		}
+		modes = append(modes, mode)
 	}
-	if task.Config.Profile != nil && task.Config.Profile.Settings.Execution != nil {
-		p := task.Config.Profile.Settings.Execution
-		ceiling.Read = ceiling.Read && p.Read
-		ceiling.Write = ceiling.Write && p.Write
-		ceiling.Processes = ceiling.Processes && p.Processes
-	}
-	if !ceiling.Read {
-		return false
-	}
-	return task.Config.Execution == nil || task.Config.ExecutionWorkspace != nil && !execution.PermissionsWithin(ceiling, task.Config.ExecutionWorkspace.Permissions)
+	return modes
 }
 
 func workspaceAccessRequest(task *agents.Task, args json.RawMessage, e agents.ToolExecution) error {
 	d := execution.AccessRequestDescriptor()
-	if !requestableWorkspace(task) || task.Actor != e.Actor || task.ID != e.RunID || e.ExpectedCapability == nil || *e.ExpectedCapability != d {
+	if task == nil || task.Actor != e.Actor || task.ID != e.RunID || e.ExpectedCapability == nil || *e.ExpectedCapability != d {
 		return capabilities.ErrDenied
 	}
 	var fields map[string]json.RawMessage
@@ -46,11 +65,7 @@ func workspaceAccessRequest(task *agents.Task, args json.RawMessage, e agents.To
 	if jsonwire.Validate(args) != nil || json.Unmarshal(args, &fields) != nil || len(fields) != 1 || json.Unmarshal(fields["access"], &mode) != nil {
 		return capabilities.ErrDenied
 	}
-	want, ok := execution.AccessPermissions(mode)
-	if task.Config.ExecutionWorkspace != nil && execution.PermissionsWithin(want, task.Config.ExecutionWorkspace.Permissions) {
-		return capabilities.ErrDenied
-	}
-	if !ok || task.Config.ExecutionPolicy != nil && !execution.PermissionsWithin(want, *task.Config.ExecutionPolicy) || task.Config.Profile != nil && task.Config.Profile.Settings.Execution != nil && !execution.PermissionsWithin(want, *task.Config.Profile.Settings.Execution) {
+	if !slices.Contains(requestableWorkspace(task), mode) {
 		return capabilities.ErrDenied
 	}
 	return &agents.InputRequired{Request: agents.InputRequest{Kind: "workspace", Mode: mode, Target: "Local workspace"}}

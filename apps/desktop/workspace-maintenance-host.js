@@ -43,7 +43,7 @@ function createWorkspaceRecovery(options){
   },
   quiesce:async()=>{
    const results=await Promise.allSettled([computer.stop(),execution.stop(),terminal()?.stop()]);
-   if(results.some(result=>result.status==='rejected')||computer.child||computer.pending||computer.stopping||execution.child||execution.pending||execution.state==='uncertain')throw Error('maintenance_stop_unconfirmed');
+   if(results.some(result=>result.status==='rejected')||computer.ownsWorker||computer.pending||computer.stopping||execution.child||execution.pending||execution.state==='uncertain')throw Error('maintenance_stop_unconfirmed');
   },environment:()=>({...process.env})
  });
  recovery.on('status',state=>{const win=window();if(win&&!win.isDestroyed())win.webContents.send('workspace-recovery-state',state);});

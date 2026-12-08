@@ -41,7 +41,7 @@ func run() error {
 	}
 	defer tree.release()
 	var write sync.Mutex
-	emit := func(v any) { write.Lock(); defer write.Unlock(); _ = json.NewEncoder(os.Stdout).Encode(v) }
+	finished := false
 	copied := make(chan struct{})
 	go func() {
 		defer close(copied)
@@ -49,7 +49,9 @@ func run() error {
 		scan.Buffer(make([]byte, 4096), 1024*1024)
 		for scan.Scan() {
 			write.Lock()
-			_, _ = fmt.Fprintln(os.Stdout, scan.Text())
+			if !finished {
+				_, _ = fmt.Fprintln(os.Stdout, scan.Text())
+			}
 			write.Unlock()
 		}
 	}()
@@ -79,16 +81,30 @@ func run() error {
 	exited := make(chan error, 1)
 	go func() { exited <- command.Wait() }()
 	var reason error
+	var workerExited bool
 	select {
 	case reason = <-requests:
 	case <-exited:
+		workerExited = true
 	}
 	if err = tree.stop(); err != nil {
 		return err
 	}
 	_ = input.Close()
-	<-copied
-	emit(map[string]any{"type": "stopped", "confirmed": true})
+	if workerExited {
+		// Preserve trailing output on a natural exit until the owner closes
+		// the session. A held pipe is not evidence of a live job member.
+		select {
+		case <-copied:
+		case reason = <-requests:
+		}
+	}
+	// tree.stop verified the entire job is empty. Windows can retain a pipe
+	// handle long after that, so an explicit Stop must not wait for EOF.
+	write.Lock()
+	finished = true
+	_ = json.NewEncoder(os.Stdout).Encode(map[string]any{"type": "stopped", "confirmed": true})
+	write.Unlock()
 	if reason != nil && !errors.Is(reason, io.EOF) {
 		return reason
 	}

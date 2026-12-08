@@ -14,6 +14,9 @@ test('capture documentation quick access input and reply', async ({ page }) => {
     const change = async (mode: string) => { state = { ...state, mode }; listeners.forEach(callback => callback(state)); return state; };
     Object.assign(window, { electron: {
       isDesktop: true, platform: 'win32', commandWindowProtocol: 1,
+      desktopComputerProtocol: 3, desktopPolicyPlacementProtocol: 1,
+      getDesktopAccess: async () => ({enabled: false}),
+      chooseDesktopPolicy: async () => { throw Error('Documentation capture must not request access'); },
       getSystemTheme: async () => 'light', onThemeChange: () => () => {},
       getCommandWindow: async () => state,
       onCommandWindow: (callback: (value: typeof state) => void) => { listeners.add(callback); return () => { listeners.delete(callback); }; },
@@ -21,6 +24,10 @@ test('capture documentation quick access input and reply', async ({ page }) => {
       setCommandLayout: async (layout: string) => { (window as any).documentationLayout = layout; return state; },
     } });
   });
+  await page.route('**/api/v2/system', r => r.fulfill({json:{
+    product:'offgrid', workspace_id:'craft', capabilities:['session-files-v1','agent-profiles-v1',
+      'agent-conversations-v1','conversation-input-admission-v1','conversation-inputs-v1','conversation-computer-policy-v1'],
+  }}));
   const model = 'Qwen2.5-7B-Instruct-Q4_K_M';
   const session = { name: 'Workshop packing list', model_id: model,
     updated_at: '2026-11-16T09:00:00Z', messages: [
@@ -37,6 +44,9 @@ test('capture documentation quick access input and reply', async ({ page }) => {
   await editor.fill('What should I pack for an offline workshop?');
   await expect(editor).toBeInViewport();
   await expect(page.locator('.composer-actions .model-select-trigger')).toBeInViewport();
+  const access = page.getByRole('button', {name:'Computer access', exact:true});
+  await expect(access).toBeInViewport();
+  await expect(access).toHaveText('Approve scoped changes');
   await page.evaluate(() => document.fonts.ready);
   const output = resolve('../../build/documentation-captures');
   mkdirSync(output, { recursive: true });

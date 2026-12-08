@@ -10,6 +10,9 @@ import (
 // reservations are persisted before local inference; missing usage and
 // interrupted generations retain their conservative charge on restart.
 type Checkpoint struct {
+	// A foreground decision can propose the first application request. It is
+	// consumed once against the worker's actual live tool catalog.
+	ProposedApplication          string                             `json:"proposed_application,omitempty"`
 	AuxiliaryModelRepairs        *AuxiliaryModelRepairs             `json:"auxiliary_model_repairs,omitempty"`
 	ModelBudget                  *ModelGraphBudget                  `json:"model_budget,omitempty"`
 	ModelSwitches                []ModelSwitch                      `json:"model_switches,omitempty"`

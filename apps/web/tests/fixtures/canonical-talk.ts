@@ -1,11 +1,16 @@
 import {expect, type Page} from '@playwright/test';
 import {craftFixture} from '../helpers/craft-fixture';
 
-export async function canonicalTalkFixture(page: Page, options: {agent?:boolean; lost?:boolean; question?:boolean} = {}) {
-  await craftFixture(page,'en','dark');
+export async function canonicalTalkFixture(page: Page, options: {agent?:boolean; lost?:boolean; question?:boolean; selectedWindowHost?:boolean; computer?:boolean; theme?:'light'|'dark'} = {}) {
+  await craftFixture(page,'en',options.theme??'dark');
   const model='Local-Research-7B-Instruct-Q4_K_M-long-model-name';
-  const profile={id:'voice-agent',revision:1,actor:'local',workspace:'craft',settings:{name:'Voice agent',model,instructions:'',tools:[],knowledge:[],computer:false,max_iterations:10}};
-  const conversation: any={id:'talk-conversation',revision:1,project_id:'default',configuration_known:true,focused_work_id:'existing-work',preferences:{model,restrictions:{computer:false,tools:[]},...(options.agent?{profile_id:profile.id,profile_revision:1}:{})}};
+  const profile={id:'voice-agent',revision:1,actor:'local',workspace:'craft',settings:{name:'Voice agent',model,instructions:'',tools:[],knowledge:[],computer:!!options.selectedWindowHost,max_iterations:10}};
+  const conversation: any={id:'talk-conversation',revision:1,project_id:'default',configuration_known:true,focused_work_id:'existing-work',preferences:{model,restrictions:{computer:!!(options.computer||options.selectedWindowHost),tools:[],...(options.selectedWindowHost?{computer_scope:'desktop',computer_approval_mode:'ask_every_time'}:{})},...(options.agent?{profile_id:profile.id,profile_revision:1}:{})}};
+  if (options.selectedWindowHost) await page.addInitScript(() => {
+    (window as any).electron = {isDesktop:true, platform:'linux', desktopComputerProtocol:0,
+      getApiUrl:async()=>location.origin, getVersion:async()=>'fixture', getServerStatus:async()=>true,
+      getSystemTheme:async()=>'dark', onThemeChange:()=>()=>{}, getComputerStatus:async()=>({state:'idle',installed:true})};
+  });
   if(options.question)conversation.pending_question={id:'worker-question',work_id:'existing-work',run_id:'existing-run',content:'Use the offline option?'};
   const original: any={id:'original-input',sequence:1,conversation_id:conversation.id,request_id:'original-request',input:{content:'Research the options'},state:'accepted',run_id:'existing-run',run_status:'running',accepted_at:'2026-11-22T00:00:00Z'};
   const inputs:any[]=[original], commands:any[]=[], spoken:string[]=[], writes:string[]=[];
@@ -34,7 +39,7 @@ export async function canonicalTalkFixture(page: Page, options: {agent?:boolean;
     };
   });
   page.on('request',request=>{if(request.method()!=='GET')writes.push(new URL(request.url()).pathname);});
-  await page.route('**/api/v2/system',route=>route.fulfill({json:{product:'offgrid',workspace_id:'craft',capabilities:['conversation-inputs-v1','conversation-input-admission-v1','agent-profiles-v1','agent-conversations-v1']}}));
+  await page.route('**/api/v2/system',route=>route.fulfill({json:{product:'offgrid',workspace_id:'craft',capabilities:['conversation-inputs-v1','conversation-input-admission-v1','chat-generation-options-v1','agent-profiles-v1','agent-conversations-v1','conversation-computer-policy-v1']}}));
   await page.route('**/api/v2/agent-profiles/voice-agent*',route=>route.fulfill({json:profile}));
   await page.route('**/v1/sessions',route=>route.fulfill({json:{sessions:[session]}}));
   await page.route('**/v1/sessions/Demo%20briefing',route=>route.fulfill({json:session}));

@@ -113,6 +113,7 @@ for (const width of [390, 1440]) for (const theme of ['light', 'dark']) test(`ar
   await expect(filters.locator('[aria-pressed=true]')).toHaveCount(1);
   await expect(filters.getByRole('button',{name:'Running 0',exact:true})).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
   const tabs=page.locator('.activity-page > .model-library-tabs');
+  await expect(tabs).toHaveCSS('border-block-end-width','0px');
   await expect(tabs.getByRole('button',{name:'Work',exact:true})).toHaveCSS('border-bottom-width','2px');
   await expect(tabs.getByRole('button',{name:'Work',exact:true})).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
   await expect(history.getByRole('button',{name:'Review removable history'})).toBeHidden();

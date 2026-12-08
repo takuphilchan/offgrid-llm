@@ -176,3 +176,37 @@ func TestComputerReceiptSurvivesWorkerSnapshotAndPause(t *testing.T) {
 		t.Fatal("pause recovery resumed or restored consent")
 	}
 }
+
+func TestLateComputerReceiptSettlesWithoutRestartOrReplay(t *testing.T) {
+	m, task := receiptFixture(t, t.TempDir())
+	r := NewRunner(m, &runTestTools{}, nil)
+	paused, err := r.Pause(task.ID, "alice", true)
+	if err != nil || paused.Status != TaskUncertain {
+		t.Fatal("fixture did not pause an in-flight action", err)
+	}
+	args := json.RawMessage(paused.Checkpoint.Calls[0].Function.Arguments)
+	const result = `{"actions":[{"action_id":"original","outcome":"dispatched","uncertain":false}]}`
+	record := func(actor, session, tool, reply string, raw json.RawMessage) error {
+		return m.RecordComputerReceipt(task.ID, actor, session, "call", tool, raw, reply)
+	}
+	for i := 0; i < 2; i++ {
+		if err := record("alice", "session", "computer_insert_text", result, args); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, err := range []error{
+		record("other", "session", "computer_insert_text", result, args),
+		record("alice", "other", "computer_insert_text", result, args),
+		record("alice", "session", "computer_replace_text", result, args),
+		record("alice", "session", "computer_insert_text", `{"different":true}`, args),
+		record("alice", "session", "computer_insert_text", result, json.RawMessage(`{"text":"different"}`)),
+	} {
+		if err == nil {
+			t.Fatal("accepted a mismatched late reply")
+		}
+	}
+	got, _ := m.GetTask(task.ID)
+	if got.Status != TaskInterrupted || got.ErrorCode != "computer_result_recovered" || !got.ComputerSessionExpired || got.Checkpoint.ExecutingCall != "" || len(got.Steps) != 1 || got.Steps[0].Provenance != "companion_receipt" || got.Result != "" {
+		t.Fatalf("late receipt lost its recovery boundary: %+v", got)
+	}
+}

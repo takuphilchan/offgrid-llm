@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/takuphilchan/offgrid-llm/internal/capabilities"
+	"github.com/takuphilchan/offgrid-llm/internal/computer"
 	"github.com/takuphilchan/offgrid-llm/internal/execution"
 	"github.com/takuphilchan/offgrid-llm/internal/inference"
 	"github.com/takuphilchan/offgrid-llm/pkg/api"
@@ -36,34 +37,36 @@ type AgentConfig struct {
 	ConversationConfiguration *ConversationConfiguration  `json:"conversation_configuration,omitempty"`
 	ConversationDiscovery     *ConversationDiscoveryScope `json:"conversation_discovery,omitempty"`
 
-	ToolAdapter             *inference.AgentToolPin            `json:"tool_adapter,omitempty"`
-	ModelSelection          *ModelPolicySelection              `json:"model_selection,omitempty"`
-	ExecutionRequestVersion int                                `json:"execution_request_version,omitempty"`
-	InputWriteVersion       int                                `json:"input_write_version,omitempty"`
-	Automation              *ScheduleOrigin                    `json:"automation,omitempty"`
-	Execution               *execution.Reference               `json:"execution,omitempty"`
-	ExecutionWorkspace      *execution.Resource                `json:"execution_workspace,omitempty"`
-	ExecutionPolicy         *execution.Permissions             `json:"execution_policy,omitempty"`
-	ConversationContext     []api.ChatMessage                  `json:"conversation_context,omitempty"`
-	ConversationOmitted     int                                `json:"conversation_omitted,omitempty"`
-	ConversationProfile     string                             `json:"conversation_profile,omitempty"`
-	KnowledgeSelection      *[]string                          `json:"knowledge_selection,omitempty"`
-	RestrictComputer        bool                               `json:"restrict_computer,omitempty"`
-	DelegateProfiles        map[string]AgentConfig             `json:"delegate_profiles,omitempty"`
-	Profile                 *AgentProfile                      `json:"profile,omitempty"`
-	SkillMetadata           []AgentSkill                       `json:"skill_metadata,omitempty"`
-	MemoryConsentRevision   int                                `json:"memory_consent_revision,omitempty"`
-	KnowledgeContext        string                             `json:"knowledge_context,omitempty"`
-	KnowledgeDocuments      []KnowledgeDocument                `json:"knowledge_documents,omitempty"`
-	KnowledgeSources        []api.KnowledgePassage             `json:"knowledge_sources,omitempty"`
-	KnowledgeDependencies   []string                           `json:"knowledge_dependencies,omitempty"`
-	ContextWindow           int                                `json:"context_window,omitempty"`
-	AllowedTools            []string                           `json:"allowed_tools,omitempty"`
-	AllowedCapabilities     map[string]capabilities.Descriptor `json:"allowed_capabilities,omitempty"`
-	ComputerSession         string                             `json:"computer_session,omitempty"`
-	ComputerDriver          string                             `json:"computer_driver,omitempty"`
-	ComputerStepOffset      int                                `json:"computer_step_offset,omitempty"`
-	TaskFirst               bool                               `json:"task_first,omitempty"`
+	ToolAdapter                      *inference.AgentToolPin            `json:"tool_adapter,omitempty"`
+	ModelSelection                   *ModelPolicySelection              `json:"model_selection,omitempty"`
+	ExecutionRequestVersion          int                                `json:"execution_request_version,omitempty"`
+	InputWriteVersion                int                                `json:"input_write_version,omitempty"`
+	Automation                       *ScheduleOrigin                    `json:"automation,omitempty"`
+	Execution                        *execution.Reference               `json:"execution,omitempty"`
+	ExecutionWorkspace               *execution.Resource                `json:"execution_workspace,omitempty"`
+	ExecutionPolicy                  *execution.Permissions             `json:"execution_policy,omitempty"`
+	ConversationContext              []api.ChatMessage                  `json:"conversation_context,omitempty"`
+	ConversationOmitted              int                                `json:"conversation_omitted,omitempty"`
+	ConversationProfile              string                             `json:"conversation_profile,omitempty"`
+	KnowledgeSelection               *[]string                          `json:"knowledge_selection,omitempty"`
+	RestrictComputer                 bool                               `json:"restrict_computer,omitempty"`
+	DelegateProfiles                 map[string]AgentConfig             `json:"delegate_profiles,omitempty"`
+	Profile                          *AgentProfile                      `json:"profile,omitempty"`
+	SkillMetadata                    []AgentSkill                       `json:"skill_metadata,omitempty"`
+	MemoryConsentRevision            int                                `json:"memory_consent_revision,omitempty"`
+	KnowledgeContext                 string                             `json:"knowledge_context,omitempty"`
+	KnowledgeDocuments               []KnowledgeDocument                `json:"knowledge_documents,omitempty"`
+	KnowledgeSources                 []api.KnowledgePassage             `json:"knowledge_sources,omitempty"`
+	KnowledgeDependencies            []string                           `json:"knowledge_dependencies,omitempty"`
+	ContextWindow                    int                                `json:"context_window,omitempty"`
+	AllowedTools                     []string                           `json:"allowed_tools,omitempty"`
+	AllowedCapabilities              map[string]capabilities.Descriptor `json:"allowed_capabilities,omitempty"`
+	ComputerSession                  string                             `json:"computer_session,omitempty"`
+	PreviousDocument                 *computer.DocumentReference        `json:"previous_native_document,omitempty"`
+	DocumentReturnNeedsClarification bool                               `json:"document_return_needs_clarification,omitempty"`
+	ComputerDriver                   string                             `json:"computer_driver,omitempty"`
+	ComputerStepOffset               int                                `json:"computer_step_offset,omitempty"`
+	TaskFirst                        bool                               `json:"task_first,omitempty"`
 	// TextOnlyInference pins a qualified native text runtime to a job. It
 	// never offers tools or computer access; native tool decisions require a
 	// separate adapter qualification before they can be enabled.
@@ -82,12 +85,13 @@ type AgentConfig struct {
 	MaxIterations                 int           `json:"max_iterations"` // Maximum reasoning steps
 	MaxTokens                     int           `json:"max_tokens"`     // Max tokens per LLM call
 	TopP                          *float32      `json:"top_p,omitempty"`
-	Temperature                   float64       `json:"temperature"`            // LLM temperature
-	TimeoutPerStep                time.Duration `json:"timeout_per_step"`       // Timeout for each step
-	EnableMemory                  bool          `json:"enable_memory"`          // Use conversation memory
-	SystemPrompt                  string        `json:"system_prompt"`          // Custom system prompt
-	Instructions                  string        `json:"instructions,omitempty"` // Profile behavior, never execution authority
-	ReasoningStyle                string        `json:"reasoning_style"`        // "react", "cot", "plan-execute"
+	Temperature                   float64       `json:"temperature"`                 // LLM temperature
+	TimeoutPerStep                time.Duration `json:"timeout_per_step"`            // Timeout for each step
+	EnableMemory                  bool          `json:"enable_memory"`               // Use conversation memory
+	SystemPrompt                  string        `json:"system_prompt"`               // Custom system prompt
+	Instructions                  string        `json:"instructions,omitempty"`      // Profile behavior, never execution authority
+	ChatInstructions              string        `json:"chat_instructions,omitempty"` // General Chat preferences pinned for runs without an agent profile
+	ReasoningStyle                string        `json:"reasoning_style"`             // "react", "cot", "plan-execute"
 }
 
 // DefaultAgentConfig returns sensible defaults.
@@ -137,6 +141,19 @@ func (config AgentConfig) initialSystemPrompt() (string, error) {
 }
 
 func (config AgentConfig) initialRunPrompt(ordinaryChat bool) (string, error) {
+	// A caller may already have supplied identity before selecting a runtime.
+	// Preserve the default tool protocol when there is no runtime body yet.
+	if config.SystemPrompt != "" && config.SystemPrompt == config.identityPrompt() {
+		config.SystemPrompt = ""
+	}
+	prompt, err := config.initialRunProtocol(ordinaryChat)
+	if err != nil {
+		return "", err
+	}
+	return config.WithProfileIdentity(prompt), nil
+}
+
+func (config AgentConfig) initialRunProtocol(ordinaryChat bool) (string, error) {
 	if config.ReasoningStyle != "" && config.ReasoningStyle != "react" && config.ReasoningStyle != "plan-execute" && config.ReasoningStyle != "cot" {
 		return "", fmt.Errorf("unsupported agent style")
 	}

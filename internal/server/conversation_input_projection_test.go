@@ -42,6 +42,71 @@ func readProjectedInbox(t *testing.T, s *Server) *sessions.Session {
 	return &session
 }
 
+func TestAssistantLabelFollowsProducingProfileAcrossRenameAndImport(t *testing.T) {
+	f := newConversationFixture(t)
+	if res := f.submit(f.request); res.Code != 202 {
+		t.Fatal(res.Code, res.Body.String())
+	}
+	saved := f.waitComplete(t)
+	s := f.s
+	profile, err := s.agentManager.GetProfile(s.workspaceID, "local-admin", f.request.Agent.ID, f.request.Agent.Revision)
+	if err != nil {
+		t.Fatal(err)
+	}
+	settings := profile.Settings
+	settings.Name = "New name"
+	renamed, err := s.agentManager.SaveProfile(s.workspaceID, "local-admin", profile.ID, profile.Revision, settings)
+	if err != nil {
+		t.Fatal(err)
+	}
+	check := func() {
+		t.Helper()
+		got := readProjectedInbox(t, s)
+		if len(got.Messages) != 2 || got.Messages[0].AgentName != "" || got.Messages[1].AgentName != profile.Settings.Name {
+			t.Fatal("wrong author after profile change", got.Messages)
+		}
+	}
+	check()
+	wrong := *saved
+	wrong.Messages = append([]sessions.Message(nil), saved.Messages...)
+	wrong.Messages[1].TurnID = "not-the-producing-turn"
+	s.attributeLegacyReplies(httptest.NewRequest("GET", "/", nil), saved.Name, &wrong)
+	if wrong.Messages[1].AgentName != "" {
+		t.Fatal("unrelated turn acquired a profile label")
+	}
+	request := httptest.NewRequest("POST", "/api/v2/conversations/import", nil)
+	manifest, err := s.migrateConversation(request, saved.Name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	check()
+	scope := s.controlScope(request)
+	c, err := s.agentManager.Conversation(scope, manifest.ConversationID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = s.agentManager.ApplyConversationCommand(scope, agents.ConversationCommand{RequestID: "select-renamed", TargetID: c.ID, ExpectedRevision: c.Revision, Kind: "configure_conversation", Payload: agents.ConversationCommandPayload{Preferences: &agents.ConversationPreferences{ProfileID: renamed.ID, ProfileRevision: renamed.Revision}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.agentRunner = agents.NewRunner(s.agentManager, s.toolRegistry, func(context.Context, *agents.Task, []api.ChatMessage, []api.Tool) (*api.ChatCompletionResponse, error) {
+		return &api.ChatCompletionResponse{Choices: []api.ChatCompletionChoice{{FinishReason: "stop", Message: api.ChatMessage{Role: "assistant", Content: "A new reply"}}}}, nil
+	})
+	t.Cleanup(func() { _ = s.agentRunner.Shutdown(context.Background()) })
+	input := acceptContextInput(t, s, scope, c.ID, "canonical-turn", "What is your name?")
+	turn, err := s.prepareConversationTurn(context.Background(), scope, c.ID, input.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.agentRunner.Continue(context.Background(), turn.ID, scope.Actor, "start", "", false); err != nil {
+		t.Fatal(err)
+	}
+	got := readProjectedInbox(t, s)
+	if len(got.Messages) != 4 || got.Messages[1].AgentName != profile.Settings.Name || got.Messages[2].AgentName != "" || got.Messages[3].AgentName != renamed.Settings.Name || got.Messages[3].Content != "A new reply" {
+		t.Fatal("profile switch relabeled a historical reply or lost the new agent", got.Messages)
+	}
+}
+
 func TestCanonicalProjectionIncludesInboxWithoutDuplicatingWorkOrCorrections(t *testing.T) {
 	f, scope, id := importedInboxFixture(t)
 	s := f.s
@@ -95,7 +160,7 @@ func TestCanonicalProjectionIncludesInboxWithoutDuplicatingWorkOrCorrections(t *
 	acceptContextInput(t, s, scope, id, "future-input", "Future input must not leak")
 	conversation, _ := s.agentManager.Conversation(scope, id)
 	var history agents.AgentConfig
-	if err = s.assembleCanonicalHistory(httptest.NewRequest("GET", "/", nil), conversation, currentInput.ID, &history); err != nil {
+	if err = s.assembleCanonicalHistory(httptest.NewRequest("GET", "/", nil), conversation, currentInput.ID, &history, ""); err != nil {
 		t.Fatal(err)
 	}
 	counts := map[string]int{}
@@ -119,9 +184,14 @@ func TestCanonicalProjectionIncludesInboxWithoutDuplicatingWorkOrCorrections(t *
 				t.Fatal("result moved before intervening conversation", session.Messages)
 			}
 		}
-		for _, content := range []string{"Compare the approaches", "What does that term mean?", "Keep the examples brief", "Side question answered", "Comparison completed", "Correction applied to work instruction version 2."} {
+		for _, content := range []string{"Compare the approaches", "What does that term mean?", "Keep the examples brief", "Side question answered", "Comparison completed"} {
 			if counts[content] != 1 {
 				t.Fatalf("%q appears %d times", content, counts[content])
+			}
+		}
+		for _, receipt := range []string{"Your work request is recorded.", "Ongoing work was accepted. Its result is recorded separately.", "Your update is recorded.", "Correction applied to work instruction version 2."} {
+			if counts[receipt] != 0 {
+				t.Fatalf("routing receipt appeared as an assistant reply: %q", receipt)
 			}
 		}
 		if len(session.Jobs) != 4 {

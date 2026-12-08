@@ -496,7 +496,7 @@ jobs:
           test_temp="$GITHUB_WORKSPACE/build/native-test-temp"
           mkdir -p "$test_temp"
           export TMPDIR="$test_temp" TEMP="$test_temp" TMP="$test_temp" GOTMPDIR="$test_temp"
-          go test ./cmd/offgrid ./cmd/offgrid-computer ./cmd/offgrid-executor ./internal/execution ./internal/computer ./internal/serviceclient ./internal/storage ./internal/rag ./internal/sessions ./internal/agents ./internal/models ./internal/integrations/...
+          go test ./cmd/offgrid ./cmd/offgrid-computer ./cmd/offgrid-executor ./cmd/offgrid-terminal-host ./internal/execution ./internal/computer ./internal/serviceclient ./internal/storage ./internal/rag ./internal/sessions ./internal/agents ./internal/models ./internal/integrations/...
       - name: Test isolated Windows UI Automation and local stop controls
         if: runner.os == 'Windows'
         env:

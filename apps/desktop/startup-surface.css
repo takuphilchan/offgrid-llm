@@ -39,14 +39,16 @@ html[data-workspace-booting],html[data-workspace-booting] body { height:100%; ov
 }
 .startup-content .startup-message { max-inline-size:34ch; margin:12px 0 0; color:var(--muted); font-size:15px; line-height:1.55; }
 .startup-progress {
-  order:1; width:min(100%,176px); height:3px; overflow:hidden; margin:20px 0 0;
+  /* Keep the scan attached to the brand while the stage and actions change below it. */
+  flex:none; width:min(100%,176px); height:3px; overflow:hidden; margin:0 0 18px;
   background:var(--line); border-radius:3px; direction:ltr;
 }
 .startup-progress span {
-  display:block; width:38%; height:100%; border-radius:inherit; background:var(--accent,var(--text));
-  animation:startup-scan 1.9s ease-in-out infinite alternate;
+  display:block; width:40%; height:100%; border-radius:inherit; background:var(--accent,var(--text));
+  /* Round the reversal briefly so the segment stays visibly in motion at each end. */
+  animation:startup-scan 1.9s cubic-bezier(.08,0,.92,1) infinite alternate;
 }
-@keyframes startup-scan { from { transform:translateX(0); } to { transform:translateX(163%); } }
+@keyframes startup-scan { from { transform:translateX(0); } to { transform:translateX(150%); } }
 .startup-controls { order:2; }
 .startup-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-top:18px; }
 .startup-content button {
@@ -114,7 +116,7 @@ html[data-workspace-booting],html[data-workspace-booting] body { height:100%; ov
   .startup-content { max-width:350px; grid-template-columns:minmax(0,1fr); grid-template-rows:auto; grid-template-areas:'brand' 'details' 'game'; gap:16px; }
   .startup-game { width:min(100%,250px); margin-block-start:4px; padding:16px; }
   .startup-content .startup-stage,.startup-content .status-row h1 { font-size:30px; }
-  .startup-progress { margin-top:14px; }
+  .startup-progress { margin-bottom:14px; }
   .startup-actions { margin-top:12px; }
   .startup-brand { margin:0; font-size:20px; }
   .startup-brand svg { width:26px; height:26px; }
@@ -128,12 +130,21 @@ html[data-workspace-booting],html[data-workspace-booting] body { height:100%; ov
   #workspace-startup,#native-entrance { padding:8px 12px; }
   .startup-content .startup-stage,.startup-content .status-row h1 { font-size:21px; }
   :is(:root,#workspace-startup)[data-startup-state=loading] .startup-message { display:none; }
-  .startup-progress,.startup-actions { margin-top:8px; }
+  .startup-progress { margin-bottom:8px; }
+  .startup-actions { margin-top:8px; }
   .startup-game { max-width:194px; padding:4px 8px; margin:0; border-radius:12px; }
   .startup-game h2 { font-size:14px; }
   .game-board { width:134px; margin:3px auto; border-radius:6px; }
   .game-heading { min-height:0; }
   .startup-game .game-status { margin-top:1px; font-size:11px; }
+}
+/* Stacked stages can grow when localized text wraps or an action appears.
+   Anchor their top to the viewport so the changing content flows below the scan. */
+@media(max-width:740px) {
+  :is(html,#workspace-startup)[data-startup-state=loading] .startup-content {
+    align-self:start;
+    margin-block-start:max(0px,calc((100dvh - var(--native-chrome-height,0px) - 560px) / 2));
+  }
 }
 @media(prefers-reduced-motion:reduce) {
   .startup-progress span,.game-cell[data-mark]::before,.game-cell[data-mark]::after { animation:none; }

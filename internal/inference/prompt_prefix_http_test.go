@@ -15,8 +15,18 @@ import (
 )
 
 func TestPromptPrefixUsesActualProjectionWithoutUserTextOrGeneration(t *testing.T) {
+	t.Run("work", func(t *testing.T) { checkPreparedPromptPrefix(t, false) })
+	t.Run("foreground-routing", func(t *testing.T) { checkPreparedPromptPrefix(t, true) })
+}
+
+func checkPreparedPromptPrefix(t *testing.T, routing bool) {
+	t.Helper()
 	parallel := false
 	request := &api.ChatCompletionRequest{Model: "Qwen3.5-fixture", DisableThinking: true, SingleStepTools: true, ParallelToolCalls: &parallel, ToolChoice: "auto", Messages: []api.ChatMessage{{Role: "system", Content: "Preserve authority."}}, Tools: []api.Tool{{Type: "function", Function: api.FunctionDef{Name: "fixture", Parameters: map[string]any{"type": "object"}}}}}
+	if routing {
+		request.ConversationRouting = true
+		request.Tools[0].Function.Name = "conversation_decide"
+	}
 	original, _ := json.Marshal(request)
 	realRequest := *request
 	realRequest.Messages = append(append([]api.ChatMessage(nil), request.Messages...), api.ChatMessage{Role: "user", Content: "An unseen question"})

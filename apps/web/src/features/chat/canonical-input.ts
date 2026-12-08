@@ -1,11 +1,17 @@
 import { api, APIError } from '../../api/client';
 import type { components } from '../../api/schema.generated';
 import { clearSubmittedDraft, readDraft, writeDraft } from '../../lib/drafts';
+import {sameSnapshot} from './snapshot-equal';
 
 type Schema = components['schemas'];
 export type CanonicalInput = Schema['ConversationInboxEntry'];
 export type CanonicalQuestion = Schema['ConversationQuestion'];
 export type CanonicalInputMode = 'auto' | 'message' | 'new_work';
+
+export function inputRoutesToWork(input: CanonicalInput) {
+  return !!input.created_work_id || input.decision?.kind === 'new_work' || input.decision?.kind === 'correction' ||
+    input.incorporation === 'new_work' || input.incorporation === 'correction' || input.incorporation === 'worker_answer';
+}
 
 export function retainedCanonicalAnswer(key: string, id: string) {
   try {
@@ -20,17 +26,49 @@ export function intersectConversationRestrictions(current: Schema['AgentResource
   if (current.knowledge) result.knowledge = requested.knowledge ? requested.knowledge.filter(id => current.knowledge!.includes(id)) : current.knowledge;
   if (current.tools) result.tools = requested.tools ? requested.tools.filter(tool => current.tools!.some(other => other.provider === tool.provider && other.tool === tool.tool && other.schema_revision === tool.schema_revision && other.location === tool.location)) : current.tools;
   if (current.computer !== undefined) result.computer = current.computer && requested.computer !== false;
+  if (current.computer_scope && current.computer_approval_mode) {
+    result.computer_scope = current.computer_scope === 'selected_window' ? 'selected_window' : requested.computer_scope ?? current.computer_scope;
+    const order = ['ask_every_time','scoped_changes','full_task'];
+    result.computer_approval_mode = requested.computer_approval_mode && order.indexOf(requested.computer_approval_mode) < order.indexOf(current.computer_approval_mode)
+      ? requested.computer_approval_mode : current.computer_approval_mode;
+  }
   if (current.execution) result.execution = {read: current.execution.read && requested.execution?.read !== false, write: current.execution.write && requested.execution?.write !== false, processes: current.execution.processes && requested.execution?.processes !== false};
   return result;
 }
 
-async function savedCommand(key: string, command: Schema['ConversationCommand']) {
+type Conversation = Schema['CanonicalConversation'];
+type CommandAtRevision = {expected_revision:number; target_id:string};
+
+// Worker progress advances the revision while a person types. Replay the same
+// request ID only when the routing context and the owner's choices still match.
+// A pre-existing receipt with another digest is rejected by the service even
+// if another client wins a race after our read.
+export async function atConversationRevision<C extends CommandAtRevision,T>(command:C,basis:Conversation|undefined,send:(value:C)=>Promise<T>):Promise<T> {
+  for(let attempt=0;;attempt++){
+    try{return await send(command);}
+    catch(error){
+      if(!basis||attempt>=2||!(error instanceof APIError)||error.status!==409||
+          (error.data?.error_code??error.data?.error?.code)!=='conversation_conflict')throw error;
+      const current=await api.conversations.get(command.target_id);
+      if(current.id!==basis.id||current.revision<=command.expected_revision||
+          current.project_id!==basis.project_id||current.context_revision!==basis.context_revision||
+          current.focused_work_id!==basis.focused_work_id||!sameSnapshot(current.pending_question,basis.pending_question)||
+          !sameSnapshot(current.preferences,basis.preferences))throw error;
+      command={...command,expected_revision:current.revision};
+    }
+  }
+}
+
+async function savedCommand(key: string, command: Schema['ConversationCommand'], basis?:Conversation) {
   let stored: Schema['ConversationCommand'] | undefined;
   try { stored = JSON.parse(readDraft(key)); } catch { /* No pending command. */ }
   if (stored?.target_id === command.target_id && stored.kind === command.kind && JSON.stringify(stored.payload) === JSON.stringify(command.payload)) command = stored;
-  const encoded = JSON.stringify(command); writeDraft(key, encoded);
+  if(command.expected_revision!==basis?.revision)basis=undefined;
+  let encoded = JSON.stringify(command);
   try {
-    const result = await api.conversations.command(command);
+    const result = await atConversationRevision(command,basis,value=>{
+      encoded=JSON.stringify(value);writeDraft(key,encoded);return api.conversations.command(value);
+    });
     clearSubmittedDraft(key, encoded); return result;
   } catch (error) {
     // A definite conflict did not accept this exact command. Unknown transport
@@ -72,9 +110,8 @@ export async function submitCanonicalSession(options: {
   const key = `${options.key}:input`;
   const payload: Schema['ConversationInboxInput'] = {content: options.content, model: options.model, origin: options.origin};
   if(options.responseProfile)payload.response_profile=options.responseProfile;
-  if (options.generation && !options.question && options.intent !== 'new_work') {
-    if (!options.profile) payload.generation = options.generation;
-    else if (options.generation.instructions) payload.generation = {instructions: options.generation.instructions};
+  if (options.generation && !options.profile && !options.question && options.intent !== 'new_work') {
+    payload.generation = options.generation;
   }
   if(options.maxTokens!==undefined)payload.max_tokens=options.maxTokens;
   if (options.attachments?.length) Object.assign(payload, {source_session: options.name, attachments: options.attachments});
@@ -105,31 +142,33 @@ export async function submitCanonicalSession(options: {
     // Editing the draft or changing its source is not confirmation that the
     // preceding request failed. Observe its receipt before admitting new input.
     const observed=(await canonicalInputs(id)).find(input=>input.request_id===unresolved.request_id);
-    if (!observed || JSON.stringify(observed.input)!==JSON.stringify(unresolved.payload)) throw new Error(options.error);
+    if (!observed || !sameSnapshot(observed.input,unresolved.payload)) throw new Error(options.error);
     clearSubmittedDraft(key,JSON.stringify(unresolved));
   }
   if (pending) return dispatchInput(key, pending, options.error);
   let conversation = await api.conversations.get(id);
-  if (options.question) return dispatchInput(key, {request_id: crypto.randomUUID(), target_id: id, expected_revision: conversation.revision, kind: 'submit_input', payload}, options.error);
+  if (options.question) return dispatchInput(key, {request_id: crypto.randomUUID(), target_id: id, expected_revision: conversation.revision, kind: 'submit_input', payload}, options.error,conversation);
   const preferences: Schema['ConversationPreferences'] = {...conversation.preferences, model: options.model, profile_id: options.profile?.id ?? '', profile_revision: options.profile?.revision ?? 0, restrictions: intersectConversationRestrictions(conversation.preferences.restrictions ?? {}, options.restrictions)};
   if (readDraft(`${options.key}:configuration`) || preferenceIdentity(conversation.preferences) !== preferenceIdentity(preferences)) {
-    const receipt=await savedCommand(`${options.key}:configuration`, {request_id: crypto.randomUUID(), target_id: id, expected_revision: conversation.revision, kind: 'configure_conversation', payload: {preferences}});
+    const receipt=await savedCommand(`${options.key}:configuration`, {request_id: crypto.randomUUID(), target_id: id, expected_revision: conversation.revision, kind: 'configure_conversation', payload: {preferences}},conversation);
     if(!receipt.conversation)throw new Error(options.error);
     conversation=receipt.conversation;
   }
   if (options.folder === null || options.folder?.project_context) {
-    const receipt = await savedCommand(`${options.key}:folder`, {request_id: crypto.randomUUID(), target_id: id, expected_revision: conversation.revision, kind: options.folder ? 'use_project_folder' : 'clear_project_folder', payload: options.folder ? {folder: options.folder.reference} : {}});
+    const receipt = await savedCommand(`${options.key}:folder`, {request_id: crypto.randomUUID(), target_id: id, expected_revision: conversation.revision, kind: options.folder ? 'use_project_folder' : 'clear_project_folder', payload: options.folder ? {folder: options.folder.reference} : {}},conversation);
     if (!receipt.conversation) throw new Error(options.error);
     conversation = receipt.conversation;
     options.folderApplied?.();
   }
-  return dispatchInput(key, {request_id: crypto.randomUUID(), target_id: id, expected_revision: conversation.revision, kind: 'submit_input', payload}, options.error);
+  return dispatchInput(key, {request_id: crypto.randomUUID(), target_id: id, expected_revision: conversation.revision, kind: 'submit_input', payload}, options.error,conversation);
 }
 
-async function dispatchInput(key: string, command: Schema['ConversationInputCommand'], invalidResponse: string) {
-  const encoded = JSON.stringify(command); writeDraft(key, encoded);
+async function dispatchInput(key: string, command: Schema['ConversationInputCommand'], invalidResponse: string,basis?:Conversation) {
+  let encoded=JSON.stringify(command);
   try {
-    const receipt = await api.conversations.submitInput(command);
+    const receipt = await atConversationRevision(command,basis,value=>{
+      encoded=JSON.stringify(value);writeDraft(key,encoded);return api.conversations.submitInput(value);
+    });
     if (!receipt.input) throw new Error(invalidResponse);
     clearSubmittedDraft(key, encoded); return receipt.input;
   } catch (error) {

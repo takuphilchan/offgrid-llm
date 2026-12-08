@@ -48,10 +48,8 @@ func desktopPlanningState(task *agents.Task) (catalog, windows, selected bool) {
 			}
 			catalog = json.Unmarshal([]byte(step.ToolResult), &view) == nil && len(view.Applications) > 0
 		case "computer_windows":
-			var view struct {
-				Windows []json.RawMessage `json:"windows"`
-			}
-			windows = json.Unmarshal([]byte(step.ToolResult), &view) == nil && len(view.Windows) > 0
+			surfaces, ok := computer.ReadDesktopSurfaces(step.ToolResult)
+			windows, selected = ok && len(surfaces) > 0, false
 		case "computer_open_application":
 			selected = false
 		case "computer_focus_window":
@@ -93,7 +91,9 @@ func desktopPlanningTool(task *agents.Task, name string) bool {
 		_, err := resolvedApplicationLookup(task)
 		return catalog && !pending && err == nil
 	case "computer_verify_application":
-		return pending || (task.Checkpoint != nil && task.Checkpoint.NativeReadRepair != nil)
+		// Verification can disambiguate a running application as well as a
+		// newly launched one. The live host still checks the OS registration.
+		return pending || windows || (task.Checkpoint != nil && task.Checkpoint.NativeReadRepair != nil)
 	case "computer_focus_window":
 		return windows
 	default:

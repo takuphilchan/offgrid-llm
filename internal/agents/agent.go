@@ -82,6 +82,7 @@ func NewAgent(config AgentConfig, tools []api.Tool, executor ToolExecutor, llmCa
 	if config.SystemPrompt == "" {
 		config.SystemPrompt = getDefaultSystemPrompt(config.ReasoningStyle, tools)
 	}
+	config.SystemPrompt = config.WithProfileIdentity(config.SystemPrompt)
 
 	return &Agent{
 		config:    config,

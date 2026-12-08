@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {mkdtemp,mkdir,writeFile,readFile,rm,copyFile} from 'node:fs/promises';
+import {mkdtemp,mkdir,writeFile,readFile,rm,copyFile,rename,symlink} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
-const {createManifest,verifyNativePack,runtimeFiles,copyRuntimeModules}=createRequire(import.meta.url)('../pack.cjs');
+const {createManifest,verifyNativePack,verifyNativePolicyMenu,verifyNativeDesktopTask,runtimeFiles,copyRuntimeModules}=createRequire(import.meta.url)('../pack.cjs');
 
 test('isolated packaged image masker resolves its pinned runtime dependencies',async t=>{
   const root=await mkdtemp(join(tmpdir(),'offgrid-browser-dependencies-'));
@@ -67,3 +67,55 @@ for(const [platform,arch,driver] of [['win32','x64','windows-uia'],['darwin','x6
     await assert.rejects(verifyNativePack(root,platform,arch),/pack_invalid/);
   });
 }
+
+test('Windows policy review verifies every boot input and rejects unexpected native files or directory redirection',async t=>{
+ const root=await mkdtemp(join(tmpdir(),'offgrid-policy-pack-'));
+ t.after(()=>rm(root,{recursive:true,force:true}));
+ const native=join(root,'native');
+ await mkdir(native);await mkdir(join(root,'browsers'));
+ const boot=['native-managed.cjs','native-worker.cjs','native-features.cjs','pack.cjs','package.json','native/offgrid-computer.exe'];
+ const contents='isolated fixture';
+ for(const file of new Set([...boot,...runtimeFiles,'browsers/fixture']))await writeFile(join(root,file),contents);
+ await createManifest(root,'win32','x64','1.62.1');
+ const verify=()=>verifyNativePolicyMenu(root,'win32','x64');
+ assert.equal((await verify()).driver,'windows-uia');
+ for(const file of boot){
+   await writeFile(join(root,file),'changed');
+   await assert.rejects(verify(),/pack_invalid/);
+   await writeFile(join(root,file),contents);
+ }
+ await writeFile(join(native,'unexpected.dll'),contents);
+ await assert.rejects(verify(),/pack_invalid/);
+ await rm(join(native,'unexpected.dll'));
+ await rename(native,join(root,'redirected'));
+ await symlink(join(root,'redirected'),native,process.platform==='win32'?'junction':'dir');
+ await assert.rejects(verify(),/pack_invalid/);
+ await rm(native);await rename(join(root,'redirected'),native);
+ const original=await readFile(join(root,'manifest.json'),'utf8');
+ const manifest=JSON.parse(original);
+ await writeFile(join(root,'manifest.json'),JSON.stringify({...manifest,native:{...manifest.native,qualified:true}}));
+ await assert.rejects(verify(),/pack_invalid/);
+ await writeFile(join(root,'manifest.json'),original);
+ assert.equal((await verifyNativeDesktopTask(root,'win32','x64')).driver,'windows-uia');
+ for(const name of ['desktop-session.mjs','local-service.mjs','document-session.mjs','journal.mjs']){
+   await writeFile(join(root,name),'changed');
+   await assert.rejects(verifyNativeDesktopTask(root,'win32','x64'),/pack_invalid/);
+   await writeFile(join(root,name),contents);
+ }
+ await writeFile(join(root,'browsers','fixture'),'changed browser asset');
+ assert.equal((await verify()).driver,'windows-uia');
+ assert.equal((await verifyNativeDesktopTask(root,'win32','x64')).driver,'windows-uia');
+ await assert.rejects(verifyNativePack(root,'win32','x64'),/pack_invalid/);
+});
+
+test('native task module graph can load without Chromium, Playwright or browser helpers',async t=>{
+  const root=await mkdtemp(join(tmpdir(),'offgrid-native-task-module-'));
+  t.after(()=>rm(root,{recursive:true,force:true}));
+  const nativeFiles=['desktop-session.mjs','native-session.mjs','document-session.mjs','native-features.cjs',
+    'local-service.mjs','journal.mjs','approval-policy.mjs'];
+  for(const file of nativeFiles){
+    assert.ok(runtimeFiles.includes(file),file+' must be packaged');
+    await copyFile(new URL('../'+file,import.meta.url),join(root,file));
+  }
+  assert.equal(typeof (await import(pathToFileURL(join(root,'desktop-session.mjs')))).DesktopSession,'function');
+});

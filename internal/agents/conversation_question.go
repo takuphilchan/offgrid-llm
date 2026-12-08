@@ -11,7 +11,26 @@ import (
 // Caller owns the runner/manager locks and command transaction. Answering a
 // saved primary question is an explicit input operation, not a model turn.
 func (r *Runner) acceptConversationQuestionAnswer(tx *sql.Tx, scope ControlScope, root *Task, entry *api.ConversationInboxEntry) ([]*Task, error) {
-	if root.Status != TaskInput || !validWorkerClarificationInput(root) || root.PendingInput.ID != entry.Input.QuestionID || root.ControlAction != "" || root.ControlPending || hasConversationHold(root) || len(root.PendingInstructions) != 0 {
+	if root.Status != TaskInput || root.PendingInput == nil || root.PendingInput.ID != entry.Input.QuestionID || root.ControlAction != "" || root.ControlPending || hasConversationHold(root) || len(root.PendingInstructions) != 0 {
+		return nil, ErrRunConflict
+	}
+	if pendingWindowQuestion(root) {
+		next, err := copyTask(root)
+		if err != nil {
+			return nil, err
+		}
+		next.Checkpoint.Messages = append(next.Checkpoint.Messages, api.ChatMessage{Role: "user", Content: entry.Input.Content},
+			api.ChatMessage{Role: "system", Content: "The user answered the window question. Continue the original request with that choice. Inspect computer_windows again, match the fresh title and application, focus the intended window and verify the application there. Do not repeat the launch. Finish any remaining steps and check their results."})
+		next.PendingInput = nil
+		next.Status, next.SchedulerReady = TaskPending, true
+		next.ControlEpoch++
+		if err = putTaskTransaction(tx, next); err != nil {
+			return nil, err
+		}
+		setAnsweredQuestion(root, entry)
+		return []*Task{next}, nil
+	}
+	if !validWorkerClarificationInput(root) {
 		return nil, ErrRunConflict
 	}
 	review := root.Delegation.QuestionReview
@@ -64,10 +83,35 @@ func (r *Runner) acceptConversationQuestionAnswer(tx *sql.Tx, scope ControlScope
 	if _, err = appendControlEvent(tx, scope, worker.ID, updated.Revision, "worker_answer", message, ""); err != nil {
 		return nil, err
 	}
+	setAnsweredQuestion(root, entry)
+	return []*Task{parent, next}, nil
+}
+
+func setAnsweredQuestion(root *Task, entry *api.ConversationInboxEntry) {
 	now := time.Now().UTC()
 	entry.Question = &api.ConversationQuestion{ID: root.PendingInput.ID, WorkID: root.WorkID, RunID: root.ID, Content: root.PendingInput.Target}
 	entry.State, entry.Incorporation = "responded", "worker_answer"
 	entry.DeliveredAt, entry.SettledAt, entry.AppliedAt = &now, &now, &now
 	entry.AppliedInstructionVersion = root.InstructionVersion
-	return []*Task{parent, next}, nil
+}
+
+// The persisted tool response ties this question to a read that already
+// finished. Resuming it never resubmits a pending call or repeats a launch.
+func pendingWindowQuestion(task *Task) bool {
+	in, cp := task.PendingInput, task.Checkpoint
+	if in == nil || in.Kind != "worker_clarification" || in.Mode != "clarification" || in.CallID == "" || cp == nil || len(cp.Calls) != 0 || cp.ExecutingCall != "" || cp.ReadOnlyCall != "" || cp.ExecutionIntent != nil || task.ParentID != "" || task.WorkID == "" || len(cp.Messages) == 0 {
+		return false
+	}
+	for i := len(cp.Messages) - 1; i >= 0; i-- {
+		m := cp.Messages[i]
+		if m.Role != "tool" {
+			break
+		}
+		if m.ToolCallID != in.CallID {
+			continue
+		}
+		var failure struct{ Readiness, Code, Message string }
+		return m.Name == "computer_verify_application" && json.Unmarshal([]byte(m.StringContent()), &failure) == nil && failure.Code == "computer_application_not_ready" && failure.Readiness == "surface_ambiguous" && failure.Message == in.Target
+	}
+	return false
 }

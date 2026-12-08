@@ -31,6 +31,7 @@ type Message struct {
 	KnowledgeSources     []KnowledgePassage    `json:"knowledge_sources,omitempty"`
 	KnowledgeDocuments   []string              `json:"knowledge_documents,omitempty"`
 	JobID                string                `json:"job_id,omitempty"`
+	AgentName            string                `json:"agent_name,omitempty"`
 	TurnID               string                `json:"turn_id,omitempty"`
 	Role                 string                `json:"role"` // "user" or "assistant"
 	Content              string                `json:"content"`

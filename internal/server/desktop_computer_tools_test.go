@@ -360,8 +360,16 @@ func TestDesktopOpenChromeNeedsCatalogIDAndRealReadinessNotURL(t *testing.T) {
 	}
 	var cfg agents.AgentConfig
 	configureDesktopTask(&cfg)
-	if !strings.Contains(cfg.SystemPrompt, "A website URL is not needed") {
-		t.Fatal("missing launch route")
+	if err := validateNativeArguments("computer_applications", json.RawMessage(`{}`)); err != nil {
+		t.Fatalf("catalog discovery unexpectedly needs an argument: %v", err)
+	}
+	remaining := cfg.SystemPrompt
+	for _, stage := range []string{"computer_applications", "computer_find_applications", "computer_open_application", "computer_verify_application"} {
+		var found bool
+		_, remaining, found = strings.Cut(remaining, stage)
+		if !found {
+			t.Fatalf("missing ordered launch stage %s", stage)
+		}
 	}
 	target := computer.TargetIdentity{ID: "window", OSSession: "os", ProcessGeneration: "process", Surface: "surface", Driver: "windows-uia"}
 	evidence := computer.ApplicationEvidence{Verified: true, Check: "application_open", Application: "host-chrome", Target: &target, View: &computer.NativeView{Observation: computer.ControlObservation{ID: "view", Target: target, CapturedAt: time.Now()}}}
@@ -382,5 +390,25 @@ func TestDesktopOpenChromeNeedsCatalogIDAndRealReadinessNotURL(t *testing.T) {
 	task.Steps = []agents.Step{{Type: "action", ToolName: "mcp_docs"}}
 	if err := tools.ValidateCompletion(task); err != nil {
 		t.Fatal("desktop grant forced unrelated host work", err)
+	}
+}
+
+func TestDesktopAttachmentPreservesAdmittedBudgets(t *testing.T) {
+	for _, budget := range []struct{ window, output, decisions int }{{4096, 1024, 10}, {8192, 2048, 20}, {32768, 6144, 42}} {
+		cfg := agents.DefaultAgentConfig()
+		cfg.TaskFirst, cfg.ComputerDriver, cfg.ComputerScope = true, "windows-uia", "desktop"
+		cfg.NativeWorkflowVersion, cfg.NativeActionContractVersion = agents.DocumentWorkflowEvidenceVersion, agents.NativeActionContractVersion
+		cfg.ContextWindow, cfg.MaxTokens, cfg.MaxIterations = budget.window, budget.output, budget.decisions
+		configureComputerTask(&cfg)
+		if cfg.ContextWindow != budget.window || cfg.MaxTokens != budget.output || cfg.MaxIterations != budget.decisions {
+			t.Fatalf("attachment changed admitted limits: got (%d,%d,%d), want %+v", cfg.ContextWindow, cfg.MaxTokens, cfg.MaxIterations, budget)
+		}
+		if cfg.CompactNativePlanning() != (budget.window == 4096) {
+			t.Fatal("selected incorrect native prompt for admitted window", budget.window)
+		}
+		cfg.ComputerDriver = "browser"
+		if cfg.CompactNativePlanning() {
+			t.Fatal("native-only projection leaked into a browser session")
+		}
 	}
 }

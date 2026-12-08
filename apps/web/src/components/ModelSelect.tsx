@@ -24,15 +24,16 @@ export function ModelSelect({ models, value, onChange, onOpenModels, compact = f
   }
   const selected = models.find(model => model.id === value);
   const matches = eligible.filter(model => `${readableModelName(model.id)} ${model.id}`.toLocaleLowerCase(language).includes(query.trim().toLocaleLowerCase(language)));
-  const choose = (id: string) => {
+  const choose = (id: string, option: HTMLElement) => {
     onChange(id);
-    root.current?.querySelector<HTMLElement>('[popover]')?.hidePopover();
+    option.closest<HTMLElement>('[popover]')?.hidePopover();
     root.current?.querySelector<HTMLButtonElement>('.model-select-trigger')?.focus();
   };
   const navigate = (event: KeyboardEvent) => {
-    const options = [...(root.current?.querySelectorAll<HTMLButtonElement>('[role="option"]') ?? [])];
-    const index = options.indexOf(document.activeElement as HTMLButtonElement);
-    if (event.key === 'Enter' && event.target instanceof HTMLInputElement && !event.nativeEvent.isComposing) {
+    const target = event.target as HTMLElement;
+    const options = [...(target.closest('.model-select-panel')?.querySelectorAll<HTMLButtonElement>('[role="option"]') ?? [])];
+    const index = options.indexOf(target.ownerDocument.activeElement as HTMLButtonElement);
+    if (event.key === 'Enter' && target.tagName === 'INPUT' && !event.nativeEvent.isComposing) {
       // Filtering inside the profile form must never submit that form.
       event.preventDefault(); options[0]?.focus(); return;
     }
@@ -40,9 +41,9 @@ export function ModelSelect({ models, value, onChange, onOpenModels, compact = f
     if (next >= 0 && !event.nativeEvent.isComposing) { event.preventDefault(); options[next]?.focus(); }
   };
   return <div ref={root} className="model-select" onKeyDown={navigate}>
-    <UtilityPopover label={text.chat.model} triggerClassName="secondary-button model-select-trigger" panelClassName="model-select-panel" panelTabIndex={-1} anchorToTrigger align="end" preferredHeight={eligible.length>4 ? 360 : undefined}
+    <UtilityPopover floatInCommandWindow={compact} label={text.chat.model} triggerClassName="secondary-button model-select-trigger" panelClassName="model-select-panel" panelTabIndex={-1} anchorToTrigger align="end" preferredHeight={eligible.length>4 ? 360 : undefined}
       trigger={<>{value && <ModelMark {...(selected ?? {id:value})}/>}<span title={value} className={compact ? 'model-trigger-name' : undefined}>{compact && value ? <><span className="model-label-regular">{compactModelName(value) || text.chat.model}</span><span className="model-label-narrow">{compactModelName(value,14) || text.chat.model}</span></> : value ? readableModelName(value) : text.chat.selectModel}</span>{preparingLabel ? <span className="model-warm-indicator" title={preparingLabel} aria-hidden="true"/> : <Icon name="chevron-down" size={14} />}</>}
-      onOpenChange={open => { if (open) { refreshModelResidency(); setQuery(''); const target=root.current?.querySelector<HTMLElement>('input[type="search"]') ?? root.current?.querySelector<HTMLElement>('[role="option"][aria-selected="true"]') ?? root.current?.querySelector<HTMLElement>('[role="option"], a[href]'); target?.focus(); } }}>
+      onOpenChange={(open,panel) => { if (open) { refreshModelResidency(); setQuery(''); const target=panel.querySelector<HTMLElement>('input[type="search"]') ?? panel.querySelector<HTMLElement>('[role="option"][aria-selected="true"]') ?? panel.querySelector<HTMLElement>('[role="option"], a[href]'); target?.focus(); } }}>
       {eligible.length>1 && <SearchField label={copy.filterInstalled} value={query} onChange={setQuery} />}
       <div role="listbox" aria-label={text.chat.model} className="model-select-options">
         {matches.map((model, index) => {
@@ -50,7 +51,7 @@ export function ModelSelect({ models, value, onChange, onOpenModels, compact = f
           const duplicate=(names.get(name.toLocaleLowerCase(language)) ?? 0)>1;
           const status=model.loaded ? copy.loaded : model.runtime_ready===false ? `${runtime.ready}: ${runtime.no}` : '';
           const detail=[model.id, model.context_window && `${runtime.context}: ${model.context_window.toLocaleString(language)}`].filter(Boolean).join(' · ');
-          return <button type="button" role="option" aria-selected={model.id===value} title={detail} tabIndex={model.id===value || !matches.some(m=>m.id===value) && index===0 ? 0 : -1} key={model.id} onClick={()=>choose(model.id)}>
+          return <button type="button" role="option" aria-selected={model.id===value} title={detail} tabIndex={model.id===value || !matches.some(m=>m.id===value) && index===0 ? 0 : -1} key={model.id} onClick={event=>choose(model.id,event.currentTarget)}>
             <span className="model-select-name"><ModelMark {...model}/><strong>{name}</strong>{status && <small>{status}</small>}{model.id===value && <Icon name="check" size={15}/>}</span>
             {duplicate && <small className="model-select-id" dir="auto">{model.id}</small>}
           </button>;

@@ -1,5 +1,6 @@
 import {useEffect, useState} from 'react';
 import {api, type ExecutionWorkspace} from '../../api/client';
+import {sameExecutionWorkspace} from './ExecutionWorkspace';
 
 // Conversation-owned service state survives reload and changes of client.
 // Local pending selection never leaks into a different conversation.
@@ -17,8 +18,11 @@ export function useConversationFolder(name: string, id: string) {
   }, [name, id]);
   return {
     value: current.value, changed: current.changed,
-    change: (value: ExecutionWorkspace | null) => setSelection({name, value, changed: true}),
-    command: current.value ?? (current.changed ? null : undefined),
-    accepted: () => setSelection(previous => previous.name === name ? {...previous, changed: false} : previous),
+    change: (value: ExecutionWorkspace | null) => setSelection(previous => {
+      if (previous.name === name && previous.value && value && sameExecutionWorkspace(previous.value, value)) return previous;
+      return {name, value, changed: true};
+    }),
+    command: current.changed ? current.value : undefined,
+    accepted: () => setSelection(previous => previous === selection && previous.name === name ? {...previous, changed: false} : previous),
   };
 }

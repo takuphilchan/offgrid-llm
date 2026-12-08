@@ -13,17 +13,20 @@ import (
 // The v3 authority path is deliberately distinct from the v2 window picker.
 // All effects still go through the same independent host supervisor/journal.
 type desktopWorker struct {
-	driver     computer.NativeAdapter
-	controller *computer.DesktopController
-	journal    *computer.NativeJournal
-	ctx        context.Context
-	active     *atomic.Pointer[computer.NativeSupervisor]
-	supervisor *computer.NativeSupervisor
-	authority  computer.DesktopAuthority
-	mode       computer.ApprovalMode
-	prepared   map[string]desktopPreparation
-	permission *computer.DesktopPermission
-	documents  *documentWorker
+	driver       computer.NativeAdapter
+	controller   *computer.DesktopController
+	journal      *computer.NativeJournal
+	ctx          context.Context
+	active       *atomic.Pointer[computer.NativeSupervisor]
+	supervisor   *computer.NativeSupervisor
+	authority    computer.DesktopAuthority
+	mode         computer.ApprovalMode
+	prepared     map[string]desktopPreparation
+	permission   *computer.DesktopPermission
+	panelReceipt *desktopPanelReceipt
+	documents    *documentWorker
+	saved        *computer.SavedDocument
+	taskReview   func(context.Context, string, computer.ApprovalMode) string
 }
 type desktopPreparation struct {
 	Action  computer.PreparedControlAction `json:"action"`
@@ -45,11 +48,17 @@ func (d *desktopWorker) check() error {
 	return d.controller.Check()
 }
 func (d *desktopWorker) call(req request) (any, error) {
+	if req.Kind == "accept_desktop_policy" {
+		return d.acceptPanelPolicy(req, computer.NativeDesktopPanelHost)
+	}
+	if req.Kind == "choose_desktop_policy" {
+		return d.chooseDesktopPolicy(req, computer.NativeDesktopPolicyMenu)
+	}
 	if req.Kind == "enable_desktop" {
 		if d.ctx.Err() != nil || d.supervisor != nil || d.permission != nil || req.Permission == nil || req.Permission.Validate() != nil || d.controller.Check() != nil {
 			return nil, computer.ErrControlScope
 		}
-		if !nativeConfirm(fmt.Sprintf("Enable Full access for this desktop session?\n\nLet tasks work across supported apps without asking again this session.\n\n60 minutes or 500 changes per task. No direct file access; sensitive actions stay blocked.\n\nStop at any time. Access clears on quit, lock, suspend or account/workspace change.\n\nAccess details\nAlways blocked\nCredentials, payments, financial transactions, privilege/security changes, installation, scripts, permanent deletion and uncertain retries.\n\nPermission is never saved to disk.\n\nConnected workspace\nService: %s\nWorkspace: %s", req.Permission.Service, req.Permission.Workspace)) {
+		if !nativeConfirm(fmt.Sprintf("Enable Full access for this desktop session?\n\nLet tasks work across supported apps without asking again this session.\n\nStop at any time. Access clears on quit, lock, suspend or account/workspace change.\n\nAccess details\nAlways blocked\nCredentials, payments, financial transactions, privilege/security changes, installation, scripts, permanent deletion and uncertain retries.\n\nFolder and browser permissions are reviewed separately.\n\nConnected workspace\nService: %s\nWorkspace: %s", req.Permission.Service, req.Permission.Workspace)) {
 			return nil, computer.ErrControlApproval
 		}
 		if d.ctx.Err() != nil || d.controller.Check() != nil {
@@ -57,7 +66,7 @@ func (d *desktopWorker) call(req request) (any, error) {
 		}
 		permission := *req.Permission
 		d.permission = &permission
-		return map[string]bool{"enabled": true}, nil
+		return map[string]any{"enabled": true, "session_lifetime": 1}, nil
 	}
 	if req.Kind == "release_desktop" {
 		if d.permission == nil || d.ctx.Err() != nil || d.controller.Check() != nil {
@@ -86,7 +95,10 @@ func (d *desktopWorker) call(req request) (any, error) {
 		if d.supervisor != nil || req.Desktop.Validate() != nil || req.Desktop.Binding.Target != d.controller.Identity() || d.controller.Check() != nil {
 			return nil, computer.ErrControlScope
 		}
-		if d.permission != nil && !d.permission.Permits(req.Service, *req.Desktop, req.ApprovalMode) {
+		reviewSession := req.Permission != nil
+		if reviewSession && (d.taskReview == nil || d.permission != nil || !req.Permission.Permits(req.Permission.Service, *req.Desktop, req.ApprovalMode)) ||
+			req.SessionBound && ((!reviewSession && d.permission == nil) || req.ApprovalMode != computer.ApprovalFullTask || req.Desktop.Binding.Target.Driver != "windows-uia") ||
+			d.permission != nil && !d.permission.Permits(req.Service, *req.Desktop, req.ApprovalMode) {
 			return nil, computer.ErrControlScope
 		}
 		policy := map[computer.ApprovalMode]string{computer.ApprovalFullTask: "Full task access: available typed actions run automatically.", computer.ApprovalScopedChanges: "Approve scoped changes: reversible actions run automatically; consequential actions need review.", computer.ApprovalAskEveryTime: "Ask every time: each change needs review."}[req.ApprovalMode]
@@ -94,23 +106,63 @@ func (d *desktopWorker) call(req request) (any, error) {
 		if len(prompt) > 2000 {
 			prompt = prompt[:2000] + "…"
 		}
-		if d.permission == nil && !nativeConfirm(fmt.Sprintf("Allow OffGrid desktop access for this task?\n\nTask: %q\n\n%s\n\nOffGrid can discover, open and switch supported applications on this signed-in desktop for 60 minutes or 500 changes. Credentials, payments, financial transactions, privilege/security changes, installations, scripts, permanent deletion and uncertain retries remain blocked. Direct file access is not granted.\n\nUse Stop in OffGrid or the emergency shortcut at any time.", prompt, policy)) {
+		remember := false
+		if reviewSession {
+			choice := d.taskReview(d.ctx, prompt, req.ApprovalMode)
+			if choice != "task" && choice != "session" {
+				return nil, computer.ErrControlApproval
+			}
+			remember = choice == "session"
+		} else if d.permission == nil && !nativeConfirm(fmt.Sprintf("Allow OffGrid desktop access for this task?\n\nTask: %q\n\n%s\n\nOffGrid can discover, open and switch supported applications on this signed-in desktop for 60 minutes or 500 changes. Credentials, payments, financial transactions, privilege/security changes, installations, scripts, permanent deletion and uncertain retries remain blocked. Direct file access is not granted.\n\nUse Stop in OffGrid or the emergency shortcut at any time.", prompt, policy)) {
 			return nil, computer.ErrControlApproval
 		}
 		if d.ctx.Err() != nil || d.controller.Check() != nil {
 			return nil, computer.ErrControlScope
+		}
+		if remember {
+			permission := *req.Permission
+			d.permission = &permission
 		}
 		d.authority = *req.Desktop
 		d.mode = req.ApprovalMode
 		d.prepared = map[string]desktopPreparation{}
 		d.documents = newDocumentWorker(d.driver)
 		now := time.Now()
-		d.supervisor = computer.NewNativeSupervisor(d.journal, computer.LocalConsent{ID: fmt.Sprintf("desktop-consent:%d", now.UnixNano()), Binding: d.authority.Binding, Desktop: &d.authority, ApprovalMode: d.mode, IssuedAt: now, ExpiresAt: now.Add(computer.DesktopConsentDuration), Active: true}, func(ctx context.Context, a computer.PreparedControlAction) (computer.ControlResult, error) {
+		consent := computer.LocalConsent{ID: fmt.Sprintf("desktop-consent:%d", now.UnixNano()), Binding: d.authority.Binding, Desktop: &d.authority, ApprovalMode: d.mode, IssuedAt: now, Active: true, SessionBound: req.SessionBound && d.permission != nil}
+		if !consent.SessionBound {
+			consent.ExpiresAt = now.Add(computer.DesktopConsentDuration)
+		}
+		d.supervisor = computer.NewNativeSupervisor(d.journal, consent, func(ctx context.Context, a computer.PreparedControlAction) (computer.ControlResult, error) {
 			if err := ctx.Err(); err != nil {
 				return computer.ControlResult{ActionID: a.ID, Outcome: "failed"}, err
 			}
 			if err := d.controller.Check(); err != nil {
 				return computer.ControlResult{ActionID: a.ID, Outcome: "failed"}, err
+			}
+			if a.Operation.Kind == "open_saved_document" {
+				opener, ok := d.driver.(computer.SavedDocumentOpener)
+				binding, err := d.controller.Binding(d.authority.Binding)
+				if !ok || err != nil || d.saved == nil || d.documents == nil || d.documents.binding != binding {
+					return computer.ControlResult{ActionID: a.ID, Outcome: "failed"}, computer.ErrControlScope
+				}
+				step, err := d.saved.Step(binding)
+				if err != nil || step.Actions[0] != a {
+					return computer.ControlResult{ActionID: a.ID, Outcome: "failed"}, computer.ErrControlScope
+				}
+				// Recheck the still-selected source after any local confirmation.
+				if _, err = d.documents.read(ctx, binding, d.documents.inventory.Observation); err != nil || computer.DocumentTextDigest(d.documents.snapshot.Text) != d.saved.Revision {
+					return computer.ControlResult{ActionID: a.ID, Outcome: "failed"}, computer.ErrDocumentChanged
+				}
+				verified, err := opener.ReopenSavedDocument(ctx, binding, *d.saved)
+				d.documents.clear()
+				if err != nil {
+					return computer.ControlResult{ActionID: a.ID, Outcome: "uncertain", Uncertain: true}, err
+				}
+				outcome := "dispatched"
+				if verified != nil {
+					outcome = "verified"
+				}
+				return computer.ControlResult{ActionID: a.ID, Outcome: outcome, OpenedDocument: verified}, nil
 			}
 			if a.Operation.Kind == "open_application" || a.Operation.Kind == "focus_surface" {
 				d.documents.clear()
@@ -139,12 +191,47 @@ func (d *desktopWorker) call(req request) (any, error) {
 			d.supervisor.Revoke()
 			return nil, computer.ErrControlScope
 		}
-		return map[string]any{"granted": true, "binding": d.authority.Binding, "expires_at": now.Add(computer.DesktopConsentDuration), "remaining_actions": computer.DesktopActionBudget}, nil
+		receipt := map[string]any{"granted": true, "binding": d.authority.Binding}
+		if remember {
+			receipt["remembered"] = true
+		}
+		if consent.SessionBound {
+			receipt["session_bound"] = true
+		} else {
+			receipt["expires_at"] = consent.ExpiresAt
+			receipt["remaining_actions"] = computer.DesktopActionBudget
+		}
+		return receipt, nil
 	}
 	if err := d.check(); err != nil {
 		return nil, err
 	}
 	switch req.Kind {
+	case "reopen_saved_document":
+		binding, err := d.controller.Binding(d.authority.Binding)
+		if err != nil || d.documents == nil || binding != d.documents.binding || d.documents.snapshot.ID != req.Saved.Snapshot || computer.DocumentTextDigest(d.documents.snapshot.Text) != req.Saved.Revision {
+			return nil, computer.ErrDocumentChanged
+		}
+		if _, ok := d.driver.(computer.SavedDocumentOpener); !ok {
+			return nil, computer.ErrDocumentUnavailable
+		}
+		step, err := req.Saved.Step(binding)
+		if err != nil {
+			return nil, err
+		}
+		grant, err := d.supervisor.Approve(step, func(computer.BoundedStep) bool {
+			return d.mode == computer.ApprovalFullTask || nativeConfirm(fmt.Sprintf("Open the verified saved file %q in the selected Notepad?", req.Saved.Name))
+		})
+		if err != nil {
+			return nil, err
+		}
+		d.saved = req.Saved
+		defer func() { d.saved = nil }()
+		results, err := d.supervisor.Execute(step, grant.ID)
+		if err != nil || len(results) != 1 {
+			return nil, computer.ErrUncertain
+		}
+		return results[0], nil
 	case "applications":
 		return d.controller.Applications()
 	case "surfaces":

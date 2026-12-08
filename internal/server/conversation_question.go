@@ -29,10 +29,13 @@ func (s *Server) pendingConversationQuestion(r *http.Request, conversation *agen
 	return &api.ConversationQuestion{ID: root.PendingInput.ID, WorkID: work.ID, RunID: root.ID, Content: root.PendingInput.Target}
 }
 
-func (s *Server) conversationQuestionSourceAllowed(scope agents.ControlScope, question *api.ConversationQuestion) bool {
+func (s *Server) conversationQuestionSource(scope agents.ControlScope, question *api.ConversationQuestion) *agents.Task {
 	if question == nil {
-		return false
+		return nil
 	}
 	root, ok := s.agentManager.GetTask(question.RunID)
-	return ok && root.Actor == scope.Actor && root.DeletedAt == nil && root.WorkID == question.WorkID && root.Origin != nil && root.Origin.Workspace == scope.Workspace && s.taskSourceAllowed(root)
+	if ok && root.Actor == scope.Actor && root.DeletedAt == nil && root.WorkID == question.WorkID && root.Origin != nil && root.Origin.Workspace == scope.Workspace && s.taskSourceAllowed(root) {
+		return root
+	}
+	return nil
 }

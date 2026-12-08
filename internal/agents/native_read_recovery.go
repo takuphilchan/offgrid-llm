@@ -36,6 +36,12 @@ func (r *Runner) repairNativeRead(task *Task, call api.ToolCall) error {
 	if cp.ProposalTool == "" {
 		cp.ProposalTool = call.Function.Name
 	}
+	abandonNativeReadBatch(task)
+	return r.persistProposalRepair(task)
+}
+
+func abandonNativeReadBatch(task *Task) {
+	cp := task.Checkpoint
 	// A failure ends the model batch; later calls cannot assume a successful read.
 	for _, pending := range cp.Calls {
 		result := `{"error":"tool_proposal_abandoned","effects":"none","verified":false,"message":"Not executed because the preceding read failed. Observe the actual state before planning again."}`
@@ -43,7 +49,6 @@ func (r *Runner) repairNativeRead(task *Task, call api.ToolCall) error {
 		task.Steps = append(task.Steps, Step{ID: len(task.Steps) + 1, Type: "rejected", ToolName: pending.Function.Name, ToolArgs: pending.Function.Arguments, ToolResult: result, Timestamp: time.Now().UTC()})
 	}
 	cp.Calls = nil
-	return r.persistProposalRepair(task)
 }
 
 func resolveNativeReadRepair(cp *Checkpoint, tool, result string) {

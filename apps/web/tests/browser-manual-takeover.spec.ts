@@ -152,13 +152,14 @@ test('a definitively closed retained browser returns to explicit access selectio
 test('manual browser state and local Stop remain truthful across navigation and service outage',async({page})=>{
  const f=await fixture(page,{waiting:true}),copy=browserManualText('en');
  const banner=page.getByRole('complementary',{name:copy.manual,exact:true});await expect(banner).toBeVisible();
- await page.goto('/ui/#/chat');await expect(banner).toBeVisible();
+ await page.goto('/ui/#/chat');
+ const control=page.locator('.composer').getByRole('group',{name:copy.manual,exact:true});
+ await expect(control).toBeVisible();await expect(page.locator('main > .computer-activity')).toHaveCount(0);
  await page.route('**/api/v2/computer/**',route=>route.abort('failed'));
- await banner.getByRole('button',{name:nativeAppFeedback('en').stop,exact:true}).click();
+ await control.getByRole('button',{name:nativeAppFeedback('en').stop,exact:true}).click();
  await expect.poll(async()=>(await f.calls()).stop).toContainEqual({all:true});
  expect(await page.evaluate(()=>(window as any).host.state)).toBe('stopped');
- const stopped=page.getByRole('complementary',{name:computerExperience('en').stopped,exact:true});await expect(stopped).toBeVisible();
- await expect(stopped.getByRole('alert')).toHaveText(computerExperience('en').localStoppedDisconnected);
+ await expect(page.locator('.composer-device-feedback').getByRole('alert')).toHaveText(computerExperience('en').localStoppedDisconnected);
  expect((await f.calls()).resume).toEqual([]);
 });
 

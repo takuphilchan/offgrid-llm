@@ -65,7 +65,7 @@ func configureChildInference(config *AgentConfig, parent *Task, selected *AgentC
 			return "", err
 		}
 	}
-	config.SystemPrompt += contextResourcePrompt(*config)
+	config.SystemPrompt = config.WithProfileIdentity(config.SystemPrompt) + contextResourcePrompt(*config)
 	return model, nil
 }
 

@@ -13,6 +13,9 @@ func (h *BrowserHub) pairLocked(code, label, driver string, target *TargetIdenti
 	if !ok || time.Now().After(p.expires) || !mode.Valid() {
 		return nil, "", ErrSession
 	}
+	if p.sessionBound && (!desktop || driver != "windows-uia" || mode != ApprovalFullTask) {
+		return nil, "", ErrControlScope
+	}
 	if p.browser != nil {
 		if err := h.checkBrowserPairLocked(p, label, driver, mode, desktop, browserFeatures, origins); err != nil {
 			return nil, "", err
@@ -36,6 +39,7 @@ func (h *BrowserHub) pairLocked(code, label, driver string, target *TargetIdenti
 	}
 	if desktop {
 		s.run, s.RunID, s.InputID = p.run, p.run, p.input
+		s.SessionBoundEligible = p.sessionBound
 		s.Desktop = &DesktopAuthority{Workspace: p.workspace, Binding: ControlBinding{Actor: p.actor, Task: p.run, Companion: s.ID, Session: s.ID, Target: *target}}
 		s.ExpiresAt = time.Now().Add(DesktopConsentDuration)
 		s.Remaining = DesktopActionBudget
@@ -49,6 +53,10 @@ func (h *BrowserHub) pairLocked(code, label, driver string, target *TargetIdenti
 	h.captures = map[string]transientCapture{}
 	h.sessions[s.ID] = s
 	copy := *s
+	if s.Desktop != nil {
+		authority := *s.Desktop
+		copy.Desktop = &authority
+	}
 	copy.BrowserOrigins = append([]string(nil), s.BrowserOrigins...)
 	if s.Target != nil {
 		targetCopy := *s.Target

@@ -1,15 +1,21 @@
 import {expect,test,type Locator,type Page} from '@playwright/test';
 import {craftFixture} from './helpers/craft-fixture';
+import {compactMenuService} from './helpers/compact-menu-service';
 import {desktopCommand} from '../src/i18n/desktop-command';
 import {mkdirSync} from 'node:fs';
 import {resolve} from 'node:path';
 
-type MenuEdge='above'|'below';
-
-async function desktop(page:Page,locale:'en'|'ar'|'zh-Hans'='en',approvalCard=false,menuEdge?:MenuEdge) {
- const fixture=await craftFixture(page,locale,'dark');
- if(menuEdge)await page.exposeFunction('resizeCommandFixture',(height:number)=>page.setViewportSize({width:680,height}));
- await page.addInitScript(({approvalCard,menuEdge})=>{
+async function desktop(page:Page,locale:'en'|'ar'|'zh-Hans'='en',approvalCard=false,floating=false) {
+ const fixture=floating ? await compactMenuService(page,locale) : await craftFixture(page,locale,'dark');
+ if(floating){
+  await page.exposeFunction('resizeCommandFixture',(height:number)=>page.setViewportSize({width:680,height}));
+  await page.exposeFunction('fitPopup',async(width:number,height:number)=>{
+   const child=page.context().pages().find(item=>item!==page&&!item.isClosed()) ?? await page.context().waitForEvent('page');
+   if(!child.isClosed())await child.setViewportSize({width:Math.ceil(width),height:Math.ceil(height)});
+  });
+ }
+ await page.addInitScript(({approvalCard,floating})=>{
+  if(window.opener)return;
   let state={mode:'full',shortcut:'CommandOrControl+Shift+Space',registered:true};
   const listeners=new Set<(value:typeof state)=>void>();
   const publish=()=>listeners.forEach(listener=>listener(state));
@@ -21,17 +27,44 @@ async function desktop(page:Page,locale:'en'|'ar'|'zh-Hans'='en',approvalCard=fa
    openCommandWindow:()=>change('compact'),expandCommandWindow:()=>change('full'),
    dismissCommandWindow:async()=>{window.dispatchEvent(new Event('offgrid-desktop-dismiss'));return state;},
    setCommandShortcut:async(shortcut:string)=>{state={...state,shortcut,registered:shortcut!==''&&shortcut!=='Alt+Space'};publish();return state;},
-   ...(menuEdge?{commandMenuLayoutProtocol:1}:{}),
-   setCommandLayout:async(layout:string,_motion?:unknown,menu?:{height:number})=>{
+   setCommandLayout:async(layout:string)=>{
     (window as any).commandLayout=layout;
-    if(!menuEdge||state.mode!=='compact')return state;
-    // The host adds a gutter, bounded by the space on this side of the monitor.
-    const reserve=layout==='input'&&menu?Math.min(420,Math.ceil(menu.height)+16):0;
-    const height=layout==='voice'?540:layout==='work'?480:164+reserve;
-    if(innerHeight!==height)await (window as any).resizeCommandFixture(height);
-    return reserve?{...state,menuPlacement:{edge:menuEdge,reserve}}:state;
+    if(floating && state.mode==='compact'){
+     const height=layout==='work'?480:164;
+     if(innerHeight!==height)await (window as any).resizeCommandFixture(height);
+    }
+    return state;
    }
   }});
+  if(floating){
+   const f=window as any;
+   const opened=new Map<string,Window>();
+   const widths=new Map<string,number>();
+   const closed=new Set<(name:string)=>void>();
+   const open=window.open.bind(window);
+   let sequence=0;
+   window.open=(url,target,features)=>{
+    const child=open(url,target,features);
+    if(child&&target)opened.set(target,child);
+    return child;
+   };
+   Object.assign(f.electron,{
+    commandPopupProtocol:1,
+    prepareCommandPopup:async(anchor:{panelWidth:number})=>{
+     const name='offgrid-test-'+(++sequence);
+     widths.set(name,anchor.panelWidth);
+     return {name};
+    },
+    updateCommandPopup:async(name:string,size:{height:number;width?:number})=>{
+     if(!opened.get(name)?.closed)await f.fitPopup(size.width??widths.get(name),size.height);
+    },
+    dismissCommandPopup:async(name:string)=>{
+     opened.get(name)?.close();opened.delete(name);widths.delete(name);
+     closed.forEach(listener=>listener(name));
+    },
+    onCommandPopupClosed:(listener:(name:string)=>void)=>{closed.add(listener);return()=>closed.delete(listener);}
+   });
+  }
   if(approvalCard){
    const f=window as any;f.policyOpens=0;
    Object.assign(f.electron,{desktopComputerProtocol:3,desktopPolicyPlacementProtocol:1,
@@ -39,16 +72,12 @@ async function desktop(page:Page,locale:'en'|'ar'|'zh-Hans'='en',approvalCard=fa
     chooseDesktopPolicy:()=>{f.policyOpens++;return new Promise(resolve=>{f.finishPolicy=resolve;});}
    });
   }
- },{approvalCard,menuEdge});
+ },{approvalCard,floating});
  return fixture;
 }
 
-async function compactMenuFixture(page:Page,edge:MenuEdge) {
- const fixture=await desktop(page,'en',true,edge);
- await page.route('**/api/v2/system',route=>route.fulfill({json:{product:'offgrid',workspace_id:'craft',
-  capabilities:['agent-conversations-v1','agent-profiles-v1','session-files-v1','session-images-v1',
-   'conversation-input-admission-v1','conversation-inputs-v1','conversation-computer-policy-v1']}}));
- await page.route('**/v1/models',route=>route.fulfill({json:{data:Array.from({length:9},(_,i)=>({id:`Workshop-Model-${i+1}`,type:'chat'}))}}));
+async function compactMenuFixture(page:Page) {
+ const fixture=await desktop(page,'en',true,true);
  await page.goto('/ui/#/chat/new');
  await page.evaluate(()=>window.electron!.openCommandWindow!());
  await page.setViewportSize({width:680,height:164});
@@ -65,92 +94,106 @@ async function expectClickable(control:Locator) {
  })).toBe(true);
 }
 
-async function expectMenuOnEdge(page:Page,edge:MenuEdge,panel:Locator) {
- await expect(panel).toBeVisible();
- await expect.poll(()=>panel.evaluate((el,edge)=>{
-  const draft=document.querySelector('.composer textarea')!.getBoundingClientRect();
-  const menu=el.getBoundingClientRect();
-  return innerHeight>164&&(edge==='above'?menu.bottom<=draft.top:menu.top>=draft.bottom);
- },edge)).toBe(true);
- await expect.poll(()=>page.evaluate(()=>(window as any).commandLayout)).toBe('input');
+async function closePopupWithKey(popup:Page, owner:Page, key:'Escape'|'Enter') {
+ // The keydown closes this window. The corresponding keyup reaches its owner.
+ await popup.keyboard.down(key);
+ await expect.poll(()=>popup.isClosed()).toBe(true);
+ await owner.keyboard.up(key);
 }
 
-for(const edge of ['above','below'] as const)for(const surface of ['attachments','model','settings'] as const) {
- test(`compact ${surface} menu opens ${edge} the draft`,async({page})=>{
-  const fixture=await compactMenuFixture(page,edge);
+for(const surface of ['attachments','model','settings'] as const){
+ test(`compact ${surface} opens a separate window without resizing the draft`,async({page})=>{
+  const fixture=await compactMenuFixture(page);
   const selector={attachments:'.composer-attachments-menu',model:'.composer-actions .model-select',settings:'.composer-context-menu'}[surface];
-  const root=page.locator(selector);
-  const trigger=root.getByRole('button').first();
-  const panel=root.locator('[popover]').first();
-  const access=page.getByRole('button',{name:'Computer access',exact:true});
-  await expect(access).toBeInViewport();
+  const trigger=page.locator(selector).getByRole('button').first();
   const draft=page.locator('.composer textarea');
-  const draftTop=await draft.evaluate(el=>el.getBoundingClientRect().top);
-  await trigger.click();
-  await expectMenuOnEdge(page,edge,panel);
-  // Above-edge growth changes the window origin. In screen coordinates the
-  // draft should remain where the user clicked, whichever edge supplied room.
-  await expect.poll(()=>draft.evaluate((el,{draftTop,edge})=>Math.abs(
-   el.getBoundingClientRect().top-draftTop-(edge==='above'?innerHeight-164:0)
-  ),{draftTop,edge})).toBeLessThan(2);
+  const before=await draft.boundingBox();
+  const [popup]=await Promise.all([page.waitForEvent('popup'),trigger.click()]);
+  const panel=popup.locator('.utility-popover-panel').first();
+  await expect(panel).toBeVisible();
+  await expect(popup.locator('html[data-command-popup]')).toHaveCSS('overflow','hidden');
+  await expect(page.locator('.composer :popover-open')).toHaveCount(0);
+  expect(await page.evaluate(()=>innerHeight)).toBe(164);
+  expect(await draft.boundingBox()).toEqual(before);
   if(surface==='attachments'){
    const actions=panel.getByRole('button');
-   await expect(actions.first()).toBeEnabled();
    expect(await actions.count()).toBeGreaterThan(1);
    await expectClickable(actions.first());
    await expectClickable(actions.last());
-   await page.keyboard.press('Escape');
+   await closePopupWithKey(popup,page,'Escape');
   }else if(surface==='model'){
    const options=panel.getByRole('option');
    await expect(options).toHaveCount(9);
+   const search=panel.getByRole('searchbox');
+   await expect(search).toBeFocused();
    await expectClickable(options.first());
    await expectClickable(options.last());
-   await panel.getByRole('searchbox').fill('Model-9');
+   await search.fill('Model-9');
    await expect(options).toHaveCount(1);
-   await options.click();
+   await search.press('ArrowDown');
+   await expect(options.first()).toBeFocused();
+   await closePopupWithKey(popup,page,'Enter');
    await expect(trigger.locator('[title="Workshop-Model-9"]')).toHaveCount(1);
   }else{
    const agent=panel.locator('.chat-agent-selector');
    const agentTrigger=agent.getByRole('button').first();
    await expectClickable(agentTrigger);
-   await expectClickable(panel.locator('.composer-settings-link').last());
    await agentTrigger.click();
-   const child=agent.getByRole('region');
-   await expectMenuOnEdge(page,edge,child);
-   await expect(child.getByRole('radio',{name:/Researcher/})).toBeVisible();
-   await expectClickable(child.locator('.profile-option').first());
-   await expectClickable(child.locator('.profile-option').last());
-   await expectClickable(child.getByRole('link'));
-   await page.keyboard.press('Escape');
-   await expect(child).toBeHidden();
+   const choice=popup.getByRole('radio',{name:/Researcher/});
+   await expectClickable(choice);
+   await popup.keyboard.press('Escape');
+   await expect(choice).toBeHidden();
    await expect(agentTrigger).toBeFocused();
-   await expectMenuOnEdge(page,edge,panel);
-   await page.keyboard.press('Escape');
+   expect(popup.isClosed()).toBe(false);
+   await closePopupWithKey(popup,page,'Escape');
   }
-  await expect(panel).toBeHidden();
   await expect(trigger).toBeFocused();
-  await expect.poll(()=>page.evaluate(()=>innerHeight)).toBe(164);
   await expect(draft).toHaveValue('Keep this workshop draft');
-  await expect(access).toHaveAttribute('aria-expanded','false');
+  expect(await draft.boundingBox()).toEqual(before);
+  expect(page.context().pages()).toHaveLength(1);
   expect(await page.evaluate(()=>(window as any).policyOpens)).toBe(0);
   expect(fixture.writes).toEqual([]);
  });
 }
 
-test('a compact menu keeps the current work layout for a longer draft',async({page})=>{
- const fixture=await compactMenuFixture(page,'below');
+test('opening a floating menu keeps the existing work layout for a longer draft',async({page})=>{
+ const fixture=await compactMenuFixture(page);
  const draft=page.locator('.composer textarea');
  const text='Please review the upcoming workshop agenda. '.repeat(5);
  await draft.fill(text);
  await expect.poll(()=>page.evaluate(()=>innerHeight)).toBe(480);
- const picker=page.locator('.composer .model-select-trigger');
- await picker.click();
- await expect(page.getByRole('searchbox')).toBeInViewport();
- await expect(page.locator('.command-window')).not.toHaveAttribute('data-menu-edge',/./);
- await page.keyboard.press('Escape');
+ const before=await draft.boundingBox(), picker=page.locator('.composer .model-select-trigger');
+ const [popup]=await Promise.all([page.waitForEvent('popup'),picker.click()]);
+ await expect(popup.getByRole('searchbox')).toBeInViewport();
+ expect(await draft.boundingBox()).toEqual(before);
+ await closePopupWithKey(popup,page,'Escape');
  await expect(picker).toBeFocused();
  expect(await page.evaluate(()=>({height:innerHeight,layout:(window as any).commandLayout}))).toEqual({height:480,layout:'work'});
  await expect(draft).toHaveValue(text);
+ expect(fixture.writes).toEqual([]);
+});
+
+test('dismissing or expanding the composer closes its floating menu and preserves the draft',async({page})=>{
+ const fixture=await compactMenuFixture(page);
+ const draft=page.locator('.composer textarea');
+ const picker=page.locator('.composer .model-select-trigger');
+ for(const close of ['toggle','draft','escape','focus','switch','expand']){
+  const [popup]=await Promise.all([page.waitForEvent('popup'),picker.click()]);
+  await expect(popup.getByRole('searchbox')).toBeVisible();
+  if(close==='toggle')await picker.click();
+  else if(close==='draft')await draft.click();
+  else if(close==='escape')await page.keyboard.press('Escape');
+  else if(close==='focus')await draft.focus();
+  else if(close==='switch'){
+   const [next]=await Promise.all([page.waitForEvent('popup'),page.locator('.composer-attachments-menu > button').click()]);
+   await expect(next.locator('.composer-image-add')).toBeVisible();
+   await closePopupWithKey(next,page,'Escape');
+  }
+  else await page.evaluate(()=>window.electron!.expandCommandWindow!());
+  await expect.poll(()=>popup.isClosed()).toBe(true);
+  expect(page.context().pages()).toHaveLength(1);
+  await expect(draft).toHaveValue('Keep this workshop draft');
+ }
  expect(fixture.writes).toEqual([]);
 });
 
@@ -291,6 +334,43 @@ test('native resize reads the page zoom even when the outer and inner widths dis
  expect(fixture.writes).toEqual([]);
 });
 
+test('one clipped frame on return to compact input does not expand the window',async({page})=>{
+ const fixture=await desktop(page);
+ await page.goto('/ui/#/chat/new');
+ await page.evaluate(()=>window.electron!.openCommandWindow!());
+ await page.setViewportSize({width:680,height:164});
+ const draft=page.locator('.composer textarea');
+ await draft.fill('Keep this unsent request');
+ await expect.poll(()=>page.evaluate(()=>(window as any).commandLayout)).toBe('input');
+ const result=await page.evaluate(async()=>{
+  const composer=document.querySelector<HTMLElement>('.command-window .composer')!;
+  const header=document.querySelector<HTMLElement>('.command-window-header')!;
+  const frame=()=>new Promise<void>(done=>requestAnimationFrame(()=>done()));
+  const layouts:string[]=[];
+  const bridge=window.electron!, setLayout=bridge.setCommandLayout!;
+  bridge.setCommandLayout=(layout,...args)=>{layouts.push(layout);return setLayout(layout,...args);};
+  await frame();
+  // The native trace measured a 68px header bottom and a 114px composer
+  // before their compact styles took effect in the same 680x164 viewport.
+  header.style.height='68px';
+  composer.style.minHeight='114px';
+  const totalHeight=()=>header.getBoundingClientRect().bottom+composer.scrollHeight;
+  const clipped=totalHeight();
+  window.dispatchEvent(new Event('resize'));
+  await new Promise<void>(done=>requestAnimationFrame(()=>setTimeout(done,0)));
+  header.style.removeProperty('height');
+  composer.style.removeProperty('min-height');
+  window.dispatchEvent(new Event('resize'));
+  await frame();await frame();
+  return {clipped,settled:totalHeight(),height:innerHeight,layouts};
+ });
+ expect(result.clipped).toBeGreaterThan(result.height);
+ expect(result.settled).toBeLessThanOrEqual(result.height);
+ expect(result.layouts).not.toContain('work');
+ await expect(draft).toHaveValue('Keep this unsent request');
+ expect(fixture.writes).toEqual([]);
+});
+
 test('an intermediate native resize does not retain a larger input layout',async({page})=>{
  const fixture=await desktop(page);await page.goto('/ui/#/chat/new');
  await page.evaluate(()=>window.electron!.openCommandWindow!());
@@ -328,7 +408,7 @@ test('zooming while the model menu closes keeps enough room for input',async({pa
  await expect(input).toHaveValue('Retain the request');expect(fixture.writes).toEqual([]);
 });
 
-for(const locale of ['en','ar','zh-Hans'] as const) for(const width of [320,680]) test(`quick model menu grows and preserves input ${locale} ${width}`,async({page})=>{
+for(const locale of ['en','ar','zh-Hans'] as const) for(const width of [320,680]) test(`older desktop bridge fits an in-window model menu ${locale} ${width}`,async({page})=>{
  const fixture=await desktop(page,locale);await page.goto('/ui/#/chat/new');
  await page.evaluate(()=>window.electron!.openCommandWindow!());await page.setViewportSize({width,height:164});
  const input=page.locator('.composer textarea');await input.fill('Keep this request');

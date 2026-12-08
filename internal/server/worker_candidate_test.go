@@ -15,6 +15,8 @@ import (
 	"github.com/takuphilchan/offgrid-llm/pkg/api"
 )
 
+const workerAttemptTimeout = 25 * time.Second
+
 // Runs only an owned helper binary in temporary private copies. The helper
 // fails unless it sees the editor's sealed bytes instead of the original input.
 func TestAutomaticDependentWorkerValidatesSealedEdits(t *testing.T) {
@@ -30,7 +32,7 @@ func testAutomaticDependentWorker(t *testing.T, scenario string) {
 	writesDone := make(chan struct{})
 	s := profileFixture(t)
 	s.config.EnableConversationPreview = integrating || followupIntegration
-	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), workerAttemptTimeout)
 	defer cancel()
 	ref, source := approvedExecutionCopiesFixture(t, s, execution.Permissions{Read: true, Write: true, Processes: true}, execution.WorkingCopyPolicy{Version: 1, MaxTotalBytes: 8192, MaxCopyBytes: 1024, MaxEntries: 100, MaxCopies: 4})
 	if err := os.WriteFile(filepath.Join(source, "input.txt"), []byte("user's dirty input"), 0600); err != nil {
@@ -171,7 +173,11 @@ func testAutomaticDependentWorker(t *testing.T, scenario string) {
 	if err != nil || len(root.ChildHistory) != 2 {
 		t.Fatal(root, err)
 	}
-	s.agentRunner.StartCoordinator(ctx)
+	// A service keeps coordinating after one attempt completes. Each explicit
+	// user continuation gets its own deadline below.
+	service, stopCoordinator := context.WithCancel(t.Context())
+	defer stopCoordinator()
+	s.agentRunner.StartCoordinator(service)
 	for root.Status != agents.TaskCompleted {
 		if scenario == "lost_integration_result" && root.Status == agents.TaskInterrupted {
 			if root.ErrorCode != "execution_result_recovered" || lost.calls.Load() != 1 {
@@ -241,7 +247,7 @@ func testAutomaticDependentWorker(t *testing.T, scenario string) {
 		}
 	}
 	if scenario == "retained_followup" {
-		testIntegratedWorkerFollowup(t, ctx, s, root, source, scope, false)
+		testIntegratedWorkerFollowup(t, s, root, source, scope, false)
 		return
 	}
 	if integrating {
@@ -280,7 +286,7 @@ func testAutomaticDependentWorker(t *testing.T, scenario string) {
 			t.Fatal("old integration satisfied corrected work")
 		}
 		if scenario == "integrated_followup" {
-			testIntegratedWorkerFollowup(t, ctx, s, root, source, scope, true)
+			testIntegratedWorkerFollowup(t, s, root, source, scope, true)
 			return
 		}
 		s.config.EnableConversationPreview = false
@@ -325,6 +331,8 @@ func testAutomaticDependentWorker(t *testing.T, scenario string) {
 			t.Fatal(err)
 		}
 	}
+	followupCtx, cancelFollowup := context.WithTimeout(t.Context(), workerAttemptTimeout)
+	defer cancelFollowup()
 	followup, err := s.agentRunner.CommandWorker(scope, command)
 	if err != nil {
 		t.Fatal(err)
@@ -357,7 +365,7 @@ func testAutomaticDependentWorker(t *testing.T, scenario string) {
 			}
 			break
 		}
-		if ctx.Err() != nil || next.Status == agents.TaskFailed || next.Status == agents.TaskInterrupted && next.ErrorCode != "execution_stopping" {
+		if followupCtx.Err() != nil || next.Status == agents.TaskFailed || next.Status == agents.TaskInterrupted && next.ErrorCode != "execution_stopping" {
 			t.Fatalf("follow-up did not finish: child=%s %s parent=%s", next.Status, next.Error, parent.Status)
 		}
 		if parent.Status == agents.TaskCompleted || scenario == "stopped" && parent.Status == agents.TaskFailed {
@@ -398,6 +406,8 @@ func testAutomaticDependentWorker(t *testing.T, scenario string) {
 		if err != nil || !current.Stopped {
 			t.Fatal("lost user stop", err)
 		}
+		resumeCtx, cancelResume := context.WithTimeout(t.Context(), workerAttemptTimeout)
+		defer cancelResume()
 		continued, err := s.agentRunner.CommandWorker(scope, api.WorkerCommand{RequestID: "explicit-after-stop", TargetID: worker.ID, ExpectedRevision: current.Revision, Kind: "continue", Payload: api.WorkerCommandPayload{Content: "Continue the retained stopped edit"}})
 		if err != nil {
 			t.Fatal(err)
@@ -405,7 +415,7 @@ func testAutomaticDependentWorker(t *testing.T, scenario string) {
 		for {
 			next, _ := s.agentManager.GetTask(continued.Worker.CurrentRunID)
 			parent, _ := s.agentManager.GetTask(continued.Worker.RootRunID)
-			if ctx.Err() != nil || next.Status == agents.TaskFailed || next.Status == agents.TaskInterrupted {
+			if resumeCtx.Err() != nil || next.Status == agents.TaskFailed || next.Status == agents.TaskInterrupted {
 				t.Fatalf("stopped continuation failed: %s %s", next.Status, next.Error)
 			}
 			if parent.Status == agents.TaskCompleted {

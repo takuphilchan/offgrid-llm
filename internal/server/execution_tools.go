@@ -51,6 +51,11 @@ func authorizeExecutionInvocation(name string, args json.RawMessage, e agents.To
 }
 
 func (b *browserRunTools) executionAccess(ctx context.Context, task *agents.Task, name string, e agents.ToolExecution) error {
+	if name == execution.SaveDocumentTool {
+		if _, available := b.documentSaveSource(task); !available {
+			return capabilities.ErrDenied
+		}
+	}
 	if name == execution.IntegrateTool && (task.ParentID != "" || task.WorkID == "" || !b.server.config.EnableConversationPreview) {
 		return capabilities.ErrDenied
 	}
@@ -82,6 +87,19 @@ func (b *browserRunTools) executeWorkspace(ctx context.Context, task *agents.Tas
 		return "", &agents.ToolFailure{Code: "execution_input_repair_pending", Message: "The pending exact-input write must be repaired with workspace_write_from_input; no plain write was dispatched."}
 	}
 	modelArgs := append(json.RawMessage(nil), args...)
+	if name == execution.SaveDocumentTool {
+		payload, err := b.prepareDocumentSave(ctx, task, args, e)
+		if err != nil {
+			return "", &agents.ToolFailure{Code: "execution_document_changed", Message: "The source document or permission changed before saving. No file was written. Inspect the intended document again.", Cause: err}
+		}
+		if err := b.executionAccess(ctx, task, name, e); err != nil {
+			return "", &agents.ToolFailure{Code: "execution_document_grant_changed", Message: "Document or folder access ended before saving. No file was written.", Cause: err}
+		}
+		args, err = json.Marshal(payload)
+		if err != nil {
+			return "", err
+		}
+	}
 	var source *execution.InputProof
 	if name == execution.InputWriteTool {
 		payload, proof, err := agents.ResolveInputWrite(task, args)
@@ -148,6 +166,9 @@ func (b *browserRunTools) executeWorkspace(ctx context.Context, task *agents.Tas
 		var result struct {
 			Error string `json:"error"`
 		}
+		if name == execution.SaveDocumentTool && json.Unmarshal(response.Receipt.Result, &result) == nil && result.Error == "execution_target_exists" {
+			return "", &agents.ToolFailure{Code: "execution_document_name_taken", Message: "The file already exists and was preserved. Ask for a new name before saving. No replacement was dispatched."}
+		}
 		if executionOperation(name) == "file_write" && json.Unmarshal(response.Receipt.Result, &result) == nil && (result.Error == "execution_target_exists" || result.Error == "execution_revision_changed") {
 			return "", &agents.ToolFailure{Code: "execution_write_precondition", Message: "The host rejected this write before changing the file: its existing content needs a current preimage revision.", Recovery: "Read this target with workspace_read now. Use its exact revision for the requested replacement, preserving the requested content. Do not repeat earlier completed writes or change another file. If the observed content conflicts with the user's request, ask for clarification."}
 		}
@@ -160,6 +181,9 @@ func (b *browserRunTools) executeWorkspace(ctx context.Context, task *agents.Tas
 	// every semantic requirement in the user's request has been satisfied.
 	if source != nil {
 		return execution.PresentInputWrite(*task.Config.Execution, intent, *response.Receipt, *source)
+	}
+	if name == execution.SaveDocumentTool {
+		return b.presentSavedDocument(ctx, task, modelArgs, e, intent, *response.Receipt)
 	}
 	return execution.PresentReceipt(*task.Config.Execution, executionOperation(name), *response.Receipt)
 }
@@ -174,6 +198,13 @@ func (b *browserRunTools) workspaceTools(ctx context.Context, task *agents.Task)
 	}
 	result := []api.Tool{}
 	for _, tool := range executionTools() {
+		if tool.Function.Name == execution.SaveDocumentTool {
+			state, ok := b.documentSaveSource(task)
+			if !ok {
+				continue
+			}
+			tool.Function.Parameters["properties"].(map[string]any)["read_step"] = map[string]any{"type": "integer", "const": state.readStep}
+		}
 		if tool.Function.Name == execution.IntegrateTool && (task.ParentID != "" || task.WorkID == "" || !b.server.config.EnableConversationPreview || !hasIntegrationCandidate(task)) {
 			continue
 		}

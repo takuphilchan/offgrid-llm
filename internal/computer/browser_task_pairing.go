@@ -25,18 +25,27 @@ func (h *BrowserHub) PairBrowserTaskCode(actor, run, input, workspace, previous 
 	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if previous == "" {
-		if !validBrowserTaskBinding(actor, workspace, run, input) {
+	next := pairing{actor: actor, run: run, input: input, workspace: workspace, mode: mode}
+	if previous != "" {
+		s := h.sessions[previous]
+		if s == nil || s.Actor != actor || !s.stopped || s.run != run || s.ApprovalMode != mode {
 			return "", ErrControlScope
 		}
-		return h.pairCodeLocked(pairing{actor: actor, run: run, input: input, workspace: workspace, mode: mode, browser: &browserPairScope{origin: requested}})
+		if s.Driver == "browser" {
+			next.browser = &browserPairScope{previous: previous, origin: s.Origin, origins: slices.Clone(s.BrowserOrigins), features: s.BrowserFeatures}
+			return h.pairCodeLocked(next)
+		}
+		// Native consent confers no site authority. Only a fresh, task-bound
+		// browser enrollment constrained by the saved request may follow it.
+		if s.Target == nil || (s.Desktop != nil && s.Desktop.Workspace != workspace) {
+			return "", ErrControlScope
+		}
 	}
-	s := h.sessions[previous]
-	if s == nil || s.Actor != actor || s.Driver != "browser" || !s.stopped || s.run != run || s.ApprovalMode != mode {
+	if !validBrowserTaskBinding(actor, workspace, run, input) {
 		return "", ErrControlScope
 	}
-	p := pairing{actor: actor, run: run, input: input, workspace: workspace, mode: mode, browser: &browserPairScope{previous: previous, origin: s.Origin, origins: slices.Clone(s.BrowserOrigins), features: s.BrowserFeatures}}
-	return h.pairCodeLocked(p)
+	next.browser = &browserPairScope{origin: requested}
+	return h.pairCodeLocked(next)
 }
 
 func (h *BrowserHub) checkBrowserPairLocked(p pairing, origin, driver string, mode ApprovalMode, desktop bool, features BrowserFeatures, origins []string) error {

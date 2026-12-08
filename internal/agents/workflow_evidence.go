@@ -27,6 +27,50 @@ const DocumentWorkflowEvidenceVersion = 2
 // protocol; an unknown version must never authorize execution.
 const NativeActionContractVersion = 1
 
+// The on-demand task must ask for a fresh desktop/window grant before native
+// stages apply. Bound the optional presentation in that decision as well.
+func (c AgentConfig) CompactComputerAccessPlanning() bool {
+	return c.TaskFirst && c.ComputerAccessOnDemand && !c.TextOnlyInference && !c.RestrictComputer && c.ComputerSession == "" &&
+		(c.RequestedComputerScope == "desktop" || c.RequestedComputerScope == "selected_window") &&
+		c.NativeActionContractVersion == NativeActionContractVersion && c.NativeWorkflowVersion == DocumentWorkflowEvidenceVersion &&
+		c.ContextWindow > 0 && c.ContextWindow <= 4096
+}
+
+// CompactNativePlanning selects the stage-specific projection for a small
+// effective runtime allocation. It does not change model or tool budgets.
+func (c AgentConfig) CompactNativePlanning() bool {
+	switch c.ComputerDriver {
+	case "windows-uia", "macos-accessibility", "linux-atspi":
+	default:
+		return false
+	}
+	return c.TaskFirst && c.NativeActionContractVersion == NativeActionContractVersion &&
+		c.NativeWorkflowVersion == DocumentWorkflowEvidenceVersion && c.ContextWindow > 0 && c.ContextWindow <= 4096
+}
+
+func (r *Runner) queueNativeVerificationRead(task *Task) {
+	verifier, ok := r.tools.(interface{ NativeVerificationRead(*Task) (string, string) })
+	if !ok {
+		return
+	}
+	name, args := verifier.NativeVerificationRead(task)
+	switch name {
+	case "computer_find_applications", "computer_verify_application", "computer_documents", "computer_read_text":
+	default:
+		return
+	}
+	descriptor, ok := r.tools.Capability(name)
+	if !ok || descriptor.Name != name || !capabilities.TrustedNativeRead(descriptor) || !ProfileAllowsCapability(task.Config, name, descriptor) || !qualifiedTool(task, name, descriptor, true) {
+		return
+	}
+	// The runner will repeat authorization at the Stop/steering and tool-budget
+	// boundary. No model call or mutation is synthesized for verification.
+	call := api.ToolCall{ID: "verification-" + runID(), Type: "function", Function: api.FunctionCall{Name: name, Arguments: args}}
+	cp := task.Checkpoint
+	cp.Calls = []api.ToolCall{call}
+	cp.Messages = append(cp.Messages, api.ChatMessage{Role: "assistant", ToolCalls: cp.Calls})
+}
+
 func UsesNativeActionContract(t *Task) bool {
 	return t != nil && t.Config.NativeActionContractVersion == NativeActionContractVersion &&
 		t.Config.NativeWorkflowVersion == DocumentWorkflowEvidenceVersion && usesWorkflow(t)

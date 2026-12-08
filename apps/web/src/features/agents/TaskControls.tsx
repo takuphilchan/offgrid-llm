@@ -1,6 +1,7 @@
 import { api, type AgentRun } from '../../api/client';
 import { useI18n } from '../../i18n';
 import { taskControls } from '../../i18n/task-controls';
+import { Icon, type IconName } from '../../components/Icon';
 
 export type TaskCommand = Parameters<typeof api.jobAction>[1];
 
@@ -27,14 +28,19 @@ export async function stopOwnedComputer(session?: string, requestId?: string) {
   }
 }
 
-export function TaskLifecycle({run, busy, act}: {run: AgentRun; busy: boolean; act: (action: TaskCommand) => void}) {
-  const {locale, language} = useI18n(), copy = taskControls(locale);
+export function TaskLifecycle({run, busy, act, compact = false}: {run: AgentRun; busy: boolean; act: (action: TaskCommand) => void; compact?: boolean}) {
+  const {locale} = useI18n(), copy = taskControls(locale);
   const active = ['pending', 'running', 'waiting_for_approval', 'waiting_for_children'].includes(run.status);
-  const stoppable = [...['pending', 'running', 'waiting_for_approval', 'waiting_for_children'], 'waiting_for_input', 'interrupted'].includes(run.status);
+  const stoppable = active || run.status === 'waiting_for_input' || run.status === 'interrupted';
+  const control = (command: TaskCommand, label: string, icon: IconName) => <button type="button" className={compact ? 'work-icon-control' : 'secondary-button'}
+    data-command={command} disabled={busy} title={compact ? label : undefined} aria-label={label} onClick={() => act(command)}>
+    {compact && <Icon name={icon} size={15}/>}
+    {(!compact || command === 'cancel') && label}
+  </button>;
   return <>
-    {active && <button className="secondary-button" disabled={busy} onClick={() => act('pause')}>{copy.pause}</button>}
-    {run.computer_session && stoppable && !run.computer_session_expired && <button className="secondary-button" disabled={busy} onClick={() => act('takeover')}>{copy.takeover}</button>}
-    {stoppable && <button className="secondary-button" disabled={busy} onClick={() => act('cancel')}>{copy.stop}</button>}
+    {active && control('pause', copy.pause, 'pause')}
+    {run.computer_session && stoppable && !run.computer_session_expired && control('takeover', copy.takeover, 'hand')}
+    {stoppable && control('cancel', copy.stop, 'stop')}
     {run.status === 'interrupted' && run.last_access && run.computer_session_expired && <button className="primary-button" disabled={busy} onClick={() => act('reconnect')}>{copy.reconnect}</button>}
   </>;
 }

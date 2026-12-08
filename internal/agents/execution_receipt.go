@@ -40,6 +40,9 @@ func validExecutionIntent(t *Task, intent *ExecutionIntent) bool {
 	if intent.Tool == execution.InputWriteTool && !inputWriteIntentMatches(t, json.RawMessage(intent.Arguments), r) {
 		return false
 	}
+	if intent.Tool == execution.SaveDocumentTool && !documentSaveIntentMatches(t, json.RawMessage(intent.Arguments), r) {
+		return false
+	}
 	return err == nil && rebuilt.OperationID == r.OperationID
 }
 
@@ -90,6 +93,9 @@ func (m *Manager) RecordExecutionReceipt(id, actor string, request execution.Req
 		if t.Actor != actor || t.Status != TaskRunning && t.Status != TaskUncertain || cp == nil || !validExecutionIntent(t, cp.ExecutionIntent) || cp.ExecutionIntent.Request.ID != request.ID || cp.ExecutionIntent.Request.OperationID != request.OperationID || !bytes.Equal(cp.ExecutionIntent.Request.Payload(), request.Payload()) {
 			return ErrRunConflict
 		}
+		if cp.ExecutionIntent.Tool == execution.SaveDocumentTool && receipt.State == "complete" && !execution.DocumentSaveReceiptMatches(json.RawMessage(cp.ExecutionIntent.Arguments), request, receipt) {
+			return ErrRunConflict
+		}
 		if old := cp.ExecutionReceipt; old != nil {
 			if old.Receipt.State == receipt.State && bytes.Equal(old.Receipt.Result, receipt.Result) {
 				return nil
@@ -117,6 +123,9 @@ func recoverExecutionReceipt(t *Task) bool {
 	intent, evidence := cp.ExecutionIntent, cp.ExecutionReceipt
 	receipt := evidence.Receipt
 	if receipt.State != "complete" && receipt.State != "rejected" {
+		return false
+	}
+	if intent.Tool == execution.SaveDocumentTool && receipt.State == "complete" && !execution.DocumentSaveReceiptMatches(json.RawMessage(intent.Arguments), intent.Request, receipt) {
 		return false
 	}
 	if intent.Request.Operation == "process_start" && receipt.State == "complete" {

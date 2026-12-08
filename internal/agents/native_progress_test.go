@@ -27,6 +27,24 @@ func progressJSON(value any) string {
 	return string(encoded)
 }
 
+func TestWindowInventoryIgnoresActionAddressChurn(t *testing.T) {
+	window := func(id, surface string) map[string]any {
+		return map[string]any{"application_id": "editor", "title": "Workshop", "identity": map[string]string{"id": id, "os_session": "login", "process_generation": "proc", "surface": surface, "driver": "windows-uia"}}
+	}
+	digest := func(key string, windows ...map[string]any) string {
+		t.Helper()
+		value, ok := nativeReadSemantics("computer_windows", progressJSON(map[string]any{key: windows}))
+		if !ok {
+			t.Fatal("unrecognized native inventory", key)
+		}
+		return nativeProgressDigest(value)
+	}
+	first := digest("surfaces", window("a", "alpha"), window("b", "beta"))
+	if first != digest("windows", window("fresh-b", "beta"), window("fresh-a", "alpha")) || first == digest("surfaces", window("a", "alpha")) {
+		t.Fatal("fresh addresses, window order or a closed window misclassified")
+	}
+}
+
 func progressView(sequence int, text string) map[string]any {
 	return map[string]any{
 		"observation": map[string]any{"id": fmt.Sprintf("observation-%d", sequence), "sequence": sequence, "captured_at": fmt.Sprintf("time-%d", sequence), "state_digest": "stable", "target": map[string]any{"id": "target", "process_generation": "process", "surface": "window", "driver": "windows-uia"}},

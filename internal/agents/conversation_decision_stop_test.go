@@ -3,6 +3,7 @@ package agents
 import (
 	"context"
 	"errors"
+	"sync"
 	"testing"
 	"time"
 
@@ -15,15 +16,19 @@ func TestConversationDecisionStopWinsLateForegroundCompletion(t *testing.T) {
 	c, _ = m.Conversation(scope, c.ID)
 	input := acceptTestConversationInput(t, r, scope, c, "correction")
 	started := make(chan struct{})
-	r = NewRunner(m, NewToolRegistry(), func(ctx context.Context, task *Task, _ []api.ChatMessage, _ []api.Tool) (*api.ChatCompletionResponse, error) {
-		if len(task.Steps) == 0 {
-			return taskCall("conversation_decide", `{"kind":"correction","instruction_version":1}`), nil
-		}
-		close(started)
-		<-ctx.Done()
-		return runAnswer(api.ChatMessage{Role: "assistant", Content: "Late reply must not apply the correction"}), nil
+	release := make(chan struct{})
+	unblock := sync.OnceFunc(func() { close(release) })
+	r = NewRunner(m, NewToolRegistry(), func(context.Context, *Task, []api.ChatMessage, []api.Tool) (*api.ChatCompletionResponse, error) {
+		return taskCall("conversation_decide", `{"kind":"correction","instruction_version":1}`), nil
 	})
+	r.Observer = func(saved *Task) {
+		if saved.Status == TaskRunning && saved.ConversationTurn != nil && saved.ConversationTurn.Decision != nil {
+			close(started)
+			<-release
+		}
+	}
 	defer r.Shutdown(context.Background())
+	defer unblock()
 	foreground, err := r.AdmitConversationTurn(scope, c.ID, input.ID, c.Revision, "model", taskConfig())
 	if err != nil {
 		t.Fatal(err)
@@ -39,6 +44,7 @@ func TestConversationDecisionStopWinsLateForegroundCompletion(t *testing.T) {
 	if _, err = r.Stop(foreground.ID, scope.Actor, "cancel", ""); err != nil {
 		t.Fatal(err)
 	}
+	unblock()
 	settleTask(t, r, foreground.ID)
 	entry, err := m.ConversationInput(scope, c.ID, input.ID)
 	if err != nil || entry.Decision == nil || entry.RunStatus != TaskCancelled || entry.AppliedAt != nil {

@@ -122,7 +122,7 @@ func (driver *NativeWindows) clearControls() {
 	driver.prepared = map[string]PreparedControlAction{}
 }
 func (driver *NativeWindows) Close() {
-	driver.documentState = nil
+	driver.clearDocumentState()
 	driver.clearControls()
 	if driver.automation != nil {
 		driver.automation.Release()
@@ -228,9 +228,12 @@ func (driver *NativeWindows) Select(id string) (NativeTarget, error) {
 		return NativeTarget{}, ErrControlScope
 	}
 	driver.clearControls()
-	driver.documentState = nil
+	if driver.documentState != nil && !sameNativeSurface(driver.documentState.target, surface.target.Identity) {
+		driver.clearDocumentState()
+	}
 	driver.selected = &surface
 	if err := driver.checkTarget(false); err != nil {
+		driver.clearDocumentState()
 		driver.selected = nil
 		return NativeTarget{}, err
 	}
@@ -841,24 +844,6 @@ func sendWindowsShortcut(name string) error {
 	return nil
 }
 
-func (driver *NativeWindows) FocusSelected() error {
-	if err := driver.checkTarget(false); err != nil {
-		return err
-	}
-	user32.NewProc("SetForegroundWindow").Call(driver.selected.hwnd)
-	// Cross-input-queue activation is asynchronous. Observe its completion;
-	// never repeatedly request focus or bypass Windows foreground restrictions.
-	for attempt := 0; attempt < 10; attempt++ {
-		if err := driver.checkTarget(false); err != nil {
-			return err
-		}
-		if driver.checkTarget(true) == nil {
-			return nil
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
-	return ErrControlScope
-}
 func AcquireNativeInputOwner() (func(), error) {
 	token, err := windows.GetCurrentProcessToken().GetTokenUser()
 	if err != nil {

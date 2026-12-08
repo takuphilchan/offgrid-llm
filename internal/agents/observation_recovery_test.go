@@ -8,8 +8,11 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/takuphilchan/offgrid-llm/internal/capabilities"
+	"github.com/takuphilchan/offgrid-llm/internal/computer"
+	"github.com/takuphilchan/offgrid-llm/internal/execution"
 	"github.com/takuphilchan/offgrid-llm/pkg/api"
 )
 
@@ -19,10 +22,119 @@ type observationTestTools struct {
 }
 
 func (t *observationTestTools) Capability(name string) (capabilities.Descriptor, bool) {
-	if name == "task_save_artifact" {
+	if name == "task_save_artifact" || name == t.descriptor.Name {
 		return t.descriptor, true
 	}
 	return capabilities.Descriptor{Name: name, Kind: capabilities.Computer, Namespace: "computer", Source: "local-companion", Risk: capabilities.RiskLow}, true
+}
+
+func TestWorkspaceBrowseCapabilityIsIdentityBound(t *testing.T) {
+	for _, name := range []string{execution.AccessRequestTool, "workspace_info", "workspace_change_directory", "workspace_list", "workspace_read", "workspace_search", "workspace_write", execution.SaveDocumentTool, "workspace_process_output"} {
+		d, _ := execution.Descriptor(name)
+		want := name == execution.AccessRequestTool || name == "workspace_change_directory" || execution.FileReadTool(name)
+		if name == execution.AccessRequestTool {
+			d = execution.AccessRequestDescriptor()
+		}
+		if workspaceBrowseCapability(name, d) != want {
+			t.Error(name)
+		}
+		d.Source = "unrelated-provider"
+		if workspaceBrowseCapability(name, d) {
+			t.Error("allowed an unrelated provider", name)
+		}
+	}
+}
+
+func TestRequestedWindowRecognizesOnlyItsCompleteDocumentInspection(t *testing.T) {
+	for _, scenario := range []string{"observed", "old-grant", "other-driver", "browser", "other-provider", "incomplete", "invalid-target", "failed"} {
+		t.Run(scenario, func(t *testing.T) {
+			task := progressTask()
+			task.Config.ComputerScope = "window"
+			task.LastAccess = &InputRequest{Kind: "computer", CallID: "requested-window", Mode: "window"}
+			tools := &observationTestTools{descriptor: progressDescriptor("computer_documents")}
+			target := computer.TargetIdentity{ID: "window", OSSession: "seat", ProcessGeneration: "process", Surface: "editor", Driver: task.Config.ComputerDriver}
+			inventory := computer.DocumentInventory{Version: computer.NativeDocumentsVersion, Complete: true, Observation: computer.ControlObservation{ID: "observation", Target: target, CapturedAt: time.Now().Add(-time.Hour).UTC(), Sequence: 1, StateDigest: strings.Repeat("a", 64)}}
+			step := Step{ID: 1, Type: "action", ToolName: "computer_documents"}
+			switch scenario {
+			case "old-grant":
+				task.Config.ComputerStepOffset = 1
+			case "other-driver":
+				task.Config.ComputerDriver = "macos-accessibility"
+			case "browser":
+				task.Config.ComputerDriver, inventory.Observation.Target.Driver = "browser", "browser"
+			case "other-provider":
+				tools.descriptor.Source = "foreign"
+			case "incomplete":
+				inventory.Complete = false
+			case "invalid-target":
+				inventory.Observation.Target.ID = ""
+			case "failed":
+				step.Type = "tool_error"
+			}
+			step.ToolResult = progressJSON(inventory)
+			task.Steps = []Step{step}
+			if needs := ComputerAccessNeedsObservation(task, tools); needs != (scenario != "observed") {
+				t.Fatalf("inspection needed=%t", needs)
+			}
+		})
+	}
+}
+
+func TestFolderReadCannotDischargeNativeWorkOrUseForeignEvidence(t *testing.T) {
+	for _, test := range []string{"pending-edit", "requested-desktop", "wrong-host", "wrong-session", "wrong-operation", "unfinished-read"} {
+		t.Run(test, func(t *testing.T) {
+			ref := execution.Reference{Host: "host", Session: "session", Grant: "grant", Revision: 1}
+			cfg := observationConfig()
+			cfg.NativeWorkflowVersion = DocumentWorkflowEvidenceVersion
+			cfg.Execution, cfg.ExecutionWorkspace = &ref, &execution.Resource{Reference: ref, Backend: "local", Directory: ".", Root: t.TempDir(), Permissions: execution.Permissions{Read: true}}
+			if test == "pending-edit" {
+				want := "Revised supplies"
+				cfg.NativeExpectations = []OutcomeExpectation{{ID: "edit", Title: "Update the list", Kind: "document_edit_matches", TargetID: "window", Document: "doc", Snapshot: "snapshot", EditMode: "replace_value", Text: &want}}
+			}
+			d, _ := execution.Descriptor("workspace_list")
+			tools := &observationTestTools{descriptor: d}
+			tools.authorize = func(string, json.RawMessage, ToolExecution) error { return nil }
+			tools.execute = func(string, json.RawMessage, ToolExecution) (string, error) {
+				target, op, state := ref, "file_list", "complete"
+				switch test {
+				case "wrong-host":
+					target.Host = "foreign"
+				case "wrong-session":
+					target.Session = "foreign"
+				case "wrong-operation":
+					op = "file_read"
+				case "unfinished-read":
+					state = "partial"
+				}
+				return execution.PresentReceipt(target, op, execution.Receipt{State: state, Result: json.RawMessage(`{"host":"host","path":"fixture","entries":[],"complete":true}`)})
+			}
+			calls := 0
+			r := NewRunner(NewManagerWithPersistence(nil, nil, nil, t.TempDir()), tools, func(context.Context, *Task, []api.ChatMessage, []api.Tool) (*api.ChatCompletionResponse, error) {
+				calls++
+				if calls == 1 {
+					return observationCall(d.Name), nil
+				}
+				return runAnswer(api.ChatMessage{Content: "Finished."}), nil
+			})
+			task, err := r.Create("List the folder.", "fixture", "alice", cfg)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if test == "requested-desktop" {
+				_, err = r.manager.updateTask(task.ID, func(saved *Task) error {
+					saved.LastAccess = &InputRequest{Kind: "computer", CallID: "requested", Mode: "desktop"}
+					return nil
+				})
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			got, err := r.Continue(context.Background(), task.ID, "alice", "start", "", false)
+			if err != nil || got.Status != TaskInterrupted || got.ErrorCode != "workflow_completion_repair_limit" || tools.calls.Load() != 1 {
+				t.Fatalf("unverified/independent receipt settled native work: %s %s calls=%d %v", got.Status, got.ErrorCode, tools.calls.Load(), err)
+			}
+		})
+	}
 }
 
 func observationConfig() AgentConfig {

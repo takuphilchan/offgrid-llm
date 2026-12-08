@@ -78,6 +78,11 @@ func TestTaskFirstBrowserInputChecksVisionAndPreservesStructuredFallback(t *test
 	for _, scenario := range []string{"missing", "valid", "wrong", "cached", "restart"} {
 		t.Run(scenario, func(t *testing.T) {
 			s := taskFirstServer(t)
+			if scenario == "valid" {
+				// The interactive task already owns an 8192-token runtime. Both
+				// attach-time checks must share it even on a larger host.
+				s.config.MaxContextSize = 32768
+			}
 			model := "qwen2.5vl-7b-test"
 			dir := t.TempDir()
 			if err := os.WriteFile(filepath.Join(dir, model+".gguf"), []byte("synthetic model"), 0600); err != nil {
@@ -133,6 +138,9 @@ func TestTaskFirstBrowserInputChecksVisionAndPreservesStructuredFallback(t *test
 			saved, ok := s.agentManager.GetTask(task.ID)
 			if !ok {
 				t.Fatal("attached task missing")
+			}
+			if window := s.inferenceLifecycle.Status().ContextWindow; window != saved.Config.ContextWindow {
+				t.Fatalf("attach probes changed runtime window to %d, task has %d", window, saved.Config.ContextWindow)
 			}
 			probeCalls := 1
 			if scenario != "missing" && scenario != "cached" {

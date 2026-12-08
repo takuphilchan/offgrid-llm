@@ -163,8 +163,9 @@ History, document and model maintenance SHALL use consistent labelled controls, 
 
 #### Scenario: Open a dropdown from the floating composer
 - **WHEN** a user opens attachments, the model picker, or response settings in a compact input window
-- **THEN** a supporting desktop host makes room above or below the draft according to the menu contents and the current display work area
-- **AND** nested choices stay reachable by keyboard, dismissal restores focus and the input bounds, and opening a menu does not submit the draft or change access
+- **THEN** a supporting desktop host displays the menu in a separate floating window, anchored to its control within the current display work area
+- **AND** the composer's native position, width and height stay fixed throughout opening, filtering, selecting and dismissing the menu
+- **AND** nested choices stay reachable by keyboard, dismissal returns focus to the invoking control, and opening a menu preserves the draft and access policy
 
 #### Scenario: Partial deletion
 - **WHEN** some selected items cannot be removed or deletion is stopped

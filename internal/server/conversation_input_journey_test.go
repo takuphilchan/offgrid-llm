@@ -31,8 +31,8 @@ func TestConversationInputPublicServiceJourneyWithoutProfile(t *testing.T) {
 				}
 				return &api.ChatCompletionResponse{Choices: []api.ChatCompletionChoice{{FinishReason: "stop", Message: api.ChatMessage{Role: "assistant", Content: "Ordinary answer"}}}}, nil
 			})
-			controller := &conversationDeliveryController{server: s}
-			s.agentRunner.Coordinate, s.agentRunner.SourceAccess = controller.coordinate, s.taskSourceAllowed
+			s.conversationDelivery = &conversationDeliveryController{server: s}
+			s.agentRunner.Coordinate, s.agentRunner.SourceAccess = s.conversationDelivery.coordinate, s.taskSourceAllowed
 			service, cancel := context.WithCancel(context.Background())
 			defer cancel()
 			defer s.agentRunner.Shutdown(context.Background())
@@ -48,11 +48,13 @@ func TestConversationInputPublicServiceJourneyWithoutProfile(t *testing.T) {
 				t.Fatal(err)
 			}
 			deadline := time.Now().Add(6 * time.Second)
+			var lastState, lastIncorporation string
 			for time.Now().Before(deadline) {
 				entry, err := client.ConversationInput(context.Background(), c.ID, receipt.Input.ID)
 				if err != nil {
 					t.Fatal(err)
 				}
+				lastState, lastIncorporation = entry.State, entry.Incorporation
 				if entry.AppliedAt != nil {
 					if !ongoing {
 						if entry.Incorporation != "answered" || entry.CreatedWorkID != "" || calls.Load() != 1 {
@@ -65,15 +67,19 @@ func TestConversationInputPublicServiceJourneyWithoutProfile(t *testing.T) {
 						t.Fatal(err)
 					}
 					if work.Status == agents.TaskCompleted {
-						if calls.Load() != 3 {
+						// One foreground decision admits the work. Only its
+						// worker needs a model call to produce the comparison.
+						if calls.Load() != 2 {
 							t.Fatal("duplicate work or classifier call", calls.Load())
 						}
 						return
 					}
 				}
-				time.Sleep(10 * time.Millisecond)
+				// Each public read opens the durable store. Sample at the
+				// coordinator's cadence while it owns admission and execution.
+				time.Sleep(200 * time.Millisecond)
 			}
-			t.Fatal("public input did not reach its service-owned outcome")
+			t.Fatalf("public input did not reach its service-owned outcome: state=%s incorporation=%s model calls=%d", lastState, lastIncorporation, calls.Load())
 		})
 	}
 }

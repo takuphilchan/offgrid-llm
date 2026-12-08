@@ -2,7 +2,7 @@
 const bridge=window.terminalDesktop, $=id=>document.getElementById(id), tabs=new Map();
 let generation='',current='',creating=false,ready=false,visible=false,fitFrame=0,focusPending=false;
 // Host visibility events can arrive before the initial handshake resolves.
-let visibilityObserved=false;
+let visibilityObserved=false, hideRevision=0, hiding=false;
 let noticeMessageKey=null;
 const clearErrorDetails=()=>{$('terminal-error-details').hidden=true;$('terminal-error-details').open=false;$('terminal-error-text').textContent='';};
 const notice=message=>{noticeMessageKey=null;$('notice').textContent=message||'';clearErrorDetails();};
@@ -52,14 +52,30 @@ function activate(focus=true){focusPending=focusPending||focus;cancelAnimationFr
 function folderLabel(path){const parts=String(path||'').replace(/[\\/]+$/,'').split(/[\\/]/).filter(Boolean);return parts.at(-1)||path||terminalText("Local folder");}
 function updateIdentity(tab){
  const identity=$('identity'),cwd=tab?.commands?.cwd||tab?.cwd;
- const state=tab?.state==='running'?(tab.commands?.active?terminalText("Command running (shell reported)"):terminalText("Session open")):terminalText(tab?.state??'');
- identity.textContent=tab?`${folderLabel(cwd)} · ${state}`:terminalText("Local terminal · not sandboxed");identity.title=cwd||'';
+ let label=terminalText("Local terminal · not sandboxed");
+ if(creating)label=terminalText("Starting terminal…");
+ else if(tab){
+  let state=tab.state;
+  if(state==='running')state=tab.hasOutput?(tab.commands?.active?'Command running (shell reported)':'Session open'):'Starting terminal…';
+  label=`${folderLabel(cwd)} · ${terminalText(state)}`;
+ }
+ if(identity.textContent!==label)identity.textContent=label;
+ identity.title=cwd||'';
 }
 function select(id){current=id;for(const tab of tabs.values()){tab.term.blur();tab.term.options.disableStdin=!visible||searchControls.isOpen()||(displayControls.isOpen()||commandControls.isOpen())||tab.id!==id;tab.pane.hidden=tab.id!==id;tab.select.setAttribute('aria-selected',String(tab.id===id));tab.select.tabIndex=tab.id===id?0:-1;}const tab=tabs.get(id);$('empty').hidden=!!tab;updateIdentity(tab);searchControls.select();commandControls.refresh();if(tab)activate();}function setLaunchDisabled(disabled){for(const id of ['new','shell','cli','agent','start','start-agent'])$(id).disabled=disabled;}
 async function close(id){const tab=tabs.get(id);if(!tab)return;try{await request('close',{id});tab.commands.dispose();tab.term.dispose();tab.pane.remove();tab.button.remove();tabs.delete(id);setLaunchDisabled(!ready||tabs.size>=4);select([...tabs.keys()].at(-1)||'');notice('');}catch(error){if(!String(error.message).includes('terminal_close_cancelled'))showError(error);}}
 async function create(kind){
- if(creating||!ready)return;creating=true;$('launch-menu').hidePopover();setLaunchDisabled(true);noticeKey('Choose a local folder…');
+ if(creating||hiding||tabs.size>=4)return;
+ const revision=hideRevision;
+ creating=true;
+ setLaunchDisabled(true);
+ notice('');updateIdentity(tabs.get(current));
  try{
+  $('launch-menu').hidePopover();
+  // A visible launch control can receive input before the first IPC reply.
+  // Honor that click once, unless the user has since left the terminal.
+  await initialized;
+  if(!ready||revision!==hideRevision||(visibilityObserved&&!visible))return;
   const session=await request('create',{kind,cols:90,rows:24});if(!session){notice('');return;}
   const pane=document.createElement('div');pane.className='pane';pane.id=`pane-${session.id}`;pane.setAttribute('role','tabpanel');pane.setAttribute('aria-label',session.title);$('panes').append(pane);
   const surface=document.createElement('div');surface.className='terminal-surface';pane.append(surface);
@@ -73,7 +89,7 @@ async function create(kind){
   const fitAddon=new FitAddon.FitAddon(),search=new SearchAddon.SearchAddon();term.loadAddon(fitAddon);term.loadAddon(search);term.open(surface);
   // Shell escape sequences never write the clipboard, navigate or open URLs.
   term.parser.registerOscHandler(52,()=>true);
-  const tab={...session,kind:session.kind||kind,cols:90,rows:24,term,fit:fitAddon,search,pane,button,select:choose};tabs.set(tab.id,tab);localizeTab(tab);searchControls.attach(tab);
+  const tab={...session,kind:session.kind||kind,hasOutput:false,cols:90,rows:24,term,fit:fitAddon,search,pane,button,select:choose};tabs.set(tab.id,tab);localizeTab(tab);searchControls.attach(tab);
   tab.commands=terminalCommandContext.create(term,{changed:()=>{if(current===tab.id)updateIdentity(tab);commandControls.refresh(tab);}});
   term.onSelectionChange(()=>commandControls.refresh());
   term.onData(text=>{if(tab.state!=='running'||!visible||current!==tab.id||searchControls.isOpen()||displayControls.isOpen()||commandControls.isOpen())return;for(let i=0;i<text.length;){let end=Math.min(text.length,i+4096);if(end<text.length&&/[\uD800-\uDBFF]/.test(text[end-1]))end--;void request('input',{id:tab.id,text:text.slice(i,end)}).catch(showError);i=end;}});
@@ -84,23 +100,55 @@ async function create(kind){
    if(shortcut==='search'){searchControls.open();event.preventDefault();return false;}
    return true;
   });
-  select(tab.id);await request('attach',{id:tab.id});notice('');
- }catch(error){showError(error);}finally{creating=false;setLaunchDisabled(!ready||tabs.size>=4);}
+  select(tab.id);
+  try{await request('attach',{id:tab.id});}catch(error){tab.state='uncertain';throw error;}
+ }catch(error){showError(error);}finally{creating=false;setLaunchDisabled(!ready||tabs.size>=4);updateIdentity(tabs.get(current));}
 }
 $('shell').onclick=()=>void create('shell');$('start').onclick=$('cli').onclick=()=>void create('cli');$('start-agent').onclick=$('agent').onclick=()=>void create('agent');
 $('launch-menu').addEventListener('toggle',event=>{if(event.newState==='open'){const box=$('new').getBoundingClientRect();$('launch-menu').style.left=`${Math.max(8,Math.min(box.left,innerWidth-210))}px`;$('cli').focus();}});
-$('hide').onclick=$('chat').onclick=()=>void request('hide').catch(showError);
+async function backToWorkspace(){
+ if(hiding)return;
+ hiding=true;
+ const revision=++hideRevision;
+ try{
+  await initialized;
+  if(generation&&revision===hideRevision)await request('hide');
+ }catch(error){showError(error);}finally{hiding=false;}
+}
+$('hide').onclick=$('chat').onclick=backToWorkspace;
 $('tabs').onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;const ids=[...tabs.keys()],index=ids.indexOf(current);const next=e.key==='Home'?0:e.key==='End'?ids.length-1:(index+(e.key==='ArrowRight'?1:-1)+ids.length)%ids.length;if(ids[next]){e.preventDefault();select(ids[next]);tabs.get(ids[next]).select.focus();}};
 new ResizeObserver(()=>activate(false)).observe($('panes'));
 bridge.onEvent(event=>{
  const tab=tabs.get(event.id);
- if(event.type==='data'&&tab)tab.term.write(event.text,()=>void request('ack',{id:tab.id,sequence:event.sequence}).catch(showError));
+ if(event.type==='data'&&tab)tab.term.write(event.text,()=>{
+  void request('ack',{id:tab.id,sequence:event.sequence}).catch(showError);
+  if(tab.hasOutput)return;
+  // ConPTY may clear or position the cursor before the shell paints any text.
+  const buffer=tab.term.buffer.active;
+  for(let row=0;row<tab.term.rows;row++){
+   if(buffer.getLine(buffer.baseY+row)?.translateToString(true).trim()){
+    tab.hasOutput=true;if(current===tab.id)updateIdentity(tab);break;
+   }
+  }
+ });
  else if(event.type==='exit'&&tab){tab.commands.interrupt();tab.state='exited';tab.term.writeln('\r\n['+terminalText('Process exited: {code}',{code:event.exitCode})+']');if(current===tab.id)select(tab.id);}
  else if(event.type==='stopped'&&tab){tab.commands.interrupt();tab.state='stopped';if(current===tab.id)select(tab.id);}
- else if(event.type==='error'){if(tab)tab.state='uncertain';showError(event.message);}
+ else if(event.type==='error'){if(tab){tab.state='uncertain';if(current===tab.id)updateIdentity(tab);}showError(event.message);}
  else if(event.type==='layout'){activate(false);}
  else if(event.type==='appearance')appearance(event);
- else if(event.type==='availability'){ready=event.available;setLaunchDisabled(!ready||tabs.size>=4);if(ready)notice('');}
- else if(event.type==='visibility'){visibilityObserved=true;visible=event.visible;for(const item of tabs.values()){item.term.options.disableStdin=!visible||searchControls.isOpen()||(displayControls.isOpen()||commandControls.isOpen())||item.id!==current;if(!visible)item.term.blur();}if(visible)activate(event.focus!==false);}
+ else if(event.type==='availability'){ready=event.available;setLaunchDisabled(creating||!generation||!ready||tabs.size>=4);if(ready&&!creating)notice('');}
+ else if(event.type==='visibility'){visibilityObserved=true;visible=event.visible;if(!visible)hideRevision++;for(const item of tabs.values()){item.term.options.disableStdin=!visible||searchControls.isOpen()||(displayControls.isOpen()||commandControls.isOpen())||item.id!==current;if(!visible)item.term.blur();}if(visible)activate(event.focus!==false);}
 });
-void bridge.request({protocol:1,action:'handshake'}).then(value=>{generation=value.generation;ready=value.available;if(!visibilityObserved)visible=value.presentation?.visible===true;appearance(value.presentation||{});activate(!visibilityObserved);setLaunchDisabled(!ready);if(!ready)noticeKey('The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.');}).catch(showError);
+const initialized=bridge.request({protocol:1,action:'handshake'}).then(value=>{
+ generation=value.generation;
+ if(!visibilityObserved)visible=value.presentation?.visible===true;
+ appearance(value.presentation||{});
+ ready=value.available;
+ activate(!visibilityObserved);
+ setLaunchDisabled(creating||!ready);
+ if(!ready)noticeKey('The native terminal runtime is unavailable on this build. Chat and Knowledge are still available.');
+}).catch(error=>{
+ ready=false;
+ setLaunchDisabled(true);
+ showError(error);
+});

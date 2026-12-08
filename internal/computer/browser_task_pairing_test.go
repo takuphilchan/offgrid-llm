@@ -28,6 +28,52 @@ func browserTaskPairFixture(t *testing.T) (*BrowserHub, *BrowserSession, Browser
 	return h, old, features, origins
 }
 
+func TestReleasedDesktopToNewBrowserPinsTaskAndRequestedSite(t *testing.T) {
+	h := NewBrowserHub()
+	code, err := h.PairTaskCode("owner", fileRun, "input-editor", "workspace", ApprovalFullTask)
+	if err != nil {
+		t.Fatal(err)
+	}
+	desktop := TargetIdentity{ID: "desktop", OSSession: "session", ProcessGeneration: "desktop", Surface: "desktop", Driver: "windows-uia"}
+	old, token, err := h.PairDesktop(code, desktop, ApprovalFullTask)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = h.ActivateDesktop(token); err != nil {
+		t.Fatal(err)
+	}
+	const page = "https://forecast.example/harare"
+	pair := func(actor, run, workspace string, policy ApprovalMode) (string, error) {
+		return h.PairBrowserTaskCode(actor, run, "input-source", workspace, old.ID, policy, page)
+	}
+	if _, err = pair("owner", fileRun, "workspace", ApprovalFullTask); err == nil {
+		t.Fatal("granted browser before desktop release")
+	}
+	h.StopSession("owner", old.ID)
+	for _, changed := range []struct {
+		actor, run, workspace string
+		policy                ApprovalMode
+	}{
+		{"other", fileRun, "workspace", ApprovalFullTask}, {"owner", "run-22222222222222222222222222222222", "workspace", ApprovalFullTask},
+		{"owner", fileRun, "other", ApprovalFullTask}, {"owner", fileRun, "workspace", ApprovalAskEveryTime},
+	} {
+		if _, err = pair(changed.actor, changed.run, changed.workspace, changed.policy); err == nil {
+			t.Fatal("changed binding accepted", changed)
+		}
+	}
+	code, err = pair("owner", fileRun, "workspace", ApprovalFullTask)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err = h.PairBrowserFeatures(code, "https://other.example", 1, ApprovalFullTask, fileFeatures(), []string{"https://other.example"}); err == nil {
+		t.Fatal("accepted different site")
+	}
+	browser, _, err := h.PairBrowserFeatures(code, "https://forecast.example", 1, ApprovalFullTask, fileFeatures(), []string{"https://forecast.example"})
+	if err != nil || browser.RunID != fileRun || browser.InputID != "input-source" || browser.Desktop != nil {
+		t.Fatal(browser, err)
+	}
+}
+
 func TestBrowserTaskPairingPinsAuthorityBeforePublication(t *testing.T) {
 	h, old, features, origins := browserTaskPairFixture(t)
 	if _, err := h.PairBrowserTaskCode("actor", "run-owned", "input-owned", "workspace", old.ID, ApprovalScopedChanges); err == nil {

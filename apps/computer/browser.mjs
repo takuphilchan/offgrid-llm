@@ -138,18 +138,18 @@ export class BrowserDriver {
     const state = await this.context().evaluate(documentState);
     return createHash('sha256').update(state).digest('hex');
   }
-  async observe() {
+  async observe(query) {
     // Hydration/lazy rendering on real sites can invalidate a read. Retry only
     // the observation, never a dispatched click/edit or external submission.
     for (let attempt = 0; attempt < 3; attempt++) {
-      try { return await this.observeOnce(); }
+      try { return await this.observeOnce(query); }
       catch (error) {
         if (error.message !== 'observation_changed' || attempt === 2) throw error;
         await new Promise(resolve => setTimeout(resolve, 150));
       }
     }
   }
-  async observeOnce() { return observePage(this,describeControl); }
+  async observeOnce(query) { return observePage(this,describeControl,undefined,query); }
   async execute(kind, args, fileAction) {
     // Scope loss is terminal even for reads. Input-started is local to this
     // execution, so no subsequent read can erase an uncertain effect.
@@ -183,7 +183,7 @@ export class BrowserDriver {
     if(kind!=='browser_navigate')await this.frames.assertScope();
     if (kind === 'browser_observe') return this.observe();
     if (kind === 'browser_inspect') return observePage(this,describeControl,args);
-    if (kind === 'browser_search') return observePage(this,describeControl,undefined,args);
+    if (kind === 'browser_search') return this.observe(args);
     if (kind === 'browser_navigate') {
       const url = new URL(args.url);
       if (!this.allows(url.href)) throw Error('Navigation is outside approved origins.');
@@ -195,8 +195,13 @@ export class BrowserDriver {
     }
     if (kind === 'browser_verify') {
       if (typeof args.text !== 'string' || !args.text.trim() || args.text.length > 1000) throw Error('Expected text is required.');
-      const verified = (await this.context().evaluate(documentText)).includes(args.text);
-      return { verified, check: 'page_contains_text', text: args.text, url: this.context().url(),...this.frames.provenance() };
+      const frame=this.context(),epoch=this.frames.epoch,url=frame.url(),provenance=this.frames.provenance();
+      const {verified,revision,passage,title}=await frame.evaluate(documentText,{verify:args.text});
+      await this.frames.assertScope(frame);
+      const currentRevision=await frame.evaluate(()=>window.__offgridRevision);
+      if(frame!==this.context()||epoch!==this.frames.epoch||url!==frame.url()||revision!==currentRevision)
+        throw Error('Document changed during verification; read the current page again.');
+      return {verified,check:'page_contains_text',text:args.text,url:url.slice(0,2048),url_limited:url.length>2048,...provenance,...(verified?{verified_passage:passage,title}:{})};
     }
     if (!['browser_capture','browser_click','browser_download','browser_upload','browser_fill','browser_select','browser_set_checked'].includes(kind)) throw Error('Unsupported browser action.');
     await assertFresh(this,args,kind==='browser_capture');

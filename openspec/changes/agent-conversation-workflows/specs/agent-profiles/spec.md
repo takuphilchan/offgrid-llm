@@ -35,7 +35,19 @@ The system SHALL let an authorized actor create, inspect, edit and archive their
 - **WHEN** an actor archives their profile or attempts to access another actor's profile
 - **THEN** archived revisions remain inspectable through authorized historical work, new selections exclude them, and cross-actor access is denied
 
+### Requirement: Selected profile determines assistant identity
+For Chat, Talk and admitted work, the system SHALL use the pinned agent's name as its default identity and its authored instructions for behavior. The instructions MAY specify a different spoken name. With no profile selected, the user's general Chat instructions SHALL apply. The free-form general prompt and library description SHALL NOT become competing instructions for a selected profile. Runtime instructions for tool access, verification and permissions SHALL remain effective.
+
+#### Scenario: Conflicting names and an empty agent prompt
+- **WHEN** general settings specify one name and the selected profile has another name and empty instructions
+- **THEN** the model uses the selected profile name, including after handoff or context compaction
+
+#### Scenario: Profile switch or removal
+- **WHEN** the user switches or removes an agent between turns
+- **THEN** subsequent replies use the newly selected agent or restored general Chat instructions and existing work retains its pinned revision
+
 ### Requirement: Configuration cannot confer authority
+
 Profiles MUST reference credentials indirectly and MUST NOT store secrets. Effective tools SHALL be the intersection of workspace availability, actor authority, profile and conversation restrictions, current grants and runtime readiness. Changing instructions MUST NOT override execution policy. Connection administration and connection use SHALL remain distinct permissions.
 
 #### Scenario: Revoked or changed connection

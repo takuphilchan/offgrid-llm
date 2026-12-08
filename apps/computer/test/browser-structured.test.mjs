@@ -132,3 +132,63 @@ test('every advertised explicit role is searchable and private descendant/label 
   for(const role of roles){const found=await driver.execute('browser_search',{role,name:'Reviewed '+role,text:''});assert.equal(found.elements.length,1);assert.equal(found.elements[0].role,role);}
  });
 });
+
+test('reader and literal find surface a late SPA forecast on the first call',async t=>{
+ const navText='Sections and services '.repeat(1400);
+ await fixture(`<title>Workshop forecast</title><nav>${navText}</nav><main aria-busy="true">Loading</main>
+<div data-offgrid-private>PRIVATE-SENTINEL rain</div><div hidden>HIDDEN-SENTINEL rain</div>
+<div style="opacity:0">TRANSPARENT-SENTINEL rain</div>
+<details><summary>Closed</summary>CLOSED-SENTINEL rain</details><script>
+window.showForecast=()=>{const main=document.querySelector('main');main.innerHTML=
+'<h1>Harare</h1><p>Saturday afternoon: moderate rain, 70% chance.</p>';main.removeAttribute('aria-busy');};</script>`,async driver=>{
+  await driver.page.evaluate(()=>window.showForecast());
+  const start=performance.now();
+  const result=await driver.execute('browser_search',{role:'',name:'',text:'saturday AFTERNOON'});
+  const elapsed=performance.now()-start;
+  t.diagnostic(`First find: ${elapsed.toFixed(1)} ms, ${Buffer.byteLength(JSON.stringify(result))} bytes, hit=${result.text_match}, needs continuation=${!!result.next_cursor}`);
+  assert.equal(result.text_match,true);
+  assert.match(result.text,/Saturday afternoon: moderate rain, 70% chance/);
+  assert.ok(Buffer.byteLength(result.text)<600);
+  assert.equal(result.next_cursor,undefined);
+  const view=await driver.observe();
+  assert.match(view.reading_excerpt.text,/Harare/);
+  assert.equal(view.reading_excerpt.landmark,'main');
+  assert.match(view.reading_excerpt.text,/70% chance/);
+  assert.ok(!view.reading_excerpt.text.includes('Sections and services'));
+  const search=await driver.execute('browser_search',{role:'',name:'',text:'rain'});
+  assert.equal(search.text_match,true);
+  assert.doesNotMatch(JSON.stringify(search),/(PRIVATE|HIDDEN|CLOSED|TRANSPARENT)-SENTINEL/);
+ });
+});
+
+test('literal passages paginate, cross former chunk boundaries and reject an outdated cursor',async()=>{
+ const first='a'.repeat(5998);
+ const marker='[rain.*]';
+ const sections=Array.from({length:5},(_,i)=>`<p>${i} ${marker} ${'Forecaster notes. '.repeat(30)}</p>`).join('');
+ await fixture(`<main><p>${first}${marker}</p>${sections}</main>`,async driver=>{
+  const query={role:'',name:'',text:marker.toUpperCase()};
+  const one=await driver.execute('browser_search',query);
+  assert.equal(one.text_match,true);assert.equal(one.text_limited,true);
+  const two=await driver.execute('browser_inspect',{observation_id:one.observation_id,cursor:one.next_cursor});
+  assert.equal(two.text_match,true);assert.equal(two.text_limited,false);
+  assert.match(one.text+two.text,/4 \[rain\.\*\]/);
+  await driver.page.locator('main p').last().evaluate(el=>el.textContent='Wednesday updated');
+  await assert.rejects(driver.execute('browser_inspect',{observation_id:one.observation_id,cursor:one.next_cursor}),/Stale observation/);
+  const none=await driver.execute('browser_search',{...query,text:'TORNADO'});
+  assert.equal(none.text_match,false);assert.equal(none.text,'');assert.equal(none.next_cursor,undefined);
+ });
+});
+
+test('fresh find retries a changed SPA passage and exposes only the new reading',async()=>{
+ await fixture('<main>Sunday forecast: dry</main>',async driver=>{
+  const original=driver.stateDigest.bind(driver);
+  let calls=0;
+  driver.stateDigest=async()=>{
+   if(++calls===2)await driver.page.locator('main').evaluate(el=>{el.textContent='Sunday forecast: showers';});
+   return original();
+  };
+  const result=await driver.execute('browser_search',{name:'',role:'',text:'Sunday forecast'});
+  assert.ok(calls>=4,'the changed initial read must have been retried');
+  assert.match(result.text,/showers/);assert.doesNotMatch(result.text,/dry/);
+ });
+});

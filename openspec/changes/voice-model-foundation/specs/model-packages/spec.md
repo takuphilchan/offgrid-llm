@@ -8,6 +8,17 @@ or integrity with runtime compatibility or qualification.
 
 ## ADDED Requirements
 
+### Requirement: Hands-free control through the desktop Talk surface
+Talk SHALL admit the first spoken turn of a computer-enabled profile through the canonical conversation entry point, retain its access restrictions and expose pending device work while another app has focus. An available system voice on macOS SHALL use the existing local playback and cancellation path.
+
+#### Scenario: Source research with an active editor
+- **WHEN** a user asks a side question while an authorized editor task runs and then asks to stop the task
+- **THEN** Talk targets the current conversation's device work and preserves the native permission and local Stop controls
+
+#### Scenario: Stop listening during work
+- **WHEN** the user explicitly ends listening by voice
+- **THEN** Talk releases the microphone without sending a new instruction or cancelling the delegated work
+
 ### Requirement: Speech adapters preserve language and model selection
 Qwen recognition SHALL normalize supported API language codes and reject unsupported
 explicit languages. Automatic recognition SHALL report a normalized detected

@@ -21,7 +21,7 @@ static NSString *documentWalk(AXUIElementRef element,NSString *parent,NSUInteger
     NSString *key=documentKey(element,next);for(NSDictionary *node in nodes)if([node[@"key"] isEqual:key])return @"computer_document_changed";
     NSString *role=stringAttribute(element,kAXRoleAttribute),*subrole=stringAttribute(element,kAXSubroleAttribute);
     BOOL protected=[role isEqual:@"AXSecureTextField"]||[subrole isEqual:@"AXSecureTextField"];
-    NSMutableDictionary *node=[@{@"key":key,@"parent":parent?:@"",@"visible":@(![attribute(element,CFSTR("AXHidden")) boolValue]),@"protected":@(protected),@"text":@(!protected&&([role isEqual:(NSString *)kAXTextAreaRole]||[role isEqual:(NSString *)kAXTextFieldRole]))} mutableCopy];
+    NSMutableDictionary *node=[@{@"key":key,@"parent":parent?:@"",@"role":role?:@"",@"visible":@(![attribute(element,CFSTR("AXHidden")) boolValue]),@"protected":@(protected),@"text":@(!protected&&([role isEqual:(NSString *)kAXTextAreaRole]||[role isEqual:(NSString *)kAXTextFieldRole]))} mutableCopy];
     [nodes addObject:node];[node release];if(protected)return nil;
     id children=attribute(element,kAXChildrenAttribute);
     if(children&&![children isKindOfClass:[NSArray class]])return @"computer_document_incomplete";
@@ -33,6 +33,28 @@ static NSString *documentExistingKey(id value,NSDictionary *objects) {
     if(!value||CFGetTypeID((CFTypeRef)value)!=AXUIElementGetTypeID())return nil;
     for(NSString *key in objects)if(CFEqual(((OGAXReference *)objects[key])->element,(CFTypeRef)value))return key;return nil;
 }
+// TextEdit can represent one local file in a normal window with no tabs.
+// The private marker changes when either the live window or represented file
+// changes. The path is never returned to the task.
+static void markTextEditDocument(AXUIElementRef window,NSArray *nodes) {
+    NSRunningApplication *app=[NSRunningApplication runningApplicationWithProcessIdentifier:[selected[@"pid"] intValue]];
+    if(![app.bundleIdentifier isEqual:@"com.apple.TextEdit"]||![app.bundleURL.path isEqual:@"/System/Applications/TextEdit.app"])return;
+    if(![stringAttribute(window,kAXSubroleAttribute) isEqual:(NSString *)kAXStandardWindowSubrole])return;
+    NSString *location=stringAttribute(window,kAXDocumentAttribute);
+    NSURL *url=location.length?[NSURL URLWithString:location]:nil;
+    if(!url.isFileURL||url.host.length||location.length>4096)return;
+    NSMutableDictionary *root=nil;
+    BOOL editor=NO;
+    for(NSMutableDictionary *node in nodes){
+        NSString *role=node[@"role"];
+        if([role isEqual:(NSString *)kAXTabGroupRole]||[node[@"protected"] boolValue])return;
+        if(![node[@"parent"] length])root=node;
+        if(![node[@"visible"] boolValue]||![node[@"text"] boolValue])continue;
+        if(editor||![role isEqual:(NSString *)kAXTextAreaRole])return;
+        editor=YES;
+    }
+    if(root&&editor)root[@"standalone"]=digest(@[root[@"key"],location]);
+}
 static NSDictionary *documentTree(void) {
     NSMutableDictionary *next=[NSMutableDictionary dictionary];NSMutableArray *nodes=[NSMutableArray array];
     OGAXReference *window=selected[@"window"];
@@ -40,7 +62,7 @@ static NSDictionary *documentTree(void) {
     NSMutableDictionary *byID=[NSMutableDictionary dictionary];for(NSMutableDictionary *node in nodes)byID[node[@"key"]]=node;
     for(NSString *key in next){
         AXUIElementRef element=((OGAXReference *)next[key])->element;
-        if(![stringAttribute(element,kAXRoleAttribute) isEqual:(NSString *)kAXTabGroupRole])continue;
+        if(![byID[key][@"role"] isEqual:(NSString *)kAXTabGroupRole])continue;
         id tabs=attribute(element,kAXTabsAttribute);if(![tabs isKindOfClass:[NSArray class]]||[tabs count]>256)return failure(@"computer_document_incomplete");
         for(id tab in tabs){
             NSString *tabKey=documentExistingKey(tab,next);NSMutableDictionary *node=byID[tabKey];if(!node)return failure(@"computer_document_changed");
@@ -58,6 +80,7 @@ static NSDictionary *documentTree(void) {
             }
         }
     }
+    markTextEditDocument(window->element,nodes);
     [documentObjects release];documentObjects=[next mutableCopy];return success(nodes);
 }
 static BOOL documentRange(id raw,CFRange *range) {
@@ -100,8 +123,9 @@ static NSDictionary *documentRequest(NSString *kind,NSDictionary *args) {
     if(![kind isEqual:@"document_edit"])return failure(@"computer_invalid_action");
     NSDictionary *tree=documentTree();if(tree[@"error"])return tree;
     NSMutableDictionary *byID=[NSMutableDictionary dictionary];NSDictionary *active=nil;
-    for(NSDictionary *node in tree[@"result"]){byID[node[@"key"]]=node;if([node[@"tab"] boolValue]&&[node[@"selected"] boolValue]){if(active)return failure(@"computer_document_changed");active=node;}}
+    for(NSDictionary *node in tree[@"result"]){byID[node[@"key"]]=node;if(([node[@"tab"] boolValue]&&[node[@"selected"] boolValue])||node[@"standalone"]){if(active)return failure(@"computer_document_changed");active=node;}}
     if(!active||![active[@"key"] isEqual:args[@"document"]])return failure(@"computer_document_changed");
+    if((active[@"standalone"]||args[@"standalone"])&&![active[@"standalone"] isEqual:args[@"standalone"]])return failure(@"computer_document_changed");
     NSString *ancestor=key;BOOL related=NO;
     for(int depth=0;ancestor.length&&depth<64;depth++){
         if([ancestor isEqual:active[@"key"]]||[active[@"controls"] containsObject:ancestor])related=YES;

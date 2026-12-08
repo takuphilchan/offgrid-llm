@@ -269,7 +269,7 @@ func TestNativeChatRevocationPreservesAccessError(t *testing.T) {
 					t.Fatal("revoked answer returned")
 				}
 			case "session":
-				_, err := s.streamNativeSessionChat(ctx, request, d, time.Now(), func(event ChatStreamEvent) error {
+				_, err := s.streamNativeSessionChat(ctx, request, d, d.ContextLength, time.Now(), func(event ChatStreamEvent) error {
 					if event.Type == "delta" {
 						t.Fatal("revoked text emitted")
 					}

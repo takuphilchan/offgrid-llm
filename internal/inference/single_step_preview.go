@@ -10,17 +10,18 @@ import (
 )
 
 var toolDecisionPrefix = regexp.MustCompile(`^\s*\{\s*"tool_call"\s*:\s*\{`)
+var foregroundWorkPrefix = regexp.MustCompile(`^\s*\{\s*"new_work"\s*:\s*"`)
 
 // Inspect only a bounded literal envelope prefix, never argument content or
 // arbitrary model prose. Terminal validation remains the dispatch boundary.
-func observeToolDecision(raw string, notified *bool, activity func() error) error {
+func observeToolDecision(raw string, foreground bool, notified *bool, activity func() error) error {
 	if *notified || activity == nil {
 		return nil
 	}
 	if len(raw) > 512 {
 		raw = raw[:512]
 	}
-	if !toolDecisionPrefix.MatchString(raw) {
+	if !toolDecisionPrefix.MatchString(raw) && !(foreground && foregroundWorkPrefix.MatchString(raw)) {
 		return nil
 	}
 	*notified = true
@@ -32,21 +33,25 @@ func observeToolDecision(raw string, notified *bool, activity func() error) erro
 // invalid/truncated envelope may have a visible draft, but cannot emit a final
 // decision: singleStepStream.emit still validates the entire original response.
 type singleStepPreview struct {
-	position int
-	prefix   int
-	started  bool
-	stopped  bool
+	position   int
+	prefix     int
+	foreground bool
+	started    bool
+	stopped    bool
 }
 
 func (p *singleStepPreview) update(raw string, emit func(string) error) error {
 	if emit == nil || p.stopped {
 		return nil
 	}
-	const prefix = `{"message":"`
+	prefix := `{"message":"`
+	if p.foreground {
+		prefix = `{"answer_in_chat":"`
+	}
 	for !p.started && p.position < len(raw) {
 		b := raw[p.position]
 		// Whitespace is allowed between JSON tokens, never inside the key.
-		if (p.prefix == 0 || p.prefix == 1 || p.prefix == 10 || p.prefix == 11) && strings.ContainsRune(" \t\r\n", rune(b)) {
+		if (p.prefix == 0 || p.prefix == 1 || p.prefix == len(prefix)-2 || p.prefix == len(prefix)-1) && strings.ContainsRune(" \t\r\n", rune(b)) {
 			p.position++
 			continue
 		}

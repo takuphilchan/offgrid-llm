@@ -46,7 +46,7 @@ func (s *Server) handleConversationInputs(w http.ResponseWriter, r *http.Request
 // Model-authored acceptance text is derived context too. Keep the user's input
 // and control state inspectable when access changes, but withhold derived data.
 func (s *Server) publicConversationInput(r *http.Request, entry api.ConversationInboxEntry) api.ConversationInboxEntry {
-	if entry.Question != nil && !s.conversationQuestionSourceAllowed(s.controlScope(r), entry.Question) {
+	if entry.Question != nil && s.conversationQuestionSource(s.controlScope(r), entry.Question) == nil {
 		entry.Question, entry.ContextUnavailable = nil, true
 	}
 	if entry.RunID == "" {

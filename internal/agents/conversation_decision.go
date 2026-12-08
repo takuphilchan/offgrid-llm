@@ -3,11 +3,16 @@ package agents
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/takuphilchan/offgrid-llm/pkg/api"
 )
 
 func validConversationDecision(d *api.ConversationDecision) bool {
+	if d != nil && d.Application != "" && (d.Kind != "new_work" || !validProfileText(d.Application, 256, true) || strings.ContainsAny(d.Application, "\r\n")) {
+		return false
+	}
 	return d != nil && (d.Kind == "new_work" && d.InstructionVersion == 0 && validProfileText(d.ExpectedResult, 4096, true) || d.ExpectedResult == "" && (d.Kind == "answered" && d.InstructionVersion == 0 || d.Kind == "correction" && d.InstructionVersion > 0))
 }
 
@@ -23,16 +28,50 @@ func validateConversationDecision(entry *api.ConversationInboxEntry, d *api.Conv
 	return nil
 }
 
-func conversationDecisionTool() api.Tool {
-	return api.Tool{Type: "function", Function: api.FunctionDef{
+func offersConversationApplication(task *Task) bool {
+	pinned := task.Config.ConversationConfiguration
+	return pinned != nil && pinned.Restrictions.ComputerScope != "" && pinned.Restrictions.ComputerApprovalMode != "" &&
+		(pinned.Restrictions.Computer == nil || *pinned.Restrictions.Computer) && (pinned.Profile == nil || pinned.Profile.Settings.Computer)
+}
+
+func conversationDecisionTool(task *Task) api.Tool {
+	tool := api.Tool{Type: "function", Function: api.FunctionDef{
 		Name:        "conversation_decide",
-		Description: "Coordinate the current accepted user input. Use correction to apply its exact text to focused work at the next settled checkpoint, with the recorded instruction_version. Use new_work for a distinct objective requiring ongoing work; give its expected_result, with instruction_version zero. The objective is the exact accepted user input, with authorized conversation context. Never use new_work to replenish a focused task's budget or continue stopped work. Use answered for a side question; a direct ordinary answer already does this automatically. A recorded decision is pending, not applied. Finish your reply without polling; the service settles it without inference. This grants no host access and approves nothing.",
+		Description: "Hand a requested device action or other distinct work to OffGrid: kind new_work, instruction_version 0, expected_result describing what to verify. The work receives the exact user request and authorized context. For a change to focused work use correction and its recorded instruction_version. Answer ordinary chat and how-to questions directly. A decision queues work for the service; it grants no host access. Finish the reply without polling or claiming the action happened. Never start new work to renew a budget or resume stopped work.",
 		Parameters: map[string]interface{}{"type": "object", "additionalProperties": false, "required": []string{"kind", "instruction_version"}, "properties": map[string]interface{}{
 			"kind":                map[string]interface{}{"type": "string", "enum": []string{"answered", "correction", "new_work"}},
-			"instruction_version": map[string]interface{}{"type": "integer", "minimum": 0, "description": "Current focused work instruction version for correction; zero for answered."},
+			"instruction_version": map[string]interface{}{"type": "integer", "minimum": 0, "description": "Current focused work instruction version for correction; zero for new_work or answered."},
 			"expected_result":     map[string]interface{}{"type": "string", "maxLength": 4096, "description": "Required only for new_work: the expected outcome and evidence. This is a proposed acceptance condition, not an authority grant."},
 		}},
 	}}
+	if offersConversationApplication(task) {
+		properties := tool.Function.Parameters["properties"].(map[string]any)
+		properties["application"] = map[string]any{"type": "string", "minLength": 1, "maxLength": 256, "description": "For new_work starting in an installed app, name the app whose access the task needs first. Omit for how-to questions, files alone, live lookups and managed browsing."}
+	}
+	return tool
+}
+
+// Queue the same request a worker could have proposed on its first decision.
+// Its normal authorization path pauses for the host. Selection, launch and
+// editing remain later, independently checked operations.
+func queueProposedApplication(task *Task, tools []api.Tool) bool {
+	cp := task.Checkpoint
+	application := cp.ProposedApplication
+	cp.ProposedApplication = ""
+	if application == "" || task.InstructionVersion != 1 || len(task.PendingInstructions) != 0 || len(task.Steps) != 0 ||
+		task.WorkID == "" || task.ParentID != "" || task.Config.RestrictComputer || !task.Config.ComputerAccessOnDemand ||
+		task.Config.ComputerSession != "" || task.Config.RequestedComputerScope == "" || task.Config.RequestedComputerApprovalMode == "" {
+		return false
+	}
+	const request = "request_computer_access"
+	if !slices.ContainsFunc(tools, func(tool api.Tool) bool { return tool.Function.Name == request }) {
+		return false
+	}
+	args, _ := json.Marshal(map[string]string{"mode": "app", "target": application, "url": ""})
+	call := api.ToolCall{ID: "call-" + runID(), Type: "function", Function: api.FunctionCall{Name: request, Arguments: string(args)}}
+	cp.Calls = []api.ToolCall{call}
+	cp.Messages = append(cp.Messages, api.ChatMessage{Role: "assistant", ToolCalls: []api.ToolCall{call}})
+	return true
 }
 
 func (r *Runner) prepareConversationDecision(task *Task, arguments string) (string, error) {
@@ -53,6 +92,9 @@ func (r *Runner) prepareConversationDecision(task *Task, arguments string) (stri
 	}
 	if err = validateConversationDecision(entry, &decision); err != nil {
 		return "", &runtimeArgumentError{cause: err}
+	}
+	if decision.Application != "" && !offersConversationApplication(task) {
+		return "", &runtimeArgumentError{cause: ErrControlCommand}
 	}
 	if previous := task.ConversationTurn.Decision; previous != nil && *previous != decision {
 		return "", fmt.Errorf("this input already has a recorded decision")

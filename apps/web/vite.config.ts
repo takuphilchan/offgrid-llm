@@ -8,8 +8,12 @@ import { resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import compatibility from '../desktop/compatibility.cjs';
 import { desktopCommandMessages } from './src/i18n/desktop-command';
+import {buildPolicyPanel} from './policy-panel';
+import { talkText } from './src/i18n/talk';
+import { taskWorkspaceText } from './src/i18n/task-workspace';
+import type {LocaleCode} from './src/i18n';
 
-const startupAssets = ['startup-surface.css','action-colors.css','scrollbars.css','startup-welcome.js','startup-game.js','workspace-startup.js'];
+const startupAssets = ['startup-surface.css','action-colors.css','scrollbars.css','startup-welcome.js','startup-game.js','startup-motion.js','workspace-startup.js'];
 export default defineConfig({
   base: '/ui/',
   // The package's browser export requires document at module initialization.
@@ -34,7 +38,13 @@ export default defineConfig({
       for(const name of startupAssets)this.emitFile({type:'asset',fileName:name,source:readFileSync(resolve(import.meta.dirname,'../desktop',name))});
     }
   }, {name:'shared-computer-copy', generateBundle() {
+    this.emitFile({type:'asset',fileName:'desktop-policy-panel.html',source:buildPolicyPanel()});
     this.emitFile({type:'asset',fileName:'desktop-command.json',source:JSON.stringify(desktopCommandMessages)});
+    const phases = Object.fromEntries((Object.keys(desktopCommandMessages) as LocaleCode[]).map(locale=>{
+      const copy=talkText(locale);
+      return [locale,{listening:copy.listening,working:copy.thinking,speaking:copy.speaking,transcribing:copy.transcribing,checking:copy.checking,permission:taskWorkspaceText(locale).needsAccess}];
+    }));
+    this.emitFile({type:'asset',fileName:'desktop-talk.json',source:JSON.stringify(phases)});
     this.emitFile({type:'asset',fileName:'desktop-presentation.json',source:JSON.stringify(desktopCopy)});
     this.emitFile({type:'asset',fileName:'theme-NOTICE.txt',source:readFileSync(resolve(import.meta.dirname,'../desktop/theme-NOTICE.txt'),'utf8')});
     this.emitFile({type:'asset',fileName:'computer-experience.json',source:JSON.stringify(computerCopy)});

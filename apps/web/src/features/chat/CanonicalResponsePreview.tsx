@@ -2,7 +2,7 @@ import {useEffect, useRef} from 'react';
 import {useI18n} from '../../i18n';
 import {useTaskRun} from '../agents/useTaskRun';
 import {MarkdownMessage} from '../../components/MarkdownMessage';
-import type {CanonicalInput} from './canonical-input';
+import {inputRoutesToWork, type CanonicalInput} from './canonical-input';
 import {pendingCanonicalInputs} from './CanonicalInputActivity';
 
 // Subscribe only to the active input's existing run. Reading never starts work.
@@ -19,9 +19,12 @@ export function CanonicalResponsePreview({inputs, messages, onSettled, onPreview
   // that during the conversation readback, rather than blanking the answer for
   // a poll interval. Never retain provisional text after failure or revocation.
   if (run?.status==='running') visibleRun.current = run.response_preview_allowed ? id : '';
-  const content = saved || input?.context_unavailable ? ''
+  // The run can settle before the next inbox poll. A completed decision
+  // tool's job output is a routing receipt; its worker owns the final answer.
+  const decisionStep = run?.steps.some(step => step.tool_name === 'conversation_decide');
+  const content = saved || input?.context_unavailable || input && inputRoutesToWork(input) ? ''
     : run?.status==='running' && run.response_preview_allowed ? run.progress?.preview ?? ''
-    : run?.status==='completed' && visibleRun.current===id ? run.output ?? '' : '';
+    : run?.status==='completed' && !decisionStep && visibleRun.current===id ? run.output ?? '' : '';
   const settled = useRef(onSettled); settled.current=onSettled;
   const spoken=useRef(onPreview);spoken.current=onPreview;
   const revoked=useRef(onRevoked);revoked.current=onRevoked;
@@ -35,5 +38,6 @@ export function CanonicalResponsePreview({inputs, messages, onSettled, onPreview
   },[id,content,error,run?.status,run?.response_preview_allowed]);
   // Immediately conceal revoked text instead of retaining deferred data.
   if (!content) return null;
-  return <article className="message assistant canonical-live-response"><div className="message-heading"><div className="message-label">{text.chat.assistant}</div></div><div className="message-body" dir="auto"><MarkdownMessage content={content} streaming /></div>{run?.status==='running' && run.progress?.truncated && <small>{text.agentLive.previewLimit}</small>}<div className="message-actions" aria-hidden="true"/></article>;
+  const author = run?.profile?.name || run?.conversation_configuration?.profile?.settings.name || text.chat.assistant;
+  return <article className="message assistant canonical-live-response"><div className="message-heading"><div className="message-label" dir="auto">{author}</div></div><div className="message-body" dir="auto"><MarkdownMessage content={content} streaming /></div>{run?.status==='running' && run.progress?.truncated && <small>{text.agentLive.previewLimit}</small>}<div className="message-actions" aria-hidden="true"/></article>;
 }

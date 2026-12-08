@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"io"
+	"os"
 	"path/filepath"
 	"sort"
 	"unicode/utf8"
@@ -125,6 +126,12 @@ func (s *Session) List(ctx context.Context, binding Binding, path string, offset
 }
 
 func (s *Session) read(ctx context.Context, name string) ([]byte, error) {
+	return s.readOriginal(ctx, name, nil)
+}
+
+// A create verifies through a separate open while retaining the original
+// descriptor. Matching bytes from a different file at the same name are not a save receipt.
+func (s *Session) readOriginal(ctx context.Context, name string, original *os.File) ([]byte, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -152,6 +159,12 @@ func (s *Session) read(ctx context.Context, name string) ([]byte, error) {
 	if !info.Mode().IsRegular() {
 		return nil, ErrUnsupported
 	}
+	if original != nil {
+		created, err := original.Stat()
+		if err != nil || !os.SameFile(created, info) {
+			return nil, ErrRevision
+		}
+	}
 	data, err := io.ReadAll(io.LimitReader(f, MaxFileBytes+1))
 	if err != nil {
 		return nil, err
@@ -168,6 +181,12 @@ func (s *Session) read(ctx context.Context, name string) ([]byte, error) {
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, err
+	}
+	if original != nil {
+		named, err := s.root.Lstat(name)
+		if err != nil || !os.SameFile(info, named) {
+			return nil, ErrRevision
+		}
 	}
 	return data, nil
 }

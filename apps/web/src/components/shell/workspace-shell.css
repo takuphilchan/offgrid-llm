@@ -54,13 +54,10 @@
   .topbar h1 { min-width: 0; margin: 0; font-size: var(--type-section); font-weight: var(--weight-heading); line-height: var(--leading-ui); letter-spacing: var(--tracking-title); overflow-wrap: anywhere; }
   .topbar-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
   .topbar-actions > .icon-button, .topbar-actions > .command-trigger { width: 40px; height: 40px; padding: 8px; justify-content: center; color: var(--muted); border: 0; background: transparent; border-radius: 9px; }
-  .topbar-actions > .command-trigger > span, .topbar-actions > .command-trigger > kbd { display: none; }
+  .command-trigger { display: inline-flex; align-items: center; flex-shrink: 0; cursor: pointer; }
   .topbar-actions > button:hover { background: var(--surface-2); color: var(--text); }
   .topbar-actions button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
   .topbar-actions .known-work > button { font-size: var(--type-meta); font-weight: var(--weight-medium); padding-inline: 10px; min-height: 32px; border: 0; background: var(--surface-2); border-radius: 999px; }
-  .command-trigger { min-height: 40px; display: flex; align-items: center; gap: 8px; padding: 8px 10px; color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: 7px; font-size: 13px; cursor: pointer; }
-  .command-trigger:hover { background: var(--surface-2); color: var(--text); }
-  .command-trigger kbd { padding: 2px 4px; font: var(--type-caption)/var(--leading-ui) var(--mono); color: var(--faint); }
   .known-work-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; }
   .known-work-list li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; min-width: 0; padding-block: 8px; border-block-end: 1px solid var(--separator); }
   .known-work-list .known-work-link { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; text-align: start; min-height: 0; width: 100%; padding: 4px; margin: 0; border: 0; border-radius: 4px; background: transparent; color: var(--text); font-size: var(--type-ui); font-weight: var(--weight-medium); line-height: var(--leading-ui); text-decoration: none; }
@@ -80,7 +77,7 @@
   .chat-page > .page-content { width: 100%; min-height: 0; flex: 1; display: flex; flex-direction: column; padding-block: 16px; }
   .chat-page .chat-workspace { display: flex; flex-direction: column; height: auto; min-height: 0; flex: 1; }
   .chat-page .chat-layout { flex: 1; min-height: 0; position: relative; }
-  .chat-page .conversation { padding: 8px max(0px, calc((100% - 800px) / 2)) 24px; }
+  .chat-page .conversation { padding: 8px max(16px, calc((100% - 800px) / 2)) 24px; }
   .document-workspace:not(.has-document) .conversation-content:has(> .empty-chat) { min-height: 100%; display: flex; align-items: center; justify-content: center; }
   .document-workspace:not(.has-document) .empty-chat { min-height: 0; width: 100%; max-width: 38rem; padding: 24px 12px 48px; }
   .document-workspace:not(.has-document) .empty-chat h2 { margin: 0; font-size: clamp(24px, 2.6vw, 30px); font-weight: 450; letter-spacing: -.025em; line-height: 1.25; text-wrap: balance; }
@@ -112,8 +109,6 @@
     .topbar { flex-wrap: wrap; }
     .topbar-leading { flex: 1; }
     .navigation-trigger { flex: none; }
-    .command-trigger span, .command-trigger kbd { display: none; }
-    .command-trigger { width: 40px; padding: 8px; justify-content: center; }
     .page-content { padding: 16px; }
   }
   @media (max-height: 640px) {
@@ -127,17 +122,6 @@
     .topbar h1 { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
   }
   @media (pointer: coarse) { .sidebar-create .new-chat-button { width: 44px; height: 44px; min-height: 44px; } }
-}
-
-@layer workspace {
- /* Expose the existing command palette and shortcut on roomy workspaces. */
- @media(min-width:600px) {
-  .topbar-actions > .command-trigger { width:auto; max-inline-size:19rem; gap:8px; padding-inline:12px; background:var(--surface-2); }
-  .topbar-actions > .command-trigger > span { display:inline; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
- }
- @media(min-width:1024px) {
-  .topbar-actions > .command-trigger > kbd { display:inline; }
- }
 }
 
 @media (any-pointer:coarse) {

@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const { once } = require('node:events');
-const { assessIdentity, inspectBackend, isTrustedPage, isTrustedSender, fingerprintUI, workspaceChannelAllowed } = require('../backend');
+const { assessIdentity, inspectBackend, workspaceURL, isTrustedPage, isTrustedSender, fingerprintUI, workspaceChannelAllowed } = require('../backend');
 
 test('offline and recovery pages retain local Stop, never new host authority', () => {
   for(const loading of [false,true]) {
@@ -102,6 +102,16 @@ test('incompatible contract includes actual version; cancellation closes a pendi
   const check = inspectBackend(base, '0.4.4', hash, 10000, abort.signal);
   abort.abort();
   assert.match((await check).reason, /cancelled/);
+});
+
+test('an updated workspace renderer gets a distinct document cache key and keeps the requested route', () => {
+  const origin = 'http://127.0.0.1:11611';
+  const upgraded = 'b'.repeat(64);
+  const before = workspaceURL(origin, hash);
+  const after = workspaceURL(origin, upgraded, '#/agents/task/fixture-task');
+  assert.equal(before, `${origin}/ui/?build=${hash}`);
+  assert.equal(after, `${origin}/ui/?build=${upgraded}#/agents/task/fixture-task`);
+  assert.equal(isTrustedPage(after, origin, 'file:///app/loading.html'), true);
 });
 
 test('navigation and IPC use exact origin and the main frame', () => {

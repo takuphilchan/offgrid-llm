@@ -111,7 +111,7 @@ func (s *Server) selectNativeChat(ctx context.Context, model string) (inference.
 }
 
 func (s *Server) completeNativeChat(ctx context.Context, request *api.ChatCompletionRequest, descriptor inference.ProviderDescriptor) (*api.ChatCompletionResponse, error) {
-	result, err := inference.GenerateNativeTextChat(ctx, s.providerScheduler, descriptor, request, nil)
+	result, err := inference.GenerateNativeTextChat(ctx, s.providerScheduler, descriptor, s.nativeCompletionWindow(request, descriptor), request, nil)
 	if err == nil {
 		err = inference.CheckGenerationGuard(ctx)
 	}
@@ -121,13 +121,20 @@ func (s *Server) completeNativeChat(ctx context.Context, request *api.ChatComple
 	return result.Response, nil
 }
 
-func (s *Server) streamNativeSessionChat(ctx context.Context, request *api.ChatCompletionRequest, descriptor inference.ProviderDescriptor, started time.Time, emit func(ChatStreamEvent) error) (ChatStreamResult, error) {
-	result := ChatStreamResult{Metrics: ChatTimings{ContextWindow: descriptor.ContextLength}}
+func (s *Server) nativeCompletionWindow(request *api.ChatCompletionRequest, descriptor inference.ProviderDescriptor) int {
+	if request.InteractiveContext {
+		return s.chatProfileWindow("interactive", descriptor.ContextLength)
+	}
+	return descriptor.ContextLength
+}
+
+func (s *Server) streamNativeSessionChat(ctx context.Context, request *api.ChatCompletionRequest, descriptor inference.ProviderDescriptor, window int, started time.Time, emit func(ChatStreamEvent) error) (ChatStreamResult, error) {
+	result := ChatStreamResult{Metrics: ChatTimings{ContextWindow: window}}
 	if err := emit(ChatStreamEvent{Type: "phase", Phase: "processing"}); err != nil {
 		return result, err
 	}
 	first := time.Time{}
-	native, err := inference.GenerateNativeTextChat(ctx, s.providerScheduler, descriptor, request, func(delta string) error {
+	native, err := inference.GenerateNativeTextChat(ctx, s.providerScheduler, descriptor, window, request, func(delta string) error {
 		if first.IsZero() {
 			first = time.Now()
 			result.Metrics.FirstTextMS = first.Sub(started).Milliseconds()
@@ -172,7 +179,7 @@ func (s *Server) handleNativeChatCompletionsStream(w http.ResponseWriter, r *htt
 	}
 	chunkID := stream.id
 	write := stream.writeJSON
-	native, err := inference.GenerateNativeTextChat(stream.ctx, s.providerScheduler, descriptor, request, func(delta string) error {
+	native, err := inference.GenerateNativeTextChat(stream.ctx, s.providerScheduler, descriptor, s.nativeCompletionWindow(request, descriptor), request, func(delta string) error {
 		if err := inference.CheckGenerationGuard(stream.ctx); err != nil {
 			return err
 		}

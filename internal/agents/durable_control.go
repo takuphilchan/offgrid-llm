@@ -8,11 +8,30 @@ import (
 )
 
 func (r *Runner) Stop(id, actor, action, approvalID string) (*Task, error) {
+	return r.stop(id, actor, action, approvalID, false)
+}
+
+// StopForConversationDeletion fences the observed disposition at the same
+// lock boundary as the control. A late unknown outcome or hold survives an
+// earlier deletion preflight, including its original diagnostic and epoch.
+func (r *Runner) StopForConversationDeletion(id, actor string) (*Task, error) {
+	return r.stop(id, actor, "cancel", "", true)
+}
+
+func (r *Runner) stop(id, actor, action, approvalID string, deletingChat bool) (*Task, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	task, err := r.manager.updateTask(id, func(task *Task) error {
 		if task.Actor != actor {
 			return ErrTaskNotFound
+		}
+		if deletingChat {
+			if hasConversationHold(task) {
+				return ErrConversationInputPending
+			}
+			if task.Status == TaskUncertain || task.ControlPending || task.ProcessStopPending {
+				return ErrRunConflict
+			}
 		}
 		if action == "deny" {
 			if task.Status != TaskWaiting || task.PendingApproval == nil || task.PendingApproval.ID != approvalID {

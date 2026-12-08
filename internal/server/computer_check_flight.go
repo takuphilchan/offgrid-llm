@@ -21,11 +21,13 @@ type computerCheckFlight struct {
 	result   computerModelCheck
 }
 
-// Synthetic checks contain no actor data and confer no authority. Only active
-// work is shared, never a successful result or the caller's request context.
+// Synthetic checks contain no actor data and confer no authority. Diagnostic
+// callers share only active work. A saved task can reuse a successful check
+// for the exact observed process serving its model, window and driver.
 type computerCheckFlights struct {
 	mu      sync.Mutex
 	active  map[computerCheckKey]*computerCheckFlight
+	passes  map[string]*computerToolPass
 	workers sync.WaitGroup
 	closing bool
 }
