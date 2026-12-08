@@ -16,11 +16,16 @@ func observeProcessExit(pid int) error {
 			change = nil
 			continue
 		}
+		if n > 0 && events[0].Flags&unix.EV_ERROR != 0 {
+			err = unix.Errno(events[0].Data)
+		}
+		// A short-lived child can exit before EVFILT_PROC attaches. The
+		// caller still owns the unreaped child and obtains its status with Wait.
+		if err == unix.ESRCH {
+			return nil
+		}
 		if err != nil {
 			return err
-		}
-		if n > 0 && events[0].Flags&unix.EV_ERROR != 0 {
-			return unix.Errno(events[0].Data)
 		}
 		if n > 0 {
 			return nil
