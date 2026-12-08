@@ -54,10 +54,10 @@ export class BrowserUploadLedger {
   }
   constructor(db,maxBytes,maxActive){
     this.#db=db;this.#maxBytes=maxBytes;this.#maxActive=maxActive;
-    db.exec('PRAGMA journal_mode=DELETE; PRAGMA synchronous=EXTRA; PRAGMA busy_timeout=5000; PRAGMA secure_delete=ON');
-    if(![0,2].includes(db.prepare('PRAGMA user_version').get().user_version))throw Error('upload_ledger_incompatible');
-    if(db.prepare('PRAGMA quick_check').get().quick_check!=='ok')throw Error('upload_ledger_corrupt');
+    db.exec('PRAGMA busy_timeout=5000; PRAGMA journal_mode=DELETE; PRAGMA synchronous=EXTRA; PRAGMA secure_delete=ON');
     this.#transaction(()=>{
+      if(![0,2].includes(db.prepare('PRAGMA user_version').get().user_version))throw Error('upload_ledger_incompatible');
+      if(db.prepare('PRAGMA quick_check').get().quick_check!=='ok')throw Error('upload_ledger_corrupt');
       const existing=db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('browser_upload_schema','browser_upload_resources')").all();
       if(existing.length===1)throw Error('upload_ledger_corrupt');
       const meta=existing.length?db.prepare('SELECT * FROM browser_upload_schema WHERE singleton=1').get():undefined;

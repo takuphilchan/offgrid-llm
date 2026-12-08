@@ -16,14 +16,14 @@ export class DispatchJournal {
       // DELETE-mode commits also need the journal-directory sync: FULL alone
       // can lose the last tombstone on a subsequent power failure. Hardware/VFS
       // qualification remains separate from these enforced connection settings.
-      this.db.exec('PRAGMA journal_mode=DELETE; PRAGMA synchronous=EXTRA; PRAGMA busy_timeout=5000; PRAGMA secure_delete=ON');
-      if(this.db.prepare('PRAGMA journal_mode').get().journal_mode!=='delete'||this.db.prepare('PRAGMA synchronous').get().synchronous!==3)throw Error('journal_durability_unavailable');
-      const version = this.db.prepare('PRAGMA user_version').get().user_version;
-      if (version !== 0 && version !== 2) throw Error('journal_incompatible');
-      const integrity = this.db.prepare('PRAGMA quick_check').get().quick_check;
-      if (integrity !== 'ok') throw Error('journal_corrupt');
+      this.db.exec('PRAGMA busy_timeout=5000; PRAGMA journal_mode=DELETE; PRAGMA synchronous=EXTRA; PRAGMA secure_delete=ON');
       this.db.exec('BEGIN IMMEDIATE');
       try {
+        if(this.db.prepare('PRAGMA journal_mode').get().journal_mode!=='delete'||this.db.prepare('PRAGMA synchronous').get().synchronous!==3)throw Error('journal_durability_unavailable');
+        const version = this.db.prepare('PRAGMA user_version').get().user_version;
+        if (version !== 0 && version !== 2) throw Error('journal_incompatible');
+        const integrity = this.db.prepare('PRAGMA quick_check').get().quick_check;
+        if (integrity !== 'ok') throw Error('journal_corrupt');
         this.db.exec('CREATE TABLE IF NOT EXISTS dispatch (id TEXT PRIMARY KEY, hash TEXT NOT NULL, status TEXT NOT NULL)');
         if (version === 0) {
           // Keep every old tombstone. Its old hash lacks a session/workspace

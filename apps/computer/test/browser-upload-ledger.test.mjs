@@ -7,6 +7,8 @@ import {createHash} from 'node:crypto';
 import {fork} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {DatabaseSync} from 'node:sqlite';
+import {Worker} from 'node:worker_threads';
+import {once} from 'node:events';
 import {BrowserUploadLedger} from '../browser-upload-ledger.mjs';
 import {uploadIdentityFromStat,uploadNativeIdentity} from '../browser-upload-ledger-values.mjs';
 import {DispatchJournal} from '../journal.mjs';
@@ -230,7 +232,51 @@ test('two actual child processes cannot both exceed one aggregate reservation',a
     const children=[child(directory,'reserved',{maxBytes:4,maxActive:2}),child(directory,'reserved',{maxBytes:4,maxActive:2})];
     try{
       const results=await Promise.all(children.map(value=>value.result));
-      assert.equal(results.filter(value=>value.ready).length,1);assert.equal(results.filter(value=>value.error==='upload_ledger_capacity').length,1);
+      assert.equal(results.filter(value=>value.ready).length,1,JSON.stringify(results));assert.equal(results.filter(value=>value.error==='upload_ledger_capacity').length,1,JSON.stringify(results));
     }finally{for(const value of children)if(value.process.exitCode===null&&value.process.signalCode===null)value.process.kill('SIGKILL');await Promise.all(children.map(value=>value.exited));}
   },{maxRetainedBytes:4,maxActiveRecords:2});
 });
+
+async function whileWriterHoldsLock(path,upgrade,run){
+  const writer=new Worker(new URL('./fixtures/dispatch-write-lock.mjs',import.meta.url),{workerData:{path,upgrade}});
+  try{
+    const exited=once(writer,'exit');
+    await once(writer,'message');
+    writer.postMessage('release shortly');
+    try{await run();}finally{await exited;}
+  }finally{await writer.terminate();}
+}
+
+for(const store of ['upload','dispatch']){
+  test(store+' opens after a temporary exclusive writer releases the shared database',async()=>{
+    await fixture(async({directory,ledger})=>{
+      const path=join(directory,'dispatch.sqlite');
+      const owner=await ledger();const record=owner.reserve({binding,grant});owner.close();
+      const action={id:'fixture:pending',kind:'browser_click',arguments:{element:'1'}};
+      const journal=new DispatchJournal(path);journal.prepare(action,'scope');journal.close();
+      await whileWriterHoldsLock(path,false,async()=>{
+        if(store==='upload'){
+          const reopened=await ledger();
+          assert.equal(reopened.listRetained().records[0].resourceId,record.resourceId);
+          assert.throws(()=>reopened.reserve({binding,grant}),/upload_ledger_capacity/);
+        }else{
+          const reopened=new DispatchJournal(path);
+          try{assert.throws(()=>reopened.prepare(action,'scope'),/action_uncertain/);}finally{reopened.close();}
+        }
+      });
+    },{maxRetainedBytes:grant.size});
+  });
+
+  test(store+' checks the committed schema version after acquiring its write lock',async()=>{
+    await fixture(async({directory,ledger})=>{
+      const path=join(directory,'dispatch.sqlite');
+      (await ledger()).close();
+      await whileWriterHoldsLock(path,true,async()=>{
+        if(store==='upload')await assert.rejects(ledger(),/upload_ledger_incompatible/);
+        else assert.throws(()=>{new DispatchJournal(path).close();},/journal_incompatible/);
+      });
+      const verify=new DatabaseSync(path);
+      try{assert.equal(verify.prepare('PRAGMA user_version').get().user_version,19);}finally{verify.close();}
+    });
+  });
+}
