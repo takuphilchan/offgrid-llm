@@ -72,7 +72,9 @@ try{
   await expect(settings).toBeFocused();
   await expect(settings).toBeInViewport();
   await writeFile(join(evidence,`access-zoom-${zoom}.png`),await popup.screenshot());
-  await Promise.all([popup.waitForEvent('close'),popup.keyboard.press('Escape')]);
+  // Escape destroys the popup on keydown. Its owner receives the key release.
+  await Promise.all([popup.waitForEvent('close'),native.evaluate(win=>win.webContents.sendInputEvent({type:'keyDown',keyCode:'Escape'}))]);
+  await owner.evaluate(win=>win.webContents.sendInputEvent({type:'keyUp',keyCode:'Escape'}));
   await expect(trigger).toBeFocused();
   assert.equal((await page.evaluate(()=>window.electron.getDesktopAccess())).enabled,false);
  }
