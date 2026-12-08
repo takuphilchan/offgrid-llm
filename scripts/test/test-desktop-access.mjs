@@ -1,5 +1,5 @@
-// Packaged current UI + real preload/main on an isolated HTTP fixture/profile.
-// No tasks, consent, microphone or user application control is triggered.
+// Packaged UI and real native approvals on a disposable Windows desktop.
+// Open and dismiss the menu without authorizing access or submitting a task.
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {mkdtemp,readFile,writeFile} from 'node:fs/promises';
@@ -36,36 +36,45 @@ const server=createServer(async(req,res)=>{
  }catch{res.writeHead(500);res.end('{}');}
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-const env={...process.env,OFFGRID_PORT:String(server.address().port),OFFGRID_DESKTOP_HOME:evidence,OFFGRID_DESKTOP_TEST_HIDDEN:'1'};delete env.ELECTRON_RUN_AS_NODE;
+const env={...process.env,OFFGRID_PORT:String(server.address().port),OFFGRID_DESKTOP_HOME:evidence};
+delete env.ELECTRON_RUN_AS_NODE;
+delete env.OFFGRID_DESKTOP_TEST_HIDDEN;
 let app;
 const deadline=setTimeout(()=>{console.error('Packaged access check timed out');app?.process().kill();server.closeAllConnections();server.close();process.exitCode=1;},90000);deadline.unref();
 try{
  app=await electron.launch({executablePath:binary,env,timeout:30000});
  const page=await app.firstWindow();page.setDefaultTimeout(10000);
  await page.waitForURL(/\/ui\//);
- await page.goto(`http://127.0.0.1:${server.address().port}/ui/#/chat`);await page.reload();
+ await page.evaluate(()=>{location.hash='#/chat';});
  await dismissWorkspaceSetup(page,'access-fixture');
  await page.locator('.composer-context-menu > button').click();
  await page.getByRole('button',{name:'Agent',exact:true}).click();
  await page.getByRole('radio',{name:/Access fixture/}).check();
  await page.keyboard.press('Escape');
  assert.equal((await page.evaluate(()=>window.electron.getDesktopAccess())).enabled,false);
+ const owner=await app.browserWindow(page);
+ const trigger=page.getByRole('button',{name:'Computer access',exact:true});
  for(const zoom of [1,2]){
-  await app.evaluate(({BrowserWindow},zoom)=>{const win=BrowserWindow.getAllWindows()[0];win.setSize(960,600);win.webContents.setZoomFactor(zoom);win.webContents.setBackgroundThrottling(false);},zoom);
-  const trigger=page.getByRole('button',{name:'Computer access',exact:true});await trigger.click();
-  const panel=page.getByRole('region',{name:'Computer access',exact:true});await expect(panel).toBeVisible();
-  await expect(panel.getByText('Full access is not enabled',{exact:true})).toBeVisible();
-  await expect(panel.getByRole('radio')).toHaveCount(3);
-  await expect(panel.getByRole('radio',{name:/Full task access/})).not.toBeChecked();
-  await expect(panel.getByRole('button',{name:'Enable Full access',exact:true})).toHaveCount(0);
-  await panel.focus();await page.keyboard.press('End');
-  await expect(panel.locator('.workspace-secondary')).toBeInViewport();
-  if(zoom===2)await expect.poll(()=>panel.evaluate(el=>el.scrollHeight>el.clientHeight&&el.scrollTop>0)).toBe(true);
-  for(let retry=0;retry<10;retry++){
-   try{const png=await app.evaluate(async({BrowserWindow})=>(await BrowserWindow.getAllWindows()[0].webContents.capturePage(undefined,{stayHidden:true,stayAwake:true})).toPNG().toString('base64'));await writeFile(join(evidence,`access-zoom-${zoom}.png`),Buffer.from(png,'base64'));break;}
-   catch(error){if(!String(error).includes('UnknownVizError')||retry===9)throw error;await new Promise(r=>setTimeout(r,200));}
-  }
-  await page.keyboard.press('Escape');await expect(panel).toBeHidden();await expect(trigger).toBeFocused();
+  await owner.evaluate((win,factor)=>{win.setSize(960,600);win.webContents.setZoomFactor(factor);win.focus();},zoom);
+  await expect.poll(()=>owner.evaluate(win=>win.isFocused())).toBe(true);
+  const [popup]=await Promise.all([app.waitForEvent('window',{timeout:10000}),trigger.click()]);
+  await popup.waitForURL(/\/desktop-policy-panel\.html$/);
+  const choices=popup.getByRole('group',{name:'Action approvals'});
+  await expect(choices.getByRole('radio')).toHaveCount(3);
+  await expect(choices.getByRole('radio',{name:'Full task access'})).not.toBeChecked();
+  assert.equal(await popup.evaluate(()=>typeof window.electron),'undefined');
+  const native=await app.browserWindow(popup);
+  assert.equal(await native.evaluate(win=>win.getParentWindow()?.id),await owner.evaluate(win=>win.id));
+  assert.equal(await native.evaluate(win=>win.webContents.getZoomFactor()),zoom);
+  await expect.poll(()=>native.evaluate(win=>win.isFocused())).toBe(true);
+  await popup.keyboard.press('End');
+  const settings=popup.getByRole('button',{name:'Settings'});
+  await expect(settings).toBeFocused();
+  await expect(settings).toBeInViewport();
+  await writeFile(join(evidence,`access-zoom-${zoom}.png`),await popup.screenshot());
+  await Promise.all([popup.waitForEvent('close'),popup.keyboard.press('Escape')]);
+  await expect(trigger).toBeFocused();
+  assert.equal((await page.evaluate(()=>window.electron.getDesktopAccess())).enabled,false);
  }
  assert.equal((await page.evaluate(()=>window.electron.getComputerStatus())).active,false);
  assert.equal(writes,0,'smoke check must not submit, approve or mutate');
