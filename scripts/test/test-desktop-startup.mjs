@@ -175,8 +175,11 @@ try {
   assert.equal(offlineInfo.state, 'unavailable');
   assert.equal(offlineInfo.managedByDesktop, false);
   assert.equal(offlineInfo.autoReconnect, true);
-  assert.match(offlineInfo.reason, /previously connected external service/);
-  assert.equal((await offline.evaluate(() => window.electron.getBackendInfo())).managedByDesktop, false);
+  assert.equal(offlineInfo.code, 'service_unavailable');
+  const reconnectMessage = await offline.evaluate(async () => (await window.electron.getPresentation()).copy.reconnectingBody);
+  assert.ok(reconnectMessage);
+  assert.equal(offlineInfo.reason, reconnectMessage);
+  assert.equal(await offline.locator('#status-text').innerText(), reconnectMessage);
   await assert.rejects(fetch(`${url}/api/v2/system`), 'Offline retry must not create a new listener');
   server.listen(fixturePort, '127.0.0.1'); await once(server, 'listening');
   await offline.waitForURL(workspaceURL, {timeout:15000});
