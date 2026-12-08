@@ -83,12 +83,21 @@ existing shape and older companions are not offered the new tools.
   label is truncated. Results retain every matching exact control, so duplicate
   labels never cause automatic selection. No CSS, XPath, regex or executable
   expression is accepted.
-- Continue the returned `next_cursor` with `browser_inspect` and the original
-  `observation_id`. The cursor retains its query; a new search invalidates old
-  cursors and targets. Coverage reports scanned/total controls. Text chunks remain
-  complete and bounded, including on empty control pages; `text_match` describes
-  only the returned chunk, not the whole document. Follow all continuations to
-  establish complete text coverage, including matches spanning chunk boundaries.
+- On pages with a visible main or article landmark, the first `browser_observe`
+  includes a short `reading_excerpt` alongside the title, URL and ordinary
+  document text. It can surface the article even after a long site menu.
+  `browser_inspect` pages through the ordinary text in document order.
+- Give `browser_search` a short literal phrase from the question, such as
+  `Saturday afternoon`. Its `text` contains up to three matching passages from
+  the selected frame's visible text. `text_match` indicates a hit on this page
+  of results. `text_limited` means more matching passages remain. A hit can
+  span formatting and page-chunk boundaries. The URL and frame document ID
+  identify the source. Separate frames require explicit selection.
+- Continue `next_cursor` with `browser_inspect` and the original
+  `observation_id`. The cursor retains its query. A new search invalidates old
+  cursors and targets. Control scan coverage is independent of text matches.
+  A changed page requires a fresh read. Input actions retain their original
+  approval and dispatch behavior.
 - Open-shadow controls use labels in their own root and retain host ancestry in
   freshness checks. Silent property changes, replaced hosts and changed semantic
   state invalidate old input. Contenteditable fill checks the resulting exact
@@ -140,6 +149,29 @@ or arbitrary closed-root widgets.
 
 See [structured browser evidence](../../docs/quality/evidence/browser-structured-controls-2026-11-20.md)
 for actual fixture results, retained failures and remaining product qualification.
+
+### Reusing approved browser sites
+
+During local site approval, **Approve scoped changes** and **Full task access** can remember
+the listed HTTPS origins for up to one hour. The checkbox starts unchecked.
+The permission applies to the same signed-in account, service, workspace,
+approval mode, network route and tab limit. A later task can start at any
+approved origin and use a smaller site list. Each task opens a fresh browser
+with its own enrollment, time limit and file-transfer permissions. No tab
+contents or login state are carried into it.
+
+To prepare a spoken session on the current Windows x64 host, open the shield
+beside the Chat or Talk input. Choose **Settings → Approved browser sites**,
+review the origins and network route, and confirm on the device. Preparing
+sites leaves the browser closed until a matching task starts.
+[Demo setup](../../docs/guides/hands-free-device-demo.md#prepare-the-session)
+
+A quiet check for a new site leaves an active editor in place while the user
+chooses access. **Stop**, manual takeover, screen lock, suspend, quit and
+account changes clear remembered sites. Selecting another approval policy
+also clears this permission. A reused run/input cannot start the browser a
+second time after a lost acknowledgement. Older hosts and **Ask every time**
+use per-task consent.
 
 ## Manual handoff implementation
 
@@ -228,10 +260,11 @@ available separately. Saved application text is untrusted input.
 ## Task desktop authority (protocol 3, Windows x64 preview)
 
 The matching Windows desktop and service separate a **task grant** from
-individual execution targets. The default composer saves desktop scope and
-Full task access and holds each saved task before inference. Explicitly enabling
-Full access confirms consent once for the desktop session; Start offers it if
-needed. This in-memory permission is reused only for the same service, workspace
+individual execution targets. The composer records the chosen scope and policy.
+On Windows, the owner opens the policy chooser beside the input and selects
+**Full task access**. The description identifies the desktop session. That selection grants
+session access in the native worker. Reviewing a single task grants access to
+that task only. This in-memory session permission is reused only for the same service, workspace
 and actor, never loaded from renderer preferences. Enrollment is bound to actor,
 workspace, run and pending input; it is not authority until the host binds a
 separate task grant. Navigation never
@@ -239,8 +272,14 @@ opens the dialog or submits work. A failed/lost reply can attach that same grant
 without creating another job. Older window grants never become desktop grants.
 
 The private worker runs with `--protocol 3`. `desktop_identity` precedes consent;
-`grant_desktop` authorizes inventory and typed operations for at most 60 minutes
-or 500 mutations. The desktop is a synthetic authority target. Prepared actions
+`grant_desktop` authorizes inventory and typed operations for the enrolled task.
+A one-task grant lasts up to 60 minutes or 500 mutations. On Windows, an owner
+who enables **Full task access** for the desktop session may continue past both
+limits while the same native worker and service remain connected. A matching
+service advertises `desktop-session-lifetime-v1`. The authenticated pairing,
+the worker's consent receipt and the companion's activation must agree before
+using the session lifetime. Older peers use the one-task limits.
+The desktop is a synthetic authority target. Prepared actions
 bind a real process generation/surface separately. `applications`, `surfaces`,
 `prepare_lifecycle`, and `verify_application` extend the existing framed IPC.
 Launch/focus use the existing intent/result journal and local supervisor.
@@ -254,6 +293,19 @@ supervisor and clears prepared actions/targets, retaining only session consent
 on the same signed-in desktop. The transport erases cached observation replies
 but keeps duplicate-action tombstones. The next task enrolls again with its own
 binding. Permission never survives worker restart, OS session loss or explicit Stop.
+
+The packaged Windows x64 composer opens a desktop-owned policy card. On Full,
+the host verifies the worker's startup dependencies and gives the new worker a
+single-use receipt bound to the local service, workspace and actor. The worker
+checks its packaged foreground host and desktop session before recording consent.
+Switching to a narrower policy revokes the retained grant. The first task still
+verifies the entire pack before enrollment. Earlier measurements of the Windows
+native menu path used a development package with 555 files (485,522,421
+bytes). The first observed menu verification took 181 ms and the first full
+verification took 3,609 ms. Two repeat menu checks took 78 and 92 ms, and
+two full checks took 2,699 and 2,614 ms. These measurements cover one file
+verification pass with uncontrolled OS caches. Physical click-to-display time
+still requires measurement on a graphical desktop.
 
 Service tools are `computer_applications`, `computer_open_application`,
 `computer_windows`, `computer_focus_window`, and `computer_verify_application`,
@@ -357,11 +409,12 @@ remain **unqualified** until the full task/model/platform evaluation gates pass.
 
 ## Installed desktop: no terminal setup
 
-Updated desktop packages include the matching Playwright/Chromium runtime and
-native worker. On Windows x64 with protocol 3, choose the computer policy before
-**Start task**, approve the task-wide local consent once, and let the agent
-discover and open supported applications. The application picker is not part
-of this default flow. A tool-capable model is still required.
+The matching desktop package includes Playwright, Chromium and the native worker.
+With a tool-capable model, describe the task in Chat or Talk. On the current
+Windows x64 host, the shield beside the input opens the approval choices.
+Choosing **Full task access** with whole-desktop scope grants access for the
+desktop session. To approve just one task, open its access request when it
+appears. The agent can then discover and open supported applications.
 
 For explicit selected-window compatibility sessions, when the saved task
 requests **Access needed**, select an existing application window
@@ -374,6 +427,17 @@ access**. The default automatically permits only locally classified reversible
 work in the selected window. Full task access also permits consequential typed
 actions, such as a form submission or verified file transfer, inside that scope.
 The selected policy is fixed for the session and shown in activity history.
+
+On macOS select **TextEdit** in the local installed-app picker. Create a new
+plain-text document using Format → Make Plain Text when needed, then explicitly
+select its window for native access. On Linux select the installed graphical
+editor by its catalog name (for example GNOME Text Editor, Mousepad, or Kate).
+The picker uses the desktop environment's XDG application roots and GLib's
+`gio launch` for the selected desktop file. Installations without GIO can
+open the editor locally and choose its existing window. A successful dispatch
+still requires selection and consent for the actual resulting window. If a
+selected Linux entry changes or a Unix launch request is repeated, review the
+catalog again. These selected-window gestures apply on both X11 and Wayland.
 
 Managed-browser text fields, native single-choice dropdowns, and native checkboxes
 have typed actions. Dropdown options come from the current observation; checkbox actions
@@ -390,8 +454,9 @@ title and options." This changes only the practice page, not a saved file.
 The app's **Stop browser** control and tray/application menu stop the owned
 companion locally, even if the service cannot be reached. Screen lock, suspend,
 and quitting also stop it. A closed browser is not a rollback of effects already
-dispatched. Each session still lasts at most ten minutes and one task. Stop a
-finished session, then open another with fresh local consent.
+dispatched. Each managed-browser pairing covers one task for up to ten minutes.
+A later task opens a fresh session and can reuse matching
+[approved browser sites](#reusing-approved-browser-sites).
 
 If the companion fails to confirm shutdown, OffGrid reports that uncertainty,
 retains ownership to prevent a duplicate session, and still attempts service
@@ -520,7 +585,7 @@ starting new work; never blindly repeat a click.
 
 ## Boundaries
 
-- A pairing permits one task, 100 actions and ten minutes. Pair again for another
+- A managed-browser pairing permits one task, 100 actions and ten minutes. Pair again for another
   task. Codes expire in two minutes; tokens stay only in host/service memory and
   are invalid after restart. There is no persistent credential enrollment yet.
 - Network requests are restricted to the selected origin set (one site for

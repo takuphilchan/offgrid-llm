@@ -7,15 +7,15 @@ can carry the application, models, conversations, and settings together.
 
 [Download v0.5.0](https://github.com/takuphilchan/offgrid-llm/releases/tag/v0.5.0) · [Quickstart](docs/setup/quickstart.md) · [Interface tour](docs/guides/interface-tour.md) · [Release notes](docs/releases/release-notes-v0.5.0.md)
 
-![OffGrid Chat in light mode, showing a 45-minute field workshop agenda and a completed agent task](docs/images/v0.5.0/agent-workspace-light.png)
+![OffGrid Chat in light mode, showing a 45-minute field workshop agenda and a completed agent task](docs/images/development/agent-workspace-light.png)
 
-*A workshop organizer asks an agent to turn notes into a paired exercise for 24 learners. [About the screenshots](docs/images/README.md).*
+*A sample workshop in the development build. [About the screenshots](docs/images/README.md).*
 
 ## Desktop download
 
 Choose the **setup.exe** installer for Windows x64, the ZIP for your Mac's
-processor, or the Debian package or AppImage for Linux x64. Version 0.5.0 uses
-the unsigned preview channel. Windows may display an unknown-publisher prompt.
+processor, or the Debian package or AppImage for Linux x64. The 0.5.0 release
+notes identify these packages as an unsigned preview. Windows may display an unknown-publisher prompt.
 The macOS packages lack Developer ID signing and notarization. Verify your file
 against the SHA-256 list on the release page. [Installation and verification](docs/setup/installation.md#download-and-verify-a-release)
 
@@ -28,7 +28,7 @@ with the drive. To work from internal storage, choose **File → Install on this
 PC**, then open the launcher in the verified copy. Each copy saves subsequent
 work to its own workspace. [Starter kit contents and hardware requirements](docs/development/offline-starter-kits.md)
 
-![OffGrid opening a local workspace with a playable round of tic-tac-toe](docs/images/v0.5.0/starter-startup.png)
+![OffGrid opening a local workspace with a playable round of tic-tac-toe](docs/images/development/starter-startup.png)
 
 ## See the workspace
 
@@ -43,13 +43,13 @@ Press **Ctrl+Shift+Space** on Windows or **Command+Shift+Space** on macOS to
 open the compact input while OffGrid is running. Type a request, attach a file,
 choose your model, or switch to voice without opening the full workspace.
 
-![OffGrid Quick access with a draft request, attachment actions, model selection and voice controls](docs/images/v0.5.0/quick-access-input.png)
+![OffGrid Quick access with a draft request, attachment actions, model selection and voice controls](docs/images/development/quick-access-input.png)
 
 The window grows to show your conversation. Expand it to continue in the main
 workspace with the same draft and saved work. Change the shortcut in **Settings
 → Quick window** if it conflicts with another app.
 
-![OffGrid Quick access showing a packing list for an offline workshop](docs/images/v0.5.0/quick-access-reply.png)
+![OffGrid Quick access showing a packing list for an offline workshop](docs/images/development/quick-access-reply.png)
 
 ### Files beside your work
 
@@ -57,7 +57,7 @@ Attach a file as a compact tile and open its source beside the conversation.
 The reader keeps file tabs, page navigation, zoom, and download close at hand;
 extraction coverage tells you which material still needs review.
 
-![OffGrid document reader beside a draft, showing an authored workshop handout](docs/images/v0.5.0/document-reader.png)
+![OffGrid document reader beside a draft, showing an authored workshop handout](docs/images/development/document-reader.png)
 
 ### Models
 
@@ -65,7 +65,7 @@ Browse the model catalog, compare requirements and review a download before
 installing. **Installed**, **Discover models**, and **Search Hugging Face** keep
 local models, catalog suggestions, and online search in distinct views.
 
-![OffGrid model discovery with Qwen3.5, SmolLM3 and Granite catalog cards](docs/images/v0.5.0/models-discover.png)
+![OffGrid model discovery with Qwen3.5, SmolLM3 and Granite catalog cards](docs/images/development/models-discover.png)
 
 ### Desktop terminal
 
@@ -75,11 +75,11 @@ Terminal tabs retain their sessions when you return to Chat.
 Choose **OffGrid CLI** to work in a local folder, or **Agent** to start with an
 agent profile.
 
-![OffGrid terminal welcome screen with OffGrid CLI and Agent entry points](docs/images/v0.5.0/terminal-welcome.png)
+![OffGrid terminal welcome screen with OffGrid CLI and Agent entry points](docs/images/development/terminal-welcome.png)
 
 Run commands in a terminal tab alongside your saved work.
 
-![OffGrid 0.5.0 CLI help running in PowerShell on the disposable Demo drive](docs/images/v0.5.0/desktop-terminal.png)
+![OffGrid 0.5.0 CLI help running in PowerShell on the disposable Demo drive](docs/images/development/desktop-terminal.png)
 
 ### Speak naturally
 
@@ -88,22 +88,32 @@ models and runtimes installed, automatic turn detection lets you finish speaking
 before OffGrid sends your request. Text and voice share the same conversation;
 automatic listening keeps a centered Stop Talk control within reach.
 
-![OffGrid full workspace voice view in its Listening state, with its centered Stop Talk control](docs/images/v0.5.0/voice-listening-light.png)
+![OffGrid full workspace voice view in its Listening state, with its centered Stop Talk control](docs/images/development/voice-listening-light.png)
 
 This is a demonstration of the listening interface using simulated microphone
 input. See [voice setup](docs/guides/voice.md) for requirements and limitations.
+
+### Hands-free computer tasks in development
+
+The development build can use Talk with a desktop editor or a managed browser.
+On Windows, the packing-list test checks a corrected file on disk. A separate
+browser test opened a live Harare forecast and read its hourly data. The full
+spoken edit, save, and reopen still needs a successful run with a physical
+microphone and visible editor. The optional stock tool reads US closing prices
+and has been tested with fixture data. The demo guide lists setup and results
+for Windows, macOS, and Linux. [Hands-free device demo](docs/guides/hands-free-device-demo.md)
 
 ### Knowledge and agents
 
 Reuse documents across conversations in Library, organize collections, and
 choose the sources for your next request.
 
-![Knowledge with three sample documents and source selection](docs/images/v0.5.0/knowledge-library.png)
+![Knowledge with three sample documents and source selection](docs/images/development/knowledge-library.png)
 
 Configure an agent's instructions, model, and allowed resources for the work
 you want it to do.
 
-![Workshop assistant profile with instructions and model selection](docs/images/v0.5.0/agent-profiles.png)
+![Workshop assistant profile with instructions and model selection](docs/images/development/agent-profiles.png)
 
 ### Make it yours
 
@@ -113,20 +123,18 @@ until completion. Voice, desktop shortcuts, storage, and access settings have
 separate sections. Language availability and linguistic review are reported
 separately from document and speech capabilities.
 
-![OffGrid Appearance settings with theme previews, light and dark palettes, text size and reduced motion](docs/images/v0.5.0/settings-appearance.png)
+![OffGrid Appearance settings with theme previews, light and dark palettes, text size and reduced motion](docs/images/development/settings-appearance.png)
 
 <details>
 <summary>Watch the 16-second workspace tour</summary>
 
-![Screenshot slideshow of Chat, model discovery, Knowledge and an agent profile](docs/images/v0.5.0/workspace-tour.gif)
+![Screenshot slideshow of Chat, model discovery, Knowledge and an agent profile](docs/images/development/workspace-tour.gif)
 
 </details>
 
-The [illustrated tour](docs/guides/interface-tour.md) explains the current
-navigation, document reader, model setup, agents, voice, and settings. These are
-real renderer captures with isolated sample data. The terminal runs the actual
-0.5.0 CLI. The four-frame GIF shows the interface at a reading pace.
-[Capture details and regeneration](docs/images/README.md).
+The [illustrated tour](docs/guides/interface-tour.md) shows the development
+workspace with isolated sample data. For the interface that shipped with
+the public download, see the [0.5.0 captures](docs/images/v0.5.0/).
 
 ## Community
 
@@ -325,7 +333,9 @@ legacy source is retained so migration is recoverable.
 | Authentication and permissions | Core for network use | Disabled in loopback quick start |
 | Knowledge/RAG | Optional | Requires a compatible local embedding model |
 | Agents and MCP tools | Optional, governed | Tool calls are policy checked; risky calls require approval |
-| Audio, computer use, LoRA, P2P | Experimental | Platform and deployment support varies; do not assume availability |
+| Talk and dictation | Optional | Requires local speech recognition. Spoken replies also require a configured voice. |
+| Computer tasks | Preview | Native editor support varies by OS. Desktop and browser actions use the access granted for the task. |
+| LoRA and P2P | Experimental | Availability depends on the runtime and deployment. |
 
 ## Development checks
 
