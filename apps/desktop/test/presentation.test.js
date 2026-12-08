@@ -16,12 +16,20 @@ test('missing or damaged optional presentation assets retain safe startup defaul
  fs.writeFileSync(path.join(dir,'language-registry.json'),'{}');
  assert.deepEqual(loadAssets(dir),missing);
 });
-test('pack verification catches the exact missing-catalog failure before release',()=>{
+test('pack verification catches the exact missing-catalog failure before release',t=>{
  const {verify,required,mapped}=require('../presentation-pack.cjs');
- const archive={extractFile:(_archive,name)=>fs.readFileSync(path.join(__dirname,'..',mapped[name]??name))};
+ // Desktop unit tests run before Vite emits the standalone approval panel.
+ // Supply that generated input without reading or writing the checkout's dist.
+ const panel='desktop-policy-panel.html';
+ const panelSource=path.resolve(__dirname,'../../web/dist',panel);
+ const panelBytes=Buffer.from('<!doctype html><title>Action approvals fixture</title>');
+ const readFile=fs.readFileSync;
+ t.mock.method(fs,'readFileSync',(source,...options)=>source===panelSource?panelBytes:readFile(source,...options));
+ const archive={extractFile:(_archive,name)=>name===panel?panelBytes:readFile(path.join(__dirname,'..',mapped[name]??name))};
  assert.doesNotThrow(()=>verify('fixture',archive));
  for(const missing of [...required,...Object.keys(mapped)])assert.throws(()=>verify('fixture',{extractFile:(a,name)=>{if(name===missing)throw Error('missing');return archive.extractFile(a,name);}}),/missing from app.asar/);
  assert.throws(()=>verify('fixture',{extractFile:()=>Buffer.from('{}')}),/differs from source/);
+ assert.throws(()=>verify('fixture',{extractFile:(a,name)=>name===panel?Buffer.from('outdated panel'):archive.extractFile(a,name)}),/differs from source: desktop-policy-panel\.html/);
  const manifest=require('../package.json');for(const file of required)assert.ok(manifest.build.files.includes(file));
  for(const [to,from] of Object.entries(mapped))assert.ok(manifest.build.files.some(entry=>entry.to===path.posix.dirname(to)&&entry.from===path.posix.dirname(from)&&entry.filter?.includes(path.posix.basename(from))));
 });
