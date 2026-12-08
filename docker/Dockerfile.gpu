@@ -19,7 +19,8 @@ RUN set -eu; \
         sleep $((attempt * 5)); \
     done
 COPY apps/web/ ./
-COPY apps/desktop/compatibility.cjs apps/desktop/theme-palettes.json apps/desktop/language-registry.json apps/desktop/select-controls.css apps/desktop/theme-NOTICE.txt apps/desktop/startup-surface.css apps/desktop/startup-welcome.js apps/desktop/workspace-startup.js apps/desktop/startup-game.js apps/desktop/action-colors.css apps/desktop/scrollbars.css apps/desktop/overlay-surfaces.css /build/apps/desktop/
+# .dockerignore selects the desktop assets shared with the web renderer.
+COPY apps/desktop/ /build/apps/desktop/
 RUN npm run build
 
 # Pinned parser assets are acquired only while building, never on import.
