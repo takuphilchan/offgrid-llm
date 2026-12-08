@@ -18,7 +18,7 @@ Bash continuation syntax; in PowerShell enter `docker run` on one line or use
 PowerShell backtick continuations.
 
 ```bash
-docker pull takuphilchan/offgrid-llm:0.5.0
+docker pull takuphilchan/offgrid-llm:0.5.1
 docker run -d \
   --name offgrid \
   --init \
@@ -28,7 +28,7 @@ docker run -d \
   -p 127.0.0.1:11611:11611 \
   -v offgrid-models:/var/lib/offgrid/models \
   -v offgrid-data:/var/lib/offgrid/data \
-  takuphilchan/offgrid-llm:0.5.0
+  takuphilchan/offgrid-llm:0.5.1
 ```
 
 Open <http://localhost:11611/ui/> and download a model from the Models page, or
@@ -48,13 +48,13 @@ and TLS for remote access.
 | --- | --- |
 | `edge` | Current development image; update deliberately |
 | `latest` | CPU alias; updated by the signed release channel |
-| `<version>` | Versioned release, for example `0.5.0` |
+| `<version>` | Versioned release, for example `0.5.1` |
 | `<major>.<minor>` | Most recent patch in a stable minor release |
 | `sha-<commit>` | Image built from an exact source revision |
 | `latest-gpu` | NVIDIA alias; updated by the signed release channel |
 | `<version>-gpu` | Versioned NVIDIA release (Linux AMD64) |
 
-For v0.5.0, use `0.5.0` (AMD64/ARM64 CPU) or `0.5.0-gpu` (AMD64 NVIDIA).
+For v0.5.1, use `0.5.1` (AMD64/ARM64 CPU) or `0.5.1-gpu` (AMD64 NVIDIA).
 The unsigned preview channel publishes version and source tags. Pin the version
 above to select these images independently of the stable aliases.
 
@@ -70,7 +70,7 @@ Clone the repository only when using its Compose definitions:
 git clone https://github.com/takuphilchan/offgrid-llm.git
 cd offgrid-llm/docker
 cp .env.example .env
-# Edit .env: set OFFGRID_VERSION=0.5.0 before pulling.
+# Edit .env: set OFFGRID_VERSION=0.5.1 before pulling.
 docker compose pull
 docker compose up -d
 ```

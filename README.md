@@ -5,7 +5,7 @@ Chat with your files on your own computer, open a quick window from another
 app, or use the same service from the terminal. A prepared Windows starter USB
 can carry the application, models, conversations, and settings together.
 
-[Download v0.5.0](https://github.com/takuphilchan/offgrid-llm/releases/tag/v0.5.0) · [Quickstart](docs/setup/quickstart.md) · [Interface tour](docs/guides/interface-tour.md) · [Release notes](docs/releases/release-notes-v0.5.0.md)
+[Download v0.5.1](https://github.com/takuphilchan/offgrid-llm/releases/tag/v0.5.1) · [Quickstart](docs/setup/quickstart.md) · [Interface tour](docs/guides/interface-tour.md) · [Release notes](docs/releases/release-notes-v0.5.1.md)
 
 ![OffGrid Chat in light mode, showing a 45-minute field workshop agenda and a completed agent task](docs/images/development/agent-workspace-light.png)
 
@@ -14,7 +14,7 @@ can carry the application, models, conversations, and settings together.
 ## Desktop download
 
 Choose the **setup.exe** installer for Windows x64, the ZIP for your Mac's
-processor, or the Debian package or AppImage for Linux x64. The 0.5.0 release
+processor, or the Debian package or AppImage for Linux x64. The 0.5.1 release
 notes identify these packages as an unsigned preview. Windows may display an unknown-publisher prompt.
 The macOS packages lack Developer ID signing and notarization. Verify your file
 against the SHA-256 list on the release page. [Installation and verification](docs/setup/installation.md#download-and-verify-a-release)
@@ -133,8 +133,8 @@ separately from document and speech capabilities.
 </details>
 
 The [illustrated tour](docs/guides/interface-tour.md) shows the development
-workspace with isolated sample data. For the interface that shipped with
-the public download, see the [0.5.0 captures](docs/images/v0.5.0/).
+workspace with isolated sample data. The [0.5.0 release captures](docs/images/v0.5.0/)
+are available for people using that version.
 
 ## Community
 
@@ -148,7 +148,7 @@ should still be reported through [GitHub Issues](https://github.com/takuphilchan
 Pin the release version for a repeatable installation.
 
 ```bash
-docker pull takuphilchan/offgrid-llm:0.5.0
+docker pull takuphilchan/offgrid-llm:0.5.1
 
 docker run -d \
   --name offgrid \
@@ -159,7 +159,7 @@ docker run -d \
   -p 127.0.0.1:11611:11611 \
   -v offgrid-models:/var/lib/offgrid/models \
   -v offgrid-data:/var/lib/offgrid/data \
-  takuphilchan/offgrid-llm:0.5.0
+  takuphilchan/offgrid-llm:0.5.1
 ```
 
 Open <http://127.0.0.1:11611/ui/>. The named volumes survive container
@@ -175,7 +175,7 @@ docker exec -it offgrid offgrid download phi-3.5-mini-instruct
 docker logs -f offgrid
 ```
 
-Use `0.5.0` for AMD64/ARM64 CPU or `0.5.0-gpu` for NVIDIA on Linux AMD64.
+Use `0.5.1` for AMD64/ARM64 CPU or `0.5.1-gpu` for NVIDIA on Linux AMD64.
 The unsigned preview workflow publishes versioned tags and leaves stable
 aliases at their previous versions. [Docker deployment](docs/setup/docker.md)
 

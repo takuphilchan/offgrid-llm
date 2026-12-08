@@ -18,9 +18,9 @@ Check memory, storage, CPU instructions, and model requirements before downloadi
 
 Use the [official releases](https://github.com/takuphilchan/offgrid-llm/releases). Download the package and `checksums-vX.Y.Z.sha256` from the same release. Do not mix packages from different revisions to resolve a compatibility warning.
 
-The v0.5.0 Windows packages are unsigned. Its macOS apps lack Developer ID
-signing and notarization. Use `checksums-v0.5.0.sha256` for those downloads
-and review your operating system's trust prompt. [v0.5.0 downloads](https://github.com/takuphilchan/offgrid-llm/releases/tag/v0.5.0) · [Release notes](../releases/release-notes-v0.5.0.md)
+The v0.5.1 Windows packages are unsigned. Its macOS apps lack Developer ID
+signing and notarization. Use `checksums-v0.5.1.sha256` for those downloads
+and review your operating system's trust prompt. [v0.5.1 downloads](https://github.com/takuphilchan/offgrid-llm/releases/tag/v0.5.1) · [Release notes](../releases/release-notes-v0.5.1.md)
 
 | Platform | Desktop package |
 | --- | --- |
@@ -112,7 +112,7 @@ On Windows, from the extracted directory:
 
 Open <http://127.0.0.1:11611/ui/>. If the UI is absent or cannot be located, use a matching desktop/container package or build its UI and configure `OFFGRID_UI_DIR`. Do not copy unrelated release assets.
 
-`offgrid` in the v0.5.0 archives discovers `web/ui`, the sibling inference executable, and
+`offgrid` in the v0.5.1 archives discovers `web/ui`, the sibling inference executable, and
 `audio/whisper` and `audio/piper` relative to the CLI executable, independent of
 the terminal's current directory. Keep the complete archive layout. Explicit
 `OFFGRID_UI_DIR` and `OFFGRID_LLAMA_SERVER_PATH` settings still take precedence.

@@ -1,10 +1,10 @@
 # Production-readiness delivery contract
 
 This contract defines the evidence required for a production claim. The
-published v0.5.0 packages are an unsigned preview. Subsequent local Windows
-builds have separate results for startup, the compact composer and computer
-tasks. See the [v0.5.0 release notes](../releases/release-notes-v0.5.0.md)
-and the [quality evidence index](README.md).
+published v0.5.1 packages are an unsigned preview. See the
+[release notes](../releases/release-notes-v0.5.1.md) for changes, the
+[local Windows results](evidence/release-0.5.1-local.md) for candidate checks,
+and the [quality evidence index](README.md) for workflow qualification.
 
 The [distribution workflow](../development/distribution-builds.md) governs
 publication. The hardware, language, corpus and pilot checks below govern

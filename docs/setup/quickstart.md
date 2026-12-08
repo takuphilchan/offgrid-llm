@@ -18,7 +18,7 @@ Do not start another service if you already have a workspace. Desktop can connec
 ## Download a chat model
 
 1. Open OffGrid Desktop, or <http://127.0.0.1:11611/ui/> for a running local service.
-2. In v0.5.0, the first-use dialog shows the inference engine mode and possible download size. Choose **Prepare engine** and wait for **Engine ready**. You can cancel and retry preparation. When authentication is enabled, the service requires model-management permission.
+2. The first-use dialog shows the inference engine mode and possible download size. Choose **Prepare engine** and wait for **Engine ready**. You can cancel and retry preparation. When authentication is enabled, the service requires model-management permission.
 3. Open **Models** and choose a chat/instruction model that fits available memory. An embedding model is for document search, not chat.
 4. Download it and wait for the installed state. Use **Find more models** if it is not in the catalog.
 5. Open **Chat**, select the installed model, and ask: "Give me three ways to organize my work this week."

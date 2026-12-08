@@ -1,8 +1,10 @@
 # Quality and qualification
 
-For published packages, start with the [v0.5.0 release notes](../releases/release-notes-v0.5.0.md). The [distribution guide](../development/distribution-builds.md) describes the checks for publishing another version. The [production-readiness gates](production-readiness.md) define the evidence for broader product claims.
+For published packages, start with the [v0.5.1 release notes](../releases/release-notes-v0.5.1.md). The [distribution guide](../development/distribution-builds.md) describes the checks for publishing another version. The [production-readiness gates](production-readiness.md) define the evidence for broader product claims.
 
-The [0.5.1 local candidate record](evidence/release-0.5.1-local.md) lists the Windows checks, failed attempts and remaining release gates.
+The [0.5.1 local candidate record](evidence/release-0.5.1-local.md) records the Windows checks, failed attempts and gaps observed before publication.
+
+All 19 CI checks passed on the tagged revision. The release run published the desktop packages, CLI bundles, trust reports, checksums and versioned container images. [CI results](https://github.com/takuphilchan/offgrid-llm/actions/runs/48089328477) · [Release run](https://github.com/takuphilchan/offgrid-llm/actions/runs/48110628205)
 
 - [Hands-free device demo acceptance](hands-free-demo-acceptance.md) records the editor, browser, forecast and quote scenarios. Check the evidence for the operating system, model and input device you intend to demonstrate.
 - Windows checks measured the [first startup animation turnaround](evidence/startup-entrance-2026-11-22.md#4-december-2026-windows-verification) and the [quick window's bounds while a dropdown was open](evidence/startup-entrance-2026-11-22.md#6-december-2026-compact-menu-verification). Both used hidden Electron windows and disposable profiles.
