@@ -79,7 +79,23 @@ try{
   await expect(consentWindow.locator('#title')).toHaveText('Allow browser assistance?');
   await expect(consentWindow.locator('#detail')).toContainText('changes need approval');
   await expect(consentWindow.locator('#detail')).toContainText(`http://127.0.0.1:${server.address().port}`);
-  await consentWindow.getByRole('button',{name:'Allow',exact:true}).click();
+  const dialog=await app.browserWindow(consentWindow),owner=await app.browserWindow(page);
+  assert.equal(await dialog.evaluate(win=>win.getParentWindow()?.id),await owner.evaluate(win=>win.id));
+  await dialog.evaluate(win=>win.focus());
+  const allow=consentWindow.getByRole('button',{name:'Allow',exact:true});
+  await allow.click({trial:true});
+  const point=await allow.evaluate(button=>{
+   const rect=button.getBoundingClientRect(),x=rect.left+rect.width/2,y=rect.top+rect.height/2;
+   if(!button.contains(document.elementFromPoint(x,y)))throw Error('Allow button is obscured');
+   return {x,y};
+  });
+  // The click closes its renderer. Send the gesture through its owning main
+  // process so the input acknowledgement survives that expected teardown.
+  await Promise.all([consentWindow.waitForEvent('close'),dialog.evaluate((win,point)=>{
+   const zoom=win.webContents.getZoomFactor(),x=Math.round(point.x*zoom),y=Math.round(point.y*zoom);
+   win.webContents.sendInputEvent({type:'mouseDown',x,y,button:'left',clickCount:1});
+   win.webContents.sendInputEvent({type:'mouseUp',x,y,button:'left',clickCount:1});
+  },point)]);
  };
  if(process.argv.includes('--narrow')) await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].setSize(960,720));
  const page=await app.firstWindow();page.setDefaultTimeout(15000);await page.waitForURL(/\/ui\//,{timeout:15000});
