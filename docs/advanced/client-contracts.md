@@ -476,6 +476,10 @@ until their interactive source migration is supported.
 `extended`) and `max_tokens` (0–4096). The accepted input pins these settings before
 model qualification: interactive uses the configured chat context, extended uses
 the model's available context, and output is capped by one quarter of that window.
+GGUF capacity follows the local runtime plan. A qualified text provider supplies
+its own context length. A saved task uses its pinned window for generation and
+any local compatibility probes when a computer session attaches. Agent profile
+settings independently determine the maximum number of model decisions.
 Zero or omission preserves the existing canonical output limit; omitted profile
 preserves the existing canonical context allocation. Explicit retry must retain
 these fields with the original envelope. This format capability remains advertised

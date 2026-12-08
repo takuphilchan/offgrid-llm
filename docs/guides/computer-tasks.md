@@ -38,10 +38,12 @@ contracts; this does not add task-wide launching, capture or Wayland input to
 platforms that do not implement them. Installed OS workflow qualification remains
 separate from shared-format tests.
 
-1. Open **Chat** in the desktop app. Select an agent profile with computer access, describe the result you want and review its access settings before sending the request.
-2. With the matching Windows x64 app, **Whole desktop for this task** and **Full task access** are proposed by default. Open **Computer access**, select **Full task access**, and confirm once for this desktop session. This is one choice, not a policy row plus a second Enable button. The row is checked only after the host confirms permission; loading a saved default is never consent. Starting a full-access task also offers this consent if it is not enabled yet.
-3. OffGrid continues the same task with the saved policy and fresh observations. There is no mandatory application picker in this flow. **Selected window only** remains an optional restriction; other platforms currently use this narrower compatibility flow.
+1. Open the shield beside the input in Chat or Talk. Its label shows the current policy or access status. Choose **Ask every time** to review each change, **Approve scoped changes** for ordinary reversible work, or **Full task access** for supported computer actions inside your approved scope. A profile can restrict the available capabilities.
+2. On the matching Windows x64 app, choose **Full task access** to authorize supported actions in the chosen scope for this desktop session. Switching to **Approve scoped changes** ends that grant. To switch back, reopen the same card and select **Full task access**. Choose **Settings** to select a working folder, change desktop scope or prepare browser sites. The approved folder and its access level carry through subsequent turns in the conversation.
+3. OffGrid continues the task with the saved policy and a fresh observation. On Windows x64, whole-desktop scope can open supported apps directly. Choose **Selected window only** to limit control to a particular window. On macOS and Linux, use the local picker to select the window.
 4. Inspect activity and any requested approvals. Verify the actual saved result, not just the model's completion message.
+
+If an app request arrives before you choose a policy, click **Needs access** once. The current Windows x64 host offers **Allow this task only** and **Allow full task access for this desktop session** in that same review. A session grant can cover a pending task whose policy is stricter. For example, a task submitted under **Approve scoped changes** can open the requested app and keeps its original rules for later edits. **Granted** means the device approved access. OffGrid can still be preparing the model or starting the work. In Chat and Talk, the local Stop control stays beside the input. It is also available from the desktop tray.
 
 Web users can choose **Continue in desktop** for the saved task. The desktop must use the same workspace; a link does not grant permissions or switch services silently. Normal packaged setup does not require Node, terminal commands, manual pairing codes, or an expected-page-text field.
 
@@ -59,13 +61,21 @@ tool set. This composition does not yet add tools to ordinary Chat turns.
 
 | Target | Implemented boundary | Important limit |
 | --- | --- | --- |
-| Whole desktop for this task (Windows x64 preview) | One local task grant; OS-backed app discovery, recorded launch, window switching and structured controls | Validated zero-argument GUI registrations, 60 minutes/500 changes; no arbitrary commands, native vision, or direct filesystem grant |
+| Whole desktop for this task (Windows x64 preview) | One local task grant with OS-backed app discovery, recorded launch, window switching and structured controls | One-task consent covers 60 minutes or 500 changes. A confirmed Full desktop session lasts until the owner stops it or the device session ends. |
 | Existing application window | Structured accessibility observations and supported typed edits, selections, activations, and fixed shortcuts | Only controls the driver can address and verify; not unrestricted pointer/keyboard input |
 | Existing browser window selected as an app | The native application's exposed accessibility controls | Not attachment to a personal browser profile through Playwright; support varies by browser and page |
 | Managed browser | Separate bundled Chromium session, explicitly approved sites, up to eight task tabs, searchable structured controls, explicit frame selection, manual takeover with renewed consent, and governed transfers | No personal profile import; signed-in attachment, transfer-integrity improvements and full workflow qualification remain unfinished. Manual-control integration has isolated evidence; cleanup/load failures remain under investigation |
 | Native vision | Not implemented as general native control in this checkout | Do not infer availability from a vision model or browser screenshot feature |
 
 Native workers exist for Windows UI Automation, macOS Accessibility, and Linux AT-SPI. Linux X11 shortcuts and Wayland portal input are not interchangeable; general Wayland capture/input remains unfinished. All native profiles still need the recorded workflow qualification gates. See the [driver documentation](../../apps/computer/README.md) and [quality evidence](../quality/README.md).
+
+In selected-window mode, choose **Open an application**, select the installed
+editor, then choose **Launch selected application**. Choose its running window
+and approve access locally. If the window takes time to appear, **Choose an
+application** can check again. Retrying window discovery does not launch another
+copy. Linux uses GIO and local desktop entries. macOS opens the selected bundle.
+
+For a selected window without document tabs, Linux can recognize an AT-SPI text document frame with one identifiable editor. The macOS TextEdit adapter can recognize a local file represented by the standard system TextEdit window with one text area. Selecting another represented file invalidates the previous identity. An unsaved, tabless TextEdit window still needs separate provider evidence. Native editing continues to require a verified composition state. [AT-SPI roles](https://gnome.pages.gitlab.gnome.org/at-spi2-core/libatspi/enum.Role.html) · [Apple AX document attribute](https://developer.apple.com/documentation/applicationservices/kaxdocumentattribute)
 
 ### Select browser sites
 
@@ -99,12 +109,12 @@ do not authorize private networks or sites outside the displayed set.
 
 Full task access is not unrestricted OS access. Credential/payment entry, financial transactions, privilege changes, installation, arbitrary scripts, permanent deletion, and replay of uncertain actions remain blocked. The selected policy is fixed for that session; a model cannot broaden it. Unknown-effect controls are not automatically classified as harmless.
 
-The updated composer proposes **Full task access** before Start. The selection
-is saved with the task but grants no computer access by itself. Local consent
-still applies. Older tasks without a recorded policy retain the compatibility
-selector, initially **Approve scoped changes**. A session with a different
-policy cannot attach to a new task. Permissions do not make unsupported controls
-work, and changing reasoning style does not repair invalid tool calls.
+Fresh default-assistant conversations start with **Approve scoped changes**.
+A configured agent can propose **Full task access**. The input menu shows the
+chosen policy and the host reports whether local access is active. Only the
+device owner can enable session access. A saved policy carries into later work
+in the conversation. Older tasks without a recorded policy start with
+**Approve scoped changes**. On matching hosts a task can use an existing Full session under its own original policy.
 
 Task-wide access requires both the v3 Windows host and matching service. A
 container update alone cannot add it. Existing narrow grants are never widened;
@@ -112,9 +122,13 @@ an older saved app-access request can explicitly obtain a new task grant.
 Once explicitly enabled, Full access is reused for subsequent tasks in the same
 account and workspace until Stop/revocation, quit, screen lock, suspend, or an
 account/workspace change. It lives only in the native host's memory; saved
-preferences cannot restore it after restart. Each task still receives a separate
-60-minute/500-change grant. Switching to a narrower policy revokes session Full
-access. Older desktop packages retain their per-task consent until updated.
+preferences cannot restore it after restart. Each task still receives its own
+grant. When the desktop and service both support the session lifetime, the same
+task can continue beyond an hour and 500 changes. Each native step still needs
+a current target and a short-lived approval. Choosing a narrower policy
+revokes session Full access. One-task grants and older packages retain the
+60-minute and 500-change limits.
+After a Windows editor task releases its grant, the host can keep its live UI Automation references while a separately approved managed browser runs. Returning to the editor requires a fresh task grant and a fresh observation. Stop, screen lock, suspend and account changes revoke the retained worker as well as any active browser.
 The Windows catalog reads per-user/machine App Paths and Start Menu registrations
 for ordinary GUI executables, including custom installation locations. It also
 reads Windows AppsFolder and current-user package registrations for supported
@@ -133,6 +147,13 @@ that does **not** mean its current document is new or blank. Checks wait at most
 ten seconds and never launch, focus or type. Unavailable surfaces, unsupported or
 changed identities and unavailable observations report distinct readiness reasons.
 Do not relaunch an application merely because a readiness check failed.
+
+For a direct request such as “open Notepad,” OffGrid checks the window after
+dispatch. A matching window and a verified launch check can finish the request
+immediately. A request to write, search or save still needs evidence for that
+work. If a later window switch has an uncertain outcome, Chat can show which app
+was previously verified and which action is still unconfirmed. Open Activity
+details to inspect the call or record a manual observation.
 
 Argument-bearing shortcuts, command wrappers, hosted/DLL-only package entries,
 unverifiable shared surfaces and unproven redirectors remain unavailable. There
@@ -248,6 +269,24 @@ insertion. Missing capabilities must be shown as unavailable.
 | Exact document insertion and selection-only replacement | TextPattern/Unicode input preview; native acceptance unverified | Settable AX range/text/value operations implemented; require explicit composition evidence; unverified on macOS | Text/EditableText operations implemented, but unavailable without a reviewed composition provider |
 | Document-aware verification and recovery display | Shared v2 contracts and current clients; requires matching provider | Same shared contracts, not platform qualification | Same shared contracts, not platform qualification |
 
+When a canonical conversation returns to a previously verified native document,
+OffGrid requests current access, rediscovers the window, and checks the
+OS session, process generation, window, tab, editor, revision and text digest.
+Window titles and freshly issued action addresses can change. Windows full
+computer access can retain live UI Automation references between authorized
+tasks while its worker is running. Stopping that worker, replacing the editor,
+or manually changing its contents can require a fresh document workflow.
+The workspace save operation exports one complete verified snapshot as a new
+text file in the selected edit-enabled folder and verifies it by reopening the
+created file through a second file handle. On local Linux and macOS filesystems
+with a reliable object identity, the host receipt records the approved directory
+and the file it actually created. The selected editor keeps its original
+document association on these platforms. For the Windows Notepad version
+identified below, the development build includes a separate authorized action
+to reopen the file in the editor.
+OffGrid confirms that editor result only after it verifies the new tab, the
+file association and the corrected text.
+
 No installed editor/app-version range is currently qualified for the new
 document workflow. In particular, modern packaged Notepad, another installed
 editor, and disposable browser tabs still need the full native acceptance run.
@@ -264,13 +303,17 @@ in the expected relationship. A package update or different layout is not
 automatically compatible. Invocation is attempted once and must produce a
 distinct, independently observed blank document; it is not a successful result
 merely because the button accepted input. This implementation profile has not
-passed the installed Notepad test. Browser creation profiles are still missing.
+passed the installed Notepad test. Creating a document through the native
+browser UI also needs a profile. For managed browser tabs and page navigation,
+see the [managed browser guide](../../apps/computer/README.md).
 
 Negotiating the document protocol does not imply support for every operation.
 AX input requires explicit marked-text state plus the appropriate settable
 attributes. The generic AT-SPI provider reports composition as unknown and does
-not offer document edits or creation; a reviewed toolkit profile is still
-required. OffGrid does not interpret a missing composition API as safe to type.
+not offer document edits or creation. With active or unknown composition,
+the document inventory also withholds tab switching, which can commit an
+unfinished input. A later observation with stable composition can restore the
+supported operations.
 
 Document reads are limited to complete 64 KiB UTF-8 snapshots and revision-bound
 4 KiB pages. A single input is limited to 16,000 UTF-8 bytes. A truncated preview,
@@ -419,3 +462,7 @@ If the result is **Outcome unknown**, inspect the affected target before reconci
 - **VPN fake DNS blocked:** Direct mode rejects reserved addresses. Explicit **Trusted VPN routing** supports its documented fake-DNS case while retaining selected-origin/TLS restrictions; it is not unrestricted proxy support. See [network limits](../../apps/computer/README.md).
 
 For internal protocol and native-worker development, use [apps/computer/README.md](../../apps/computer/README.md). Do not interpret developer pairing commands as the normal user setup flow.
+
+## Hands-free device workflows
+
+For the editor and browser rehearsal, including the source build, spoken prompts, platform limits and measured browser timings, use the [hands-free desktop demo](hands-free-device-demo.md).

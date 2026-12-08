@@ -913,10 +913,24 @@ above. Verified portable speech/runtime offline-export packs remain a later stag
 
 ### Native application readiness
 
+Services advertising `conversation-computer-policy-v1` accept
+`restrictions.computer_scope` and `restrictions.computer_approval_mode` as
+a pair on canonical conversation preferences. The scopes are `selected_window`
+and `desktop`. The approval modes are `ask_every_time`, `scoped_changes` and
+`full_task`. Omitting the pair in a later preference update retains the saved
+choice. A foreground decision holds no computer grant. Work admitted from
+that decision must obtain a matching local session before native execution.
+
 `computer_verify_application` performs a bounded read (maximum ten seconds), not
 another activation. Its response keeps `verified`, `check: "application_open"`
 and the opaque `application_id`, and adds `readiness`: `ready`, `starting`,
-`surface_unavailable`, `unsupported_identity`, or `observation_unavailable`.
+`surface_unavailable`, `surface_ambiguous`, `unsupported_identity`, or `observation_unavailable`.
+Multiple matching windows return `surface_ambiguous` when no current window
+has already been selected and revalidated. In a conversation with a verified
+document, `computer_windows` can include `previous_document_window_id` when
+exactly one current surface matches the earlier host identity. This is a fresh
+focus address. The document must still pass inventory, revision and read-back
+checks before editing.
 Only a verified result includes `target` and `view`; a failed check omits them
 rather than serializing zero-value identities. Cancellation and revoked authority
 remain errors. Older responses without `readiness` are still accepted.
@@ -2335,6 +2349,15 @@ inputs and unsettled holds must finish or be stopped through conversation
 controls before deletion. Revision conflicts require a fresh explicit retry.
 Deletion removes conversation text and its local source files; independent work
 records and backups are retained. It does not claim to erase those domains.
+
+For both migrated and legacy sessions, a per-job deletion conflict includes
+`error.run_id` and, when available, `error.work_id`. A `409 conversation_has_work`
+requests a choice about active work. A `409 task_stop_pending` means a worker or
+its controls are still settling. A `409 conversation_work_unconfirmed` means an
+earlier action has an unknown outcome. Explicit `work=retain` can remove the
+conversation and keep that record available in Activity. Repeating a stop
+preserves the original diagnostic and pending receipt. The service checks
+linked jobs and their delegated work before sending cancellation.
 
 The service commits a durable deletion marker before file cleanup. If cleanup
 fails, reads remain fenced and retrying the same DELETE completes cleanup. A

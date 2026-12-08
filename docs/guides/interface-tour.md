@@ -1,11 +1,10 @@
 # OffGrid workspace tour
 
-This tour follows the v0.5.0 interface captured on **29 November 2026**.
-The screenshots use isolated sample conversations, documents, models, and agent
-profiles. They show the real UI, with fixture responses rather than live model
-inference. The terminal captures run the 0.5.0 CLI in PowerShell.
-Your installed release and connected service may expose different capabilities.
-See [image provenance](../images/README.md) for versions, scope, and regeneration.
+These screenshots show the development workspace using sample conversations,
+documents, models, and agents. The terminal runs PowerShell in a disposable
+Windows profile. The Talk screenshot uses simulated microphone input.
+If you installed the public 0.5.0 download, its [release screenshots](../images/v0.5.0/)
+are also available. [Capture methods](../images/README.md)
 
 ## Find your work
 
@@ -46,7 +45,7 @@ you explicitly replace it. Attach files or select sources as needed. Response se
 link to the relevant configuration without putting model installation or voice
 setup in the writing area.
 
-![Chat in light mode with a complete sample workshop question and answer](../images/v0.5.0/chat-workspace.png)
+![Chat in light mode with a complete sample workshop question and answer](../images/development/chat-workspace.png)
 
 While a response arrives, scroll up to read earlier work without being pulled
 back to the latest text. Return to the bottom or use **Latest** to follow again.
@@ -66,7 +65,7 @@ its display; the preference does not bypass evidence validation.
 Choose a separate dark palette in Appearance, or follow the system light/dark mode.
 The same controls and source information remain available in either mode.
 
-![The same sample conversation in OffGrid dark mode](../images/v0.5.0/chat-dark.png)
+![The same sample conversation in OffGrid dark mode](../images/development/chat-dark.png)
 
 ## Quick window and voice
 
@@ -76,21 +75,30 @@ window**. The initial shortcut is **Ctrl+Shift+Space** on Windows and
 **Command+Shift+Space** on macOS. A shortcut collision is reported.
 
 The current model sits beside the input actions, and folder selection is under
-Attach. Expand returns to the full workspace with your draft intact. On Windows,
-the compact window is frameless and grows for menus, work, or voice instead of
-using the full window's maximize and resize controls.
+Attach. On Windows, the compact window is frameless. Expand returns to the full
+workspace with the same conversation and draft.
 
-![Quick access with a draft request and compact model and voice controls](../images/v0.5.0/quick-access-input.png)
+![Quick access with a draft request and compact model and voice controls](../images/development/quick-access-input.png)
 
-The compact view grows when there is work to show. Its expand control takes the
-same conversation back to the full workspace.
+In the desktop development build, attachments, the model picker and response
+settings float in their own menu window. The compact composer stays in place
+at its original size while you search or make a selection. The menu fits
+above or below its control according to the available display space.
+Escape closes the innermost menu first. The shield
+beside the input shows the selected approval policy or a pending access request.
+Its **Settings** row opens the folder, scope and browser-site controls.
+See [computer tasks](computer-tasks.md) for the approval choices.
+
+![Action approvals opened from the composer with the current policy selected](../images/development/action-approvals.png)
+
+![The model picker open beside a draft in the compact window](../images/development/compact-model-menu.png)
 
 Text, voice, and full-window changes share one short transition. The outgoing
 view fades before the window changes size, then the new view appears at its final
 size. Both system and Appearance reduced-motion preferences skip the movement.
 Switching views keeps your draft; leaving Talk stops capture immediately.
 
-![Quick access showing a saved sample reply](../images/v0.5.0/quick-access-reply.png)
+![Quick access showing a saved sample reply](../images/development/quick-access-reply.png)
 
 **Talk** switches the text workspace into a voice view. There is no dimmed Chat
 behind it. Listening, transcription, and playback have distinct states; the visual
@@ -98,9 +106,9 @@ responds to microphone levels and respects reduced motion. Leaving Talk restores
 the conversation and draft. Ordinary microphone dictation places text in the
 editor for review; Talk sends utterances after you finish speaking.
 
-![Full workspace Talk view in automatic listening mode with a centered Stop Talk control; simulated microphone input](../images/v0.5.0/voice-listening-light.png)
+![Full workspace Talk view in automatic listening mode with a centered Stop Talk control; simulated microphone input](../images/development/voice-listening-light.png)
 
-Escape hides the quick window and stops microphone capture and playback. Hiding
+With the menus closed, Escape hides the quick window and stops microphone capture and playback. Hiding
 a window does not cancel accepted work; use its Stop control for that. Quit stops
 the desktop host. Configure recognition and speech models in **Settings → Voice**;
 missing capabilities lead to setup, not an automatic download. See
@@ -118,7 +126,7 @@ file tabs from the viewing toolbar. The filename control opens page thumbnails;
 zoom and download are on the right. Search and alternative views are in the
 options menu. Page navigation and extraction coverage sit in the footer.
 
-![Workshop guide open beside an unsent request, with compact attachment tile and reader toolbar](../images/v0.5.0/document-reader.png)
+![Workshop guide open beside an unsent request, with compact attachment tile and reader toolbar](../images/development/document-reader.png)
 
 Drag the split handle, or focus it and use arrow keys, to resize the reading area.
 Home and End choose its limits. Expand gives the document more room; narrow
@@ -163,7 +171,7 @@ keeps it open while progress changes, and discarding partial data requires confi
 If a status read fails, **Check saved state** reads the existing operation without
 starting it again.
 
-![Model discovery with category selection and three sample catalog entries](../images/v0.5.0/models-discover.png)
+![Model discovery with category selection and three sample catalog entries](../images/development/models-discover.png)
 
 Choose **Review download** to inspect the package, license, and space
 requirements. Choose **Download** to start the transfer. **Installed** brings
@@ -171,7 +179,7 @@ you back to models already on the connected service. If you arrived from a missi
 model in Chat or Agents, **Return to your draft** restores that flow without sending
 it. See [model discovery and recovery](model-discovery.md).
 
-![Installed language models with current selection and readiness information](../images/v0.5.0/models-installed.png)
+![Installed language models with current selection and readiness information](../images/development/models-installed.png)
 
 ## Knowledge
 
@@ -180,7 +188,7 @@ document**, review the destination collection and its audience, then import.
 Closing the review sends no files. A private collection and the legacy shared
 Workspace collection have different audiences; choose deliberately.
 
-![Library with collection filter, document search, source selection, and comparison and analysis actions](../images/v0.5.0/knowledge-library.png)
+![Library with collection filter, document search, source selection, and comparison and analysis actions](../images/development/knowledge-library.png)
 
 The collection filter, collection-management icon, and document-name search share
 one toolbar. This search finds documents by name; it does not search their contents.
@@ -229,7 +237,7 @@ Create a profile for recurring work, choose its model, and write its instruction
 Configure only the tools and context the task needs. Save the profile, then choose
 **Use in Chat** to start work with it.
 
-![Workshop assistant profile with model, instructions, Save and Use in Chat controls](../images/v0.5.0/agent-profiles.png)
+![Workshop assistant profile with model, instructions, Save and Use in Chat controls](../images/development/agent-profiles.png)
 
 Profile search and archived entries stay with the list; Save and Use in Chat are
 at the editor heading. Duplication, archiving, and reviewed permanent deletion are
@@ -241,6 +249,14 @@ backups and independent records have separate retention boundaries. See the
 Hermes and OpenClaw runtimes and their readiness. Installation, a successful model
 reply, and a qualified tool workflow are different checks. See [MCP](mcp.md),
 [external agents](external-agents.md), and [computer tasks](computer-tasks.md).
+
+## Activity
+
+Open **Activity** to inspect a task's result. If OffGrid could confirm only
+part of an action, the task records what it observed. Expand the details to
+review the individual steps. [Computer task outcomes](computer-tasks.md)
+
+![Activity displaying the completed workshop task and its recorded steps](../images/development/activity.png)
 
 ## Settings and Help
 
@@ -266,13 +282,13 @@ Quick window and Local storage are desktop-specific. The browser screenshot belo
 therefore has fewer sections. Themes and text preferences apply to presentation;
 changing them does not change collection permissions or model capabilities.
 
-![Appearance settings with theme previews and separate light and dark palette controls](../images/v0.5.0/settings-appearance.png)
+![Appearance settings with theme previews and separate light and dark palette controls](../images/development/settings-appearance.png)
 
 Response limits apply to Chat on the current connection; agent profiles retain
 their own model and limits. Context allocation and maximum answer length are
 separate controls. A larger context can require more memory.
 
-![Models and responses settings with model and agent entry points and response display preference](../images/v0.5.0/settings-responses.png)
+![Models and responses settings with model and agent entry points and response display preference](../images/development/settings-responses.png)
 
 Voice selectors show readable model names. Their **Technical details** reveal
 exact repositories, revisions, and runtime information. Unavailable choices retain
@@ -304,13 +320,13 @@ keeps its draft and terminal sessions open.
 Closing a terminal tab stops its owned processes; leaving an Agent session with
 `/exit` returns to its shell.
 
-![PowerShell running offgrid --help from the 0.5.0 CLI](../images/v0.5.0/desktop-terminal.png)
+![PowerShell running offgrid --help from the 0.5.0 CLI](../images/development/desktop-terminal.png)
 
 **Commands** shows captured output and shell-reported completion for the selected
 command. This helps inspection; a successful shell exit is not independent proof
 of a command's effects.
 
-![Command context showing three workshop files and a question ready to open in Chat](../images/v0.5.0/terminal-command-context.png)
+![Command context showing three workshop files and a question ready to open in Chat](../images/development/terminal-command-context.png)
 
 The temporary `Demo:` PowerShell drive points at an isolated folder. See [desktop terminal](../setup/desktop-terminal.md)
 for local permissions, shortcuts, display preferences, and platform availability.
@@ -321,7 +337,7 @@ This 16-second GIF cycles through four screenshots. It is a slideshow, not a
 recording of model generation or task execution. The static images above show
 the same views without animation.
 
-![Screenshot slideshow of Chat, Models, Library, and an agent profile](../images/v0.5.0/workspace-tour.gif)
+![Screenshot slideshow of Chat, Models, Library, and an agent profile](../images/development/workspace-tour.gif)
 
 ## Refreshing the images
 

@@ -2,10 +2,10 @@
 
 OffGrid keeps interface language, model language capability and speech settings
 separate. Adding a language name does not establish translation quality or model
-support. The November 12 completion pass provides all 1,356 catalog messages
-across all 29 registered languages, with zero missing entries. Existing
-dictionaries are retained; the 20 global preview packs remain previews until
-independent language review is complete. Draft coverage is not linguistic approval.
+support. The December 6 catalog check found 1,846 entries for each of the
+29 registered languages, with zero missing entries. The 20 preview packs
+await independent language review. Run `npm --prefix apps/web run i18n:complete`
+to check the current inventory.
 
 ## Sources and implementation
 

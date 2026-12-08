@@ -1,18 +1,22 @@
 # Releasing OffGrid
 
-The source tag is immutable. Release repair must not force-move a version tag
-or invent a new version just to rerun packaging.
+Each public version identifies one source commit. Retry an unpublished draft
+at its original tag. To distribute changes after publication, choose a new version.
 
 ## Normal release
 
-1. Update the CLI and Electron versions, release notes, and expected asset list
-   in `.github/scripts/finalize-release.sh` when the package matrix changes.
+1. Prepare the [version metadata](../reference/versioning.md) and write
+   `docs/releases/release-notes-vX.Y.Z.md` on the candidate commit. Update the
+   expected asset list in `.github/scripts/finalize-release.sh` if the package matrix changes.
 2. Run `go test ./...`, the web/desktop checks, and
    `node scripts/release/test-finalize-release.mjs`. CI also runs `actionlint` on
    every active workflow.
-3. Push the source tag `vX.Y.Z`. The tag starts `release-unified.yml`, which
-   builds desktop and CLI assets and calls the reusable `docker-publish.yml`
-   workflow for Docker Hub images. Container publication requires the
+3. After the commit passes hosted `ci.yml`, use its immutable tag `vX.Y.Z`.
+   For a signed release, pushing the tag starts `release-unified.yml`. For an
+   unsigned preview, include the words `Unsigned preview` in the tagged notes
+   and dispatch the workflow with `version=vX.Y.Z` and `unsigned_preview=true`.
+   The automatic tag run cannot select this channel. Both channels build desktop
+   and CLI assets and call `docker-publish.yml` for Docker Hub. Container publication requires the
    `DOCKERHUB_TOKEN` repository secret with push access to
    `takuphilchan/offgrid-llm`.
 4. Verify all 16 expected GitHub assets (14 packages and two desktop trust
@@ -21,15 +25,13 @@ or invent a new version just to rerun packaging.
    and the Linux AMD64 image under `X.Y.Z-gpu`.
    A GitHub release is not complete merely because its page is public.
 
-The source commit must pass `ci.yml` before release builders proceed. An unsigned
-preview requires an explicit workflow dispatch with `unsigned_preview=true` and
-the immutable version tag; a tag-triggered run does not imply that disclosure.
-Preview publication remains a prerelease and must not promote stable aliases.
+The signed channel checks the Windows publisher and macOS signing and notarization.
+The unsigned channel uploads inspection reports and requests a GitHub prerelease
+with stable container aliases preserved. See [desktop distribution verification](../development/distribution-builds.md#public-release-credentials-and-gates).
 
 The release finalizer checks every expected asset's uploaded state, nonzero
-size, and GitHub SHA-256 digest before attaching the checksum file. Desktop
-filenames contain spaces locally, but GitHub stores them with dots; reruns
-compare the stored names.
+size, and GitHub SHA-256 digest before attaching the checksum file. Compare
+the exact asset names listed in the [finalizer](../../.github/scripts/finalize-release.sh).
 
 Before starting platform builders, the workflow resolves the draft with
 `gh release view --json databaseId` and checks asset access by numeric release
@@ -49,15 +51,24 @@ exact CPU and GPU tags again before publishing the release.
 
 ## Repairing an existing version
 
-If one or more GitHub assets are missing, run `release-unified.yml` with
-`workflow_dispatch` on `main` and `version=vX.Y.Z`, or push a
-`release-build/vX.Y.Z` branch from the reviewed workflow commit. Existing
-verified CLI bundles, desktop installers, and containers are reused. The
-version's source is checked out from the tag; the current workflow and finalizer
-come from the dispatch or repair-branch revision. Never rerun an old failed Actions
-attempt to pick up a workflow fix: it uses the old workflow revision.
+Check the GitHub release state first. The unified workflow refuses to replace
+a published release. For a partial **draft**, dispatch `release-unified.yml`
+with the original version and channel. A `release-build/vX.Y.Z` branch can
+retry the signed channel. An unsigned preview needs the explicit manual
+dispatch above on every retry. The workflow reuses eligible assets when the
+draft's source and channel match. `rebuild_draft=true` permits discarding an
+unpublished draft with missing or different source or channel markers.
 
-If Docker Hub did not publish, push a branch named `release-container/vX.Y.Z`
+The application source comes from the tag. To pick up a reviewed change to
+the release automation, start a new run from that workflow revision. Rerunning
+an old Actions attempt uses its original workflow.
+
+For an unsigned preview, retry containers through the unified workflow with
+`unsigned_preview=true`. It passes `promote_latest=false` to the reusable
+container workflow. The direct container dispatch and repair-branch triggers
+do not expose that switch.
+
+For a signed release whose Docker Hub publication failed, push a branch named `release-container/vX.Y.Z`
 from the reviewed workflow commit. `docker-publish.yml` checks out the existing
 tagged application source; reviewed CPU or GPU Dockerfile repairs can come from
 the repair branch. Already-published CPU and GPU tags are reused when their
@@ -80,9 +91,12 @@ latest/minor aliases. It does not move the Git tag or modify GitHub release
 assets. Verify the CPU AMD64/ARM64 manifest, GPU AMD64 image, and source identity
 after the run.
 
-When every asset already exists and only checksums/notes/final publication
-failed, push `release-finalize/vX.Y.Z` from the reviewed workflow commit.
-`release-finalize.yml` verifies the source tag, CPU and GPU container platforms,
-all GitHub assets, and then publishes checksums and notes without rebuilding
-large native bundles. The branch can be updated to retry after a workflow fix;
-the original tag remains unchanged.
+For a **signed draft** with completed exact-source CI and native trust checks,
+the `release-finalize/vX.Y.Z` branch trigger can finish publication when only
+checksums or notes are pending. It reads the notes and source revision from
+the branch checkout, so use the tagged commit for that branch. It checks that
+the tag exists, verifies the CPU and GPU containers and expected asset digests,
+and uploads checksums and notes. It defaults to the signed channel and does
+not independently check draft state, source equality, CI or native signatures.
+If those checks are missing or the automation needs a fix, use the unified
+workflow. [Finalize-only workflow](../../.github/workflows/release-finalize.yml)

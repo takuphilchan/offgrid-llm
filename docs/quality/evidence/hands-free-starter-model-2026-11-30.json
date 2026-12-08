@@ -1,0 +1,929 @@
+{
+  "date": "2026-11-30",
+  "system": "Windows x64, Intel Core 7 240H, 16 logical processors, 15.7 GiB RAM",
+  "model": "Qwen3.5-2B-Q4_K_M",
+  "gguf_sha256": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
+  "runtime": "llama.cpp b95502b-offgrid-seq2 MSVC x64, CPU, 10 inference threads, batch 256, q8_0 K/V, Jinja, no explicit warmup",
+  "template_sha256": "7f0e529032c25183bcd66c7f238da2d377f43be754a94e2725a58c4e16d2ed67",
+  "context_tokens": 4096,
+  "output_budget": 1024,
+  "context_margin": 512,
+  "method": "Real local model and service runner, synthetic editor companion, real approved temporary folder and independent saved-file read-back. Each trial starts a new runtime and task. Repetitions retain the runtime process. OS caches and background load were uncontrolled. An unsuccessful repetition ends that trial. Trial versions differ.",
+  "physical_end_of_speech_timings": {
+    "first_visible_action_ms": null,
+    "verified_result_ms": null,
+    "first_audible_response_ms": null,
+    "reason": "No disposable physical desktop or microphone/speaker session."
+  },
+  "step_columns": [
+    "decision",
+    "prompt_tokens",
+    "output_tokens",
+    "offered_tools",
+    "count_ms",
+    "inference_wall_ms",
+    "proposed_tool_or_message"
+  ],
+  "dictation_model": {
+    "model": "Qwen3.5-4B-Q4_K_M",
+    "gguf_sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+    "runtime_build": "b1-b95502b-offgrid-seq2",
+    "context_tokens": 4096,
+    "method": "Separately submitted synthetic transcripts through the actual conversation and work admission paths. Fresh local runtime for each trial, scripted consent and editor, no audio devices. Timings begin at transcript submission.",
+    "trials": [
+      {
+        "configuration": "Original foreground instructions",
+        "wording": "original",
+        "prompt_tokens": 591,
+        "output_tokens": 77,
+        "model_ms": 23782,
+        "transcript_to_foreground_ms": 23926,
+        "device_work_admitted": false,
+        "observed": "Draft returned in chat. No launch or edit."
+      },
+      {
+        "configuration": "Explicit chat and device-work instructions",
+        "wording": "original",
+        "prompt_tokens": 597,
+        "output_tokens": 57,
+        "model_ms": 21608,
+        "transcript_to_foreground_ms": 21693,
+        "device_work_admitted": false,
+        "observed": "Draft returned in chat. No launch or edit."
+      },
+      {
+        "configuration": "First-key work or chat decision",
+        "wording": "how-to control",
+        "prompt_tokens": 581,
+        "output_tokens": 145,
+        "model_ms": 34594,
+        "transcript_to_foreground_ms": 34683,
+        "device_work_admitted": false,
+        "observed": "Correctly answered in chat. No launch, edit or file."
+      },
+      {
+        "configuration": "First-key work or chat decision",
+        "wording": "paraphrase",
+        "prompt_tokens": 596,
+        "output_tokens": 60,
+        "model_ms": 9853,
+        "transcript_to_foreground_ms": 9962,
+        "device_work_admitted": false,
+        "observed": "Draft in chat instead of the requested editor. Zero launches or edits."
+      },
+      {
+        "configuration": "Paired work and how-to examples before settlement fix",
+        "wording": "how-to control",
+        "prompt_tokens": 655,
+        "output_tokens": 38,
+        "model_ms": 18455,
+        "transcript_to_foreground_ms": 18522,
+        "device_work_admitted": false,
+        "observed": "Correct how-to answer, zero work or launches."
+      },
+      {
+        "configuration": "Paired work and how-to examples before settlement fix",
+        "wording": "paraphrase",
+        "first_decision_prompt_tokens": 670,
+        "first_decision_output_tokens": 25,
+        "first_decision_ms": 3838,
+        "transcript_to_foreground_ms": 37211,
+        "device_work_admitted": true,
+        "first_worker_decision_ms": 94155,
+        "first_worker_prompt_tokens": 1495,
+        "first_worker_output_tokens": 419,
+        "observed": "Routed to work. Extra foreground generations claimed editor success prematurely. Worker asked for folder edit access it already had. The authorizer denied the request before a native operation."
+      },
+      {
+        "configuration": "Settle work immediately; offer only missing folder permissions",
+        "wording": "how-to control",
+        "model_ms": 23592,
+        "transcript_to_foreground_ms": 23678,
+        "device_work_admitted": false,
+        "observed": "Correctly answered in chat. No launch or edit."
+      },
+      {
+        "configuration": "Settle work immediately; offer only missing folder permissions",
+        "wording": "paraphrase",
+        "first_decision_ms": 5037,
+        "transcript_to_foreground_ms": 5142,
+        "device_work_admitted": true,
+        "first_worker_decision_ms": 39713,
+        "first_worker_prompt_tokens": 1455,
+        "first_worker_output_tokens": 26,
+        "transcript_to_synthetic_consent_ms": 44960,
+        "preflight_ms": 59750,
+        "runner_status": "waiting_for_input",
+        "observed": "Selected Notepad app access. Native second probe exhausted its 192-token output budget before the required call. No editor action; no spoken success."
+      },
+      {
+        "configuration": "Short two-call native preflight",
+        "wording": "paraphrase",
+        "first_decision_ms": 4042,
+        "transcript_to_foreground_ms": 4142,
+        "device_work_admitted": true,
+        "first_worker_decision_ms": 46561,
+        "first_worker_prompt_tokens": 1494,
+        "first_worker_output_tokens": 26,
+        "transcript_to_synthetic_consent_ms": 50838,
+        "preflight_output_tokens": [
+          15,
+          106
+        ],
+        "observed": "Model supplied both expected calls. The simulated desktop session expired during its synchronous consent attachment. The host rejected the expired session. No editor action."
+      },
+      {
+        "configuration": "Final selected model, normal task scope and companion heartbeat",
+        "wording": "how-to",
+        "runtime_state": "fresh process",
+        "turns": [
+          {
+            "input": 1,
+            "steps": [
+              {
+                "phase": "foreground",
+                "inference_ms": 20630,
+                "prompt_tokens": 655,
+                "output_tokens": 38,
+                "proposed_tools": []
+              }
+            ],
+            "transcript_to_fixture_action_ms": null,
+            "transcript_to_verified_edit_or_save_ms": null,
+            "transcript_to_foreground_ms": 20711
+          }
+        ],
+        "observed": "Instructional how-to answered without work or host actions."
+      },
+      {
+        "configuration": "Final selected model, normal task scope and companion heartbeat",
+        "wording": "paraphrase",
+        "runtime_state": "same process after prior case",
+        "turns": [
+          {
+            "input": 1,
+            "steps": [
+              {
+                "phase": "foreground",
+                "inference_ms": 3832,
+                "prompt_tokens": 670,
+                "output_tokens": 25,
+                "proposed_tools": [
+                  "conversation_decide"
+                ]
+              },
+              {
+                "phase": "work",
+                "inference_ms": 38712,
+                "prompt_tokens": 1482,
+                "output_tokens": 26,
+                "proposed_tools": [
+                  "request_computer_access"
+                ]
+              },
+              {
+                "phase": "work",
+                "inference_ms": 25047,
+                "prompt_tokens": 1043,
+                "output_tokens": 15,
+                "proposed_tools": [
+                  "computer_applications"
+                ]
+              },
+              {
+                "phase": "work",
+                "inference_ms": 40813,
+                "prompt_tokens": 1592,
+                "output_tokens": 23,
+                "proposed_tools": [
+                  "computer_open_application"
+                ]
+              },
+              {
+                "phase": "work",
+                "inference_ms": 39832,
+                "prompt_tokens": 1637,
+                "output_tokens": 14,
+                "proposed_tools": [
+                  "computer_documents"
+                ]
+              },
+              {
+                "phase": "work",
+                "inference_ms": 35039,
+                "prompt_tokens": 1484,
+                "output_tokens": 26,
+                "proposed_tools": [
+                  "computer_create_document"
+                ]
+              },
+              {
+                "phase": "work",
+                "inference_ms": 40876,
+                "prompt_tokens": 1616,
+                "output_tokens": 55,
+                "proposed_tools": [
+                  "computer_insert_text"
+                ]
+              },
+              {
+                "phase": "work",
+                "inference_ms": 38772,
+                "prompt_tokens": 1605,
+                "output_tokens": 37,
+                "proposed_tools": []
+              }
+            ],
+            "transcript_to_fixture_action_ms": 139849,
+            "transcript_to_verified_edit_or_save_ms": 256179,
+            "transcript_to_foreground_ms": 3914,
+            "context_tokens": 4096,
+            "allowed_decisions": 30,
+            "output_budget": 1024,
+            "transcript_to_consent_ms": 42730,
+            "elapsed_ms": 295061,
+            "runner_status": "completed"
+          }
+        ],
+        "observed": "A new fixture editor displayed all requested items and quantities. The oracle rejected the benign heading Things to pack for tomorrow's workshop; subsequent turns were not attempted."
+      },
+      {
+        "configuration": "Final selected model, normal task scope and companion heartbeat",
+        "wording": "how-to",
+        "runtime_state": "fresh process",
+        "turns": [
+          {
+            "input": 1,
+            "steps": [
+              {
+                "phase": "foreground",
+                "inference_ms": 19463,
+                "prompt_tokens": 655,
+                "output_tokens": 38,
+                "proposed_tools": []
+              }
+            ],
+            "transcript_to_fixture_action_ms": null,
+            "transcript_to_verified_edit_or_save_ms": null,
+            "transcript_to_foreground_ms": 19547
+          }
+        ],
+        "observed": "How-to answered without work or host actions."
+      },
+      {
+        "configuration": "Final selected model, normal task scope and companion heartbeat",
+        "wording": "paraphrase",
+        "runtime_state": "same process after prior case",
+        "turns": [
+          {
+            "input": 1,
+            "steps": [
+              {
+                "phase": "foreground",
+                "inference_ms": 3235,
+                "prompt_tokens": 670,
+                "output_tokens": 25,
+                "proposed_tools": [
+                  "conversation_decide"
+                ]
+              },
+              {
+                "phase": "work",
+                "inference_ms": 37426,
+                "prompt_tokens": 1483,
+                "output_tokens": 26,
+                "proposed_tools": [
+                  "request_computer_access"
+                ]
+              },
+              {
+                "phase": "work",
+                "inference_ms": 27035,
+                "prompt_tokens": 1044,
+                "output_tokens": 15,
+                "proposed_tools": [
+                  "computer_applications"
+                ]
+              },
+              {
+                "phase": "work",
+                "inference_ms": 46995,
+                "prompt_tokens": 1593,
+                "output_tokens": 23,
+                "proposed_tools": [
+                  "computer_open_application"
+                ]
+              },
+              {
+                "phase": "work",
+                "inference_ms": 38473,
+                "prompt_tokens": 1643,
+                "output_tokens": 14,
+                "proposed_tools": [
+                  "computer_documents"
+                ]
+              },
+              {
+                "phase": "work",
+                "inference_ms": 36670,
+                "prompt_tokens": 1490,
+                "output_tokens": 26,
+                "proposed_tools": [
+                  "computer_create_document"
+                ]
+              },
+              {
+                "phase": "work",
+                "inference_ms": 43097,
+                "prompt_tokens": 1616,
+                "output_tokens": 55,
+                "proposed_tools": [
+                  "computer_insert_text"
+                ]
+              },
+              {
+                "phase": "work",
+                "inference_ms": 42061,
+                "prompt_tokens": 1607,
+                "output_tokens": 48,
+                "proposed_tools": []
+              }
+            ],
+            "transcript_to_fixture_action_ms": 144558,
+            "transcript_to_verified_edit_or_save_ms": 263373,
+            "transcript_to_foreground_ms": 3319,
+            "context_tokens": 4096,
+            "allowed_decisions": 30,
+            "output_budget": 1024,
+            "transcript_to_consent_ms": 40840,
+            "elapsed_ms": 305574,
+            "runner_status": "completed"
+          },
+          {
+            "input": 2,
+            "steps": [
+              {
+                "phase": "foreground",
+                "inference_ms": 10035,
+                "prompt_tokens": 1018,
+                "output_tokens": 13,
+                "proposed_tools": []
+              }
+            ],
+            "transcript_to_fixture_action_ms": null,
+            "transcript_to_verified_edit_or_save_ms": null,
+            "transcript_to_foreground_ms": 10174
+          }
+        ],
+        "observed": "Created and read back the requested list. On the next transcript the foreground copied the previous work acknowledgement into a chat reply; no work was admitted for the correction and no save was attempted."
+      },
+      {
+        "configuration": "Historical work decision preserved in the foreground",
+        "wording": "how-to",
+        "runtime_state": "fresh process",
+        "turns": [
+          {
+            "input": 1,
+            "steps": [
+              {
+                "phase": "foreground",
+                "inference_ms": 19165,
+                "prompt_tokens": 655,
+                "output_tokens": 38,
+                "proposed_tools": []
+              }
+            ],
+            "transcript_to_fixture_action_ms": null,
+            "transcript_to_verified_edit_or_save_ms": null,
+            "transcript_to_foreground_ms": 19236
+          }
+        ],
+        "observed": "Answered instructional question in chat, no work."
+      },
+      {
+        "configuration": "Historical work decision preserved in the foreground",
+        "wording": "paraphrase",
+        "runtime_state": "same process after prior case",
+        "turns": [
+          {
+            "input": 1,
+            "steps": [
+              {
+                "phase": "foreground",
+                "inference_ms": 4301,
+                "prompt_tokens": 670,
+                "output_tokens": 25,
+                "proposed_tools": [
+                  "conversation_decide"
+                ]
+              },
+              {
+                "phase": "work",
+                "inference_ms": 45037,
+                "prompt_tokens": 1482,
+                "output_tokens": 26,
+                "proposed_tools": [
+                  "request_computer_access"
+                ]
+              },
+              {
+                "phase": "work",
+                "inference_ms": 35109,
+                "prompt_tokens": 1043,
+                "output_tokens": 15,
+                "proposed_tools": [
+                  "computer_applications"
+                ]
+              },
+              {
+                "phase": "work",
+                "inference_ms": 53930,
+                "prompt_tokens": 1592,
+                "output_tokens": 23,
+                "proposed_tools": [
+                  "computer_open_application"
+                ]
+              },
+              {
+                "phase": "work",
+                "inference_ms": 44129,
+                "prompt_tokens": 1641,
+                "output_tokens": 14,
+                "proposed_tools": [
+                  "computer_documents"
+                ]
+              },
+              {
+                "phase": "work",
+                "inference_ms": 40801,
+                "prompt_tokens": 1489,
+                "output_tokens": 26,
+                "proposed_tools": [
+                  "computer_create_document"
+                ]
+              },
+              {
+                "phase": "work",
+                "inference_ms": 46529,
+                "prompt_tokens": 1622,
+                "output_tokens": 55,
+                "proposed_tools": [
+                  "computer_insert_text"
+                ]
+              },
+              {
+                "phase": "work",
+                "inference_ms": 43416,
+                "prompt_tokens": 1610,
+                "output_tokens": 37,
+                "proposed_tools": []
+              }
+            ],
+            "transcript_to_fixture_action_ms": 241605,
+            "transcript_to_verified_edit_or_save_ms": 373728,
+            "transcript_to_foreground_ms": 4391,
+            "context_tokens": 4096,
+            "allowed_decisions": 30,
+            "output_budget": 1024,
+            "transcript_to_consent_ms": 49574,
+            "elapsed_ms": 417288,
+            "runner_status": "completed"
+          },
+          {
+            "input": 2,
+            "steps": [
+              {
+                "phase": "foreground",
+                "inference_ms": 29216,
+                "prompt_tokens": 1076,
+                "output_tokens": 26,
+                "proposed_tools": [
+                  "conversation_decide"
+                ]
+              },
+              {
+                "phase": "work",
+                "inference_ms": 63717,
+                "prompt_tokens": 1738,
+                "output_tokens": 86,
+                "proposed_tools": []
+              }
+            ],
+            "transcript_to_fixture_action_ms": null,
+            "transcript_to_verified_edit_or_save_ms": null,
+            "transcript_to_foreground_ms": 29346
+          }
+        ],
+        "observed": "First operational transcript created and verified the list. On turn two the foreground correctly chose new work for both requested changes. Its newly admitted worker instead offered manual editing instructions without a desktop request or edit. Save was not reached."
+      }
+    ]
+  },
+  "dictation_starter_model": {
+    "model": "Qwen3.5-2B-Q4_K_M",
+    "gguf_sha256": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
+    "trials": [
+      {
+        "configuration": "First-key work or chat decision",
+        "wording": "original",
+        "prompt_tokens": 594,
+        "output_tokens": 91,
+        "model_ms": 12372,
+        "transcript_to_foreground_ms": 12520,
+        "device_work_admitted": false,
+        "observed": "Draft in chat instead of the requested editor. Zero launches or edits."
+      }
+    ]
+  },
+  "correction_trials_after_scripted_setup": [
+    {
+      "configuration": "Worker history distinguishes prior decisions from evidence",
+      "wording": "correction-after-fixture",
+      "runtime_state": "fresh process",
+      "turns": [
+        {
+          "input": 1,
+          "steps": [],
+          "transcript_to_fixture_action_ms": 38322,
+          "transcript_to_verified_edit_or_save_ms": 38841,
+          "transcript_to_foreground_ms": 87,
+          "context_tokens": 4096,
+          "allowed_decisions": 30,
+          "output_budget": 1024,
+          "transcript_to_consent_ms": 163,
+          "elapsed_ms": 38959,
+          "runner_status": "completed",
+          "decision_source": "scripted fixture decisions with real model preflight, synthetic native controls"
+        },
+        {
+          "input": 2,
+          "steps": [
+            {
+              "phase": "foreground",
+              "inference_ms": 25384,
+              "prompt_tokens": 1016,
+              "output_tokens": 25,
+              "proposed_tools": [
+                "conversation_decide"
+              ]
+            },
+            {
+              "phase": "work",
+              "inference_ms": 83885,
+              "prompt_tokens": 1727,
+              "output_tokens": 18,
+              "proposed_tools": [
+                "request_workspace_access"
+              ]
+            }
+          ],
+          "transcript_to_fixture_action_ms": null,
+          "transcript_to_verified_edit_or_save_ms": null,
+          "transcript_to_foreground_ms": 25487,
+          "decision_source": "local 4B model"
+        }
+      ],
+      "observed": "Turn one used scripted decisions and a real preflight. The real model admitted the requested correction on turn two but proposed trusted process execution in the workspace instead of asking for the editor. No increased permission, edit or save."
+    },
+    {
+      "configuration": "Privileged folder upgrade offered on discovery during native continuation",
+      "wording": "correction-after-fixture",
+      "runtime_state": "fresh process",
+      "turns": [
+        {
+          "input": 1,
+          "steps": [],
+          "transcript_to_fixture_action_ms": 30357,
+          "transcript_to_verified_edit_or_save_ms": 30747,
+          "transcript_to_foreground_ms": 76,
+          "context_tokens": 4096,
+          "allowed_decisions": 30,
+          "output_budget": 1024,
+          "transcript_to_consent_ms": 141,
+          "elapsed_ms": 30842,
+          "runner_status": "completed",
+          "decision_source": "Scripted fixture decisions with real model preflight and synthetic native controls"
+        },
+        {
+          "input": 2,
+          "steps": [
+            {
+              "phase": "foreground",
+              "inference_ms": 25118,
+              "prompt_tokens": 1012,
+              "output_tokens": 25,
+              "proposed_tools": [
+                "conversation_decide"
+              ]
+            },
+            {
+              "phase": "work",
+              "inference_ms": 39950,
+              "prompt_tokens": 1699,
+              "output_tokens": 20,
+              "proposed_tools": [
+                "task_find_tools"
+              ]
+            }
+          ],
+          "transcript_to_fixture_action_ms": null,
+          "transcript_to_verified_edit_or_save_ms": null,
+          "transcript_to_foreground_ms": 25203,
+          "decision_source": "Local 4B model",
+          "next_prompt": {
+            "initial_tokens": 4099,
+            "after_compaction_tokens": 3864,
+            "available_input_tokens": 2560,
+            "context_window": 4096,
+            "output_reserve_tokens": 1024,
+            "safety_reserve_tokens": 512
+          }
+        }
+      ],
+      "observed": "Correction admitted as work. No command-access prompt. Worker searched for workspace_save_document before getting editor access. Discovery exceeded the next request budget. No second generation, edit, launch, or save."
+    },
+    {
+      "configuration": "Packaged discovery fix, 4 minute worker observation deadline",
+      "wording": "correction-after-fixture",
+      "runtime_state": "fresh local process; full service suite overlapped early setup",
+      "turns": [
+        {
+          "input": 1,
+          "steps": [],
+          "transcript_to_fixture_action_ms": 30743,
+          "transcript_to_verified_edit_or_save_ms": 31178,
+          "transcript_to_foreground_ms": 121,
+          "context_tokens": 4096,
+          "allowed_decisions": 30,
+          "output_budget": 1024,
+          "transcript_to_consent_ms": 233,
+          "elapsed_ms": 31281,
+          "runner_status": "completed",
+          "decision_source": "Scripted fixture decisions with real model preflight and synthetic native controls"
+        },
+        {
+          "input": 2,
+          "steps": [
+            {
+              "phase": "foreground",
+              "inference_ms": 24174,
+              "prompt_tokens": 1018,
+              "output_tokens": 25,
+              "proposed_tools": [
+                "conversation_decide"
+              ]
+            },
+            {
+              "phase": "work",
+              "inference_ms": 38236,
+              "prompt_tokens": 1701,
+              "output_tokens": 20,
+              "proposed_tools": [
+                "task_find_tools"
+              ]
+            },
+            {
+              "phase": "work",
+              "inference_ms": 50204,
+              "prompt_tokens": 1625,
+              "output_tokens": 137,
+              "proposed_tools": [
+                "task_find_tools"
+              ]
+            },
+            {
+              "phase": "work",
+              "inference_ms": 23332,
+              "prompt_tokens": 1721,
+              "output_tokens": 131,
+              "proposed_tools": [
+                "task_find_tools"
+              ]
+            },
+            {
+              "phase": "work",
+              "inference_ms": 24536,
+              "prompt_tokens": 1721,
+              "output_tokens": 144,
+              "proposed_tools": [
+                "task_find_tools"
+              ]
+            },
+            {
+              "phase": "work",
+              "inference_ms": 16902,
+              "prompt_tokens": 1642,
+              "output_tokens": 90,
+              "proposed_tools": [
+                "task_find_tools"
+              ]
+            },
+            {
+              "phase": "work",
+              "inference_ms": 18799,
+              "prompt_tokens": 1706,
+              "output_tokens": 98,
+              "proposed_tools": [
+                "task_find_tools"
+              ]
+            },
+            {
+              "phase": "work",
+              "inference_ms": 31597,
+              "prompt_tokens": 1640,
+              "output_tokens": 221,
+              "proposed_tools": [
+                "request_computer_access"
+              ]
+            },
+            {
+              "phase": "work",
+              "inference_ms": 15717
+            }
+          ],
+          "transcript_to_fixture_action_ms": null,
+          "transcript_to_verified_edit_or_save_ms": null,
+          "transcript_to_foreground_ms": 24255,
+          "context_tokens": 4096,
+          "allowed_decisions": 30,
+          "output_budget": 1024,
+          "transcript_to_consent_ms": 228539,
+          "elapsed_ms": 264259,
+          "runner_status": "running",
+          "decision_source": "Local 4B model",
+          "worker_observation_deadline_ms": 240000,
+          "transcript_to_observation_deadline_ms": 264259,
+          "post_miss_actual_prompt_tokens": 1625,
+          "editor_access_request_decision": 7,
+          "correction_actions": 0,
+          "files_saved": 0
+        }
+      ],
+      "observed": "First six worker decisions searched for tools. The seventh requested app-scoped Notepad access. Simulated consent and model checks succeeded. The observation deadline interrupted the next decision before an action. Independently verified document still contained Projector, Markers, 12 notebooks. No correction or save. The third (save) utterance was not reached."
+    }
+  ],
+  "discovery_tokenizer_replay": {
+    "date": "2026-11-30",
+    "model": "Qwen3.5-4B-Q4_K_M",
+    "runtime": "same local prepared kit and chat template as the 4B trials",
+    "method": "Scripted verified editor setup, correction and save through the service with the real prepared tokenizer. Replayed the exact recorded unavailable tool search. No model generations or physical I/O devices.",
+    "query": "workspace_save_document",
+    "before": {
+      "initial_input_tokens": 4099,
+      "compacted_input_tokens": 3864,
+      "available_input_tokens": 2560
+    },
+    "after": {
+      "candidate_input_tokens": [
+        1813,
+        1768,
+        1754,
+        1629
+      ],
+      "admitted_input_tokens": 1629,
+      "output_reserve_tokens": 1024,
+      "context_margin_tokens": 512,
+      "context_window_tokens": 4096,
+      "unused_tokens": 931
+    },
+    "full_three_turn_fixture_seconds": 3.43,
+    "verified_corrected_disk_file": true
+  },
+  "runs": [
+    {"configuration":"Initial history serializer","repetition":1,"allowed_decisions":10,"completed":false,"runner_ms":148902,"model_ms":148317,"termination":"runtime_rejected_history", "steps": [
+      [1,857,154,4,7,44457,"computer_applications"],
+      [2,1246,284,6,9,52559,"task_find_tools"],
+      [3,1706,241,7,10,34472,"message"],
+      [4,1608,1,7,11,16788,"message"]
+    ]},
+    {"configuration":"Corrected history serializer","repetition":1,"allowed_decisions":10,"completed":false,"runner_ms":100916,"model_ms":99698,"termination":"decision_budget_exhausted", "steps": [
+      [1,1096,25,5,23,20039,"workspace_list"],
+      [2,1057,18,5,26,22236,"workspace_change_directory"],
+      [3,1051,19,4,12,17881,"task_find_tools"],
+      [4,1117,19,4,14,19413,"task_find_tools"],
+      [5,1183,19,4,17,2628,"task_find_tools"],
+      [6,1249,19,4,16,6048,"task_find_tools"],
+      [7,1315,19,4,18,2259,"task_find_tools"],
+      [8,1381,19,4,20,2310,"task_find_tools"],
+      [9,1447,19,4,29,2368,"task_find_tools"],
+      [10,1513,19,4,18,4311,"task_find_tools"]
+    ]},
+    {"configuration":"Scoped application discovery","repetition":1,"allowed_decisions":10,"completed":false,"runner_ms":211005,"model_ms":209007,"termination":"decision_budget_exhausted", "steps": [
+      [1,1110,23,5,18,15644,"computer_applications"],
+      [2,1301,25,6,15,20200,"computer_find_applications"],
+      [3,1431,23,7,11,18377,"computer_open_application"],
+      [4,1591,23,7,14,20116,"computer_verify_application"],
+      [5,1615,14,5,14,22315,"computer_documents"],
+      [6,1510,26,8,11,19096,"computer_create_document"],
+      [7,1623,48,8,13,27147,"computer_insert_text"],
+      [8,1645,15,7,14,22415,"computer_observe"],
+      [9,1557,14,2,15,20158,"computer_documents"],
+      [10,1673,26,3,13,23390,"computer_read_text"]
+    ]},
+    {"configuration":"Verified document guidance","repetition":1,"allowed_decisions":10,"completed":false,"runner_ms":212092,"model_ms":209109,"termination":"decision_budget_exhausted", "steps": [
+      [1,1117,23,5,20,15145,"computer_applications"],
+      [2,1308,25,6,25,19642,"computer_find_applications"],
+      [3,1438,23,7,32,19558,"computer_open_application"],
+      [4,1597,23,7,26,21209,"computer_verify_application"],
+      [5,1621,14,5,29,20987,"computer_documents"],
+      [6,1516,26,8,24,21813,"computer_create_document"],
+      [7,1628,47,8,38,23662,"computer_insert_text"],
+      [8,1694,15,7,26,20391,"computer_observe"],
+      [9,1560,14,2,30,20285,"computer_documents"],
+      [10,1678,26,3,24,26131,"computer_read_text"]
+    ]},
+    {"configuration":"Twenty-decision profile","repetition":1,"allowed_decisions":20,"completed":true,"runner_ms":230300,"model_ms":227748,"termination":"verified_completion", "steps": [
+      [1,1117,15,5,12,17574,"computer_applications"],
+      [2,1308,25,6,13,22565,"computer_find_applications"],
+      [3,1438,23,7,15,19337,"computer_open_application"],
+      [4,1601,23,7,19,21142,"computer_verify_application"],
+      [5,1625,14,5,14,23387,"computer_documents"],
+      [6,1520,26,8,13,21720,"computer_create_document"],
+      [7,1633,47,8,13,33566,"computer_insert_text"],
+      [8,1654,25,7,18,29200,"workspace_save_document"],
+      [9,1801,65,7,30,39098,"message"]
+    ]},
+    {"configuration":"Twenty-decision profile","repetition":2,"allowed_decisions":20,"completed":false,"runner_ms":344639,"model_ms":341226,"termination":"paused_for_repeated_read", "steps": [
+      [1,1117,23,5,20,13067,"computer_applications"],
+      [2,1308,25,6,24,29528,"computer_find_applications"],
+      [3,1438,23,7,29,26130,"computer_open_application"],
+      [4,1597,23,7,26,25944,"computer_verify_application"],
+      [5,1621,14,5,32,27456,"computer_documents"],
+      [6,1516,26,8,33,29001,"computer_create_document"],
+      [7,1625,47,8,26,31844,"computer_insert_text"],
+      [8,1644,15,7,28,30350,"computer_observe"],
+      [9,1555,14,2,24,23675,"computer_documents"],
+      [10,1673,26,3,29,27562,"computer_read_text"],
+      [11,1662,15,7,18,25147,"computer_observe"],
+      [12,1623,14,2,19,24610,"computer_documents"],
+      [13,1393,26,3,11,26575,"computer_read_text"]
+    ]},
+    {"configuration":"Automatic read-only lookup and launch checks","repetition":1,"allowed_decisions":10,"completed":false,"runner_ms":209444,"model_ms":206884,"termination":"decision_budget_exhausted", "steps": [
+      [1,1086,23,5,17,14685,"computer_applications"],
+      [2,1394,23,7,29,18165,"computer_open_application"],
+      [3,1591,14,5,31,19769,"computer_documents"],
+      [4,1469,25,8,28,23998,"computer_read_text"],
+      [5,1698,26,9,13,22677,"computer_create_document"],
+      [6,1587,47,8,15,22133,"computer_insert_text"],
+      [7,1611,15,7,27,23120,"computer_observe"],
+      [8,1549,14,2,14,19356,"computer_documents"],
+      [9,1661,26,3,11,21639,"computer_read_text"],
+      [10,1630,15,7,16,21129,"computer_observe"]
+    ]},
+    {"configuration":"Offer save for the verified edit","repetition":1,"allowed_decisions":10,"completed":false,"runner_ms":223655,"model_ms":220202,"termination":"decision_budget_exhausted", "steps": [
+      [1,1087,23,5,27,13658,"computer_applications"],
+      [2,1410,23,7,33,18450,"computer_open_application"],
+      [3,1591,14,5,14,19800,"computer_documents"],
+      [4,1469,25,8,30,19139,"computer_read_text"],
+      [5,1686,26,9,34,20919,"computer_create_document"],
+      [6,1571,47,8,24,20682,"computer_insert_text"],
+      [7,1556,25,5,22,20190,"workspace_save_document"],
+      [8,1743,15,7,37,23108,"computer_observe"],
+      [9,2324,45,12,42,33732,"computer_replace_text"],
+      [10,2142,45,12,36,30213,"computer_replace_text"]
+    ]},
+    {"configuration":"Use verified save receipt for completion","repetition":1,"allowed_decisions":10,"completed":false,"runner_ms":210738,"model_ms":208812,"termination":"invalid_proposals_before_dispatch", "steps": [
+      [1,1067,23,5,18,15344,"computer_applications"],
+      [2,1390,23,7,29,21636,"computer_open_application"],
+      [3,1533,15,5,41,22279,"computer_observe"],
+      [4,2054,30,12,41,29165,"computer_find_controls"],
+      [5,1879,41,12,43,28993,"computer_replace_text"],
+      [6,1894,41,12,38,31019,"computer_replace_text"],
+      [7,1898,41,12,17,31673,"computer_replace_text"],
+      [8,1902,41,12,16,28451,"computer_replace_text"]
+    ]},
+    {"configuration":"Offer document discovery on observed editor","repetition":1,"allowed_decisions":10,"completed":false,"runner_ms":260437,"model_ms":258235,"termination":"see_acceptance_report", "steps": [
+      [1,1068,23,5,13,14199,"computer_applications"],
+      [2,1391,23,7,15,17278,"computer_open_application"],
+      [3,1542,15,5,14,19834,"computer_observe"],
+      [4,1985,25,11,26,27083,"computer_find_controls"],
+      [5,1835,15,11,40,32108,"computer_observe"],
+      [6,2001,25,11,31,29853,"computer_find_controls"],
+      [7,1843,15,11,31,24574,"computer_observe"],
+      [8,2016,26,11,46,26316,"computer_find_controls"],
+      [9,1853,15,11,27,28085,"computer_observe"],
+      [10,1753,69,11,18,38632,"message"]
+    ]},
+    {"configuration":"Distinguish complete generic control observations","repetition":1,"allowed_decisions":10,"completed":true,"runner_ms":151510,"model_ms":150236,"termination":"verified_completion", "steps": [
+      [1,1068,23,5,7,12284,"computer_applications"],
+      [2,1391,23,7,9,16215,"computer_open_application"],
+      [3,1542,15,5,7,18227,"computer_observe"],
+      [4,1977,14,11,12,23613,"computer_documents"],
+      [5,1708,26,8,10,20825,"computer_create_document"],
+      [6,1629,48,7,10,20338,"computer_insert_text"],
+      [7,1711,24,5,9,19582,"workspace_save_document"],
+      [8,1639,23,3,8,19070,"message"]
+    ]},
+    {"configuration":"Distinguish complete generic control observations","repetition":2,"allowed_decisions":10,"completed":false,"runner_ms":189446,"model_ms":187787,"termination":"decision_budget_exhausted", "steps": [
+      [1,1067,22,5,6,4287,"computer_applications"],
+      [2,1390,23,7,9,15761,"computer_open_application"],
+      [3,1544,15,5,9,16741,"computer_observe"],
+      [4,1979,14,11,9,22393,"computer_documents"],
+      [5,1710,26,8,10,23566,"computer_create_document"],
+      [6,1625,48,7,24,20600,"computer_insert_text"],
+      [7,1709,14,5,11,18787,"computer_windows"],
+      [8,1645,20,7,9,18542,"computer_focus_window"],
+      [9,1697,15,7,7,18738,"computer_observe"],
+      [10,2328,45,13,11,28255,"computer_replace_text"]
+    ]}
+  ]
+}

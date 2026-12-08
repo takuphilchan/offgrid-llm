@@ -8,11 +8,12 @@ OffGrid provides local model inference and a shared workspace through its web UI
 | --- | --- | --- |
 | Chat and drafting | Local generation with an installed chat model; verify important claims | [Getting started](getting-started.md) |
 | Model management | Catalog/search, downloads, installed models, and recovery | [Model discovery](model-discovery.md) |
-| Voice input and playback | Experimental dictation in Chat/Agents and Chat read-aloud; compatible ASR/TTS runtimes required | [Voice](voice.md) |
-| Document questions | Local embeddings and indexed sources; inspect evidence and extraction limits | [Knowledge](embeddings.md) |
+| Voice input and playback | Talk can send a spoken turn when you finish speaking. Dictation fills an editable draft. Read aloud plays an existing answer. | [Voice setup and controls](voice.md) |
+| Document questions | Attach a supported file to one conversation, or index documents in Knowledge with a local embedding model for repeated use. | [Getting started](getting-started.md#ask-about-documents) and [Knowledge](embeddings.md) |
 | Agent tasks | Durable jobs, visible tool activity, approvals, recovery, and bounded artifacts | [Agents](agents.md) |
 | External tools | Administrator-managed MCP connections; calls may leave the computer | [MCP](mcp.md) |
-| Computer tasks | Preview browser and structured application operations within local consent | [Computer tasks](computer-tasks.md) |
+| Computer tasks | Preview. A locally authorized desktop companion can work in supported editors and navigate a managed browser. The guide lists the controls available on each OS. | [Computer tasks](computer-tasks.md) |
+| Forecasts and market quotes | Development tools. Open-Meteo supplies forecasts. The Alpha Vantage adapter requires a service key and uses the US end-of-day feed. | [Provider setup](agents.md#optional-forecast-and-market-lookups) and [demo results](hands-free-device-demo.md) |
 | Shared access | Authentication and roles; not a guarantee of the entire planned project-sharing system | [Multi-user guide](multi-user.md) |
 
 ## Preview and optional capabilities

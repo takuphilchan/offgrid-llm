@@ -80,11 +80,11 @@ There is no need to collect individual files for a supported online package.
 Folder import is an advanced offline option. See [download recovery](model-discovery.md#speech-models-from-hugging-face)
 for cancellation, resume, repair and removal.
 
-**A model download does not install its executable runtime.** The updated native
-desktop build packages Whisper; Windows and Linux also package Piper. macOS
-desktop and native CLI bundles omit Piper because its pinned upstream archive
-lacks a required library. Bundled macOS Piper playback remains unavailable and
-unqualified; this limitation does not close the planned speech requirement.
+**A model download does not install its executable runtime.** The native
+desktop build packages Whisper on Windows, macOS and Linux. Windows and Linux
+also package Piper. The macOS desktop and native CLI bundles omit Piper because
+its pinned upstream archive lacks a required library. When the connected service
+runs on a Mac with a local voice, select **macOS system voice** for playback.
 Recognition and voice model weights remain separate downloads. Older installations and external services may
 still lack those runtimes. Re-downloading weights will not fix a missing runtime:
 update the matching desktop/service build. Qwen and other architectures have
@@ -92,10 +92,11 @@ different runtime requirements; a Hugging Face listing alone does not establish
 support. Voice settings shows missing components and opens the matching model
 category through **Set up recognition** or **Set up spoken responses**.
 
-| Model family | Execution in this implementation |
+| Model or voice | Execution in this implementation |
 | --- | --- |
 | Whisper | Native desktop runtime packaged; requires compatible Whisper weights |
 | Piper | Runtime packaged on Windows/Linux; unavailable in macOS bundles; requires ONNX voice weights and configuration |
+| macOS system voice | Plays responses using a local system voice on the service Mac. Recognition still needs a compatible model. |
 | Qwen3-ASR | Requires the reviewed local Qwen ASR runtime and complete package |
 | Qwen3-TTS CustomVoice | Supported read-aloud adapter; requires its local runtime; real synthesis is not qualified by the recorded local checks |
 | Qwen3-TTS Base / VoiceDesign | Not supported for response read-aloud; Base requires reference audio, and OffGrid does not introduce voice cloning |
@@ -110,8 +111,8 @@ Qwen CustomVoice uses automatic language handling instead of forcing English.
 This does not add languages absent from the model. Kokoro's curated package
 currently declares English voice `0`; the adapter does not infer additional
 voices or languages from the Kokoro name. `OFFGRID_SPEECH_PYTHON` selects the
-maintainer-prepared local speech interpreter. The native desktop installer still
-bundles Whisper/Piper only. Kokoro dependency installation, actual synthesis
+maintainer-prepared local speech interpreter. The desktop installer omits the
+Kokoro Python runtime. Kokoro dependency installation, actual synthesis
 quality and clean-machine latency require separate qualification.
 
 Kokoro currently accepts the source-reviewed `sherpa-onnx` versions **1.12.20**
@@ -254,6 +255,12 @@ the OffGrid version, client/OS, service location, selected package revision,
 runtime and exact safe error text instead.
 
 ## Current boundaries
+
+In the desktop quick window, start **Talk**. Leave the window visible while your editor or browser has focus. Say “stop speaking” to interrupt playback, “stop the task” to cancel the active work, or “stop listening” to close voice capture. These standalone commands currently use English. Dismissing the window ends capture.
+
+On a matching desktop and service, the shield beside the Talk input shows the current access policy or status. It opens the same choices as the text composer. Choose the approval policy there and use **Settings** to select a folder on the Windows x64 desktop. If work needs a new site, folder or permission, review it in Talk and confirm the device prompt when required. An approved scope carries through covered follow-ups. Older services can open the waiting request in Chat.
+
+For the spoken editing and browser rehearsal, the [hands-free demo runbook](hands-free-device-demo.md#what-can-i-demonstrate-today) records which steps used synthetic audio, a live provider or an actual editor, and which still require a physical run.
 
 This preview does not provide always-on listening, wake words, acoustically qualified full-duplex Talk,
 voice-only consequential approvals, agent progress narration, or the planned

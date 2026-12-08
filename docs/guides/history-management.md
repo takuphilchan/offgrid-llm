@@ -27,10 +27,12 @@ have not changed. Older compatible clients may retain the previous toolbar layou
   deletion does not wait for generation to finish and then erase the new answer.
 
 Profile-enabled Chat turns retain links to their canonical
-jobs. Deleting a conversation does not delete those jobs. Active work requires an
-explicit choice: retain it for inspection, or stop it and wait for confirmed
-settlement before deletion. Unknown effects cannot be discarded as a successful
-stop; retain the job and inspect its target. Opening history never resumes work.
+jobs. When a conversation has active work, you can keep the work in Activity
+or stop it before deleting the chat. If an earlier action has an unconfirmed
+result, **Delete chat and keep work** removes the conversation and preserves
+the task for inspection. A task still stopping can also be kept in Activity.
+Opening the task shows its recorded outcome first. Expand **Changes** or
+**Activity details** to inspect its history. Opening history never resumes work.
 Minimal request identities remain after deletion so a stale submission cannot
 recreate a deleted turn. Older clients may not expose these retention choices.
 

@@ -1,6 +1,6 @@
 # OffGrid documentation
 
-Start here to install OffGrid, finish a task, or maintain an existing workspace. These guides describe this checkout; use the notes for your installed release when behavior differs.
+Installing a public build? Start with the [0.5.0 release notes](releases/release-notes-v0.5.0.md) and [quickstart](setup/quickstart.md). For changes under review, read the [0.5.1 candidate notes](releases/release-notes-v0.5.1.md). The [hands-free demo results](guides/hands-free-device-demo.md) list the editor, browser and voice checks for each platform.
 
 ## Choose your next step
 
@@ -9,7 +9,6 @@ Start here to install OffGrid, finish a task, or maintain an existing workspace.
 | See the current interface and where to find controls | [Workspace tour](guides/interface-tour.md), with [dated preview screenshots](images/README.md) |
 | Install and ask my first question | [Quickstart](setup/quickstart.md) |
 | Start from a prepared Windows USB or copy the kit to a PC | [Starter kits](development/offline-starter-kits.md) |
-| Read what changed in 0.5.0 | [Release notes](releases/release-notes-v0.5.0.md) |
 | Choose desktop, CLI, or Docker | [Installation](setup/installation.md) |
 | Use my existing workspace after updating desktop | [Desktop startup and recovery](setup/desktop-startup.md) |
 | Update a container without losing data | [Docker upgrades](setup/docker.md#upgrade-an-existing-workspace) |
@@ -18,6 +17,7 @@ Start here to install OffGrid, finish a task, or maintain an existing workspace.
 | Ask questions about local documents | [Knowledge and embeddings](guides/embeddings.md) |
 | Run a task or connect tools | [Agents](guides/agents.md) and [MCP connections](guides/mcp.md) |
 | Understand computer access and its limits | [Computer tasks](guides/computer-tasks.md) |
+| Configure weather or stock lookups | [Forecast and market providers](guides/agents.md#optional-forecast-and-market-lookups) |
 | Stop work or remove old history | [History management](guides/history-management.md) |
 | Back up or restore work | [Workspace recovery](advanced/workspace-recovery.md) |
 | Ask the community or share a demo | [Join the OffGrid LLM Discord](https://discord.gg/fc7EqyqHf) |
@@ -55,7 +55,7 @@ Replace `YOUR_MODEL`, `RUN_ID`, and `/path/to/...` with your own values. Copy an
 - [Build from source](advanced/BUILDING.md) and [contributing](../CONTRIBUTING.md)
 - [Architecture](architecture/overview.md), [repository map](repository-structure.md), and [client contracts](advanced/client-contracts.md)
 - [Workspace UI](advanced/workspace-ui.md), [agent progress](advanced/agent-live-progress.md), and [maintainability](advanced/maintainability.md)
-- [Releasing](advanced/releasing.md), [distribution](advanced/distribution.md), and [versioning](reference/versioning.md)
+- [Preparing a version](reference/versioning.md), [verifying distribution builds](development/distribution-builds.md), and [publishing a release](advanced/releasing.md)
 - [Preparing verified offline starter kits](development/offline-starter-kits.md)
 - [Documentation standards](templates/README.md)
 

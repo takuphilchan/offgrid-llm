@@ -21,17 +21,17 @@ explicitly, or restore the original installation and refresh the workspace.
 
 Check important answers. Fluent text is not evidence of current facts, file access, or a completed computer action. A local model does not automatically browse the internet. See [history management](history-management.md) for conversation rename, export, and deletion.
 
-## Use voice without changing the task workflow
+## Speak a turn or dictate a draft
 
-With a compatible ASR runtime and model, **Use microphone** records a draft in
-Chat or Agents. Stop recording, review the transcription, then send/start it
-yourself. Dictation does not approve tools or submit work automatically.
+With the Chat draft empty, choose **Talk** for a spoken conversation. In
+automatic mode, finish speaking to send a turn. Choose **Stop Talk** to end
+the listening session. For a message you want to review before sending,
+use the microphone button to dictate into the draft.
 
-With a compatible TTS runtime and model, **Read aloud** plays an existing Chat
-answer. **Speak responses** in the Chat composer opts into speech for new
-answers. **Voice settings** selects ASR and TTS independently; close the panel
-by clicking elsewhere or pressing Escape. See [voice setup and recovery](voice.md)
-before downloading: model weights alone do not install the speech runtime.
+Select recognition and speech models in **Settings → Voice**. **Read aloud**
+plays an existing Chat answer. **Response settings → Speak responses** enables
+playback for new answers. The [voice guide](voice.md) covers runtime setup;
+the [hands-free demo](hands-free-device-demo.md) covers working in another app.
 
 ## Ask about documents
 

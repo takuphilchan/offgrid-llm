@@ -98,3 +98,98 @@ the earlier verified binaries.
 Full repository CI, real models, other operating systems, physical assistive
 technology and independent visual/linguistic review were not run in this increment.
 This is scoped implementation evidence, not full-program release qualification.
+
+## Loading indicator handoff, 30 November 2026
+
+Electron first displays `loading.html` and then navigates the same window to
+`/ui/`. Each document previously started its own CSS animation. In headless
+Chromium on Windows, navigation near the first right-edge turnaround moved the
+segment from 107.96 px to 0.26 px along a 176 px track.
+
+Both documents now align the animation to the start time of their desktop
+window. The same test measured 105.58 px at the turnaround and 103.86 px on
+the return trip 183 ms later, after navigation. The absolute animation start
+times in both documents matched to the millisecond. Enabling system reduced
+motion stopped the scan. Restoring motion or retrying after a simulated startup
+error returned it to the shared timeline.
+
+The four Playwright suites covering startup, readiness, desktop presentation
+and model preparation passed all 49 cases. The two desktop loading and welcome
+controller suites passed all six cases. The handoff regression uses both startup
+documents, Chromium's layout and animation clocks, and a fixture presentation
+bridge. This run exercised source assets in a disposable browser profile.
+
+The same regression was repeated using each Windows candidate's native startup
+files extracted from its ASAR and its packaged UI served by its own isolated
+service. Each service verified the selected renderer's build ID.
+
+| Windows renderer | Segment position immediately before navigation | Next measured position | Difference between animation start times |
+| --- | ---: | ---: | ---: |
+| Previous `86830450` | 108.99 px | 1.33 px after 250 ms | 1,983 ms |
+| Final `cd6c6bc7` | 105.57 px | 97.62 px after 350 ms | 0 ms |
+
+All eight native startup assets extracted from the updated archive matched the
+source bytes. The updated package passed the handoff, reduced-motion and Retry
+checks. Chromium ran headless with a fixture desktop presentation bridge. The
+installed app and the user's desktop were outside the test.
+
+## 1 December 2026 follow-up
+
+At 150% Windows display scaling, consecutive frames captured from the previous
+packaged Electron window showed the scan at its rightmost pixel for 171 ms.
+During navigation to the hosted workspace the track briefly moved vertically by
+24 device pixels. Delaying the workspace entry script reproduced the movement
+when the caption inset appeared. Switching to model preparation also moved the
+track when the heading or description changed height.
+
+The Windows preload now reserves caption space before the first workspace paint.
+The startup layout anchors the track beneath the wordmark, and the scan reverses
+with a shorter easing interval. In the updated package, across 224 sampled
+frames, the rightmost position appeared in one frame and the track's vertical
+position changed by at most one device pixel during navigation. Three compositor
+reads during navigation were unavailable. With reduced motion enabled the bar
+remained stationary. The hidden Electron window used a disposable workspace and
+a delayed local service.
+
+## 4 December 2026 Windows verification
+
+Two hidden Electron runs of renderer `5ae1a319` at 150% display scaling measured
+42 ms and 17 ms at the rightmost pixel at the first reversal. The second run
+timed workspace navigation to coincide with that reversal. The track moved at
+most one device pixel vertically in each run. The first run captured 239 frames.
+The second captured 181 frames with one unavailable read. Both reached the
+workspace without a blank track in the captured handoff frames.
+
+The same renderer passed 59 compact-window, model-preparation and startup checks,
+plus three native startup runs. Four additional hidden Windows runs opened the
+searchable model picker, exercised menu placement at both display edges and
+returned to a 164 CSS pixel input window with the draft intact. A regression
+test reproduced the previous renderer's expansion to work height when the full
+window's caption was still visible for a single compact frame. All of these
+runs used disposable profiles and a fixture backend.
+
+## 6 December 2026 compact menu verification
+
+Checking the composer after dismissal missed a visible regression. In a hidden
+Windows run of `5ae1a319`, opening the model picker increased the native window
+height from 165 to 416 device-independent pixels. The three-model fixture
+still used just one native window. This explains the blank surface below the
+composer while the chooser was open.
+
+The regression test records every move and resize of the parent, the draft's
+on-screen rectangle and the menu's native owner. In the source run of
+`7a3d1eb5` on a Windows display scaled to 150%, the 683 × 166 composer stayed
+fixed while a 340 × 360 model menu opened six device-independent pixels below
+it. At the bottom of the work area, the menu opened above the composer. The
+test selected the last of ten models, dismissed nested agent settings and
+returned a single disposable image from an intercepted Chromium file chooser.
+Separate keyboard tests covered filtering, selection and focus restoration.
+Physical mouse input, the visible operating-system file picker and other
+desktop platforms still need hands-on verification.
+
+The same checks passed against a separate copy of the extracted Windows x64
+installer payload. The first and second model menus were observed after 839 ms
+and 679 ms in that run, compared with 153 ms and 109 ms in the source run.
+These measurements include test automation and stop when the hidden panel is
+observed. The [updated screenshot](../../images/development/compact-model-menu.png)
+uses the packaged composer and child window at their measured positions.

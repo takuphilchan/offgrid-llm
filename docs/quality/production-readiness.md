@@ -1,10 +1,14 @@
 # Production-readiness delivery contract
 
-Status: approved direction, implementation in progress. No milestone is certified
-complete. "9/10" describes the ambition, not a rating earned by passing unit tests.
-See the [quality evidence index](README.md) for dated tested changes and the [release evidence](evidence/quality-stages-and-release-evidence.md) for recorded release gates. Implemented source, automated checks, and real-hardware qualification remain separate states.
+This contract defines the evidence required for a production claim. The
+published v0.5.0 packages are an unsigned preview. Subsequent local Windows
+builds have separate results for startup, the compact composer and computer
+tasks. See the [v0.5.0 release notes](../releases/release-notes-v0.5.0.md)
+and the [quality evidence index](README.md).
 
-The [2026-11-15 work-surface redesign](evidence/work-surface-redesign-2026-11-15.md) records the shared navigation, canonical sources, immutable Library selection, reader and result refactor. Full Go, affected race packages, Python, desktop and the renderer fixture inventory have recorded outcomes, alongside a disposable upgrade/restart/rollback rehearsal and real local model smoke answers. Installation is not release qualification: native language approval, physical 8 GB testing, the full document corpus and representative departmental pilots remain separate gates.
+The [distribution workflow](../development/distribution-builds.md) governs
+publication. The hardware, language, corpus and pilot checks below govern
+claims about which workflows people can depend on.
 
 ## Historical September 2026 direction (superseded)
 
@@ -37,7 +41,8 @@ before promising larger workloads. Evaluation comes before training.
 6. **Qualification/distribution — pending.** Verified offline packs, immutable
    release manifests, installed-edition tests, independent review and pilot evidence.
 
-No projects/datasets/experiments v2 API is advertised as implemented. Shell,
+At that checkpoint, the plan did not advertise v2 projects, datasets or
+experiments. The current project and job APIs are described below. Shell,
 arbitrary network/filesystem access, external installation and MCP configuration
 remain administrator-controlled. General-model fallback from document mode must
 be explicit. Unrestricted computer use, training, distributed inference and
@@ -81,10 +86,11 @@ live installation.
   original files plus a recovery manifest, then activate once. No dual-write.
   Unowned sessions/shared knowledge enter an administrator-controlled legacy area;
   never assign them to the first user. Corruption blocks migration with a report.
-- `/api/v2/system` identifies the service/build/renderer and supported contracts.
-  Remaining v2 operations will expose conversations/turns, jobs/events/cancel,
-  and collections/documents/search/source access. The system endpoint is implemented;
-  these other v2 APIs are **not yet available**.
+- `/api/v2/system` identifies the service, renderer and supported contracts.
+  v0.5.0 includes v2 projects, conversation inputs and events, jobs, and work
+  items. Collection membership, versioned citations and research datasets have
+  separate delivery requirements. Consult the [API contract](../../pkg/api/openapi.yaml)
+  for the routes exposed by this checkout.
 - Accepted work must be persisted before `202`. Actor-scoped request IDs return
   existing work for identical retries and `409` for conflicting reuse. Persist
   ordered events before SSE delivery; reconnect supports replay and explicit
@@ -103,8 +109,9 @@ live installation.
   `130`; authenticated bounded requests; JSON results/errors; progress on stderr.
   Knowledge, saved-conversation commands and agent lifecycle controls are migrated. Other commands
   still require conversion; this is not a global exit-code guarantee yet.
-- Match desktop/backend identity, API, product version, and UI build; show the
-  connected backend. Never stop an externally managed service.
+- Verify that the bundled service matches its desktop package. For an external
+  service, check the supported API and desktop bridge contracts and display the
+  connected workspace. Its product version may differ. See [desktop startup](../setup/desktop-startup.md).
 - Cover prompts containing punctuation, paths, Unicode, duplicate titles, protected
   knowledge, and attachment to older backends. Generated conversation IDs belong
   to the staged migration, not a filename-sanitization workaround.
@@ -114,10 +121,11 @@ for ordinary prompts and authenticated workflows. Packaging alone is insufficien
 
 ### 2. Persistence and recovery — in progress
 
-Implemented foundations: exclusive service ownership, drained agent shutdown,
-nonblocking event subscriptions, and offline data-directory backup/verification/
-safe restore. See [recovery instructions](../advanced/workspace-recovery.md). These do not
-complete transactional migration, durable chat, or the administrator recovery UI.
+The service records durable jobs, ordered activity and conversation inputs.
+Offline maintenance supports backup, verification and exclusive restore.
+Whole-workspace transactional migration and administrator recovery controls
+remain delivery goals. See the [task lifecycle](../architecture/overview.md)
+and [recovery instructions](../advanced/workspace-recovery.md).
 
 - Complete staged migration, single-service ownership, durable submission,
   idempotency, replay, cancellation, and atomic completed turns.
@@ -133,7 +141,7 @@ complete transactional migration, durable chat, or the administrator recovery UI
 Gate: crash, reconnect, navigation, low disk, and upgrade tests produce no lost
 completed turns, duplicated acknowledged work, or falsely successful side effects.
 
-### 3. Trustworthy knowledge and useful agents — pending
+### 3. Trustworthy knowledge and useful agents
 
 - Private collections with reader/editor memberships; enforce access at ingestion,
   retrieval, source opening, export, deletion, and tool execution. Admins own the
@@ -155,16 +163,18 @@ completed turns, duplicated acknowledged work, or falsely successful side effect
 Gate: useful artifacts and verifiable citations, with no protected-data access or
 unauthorized actions in permission, revocation, and prompt-injection tests.
 
-### 4. Clear, responsive clients — pending
+### 4. Clear, responsive clients
 
-Implemented foundation: bounded FIFO inference admission, queue-full errors,
-cancelled-waiter removal, and health queue counts. Per-actor/workload scheduling,
-indexing coordination, and full client queue/recovery presentation remain pending.
+The inference scheduler rotates actors and work items within bounded foreground
+and background queues. It removes cancelled waiters and reports queue counts
+through health. Client responsiveness and recovery still require measurement on
+each supported profile. [Scheduling policy](../advanced/client-contracts.md#existing-inference-gate)
 
 - Preserve monochrome design. Consistent empty/loading/queued/denied/interrupted/
   recovery states, keyboard/focus/screen-reader/responsive and composition behavior.
-- Share localization across web, desktop shell, and human CLI messages. Keep
-  command/error identifiers stable. All nine languages need speaker review.
+- Qualify web and desktop messages in each of the 29 selectable locales with
+  native speakers. CLI prose remains English in the November localization scope.
+  See the [catalog and review record](evidence/native-localization-2026-11-30.md).
 - One bounded inference scheduler for chat/agents/indexing, default one active
   generation, fair actor/workload queues, limits and visible cancellation.
 - Report actual backend, GPU placement, allocated context and measured timings.
@@ -174,7 +184,7 @@ indexing coordination, and full client queue/recovery presentation remain pendin
 Gate: people can understand, cancel, and recover work without guessing commands
 or reading raw traces. Browser preference fallback is not durable workspace state.
 
-### 5. Dependable installation and updates — pending
+### 5. Dependable installation and updates
 
 - A single release manifest ties versions/revisions/requirements/capabilities/
   checksums/evidence to CLI, renderer, desktop, runtime packs, and containers from

@@ -13,6 +13,21 @@ not claim every CLI diagnostic, server error or OS-owned label is localized.
 
 ## Create and review packs
 
+The 30 November native-flow follow-up adds explicit catalogs for portable-PC
+installation, USB setting warnings, saved-file reopening consent and desktop
+recovery guidance. The current inventory has 1,835 messages per locale. The
+20 preview languages no longer fall back to English for reopening consent.
+The preload's closed-shadow installation controls and progress names have a
+separate disposable browser check:
+`node scripts/test/test-native-workflow-locales.mjs`. It exercises all 29 locales
+without installing files, granting access or contacting an installed service.
+
+CLI output remains English by owner choice. The app's terminal controls remain
+localized. Commands, flags, paths, machine-readable JSON and raw process/protocol
+diagnostics are not translated. Native first-party recovery guidance is localized
+before presentation without changing the runtime's status or authority fields.
+These authored translations still have pending independent linguistic review.
+
 Startup welcome lines are included as `desktop/startup-welcome` in the same
 29-language export. They are draft translations, with native review pending.
 Imported corrections apply to both the native startup screen and the workspace

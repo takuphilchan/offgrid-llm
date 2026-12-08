@@ -203,6 +203,16 @@ granted by a suggested model or an example purpose. **Use in Chat** selects the
 saved revision. You can also select it from Chat's **Agent** control. Selecting
 **No agent** returns future messages to ordinary Chat.
 
+The profile **Name** is the agent’s default name. Use the agent’s instructions
+to define its role, how it should answer, or a different name it should use
+in replies. Its **Description** helps you identify the profile in your library.
+In Chat and Talk, selecting an agent uses that saved revision’s instructions.
+With **No agent**, OffGrid uses the general instructions from Settings. Your
+saved general instructions become active again when you deselect the agent.
+Computer access, tool grants and checks for completed work apply in either mode.
+
+Open the profile’s advanced controls to set the decision budget (1–50 in the desktop editor). A decision is one model response. An editor action can also trigger independent host checks. The compact starter uses a 4,096-token model slot. Computer access preserves the context and output allowances already admitted for a larger local model or qualified provider. When a task runs slowly, check whether it is spending time reading the prompt, searching for the right tool, or waiting on the device before increasing the budget. [Hands-free qualification measurements](../quality/hands-free-demo-acceptance.md)
+
 Leave **Attached agents** empty for one agent, or select up to four read-only
 specialist profiles for bounded delegation. For example, a researcher can
 gather evidence, then a document specialist can draft from those findings.
@@ -231,8 +241,11 @@ inherited selections to the new profile's ceiling. Explicit tool selections can
 change those restrictions within the authorized profile. Unsaved configuration
 drafts and historical browser-only settings are not reconstructed as saved choices.
 
-Chat shows concise activity, access requests and results inline. **Inspect work**
-opens the same job, not a copy. While supported work runs, **Send instruction**
+Chat shows a single work status until the assistant has an answer. Expand the
+status to inspect activity and changes. **Needs access** opens the outstanding
+request. The access button beside the input also works during Talk. A new
+request waits for the operator to open it. **Inspect work** opens the saved
+job. While supported work runs, **Send instruction**
 queues a correction for its next safe boundary; actions already sent are not
 undone. During delegation, acceptance fences new child dispatch and cancels active
 generation. The correction applies after operations settle; an unresolved effect
@@ -541,6 +554,17 @@ returns a snapshot; inspect that ID for completion rather than resubmitting.
 
 ### Verified workspace artifacts
 
+A root agent with native document access and a separately approved editable
+workspace folder can export the editor's current text as a new UTF-8 `.txt`
+file. Choose a demo folder on the computer hosting the editor. Read the intended
+document through `computer_documents` and `computer_read_text` first. The
+`workspace_save_document` tool takes a filename and that read's step number.
+The service requests the exact snapshot again from the native companion, and
+the folder executor creates the file exclusively, reopens it, and compares its
+bytes. The editor tab keeps its original name and unsaved state. If the editor
+changed, refresh the source. If the filename already exists, choose another
+name. An uncertain write requires inspection before any further action.
+
 Ask for a downloadable text, Markdown, JSON or CSV artifact. The bounded
 `task_save_artifact` tool saves up to 128 KiB, independently rereads the bytes,
 checks their SHA256 and parses JSON/CSV before reporting saved output. CSV is
@@ -693,6 +717,51 @@ question-answering, but it is not evidence that Chrome opened or a document
 changed. A selected model still needs reliable structured tool calling.
 
 ## Tools and MCP
+
+### Optional forecast and market lookups
+
+Set `OFFGRID_ENABLE_WEATHER=true` and/or `OFFGRID_ENABLE_MARKET_QUOTES=true`
+in the environment of the **OffGrid service** before starting it. In Agents,
+attach `weather_forecast` or `market_quotes` to an authorized profile and select
+that profile in Chat before starting Talk. These built-ins use the existing
+administrator-owned network-tool policy and per-task approval. A desktop or
+folder grant does not enable them. In the single-user loopback quickstart
+the local workspace can attach these tools. On an authenticated service an
+administrator must run the online profile. A non-administrator cannot inherit
+the service credentials through an attached profile. Unset the flags and restart the service to
+remove them from discovery. Weather sends the requested place and coordinates
+to Open-Meteo. Market lookups send the company or ticker to Alpha Vantage.
+
+Open-Meteo's public forecast and geocoding endpoints support non-commercial
+use. For a commercial deployment, set the licensed customer key in
+`OFFGRID_OPEN_METEO_API_KEY`. The adapter selects the customer endpoints.
+“Will it rain in Harare tomorrow afternoon?” resolves tomorrow in the city's
+timezone and returns hourly evidence for 12:00 to 18:00 local time. Ambiguous
+cities need a region or country. A historical lookup retains a credential-free
+Open-Meteo forecast chart URL for “show me the source.” Review that URL in
+the browser access request. To let the chart load its data, select **Include
+forecast data from https://api.open-meteo.com** and confirm the sites in the
+desktop prompt. After the browser reads the page, **Page read by OffGrid**
+shows the observed title, site and passage. Expand **Sites blocked in this
+session** to inspect resource requests. Provider data and chart rendering can
+change between calls.
+[Forecast API](https://open-meteo.com/en/docs) and [licensing](https://open-meteo.com/en/pricing).
+
+For quotes, set `OFFGRID_ALPHA_VANTAGE_API_KEY` on the service. Use a
+provider account licensed for the intended audience. The adapter requests
+the default US end-of-day feed. It resolves US equities using symbol search,
+requests the global quote, and returns the latest reported trading day, its
+close, previous close and percentage change. The retrieval time is separate.
+A weekend can return Friday's close. Ambiguous securities require a ticker.
+Each requested company can return data or a separate limitation. The tool
+does not expose unavailable intraday prices as real-time quotes. Provider
+keys belong in the service environment, never in prompts, URLs pasted into
+Chat, profiles, logs, or shared kits.
+[Quote endpoint](https://www.alphavantage.co/documentation/#latestprice)
+and [provider terms](https://www.alphavantage.co/terms_of_service/).
+
+An absent key, rate limit, network failure or missing row produces an
+unavailable result. The offline document tools retain their existing grants.
 
 **Agents → Tools & MCP** shows enabled tools and their risk descriptors alongside
 the MCP servers supplying additional tools. Disable unneeded tools there;

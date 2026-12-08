@@ -1,0 +1,170 @@
+{
+  "captured": "2026-12-06",
+  "asset_directory": "development",
+  "source_base_commit": "912925e11bf48f2f25e586651f27e661a1c4636b",
+  "working_tree_modified": true,
+  "desktop_version": "0.5.0",
+  "desktop_ui_build_id": "5ae1a3199fd7e8dee6b3e26f3faa3d01c06f18f0789894237106031163a58e7a",
+  "terminal_cli_sha256": "79f71bc352b5e446b604663174a55a03526c4971e8bbcf0cd91b103f50bdbcc7",
+  "sample_data": true,
+  "model_inference": false,
+  "real_microphone": false,
+  "files": [
+    {
+      "file": "action-approvals.png",
+      "width": 430,
+      "height": 352,
+      "bytes": 22871,
+      "sha256": "c43cbaab53a4b5b045896b82a4c994f13a5db5091ab4be8f4575354ccdc7eb50"
+    },
+    {
+      "file": "activity.png",
+      "width": 2880,
+      "height": 1800,
+      "bytes": 158356,
+      "sha256": "924e43f95a9802252590b5154d5d688bfc415d06c05665910404ce4d27e5d0e8"
+    },
+    {
+      "file": "agent-profiles.png",
+      "width": 2880,
+      "height": 1800,
+      "bytes": 177157,
+      "sha256": "c150fcd77c7e822f1decd04c083d451ffac263ff7dedf8076e9f80ff702b4a13"
+    },
+    {
+      "file": "agent-workspace-light.png",
+      "width": 2880,
+      "height": 1800,
+      "bytes": 186695,
+      "sha256": "cff691bef3cf6033d75cfcf601627ca2317b00b6bf65129f4b85883a0bcf151c"
+    },
+    {
+      "file": "chat-dark.png",
+      "width": 2880,
+      "height": 1800,
+      "bytes": 174489,
+      "sha256": "932e10f8f77076fafc391c5cd9815a16d5bc438699e9aa9a2617356b9eeb6a48"
+    },
+    {
+      "file": "chat-workspace.png",
+      "width": 2880,
+      "height": 1800,
+      "bytes": 165651,
+      "sha256": "884aa59d025824eaa885cd281436d77f47cae78ed63a7dfb572efd48849d2b59"
+    },
+    {
+      "file": "compact-model-menu.png",
+      "width": 1023,
+      "height": 798,
+      "bytes": 68585,
+      "sha256": "808792c3586045ea91371400e8673c4d77afec9cfe0aabf4f635e4bedced8504",
+      "desktop_ui_build_id": "7a3d1eb51c37595c573828b8a2edaf48f4983504c59f73bf2f549a3a0ea5ee86",
+      "capture_method": "Two hidden Windows Electron surfaces at their measured screen positions, with transparent desktop space."
+    },
+    {
+      "file": "desktop-terminal.png",
+      "width": 2198,
+      "height": 1216,
+      "bytes": 136614,
+      "sha256": "6bd75ce983ac0f1694fd49900f83f234f6d1a88fe060aa7fe5aab8f7de95d41c"
+    },
+    {
+      "file": "document-reader.png",
+      "width": 2880,
+      "height": 1800,
+      "bytes": 324548,
+      "sha256": "fefdfd7da73201eb1ba968b50513410e909d2d34a36525143afa370bb58ee20f"
+    },
+    {
+      "file": "knowledge-library.png",
+      "width": 2880,
+      "height": 1800,
+      "bytes": 121055,
+      "sha256": "927751ad2589a62c96ed4f5b6fafb496a7d367d92072a87b7d6248a8ea7f33e7"
+    },
+    {
+      "file": "models-discover.png",
+      "width": 2880,
+      "height": 1800,
+      "bytes": 179342,
+      "sha256": "c4a2b64be6ee7c3290b7cd333dcbed019f107e7d8aeac7b5465724995cc2e5c4"
+    },
+    {
+      "file": "models-installed.png",
+      "width": 2880,
+      "height": 1800,
+      "bytes": 145567,
+      "sha256": "ba3388a0edd07a3019c75988012d3dbab66870a7235f0fcf9784def3b2d0b23e"
+    },
+    {
+      "file": "quick-access-input.png",
+      "width": 1440,
+      "height": 328,
+      "bytes": 25267,
+      "sha256": "3cfd7e9931dbb8a124663e405488685ceaf4c8cb2405a7ead8fdb15a8ff5e96c"
+    },
+    {
+      "file": "quick-access-reply.png",
+      "width": 1440,
+      "height": 1080,
+      "bytes": 70445,
+      "sha256": "313a7c3f47475227ea8c99866c035db9d807cd87cac96ee1cbe8d079f47da52a"
+    },
+    {
+      "file": "settings-appearance.png",
+      "width": 2880,
+      "height": 1800,
+      "bytes": 140215,
+      "sha256": "e77b91a1533e97a2f57cc59adcb2e95517806aacb233778f5640711d51301af6"
+    },
+    {
+      "file": "settings-responses.png",
+      "width": 2880,
+      "height": 1800,
+      "bytes": 135491,
+      "sha256": "5e203a509d0b38f89366f50e650555565dadea95ecd511b1bd6da160d17a753c"
+    },
+    {
+      "file": "starter-startup.png",
+      "width": 2560,
+      "height": 1520,
+      "bytes": 72546,
+      "sha256": "6ac31caa895cbb73eecd0074a70b55adca4849cad1495da3e4cfbde5e4323de7"
+    },
+    {
+      "file": "terminal-command-context.png",
+      "width": 1322,
+      "height": 1220,
+      "bytes": 90911,
+      "sha256": "3abd5757037109797ab590478475cc0565beaf5c885047e776674751ced0a113"
+    },
+    {
+      "file": "terminal-welcome.png",
+      "width": 1106,
+      "height": 674,
+      "bytes": 42161,
+      "sha256": "1f761ee1173134a6ac31242c56b25551e4c756cfc620e65dda7aef3564d0b54e"
+    },
+    {
+      "file": "voice-listening-dark.png",
+      "width": 2880,
+      "height": 1800,
+      "bytes": 94567,
+      "sha256": "23b5baee656d791d7341e32a224ca0835a52694931f5a9267d66f679eb7c309a"
+    },
+    {
+      "file": "voice-listening-light.png",
+      "width": 2880,
+      "height": 1800,
+      "bytes": 90096,
+      "sha256": "b0b3342c843745763ec0e97b4c1a376713e57bffbae00b53a0b4156ce93765cb"
+    },
+    {
+      "file": "workspace-tour.gif",
+      "width": 1440,
+      "height": 900,
+      "bytes": 144984,
+      "sha256": "5adfc0488fc903b5501e0d70f5fddc244f06003dbabd74ee40aa2735c4c49183"
+    }
+  ]
+}

@@ -1,8 +1,10 @@
 # Desktop terminal
 
 On the Windows desktop, open **Terminal** from the toolbar or **View → Terminal**
-(`Ctrl+\``). Choose a local folder to open the OffGrid CLI terminal. Chat and Knowledge do not
-start a shell automatically. The browser application does not expose a terminal.
+(`Ctrl+\``). Select **OffGrid CLI** and choose a local folder. The footer shows
+**Starting terminal…** until PowerShell displays text. When the prompt appears,
+type `offgrid version` to check the bundled CLI. Terminal is available in the
+desktop app. Opening Chat or Knowledge leaves your shell sessions alone.
 
 - **OffGrid CLI** opens a local PowerShell prompt with the matching bundled
   `offgrid` command ready. Run `offgrid --help`, `offgrid models`, or any other

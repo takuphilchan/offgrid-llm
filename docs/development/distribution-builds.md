@@ -34,6 +34,12 @@ disable OS security settings to turn a failing report into a passing one.
 
 ## Public release credentials and gates
 
+The [unified release workflow](../../.github/workflows/release-unified.yml)
+requires passing hosted CI for the tagged commit, version-specific notes and
+a complete package and container matrix. A newer Windows build installed
+locally can share a version number with a public release. Use the release
+asset digest to identify the published installer.
+
 The default release channel requires publisher verification. A maintainer can
 explicitly dispatch `release-unified.yml` with `unsigned_preview=true` when the
 tagged release notes disclose `Unsigned preview`. This publishes a GitHub
@@ -41,9 +47,9 @@ prerelease, leaves `latest` and minor-version container aliases unchanged, and
 attaches native trust reports with the actual unsigned/not-notarized status.
 It retains exact-source CI, all expected platform assets, container checks and
 SHA-256 verification. It does not qualify the artifacts as publisher-trusted.
-Automatic tag pushes cannot select this exception; drafts from different
-channels cannot reuse each other's artifacts. A future signed release requires
-a new version after an unsigned preview has been published.
+Automatic tag pushes cannot select this exception. A draft can reuse assets
+only when its source and channel markers match. Once either channel publishes a
+version, subsequent packages need a new version. [Preparing and retrying a release](../advanced/releasing.md)
 
 The release workflow verifies the **downloaded draft assets**, including reused
 assets on reruns, before final publication. It checks the GitHub asset digest
