@@ -4,8 +4,8 @@ import {canonicalTalkFixture,utterance} from './fixtures/canonical-talk';
 const workID='work-browser', runID='run-'+'a'.repeat(32);
 const origin='https://open-meteo.com', dataOrigin='https://api.open-meteo.com';
 const url=origin+'/en/docs?latitude=-17.83#api_response';
-async function nativeFixture(page:Page,remembered=true,priorState='ready',sites=[origin,dataOrigin],directReview=false){
-  await page.addInitScript(({remembered,priorState,origin,dataOrigin,directReview})=>{
+async function nativeFixture(page:Page,remembered=true,priorState='ready',sites=[origin,dataOrigin],options:{directReview?:boolean;compactZoom?:number}={}){
+  await page.addInitScript(({remembered,priorState,origin,dataOrigin,directReview,compactZoom})=>{
     const f=window as any;
     f.enables=0;f.revokes=0;f.full=false;f.starts=[];f.siteReads=0;f.desktopReads=0;
     f.electron={isDesktop:true,platform:'win32',desktopComputerProtocol:3,browserTaskBindingProtocol:1,browserTaskHandoffProtocol:1,browserSessionGrantProtocol:1,
@@ -18,6 +18,13 @@ async function nativeFixture(page:Page,remembered=true,priorState='ready',sites=
       stopComputerBrowser:async()=>{f.revokes++;f.full=false;return {state:'stopped'};},stopComputerAccess:async()=>({state:'stopped'}),
       startComputerBrowser:async(request:unknown)=>{f.starts.push(request);return {state:'ready',target:{id:'new-browser',origin}};},
     };
+    if(compactZoom){
+      const state={mode:'compact',registered:true,shortcut:''};
+      Object.assign(f.electron,{
+        commandWindowProtocol:1,getCommandWindow:async()=>state,onCommandWindow:()=>()=>{},
+        getCommandZoomFactor:()=>compactZoom,setCommandLayout:async()=>state,
+      });
+    }
     if(directReview){
       f.desktopReviews=[];f.policyReviews=0;
       Object.assign(f.electron,{
@@ -31,7 +38,7 @@ async function nativeFixture(page:Page,remembered=true,priorState='ready',sites=
         },
       });
     }
-  },{remembered,priorState,origin:sites[0],dataOrigin:sites[1],directReview});
+  },{remembered,priorState,origin:sites[0],dataOrigin:sites[1],...options});
   await page.route('**/api/v2/computer/sessions',route=>route.fulfill({json:{sessions:[]}}));
 }
 
@@ -73,9 +80,38 @@ test('Talk keeps a direct device Stop beside the selected policy when the servic
   expect(fixture.submissions()).toEqual([]);
 });
 
+for(const zoom of [1.5,2])test(`Quick Window keeps linked work controls clickable at ${zoom*100}% zoom`,async({page})=>{
+  // The native work window is 680 by 480 device-independent pixels.
+  await page.setViewportSize({width:Math.round(680/zoom),height:Math.round(480/zoom)});
+  await nativeFixture(page,false,'access_ready',undefined,{compactZoom:zoom});
+  const fixture=await canonicalTalkFixture(page,{computer:true});
+  const chat=page.locator('.command-window .composer');
+  const stop=chat.getByRole('button',{name:'Stop control',exact:true});
+  await expect(stop).toBeInViewport();
+  const toolbar=chat.locator('.composer-footer');
+  await expect.poll(()=>toolbar.locator('button:visible').evaluateAll(buttons=>buttons.filter(button=>{
+    const rect=button.getBoundingClientRect();
+    const target=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2);
+    return rect.width<24||target?.closest('button')!==button;
+  }).map(button=>button.getAttribute('aria-label')))).toEqual([]);
+  const model=toolbar.getByRole('button',{name:'Model',exact:true});
+  await model.click();
+  await expect(chat.locator('.model-select-panel:popover-open')).toBeVisible();
+  await page.keyboard.press('Escape');
+  const settings=toolbar.getByRole('button',{name:'Response settings',exact:true});
+  await settings.click();await expect(settings).toHaveAttribute('aria-expanded','true');
+  await page.keyboard.press('Escape');
+  const input=chat.locator('textarea');
+  await input.fill('Keep my workshop note');
+  await stop.click();
+  await expect.poll(()=>page.evaluate(()=>(window as any).revokes)).toBe(1);
+  await expect(input).toHaveValue('Keep my workshop note');
+  expect(fixture.submissions()).toEqual([]);
+});
+
 for(const review of ['Talk button','Chat status','busy host'] as const)test('an explicit native task review uses one device prompt: '+review,async({page})=>{
   test.setTimeout(90_000);
-  await nativeFixture(page,false,'idle',[origin,dataOrigin],true);
+  await nativeFixture(page,false,'idle',[origin,dataOrigin],{directReview:true});
   const f=await canonicalTalkFixture(page,{computer:true});
   const run={run_id:runID,prompt:'Open my editor',status:'waiting_for_input',steps:[],requested_computer_scope:'desktop',requested_computer_approval_mode:'full_task',
     pending_input:{id:'editor-request',kind:'computer',mode:'desktop',target:'Text editor'}};
@@ -256,7 +292,7 @@ for (const outcome of ['full_task','task','busy','settings','dismissed'] as cons
 });
 
 test('access stays readable while the conversation admits a new input',async({page})=>{
-  await nativeFixture(page,false,'idle',[origin,dataOrigin],true);
+  await nativeFixture(page,false,'idle',[origin,dataOrigin],{directReview:true});
   const f=await canonicalTalkFixture(page,{computer:true});
   f.complete(0,'The research is ready.');
   await expect(page.getByText('The research is ready.',{exact:true})).toBeVisible();

@@ -21,10 +21,12 @@
 .command-window .command-window-header strong { font-size:var(--type-meta); color:var(--muted); font-weight:var(--weight-medium); }
 .command-window .composer.composer-compact { border-radius:14px; }
 .command-window .composer-footer :is(button,a):focus-visible { outline-offset:-2px; }
-/* Compact height is measured again when a menu closes. Only the recording
-   meter needs a second row on a narrow window. */
+/* The resting input must return to its compact height when a menu closes. */
 .command-window .composer.composer-compact .composer-footer { display:flex; flex-wrap:nowrap; gap:4px; }
 @container composer (max-width:520px) {
+  /* The work surface has room to wrap before its device Stop and chat
+     controls would overlap. A recording meter always needs its own row. */
+  .command-window .chat-layout:not(:has(.work-home)) .composer-footer:has(.composer-device-control),
   .command-window .composer.composer-compact .composer-footer:has(.voice-capture-feedback) { flex-wrap:wrap; }
 }
 .command-window .composer.composer-compact .composer-footer > .composer-utilities { flex:0 0 auto; }
