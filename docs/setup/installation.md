@@ -18,8 +18,9 @@ Check memory, storage, CPU instructions, and model requirements before downloadi
 
 Use the [official releases](https://github.com/takuphilchan/offgrid-llm/releases). Download the package and `checksums-vX.Y.Z.sha256` from the same release. Do not mix packages from different revisions to resolve a compatibility warning.
 
-The v0.5.1 Windows packages are unsigned. Its macOS apps lack Developer ID
-signing and notarization. Use `checksums-v0.5.1.sha256` for those downloads
+OffGrid 0.5.1 is the latest release on GitHub. Its Windows packages are unsigned,
+and its macOS apps lack Developer ID signing and notarization.
+Use `checksums-v0.5.1.sha256` for those downloads
 and review your operating system's trust prompt. [v0.5.1 downloads](https://github.com/takuphilchan/offgrid-llm/releases/tag/v0.5.1) · [Release notes](../releases/release-notes-v0.5.1.md)
 
 | Platform | Desktop package |

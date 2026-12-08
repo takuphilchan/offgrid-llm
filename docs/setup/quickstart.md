@@ -9,7 +9,7 @@ from the USB and wait for your selected model. You can go straight to the
 first question with the included model. Use **File → Install on this PC** if
 you want an independent copy on internal storage. [Starter kit guide](../development/offline-starter-kits.md)
 
-For a personal computer, download the OffGrid 0.5.1 unsigned preview for your OS and processor, then verify the package checksum before installing. [0.5.1 downloads](https://github.com/takuphilchan/offgrid-llm/releases/tag/v0.5.1) · [Verification commands](installation.md#download-and-verify-a-release)
+For a personal computer, download OffGrid 0.5.1, the latest unsigned release, for your OS and processor. Verify the package checksum before installing. [0.5.1 downloads](https://github.com/takuphilchan/offgrid-llm/releases/tag/v0.5.1) · [Verification commands](installation.md#download-and-verify-a-release)
 
 Docker users should follow the [Docker quickstart](docker.md#quick-start). Developers should follow [building from source](../advanced/BUILDING.md). A packaged desktop app does not require you to install Go, Node.js, or Docker.
 

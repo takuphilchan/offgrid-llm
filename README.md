@@ -14,8 +14,9 @@ can carry the application, models, conversations, and settings together.
 ## Desktop download
 
 Choose the **setup.exe** installer for Windows x64, the ZIP for your Mac's
-processor, or the Debian package or AppImage for Linux x64. The 0.5.1 release
-notes identify these packages as an unsigned preview. Windows may display an unknown-publisher prompt.
+processor, or the Debian package or AppImage for Linux x64. OffGrid 0.5.1 is
+the latest release on GitHub. Its Windows installers are unsigned, so Windows
+may display an unknown-publisher prompt.
 The macOS packages lack Developer ID signing and notarization. Verify your file
 against the SHA-256 list on the release page. [Installation and verification](docs/setup/installation.md#download-and-verify-a-release)
 
@@ -176,8 +177,9 @@ docker logs -f offgrid
 ```
 
 Use `0.5.1` for AMD64/ARM64 CPU or `0.5.1-gpu` for NVIDIA on Linux AMD64.
-The unsigned preview workflow publishes versioned tags and leaves stable
-aliases at their previous versions. [Docker deployment](docs/setup/docker.md)
+The unsigned preview workflow published these images under versioned tags.
+The `latest` and `latest-gpu` aliases follow the signed release channel.
+[Docker deployment](docs/setup/docker.md)
 
 ## Build and run from source
 

@@ -1,7 +1,7 @@
 # Production-readiness delivery contract
 
 This contract defines the evidence required for a production claim. The
-published v0.5.1 packages are an unsigned preview. See the
+v0.5.1 release is marked Latest on GitHub. Its Windows and macOS packages are unsigned. See the
 [release notes](../releases/release-notes-v0.5.1.md) for changes, the
 [local Windows results](evidence/release-0.5.1-local.md) for candidate checks,
 and the [quality evidence index](README.md) for workflow qualification.

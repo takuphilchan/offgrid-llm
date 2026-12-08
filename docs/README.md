@@ -1,6 +1,6 @@
 # OffGrid documentation
 
-Start with the [0.5.1 unsigned preview release notes](releases/release-notes-v0.5.1.md) and [quickstart](setup/quickstart.md). The [hands-free demo results](guides/hands-free-device-demo.md) list the editor, browser and voice checks for each platform.
+Start with the [0.5.1 release notes](releases/release-notes-v0.5.1.md) and [quickstart](setup/quickstart.md). The [hands-free demo results](guides/hands-free-device-demo.md) list the editor, browser and voice checks for each platform.
 
 ## Choose your next step
 

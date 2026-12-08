@@ -1,6 +1,6 @@
 # OffGrid 0.5.1 local candidate
 
-These checks ran on Windows x64 during December 6–8, 2026. The hashes below identify the local candidate used for those checks. To verify a download of the published 0.5.1 unsigned preview, use its release checksum list. [Published checksums](https://github.com/takuphilchan/offgrid-llm/releases/download/v0.5.1/checksums-v0.5.1.sha256) · [Release notes](../../releases/release-notes-v0.5.1.md) · [Release gates](../../development/distribution-builds.md#public-release-credentials-and-gates)
+These checks ran on Windows x64 during December 6–8, 2026. The hashes below identify the local candidate used for those checks. To verify a download of the unsigned 0.5.1 release, use its published checksum list. [Published checksums](https://github.com/takuphilchan/offgrid-llm/releases/download/v0.5.1/checksums-v0.5.1.sha256) · [Release notes](../../releases/release-notes-v0.5.1.md) · [Release gates](../../development/distribution-builds.md#public-release-credentials-and-gates)
 
 ## Windows downloads
 

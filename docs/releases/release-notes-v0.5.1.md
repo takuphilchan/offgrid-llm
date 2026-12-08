@@ -53,8 +53,9 @@ run on each desktop platform.
 
 ## Package verification
 
-OffGrid 0.5.1 uses the **unsigned preview** channel. Windows packages on this
-channel lack a publisher signature. The macOS packages lack Developer ID
-signing and notarization. Compare your download with
-the published checksum and review the trust report for your platform.
+OffGrid 0.5.1 is an **unsigned release**. GitHub Latest points to the same
+tag and downloads originally published as the unsigned preview. The Windows
+packages lack a publisher signature. The macOS packages lack Developer ID
+signing and notarization. Compare your download with the published checksum
+and review the trust report for your platform.
 [0.5.1 checksums](https://github.com/takuphilchan/offgrid-llm/releases/download/v0.5.1/checksums-v0.5.1.sha256) · [Installation and OS trust guidance](https://github.com/takuphilchan/offgrid-llm/blob/291377a384ff1fc70d7cdc50e8815ec22b7a11a2/docs/setup/installation.md#download-and-verify-a-release)
