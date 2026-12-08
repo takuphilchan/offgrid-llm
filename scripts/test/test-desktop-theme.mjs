@@ -36,7 +36,7 @@ const server = createServer(async (request, response) => {
       '/v1/models': {data:[{id:'theme-fixture',type:'chat'}]}, '/v1/sessions': {sessions:[]},
       '/v1/catalog': {models:[]}, '/v1/models/download/progress': {},
       '/v1/rag/status': {enabled:false,stats:{}}, '/v1/documents': {documents:[],count:0},
-      '/api/v2/models': {models:[]}, '/api/v2/models/packages': {packages:[]},
+      '/api/v2/models': {models:[]}, '/api/v2/models/packages': {packages:[]}, '/api/v2/models/operations': {operations:[]},
       '/v1/agents/tasks': [], '/v1/agents/tools': {tools:[],enabled_count:0},
       '/api/v2/jobs': [],
       '/api/v2/agent-profiles': {profiles:[]},
@@ -139,7 +139,11 @@ try {
   for (const route of ['chat','agents','agents/workspace','models','knowledge','activity','settings']) {
     console.log(`Checking 200% zoom on ${route}`);
     const routePath = route === 'settings' ? 'settings/appearance' : route;
-    await page.goto(`http://127.0.0.1:${server.address().port}/ui/#/${routePath}`);
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    const [operations] = await Promise.all([
+      route === 'models' ? page.waitForResponse(response => response.request().method() === 'GET' && response.url() === origin+'/api/v2/models/operations') : undefined,
+      page.goto(`${origin}/ui/#/${routePath}`)
+    ]);
     // Hash navigation completes before React commits the new route. Wait for
     // its heading so a generic locator cannot focus the previous page's button.
     await expect(page.locator('.topbar h1')).toHaveText({chat:'Chat',agents:'Agents','agents/workspace':'Activity',models:'Models',knowledge:'Library',activity:'Activity',settings:'Settings'}[route]);
@@ -149,7 +153,11 @@ try {
     // Agents configures profiles; the legacy work link now opens an inspector,
     // not a second composer. Keep both routes in packaged zoom coverage.
     if (route.startsWith('agents')) await expect(page.getByRole('textbox',{name:'Task',exact:true})).toHaveCount(0);
-    if (route === 'models') await expect(page.getByRole('alert')).toHaveCount(0);
+    if (operations) {
+      assert.equal(operations.status(),200,'Model operations must load from the fixture');
+      assert.deepEqual(await operations.json(),{operations:[]});
+      await expect(page.getByRole('alert'),'Models must load without an error').toHaveText([]);
+    }
     const target = route === 'chat' ? page.locator('.composer textarea') : route === 'agents' ? page.locator('.profile-library-header > button') : route === 'agents/workspace' ? page.getByRole('region',{name:'Recent tasks',exact:true}).getByRole('link',{name:'Chat',exact:true}) : route === 'models' ? page.locator('.model-category-filter') : route === 'knowledge' ? page.getByRole('button',{name:'Open model manager',exact:true}) : route === 'activity' ? page.locator('.activity-diagnostics > summary') : page.locator('#appearance-text-size');
     await expect(target).toBeVisible(); await expect(target).toBeEnabled(); await target.focus(); await target.scrollIntoViewIfNeeded();
     await expect(target).toBeFocused();
