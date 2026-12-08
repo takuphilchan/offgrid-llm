@@ -54,6 +54,9 @@ for(const file of manifest.files) {
 const socket=createServer();await new Promise(done=>socket.listen(0,'127.0.0.1',done));
 const port=socket.address().port;await new Promise(done=>socket.close(done));
 const origin=`http://127.0.0.1:${port}`;
+const uiManifest=JSON.parse(await readFile(join(dirname(binary),'resources/ui/desktop-compatibility.json'),'utf8'));
+assert.match(uiManifest.ui_build_id,/^[0-9a-f]{64}$/);
+const workspaceURL=`${origin}/ui/?build=${uiManifest.ui_build_id}`;
 // Do not inherit installed OffGrid pins, auth, external endpoints or config home.
 const env={SystemRoot:process.env.SystemRoot,WINDIR:process.env.SystemRoot,COMSPEC:process.env.COMSPEC,
   // NVIDIA's Windows driver needs its machine installation roots for NVML.
@@ -83,7 +86,7 @@ async function launch() {
     if(request.method()==='POST'&&/\/v1\/sessions\/[^/]+\/generate$/.test(url.pathname))submissions.push(url.pathname);
     return route.continue();
   });
-  page=await app.firstWindow();await page.waitForURL(origin+'/ui/',{timeout:45000});
+  page=await app.firstWindow();await page.waitForURL(workspaceURL,{timeout:45000});
   const backend=await page.evaluate(()=>window.electron.getBackendInfo());
   assert.equal(backend.state,'ready');assert.equal(backend.managedByDesktop,true);
   const paths=await page.evaluate(()=>window.electron.getPaths());assert.equal(paths.models,models);assert.equal(paths.data,join(profile,'data'));

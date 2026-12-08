@@ -441,7 +441,9 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: apps/web/package-lock.json
+          cache-dependency-path: |
+            apps/web/package-lock.json
+            apps/desktop/package-lock.json
       - uses: actions/download-artifact@v7
         with:
           name: web-integration-runtime
@@ -451,6 +453,7 @@ jobs:
         run: |
           tar xzf "$RUNNER_TEMP/web-integration.tgz"
           npm --prefix apps/web ci
+          npm --prefix apps/desktop ci --omit=dev --ignore-scripts
           (cd apps/web && npx playwright install --with-deps chromium)
           node scripts/test/test-web-workspace.mjs build/document-contract/offgrid --shard=${{ matrix.shard }}/4 --reporter=line,github
       - name: Preserve failed browser diagnostics

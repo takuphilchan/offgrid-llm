@@ -43,7 +43,11 @@ async function fixture(page: Page, locale = 'en', integrationState = 'partial') 
     throw new Error(`Unexpected change view ${view}`);
   });
   await page.goto('/ui/#/chat');
-  const panel = page.locator('.work-changes');
+  const activity = page.locator('.inline-work .conversation-work-details');
+  const panel = activity.locator('.work-changes');
+  await expect(activity.locator(':scope > summary')).toBeVisible();
+  await expect(panel).toBeHidden();
+  await activity.locator(':scope > summary').click();
   await expect(panel).toBeVisible();
   expect(state.requests).toHaveLength(0);
   return {state,craft,data,retained,panel,detail:panel.locator('.work-change').first()};

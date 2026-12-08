@@ -38,6 +38,8 @@ const server = createServer(async (request, response) => {
 });
 server.listen(0, '127.0.0.1'); await once(server, 'listening');
 const url = `http://127.0.0.1:${server.address().port}`;
+const workspaceURL = `${url}/ui/?build=${uiBuild}`;
+const legacyWorkspaceURL = `${url}/ui/?build=${legacyBuild}`;
 const fixturePort = server.address().port;
 const launch = async profile => {
   await mkdir(profile, { recursive: true });
@@ -135,7 +137,7 @@ try {
   bridgeProtocol = 1;
   app = await launch(profile);
   const external = await app.firstWindow();
-  await external.waitForURL(url + '/ui/');
+  await external.waitForURL(workspaceURL);
   assert.equal((await external.evaluate(() => window.electron.getBackendInfo())).managedByDesktop, false);
   assert.equal((await external.evaluate(() => window.electron.getBackendInfo())).version, responseVersion);
   assert.notEqual(responseVersion, version, 'Compatible cross-version attachment must be exercised');
@@ -152,7 +154,7 @@ try {
   for (let launchIndex = 0; launchIndex < 2; launchIndex++) {
     app = await launch(profile);
     const legacyPage = await app.firstWindow();
-    await legacyPage.waitForURL(url + '/ui/');
+    await legacyPage.waitForURL(legacyWorkspaceURL);
     const legacyState = await legacyPage.evaluate(() => window.electron.getBackendInfo());
     assert.equal(legacyState.compatibilityBasis, 'reviewed-legacy');
     assert.equal(legacyState.managedByDesktop, false);
@@ -177,7 +179,7 @@ try {
   assert.equal((await offline.evaluate(() => window.electron.getBackendInfo())).managedByDesktop, false);
   await assert.rejects(fetch(`${url}/api/v2/system`), 'Offline retry must not create a new listener');
   server.listen(fixturePort, '127.0.0.1'); await once(server, 'listening');
-  await offline.waitForURL(url + '/ui/', {timeout:15000});
+  await offline.waitForURL(workspaceURL, {timeout:15000});
   assert.equal((await offline.evaluate(() => window.electron.getBackendInfo())).workspaceID, 'startup-fixture');
   assert.equal((await offline.evaluate(() => window.electron.getBackendInfo())).managedByDesktop, false);
   await app.close(); app = null;
@@ -231,7 +233,7 @@ try {
   hang = false;
   await timeout.locator('#retry').focus();
   await timeout.keyboard.press('Enter');
-  await timeout.waitForURL(url + '/ui/');
+  await timeout.waitForURL(workspaceURL);
   await app.close(); app = null;
   if (basename(binary) === 'OffGrid Desktop Install Test.exe') {
     // Explorer-based launch from an elevated installer drops environment
@@ -244,7 +246,7 @@ try {
     delete env.OFFGRID_PORT;
     app = await electron.launch({ executablePath: binary, env, args: [`--offgrid-test-profile=${testProfile}`, `--offgrid-test-port=${server.address().port}`] });
     const argumentWindow = await app.firstWindow();
-    await argumentWindow.waitForURL(url + '/ui/');
+    await argumentWindow.waitForURL(workspaceURL);
     assert.equal(await app.evaluate(({ app }) => app.getPath('userData')), join(testProfile, 'electron'));
     await app.close(); app = null;
   }

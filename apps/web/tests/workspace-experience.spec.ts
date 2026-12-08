@@ -73,18 +73,18 @@ test('language is directly discoverable in Settings and preserves the selected l
   await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
 });
 
-test('browser chrome uses the monochrome workspace identity', async ({ page, request }) => {
+test('browser chrome uses the monochrome workspace identity', async ({ page }) => {
   await mockWorkspace(page, false);
   await page.goto('/ui/');
   await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/ui/app-mark.svg');
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', /#(?:101011|f7f7f6)/);
 
-  const response = await request.get('/ui/app-mark.svg');
-  expect(response.ok()).toBeTruthy();
-  const favicon = await response.text();
-  expect(favicon).toContain('#111112');
-  expect(favicon).toContain('#f5f5f4');
-  expect(favicon).not.toMatch(/#(?:9aafff|526fc9|22d3ee|0d1220)/i);
+  await page.goto('/ui/app-mark.svg');
+  const mark = page.locator('svg .mark path').first();
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(mark).toHaveCSS('stroke', 'rgb(32, 33, 36)');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(mark).toHaveCSS('stroke', 'rgb(245, 245, 244)');
 });
 
 test('first-run stays pending while a chat model is not available', async ({ page }) => {
